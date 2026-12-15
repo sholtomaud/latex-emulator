@@ -660,7 +660,9 @@ chosen branch.
   Open and save `.tex` files with `<input type=file>` and a download link.
   In Chromium, a document's project folder can be saved to and opened from
   a folder on disk with the File System Access API (ADR 0015 phase B); a
-  change made in the folder is never overwritten without asking. A project
+  change made in the folder is never overwritten without asking. Saved
+  versions go to its `versions/` folder once each, never overwritten, and
+  come back when the folder is opened (ADR 0015 B2). A project
   folder's `.bib` files hold only the entries the document cites; the
   browser's library is the one store of entries (ADR 0020).
 

@@ -3,6 +3,8 @@ import { projectFiles, saveProject } from './folder-save.ts';
 import type { SavedHashes } from './folder-save.ts';
 import { directoryOf, permission } from './fs-access.ts';
 import type { DirectoryHandle } from './fs-access.ts';
+import { saveVersions } from './folder-versions.ts';
+import type { FolderVersion, VersionsSaveResult } from './folder-versions.ts';
 
 /**
  * Each document's folder on this computer (ADR 0015 phase B): pick it once,
@@ -67,6 +69,11 @@ export interface FolderSyncOptions {
   pick: () => Promise<DirectoryHandle | null>;
   now: () => number;
   publish: (state: FolderState) => void;
+  /**
+   * A document's saved versions, written to `versions/` beside the working
+   * files (ADR 0015 B2). Without it, only the working files are saved.
+   */
+  versions?: (documentId: string) => Promise<FolderVersion[]>;
 }
 
 /**
@@ -84,6 +91,20 @@ const list = (items: string[]) =>
   items.length === 1
     ? items[0]
     : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`;
+
+/** "version 0.1.0", "versions 0.1.0 and 0.2.0", or "12 versions". */
+function versionsWritten(paths: string[]): string {
+  const numbers = paths.map((p) => /-v([^/]+)\.tex$/i.exec(p)?.[1] ?? p);
+  if (numbers.length > 3) return `${numbers.length} versions`;
+  return `${numbers.length === 1 ? 'version' : 'versions'} ${list(numbers)}`;
+}
+
+/** Version files we found changed in the folder, and left alone. */
+function versionsKept(paths: string[]): string {
+  return paths.length === 1
+    ? `${paths[0]} is different in the folder, so it was left as it is.`
+    : `${list(paths)} are different in the folder, so they were left as they are.`;
+}
 
 export class FolderSync {
   private links: FolderLinkStore;
@@ -182,6 +203,31 @@ export class FolderSync {
     await this.write(link, project, false);
   }
 
+  /**
+   * After a version is saved or relabelled: write it to the linked folder.
+   * Never prompts; without standing permission it waits for the next save.
+   */
+  async saveVersions(): Promise<void> {
+    const link = this.current;
+    if (!link || !this.options.versions) return;
+    try {
+      this.state = await permission(link.handle, false);
+      if (this.state !== 'granted') return this.publish();
+      const r = await this.writeVersions(link);
+      if (!r.written.length && !r.kept.length) return;
+      const notes: string[] = [];
+      if (r.written.length)
+        notes.push(
+          `Wrote ${versionsWritten(r.written)} to ${link.folderName}/versions/.`
+        );
+      if (r.kept.length) notes.push(versionsKept(r.kept));
+      this.status = notes.join(' ');
+      this.publish();
+    } catch (e) {
+      this.fail(e);
+    }
+  }
+
   /** Show a message (e.g. what opening a folder did). */
   say(status: string): void {
     this.status = status;
@@ -246,6 +292,7 @@ export class FolderSync {
     overwrite: boolean
   ): Promise<boolean> {
     let r;
+    let versions: VersionsSaveResult = { written: [], kept: [] };
     try {
       r = await saveProject(
         directoryOf(link.handle),
@@ -253,6 +300,7 @@ export class FolderSync {
         link.saved,
         { overwrite }
       );
+      if (r.ok) versions = await this.writeVersions(link);
     } catch (e) {
       this.fail(e);
       return false;
@@ -275,9 +323,24 @@ export class FolderSync {
     this.conflicts = [];
     const where = `${link.folderName}/${link.parentName ? ` in “${link.parentName}”` : ''}`;
     const n = r.written.length;
-    this.status = `Saved to ${where}: ${n ? `${n} ${n === 1 ? 'file' : 'files'} written` : 'nothing had changed'}.`;
+    const files = n
+      ? `${n} ${n === 1 ? 'file' : 'files'} written`
+      : 'nothing had changed';
+    const inVersions = versions.written.length
+      ? `, and ${versionsWritten(versions.written)} in versions/`
+      : '';
+    this.status = `Saved to ${where}: ${files}${inVersions}.${versions.kept.length ? ` ${versionsKept(versions.kept)}` : ''}`;
     this.publish();
     return true;
+  }
+
+  private async writeVersions(link: FolderLink): Promise<VersionsSaveResult> {
+    if (!this.options.versions) return { written: [], kept: [] };
+    return saveVersions(
+      directoryOf(link.handle),
+      link.texPath,
+      await this.options.versions(link.documentId)
+    );
   }
 
   private fail(e: unknown): void {

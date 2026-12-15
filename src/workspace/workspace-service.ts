@@ -52,6 +52,7 @@ import { folderStore } from '../store/folder-store.ts';
 import { directoryOf } from './fs-access.ts';
 import type { DirectoryHandle } from './fs-access.ts';
 import { readProject } from './folder-save.ts';
+import { readVersions } from './folder-versions.ts';
 import { mergeBib } from '../references/bib-subset.ts';
 import type { Project } from './project.ts';
 
@@ -372,6 +373,7 @@ async function startFolders(): Promise<void> {
     pick: pickFolder,
     now: () => Date.now(),
     publish: (state) => folderStore.setState({ ...state }),
+    versions: async (id) => (repository ? repository.listVersions(id) : []),
   });
   const follow = () => {
     const id = workspaceStore.getState().activeId;
@@ -408,6 +410,9 @@ export const folderActions = {
       const p = read.project;
       await w.importFile(p.texPath, p.source);
       const id = workspaceStore.getState().activeId!;
+      // Versions saved there (ADR 0015 B2), each checked against its SHA-256.
+      const onDisk = await readVersions(directoryOf(handle));
+      const restored = await w.importVersions(onDisk.versions);
       await images.open(id);
       for (const image of p.images)
         await images.add(image.name, image.bytes as Uint8Array<ArrayBuffer>, {
@@ -417,6 +422,12 @@ export const folderActions = {
       // .bib (a subset written for this document) adds what the library
       // lacks; a key in both keeps the library's copy, and is reported.
       const notes = [`Opened ${p.texPath} from ${handle.name}/.`];
+      if (restored)
+        notes.push(
+          `Brought back ${restored} ${restored === 1 ? 'version' : 'versions'} from versions/.`
+        );
+      if (onDisk.rejected.length)
+        notes.push(`Not brought back: ${onDisk.rejected.join('; ')}.`);
       const saved = { ...p.saved };
       for (const bib of p.bibFiles) {
         const file = `${bib.name}.bib`;
@@ -566,11 +577,13 @@ export const workspaceActions = {
       workspaceStore.setState({
         versionStatus: versionSavedMessage(saved, bump),
       });
+      if (saved.created) void folders?.saveVersions();
     }),
   /** Label a version ("submitted"…); an empty label removes it. */
   setVersionLabel: (versionId: string, label: string) =>
     act(async (w) => {
       await w.setVersionLabel(versionId, label);
+      void folders?.saveVersions();
       const v = workspaceStore
         .getState()
         .versions.find((x) => x.id === versionId);
@@ -595,7 +608,9 @@ export const workspaceActions = {
       const bump = workspaceStore.getState().versions.length
         ? 'patch'
         : 'minor';
-      const id = versionId ?? (await w.saveVersion(bump)).id;
+      const saved = versionId ? null : await w.saveVersion(bump);
+      if (saved?.created) void folders?.saveVersions();
+      const id = versionId ?? saved!.id;
       const p = w.preprintOf(id);
       if (p) requestPrint({ source: p.source, title: p.title, stamp: p.stamp });
     }),

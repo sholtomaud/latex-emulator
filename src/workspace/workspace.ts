@@ -10,6 +10,7 @@ import {
   sha256Hex,
 } from './versions.ts';
 import type { Bump } from './versions.ts';
+import type { FolderVersion } from './folder-versions.ts';
 import { fileNameFor, nameFromFileName, uniqueName } from './names.ts';
 
 /** The skeleton for File → New. Standard LaTeX only. */
@@ -202,6 +203,39 @@ export class Workspace {
     this.versions = [record, ...this.versions];
     this.publish();
     return { ...meta(record), created: true };
+  }
+
+  /**
+   * Add versions read from the document's project folder (ADR 0015 B2) to
+   * the open document's history. A version number it already has keeps its
+   * own text. Returns how many were added.
+   */
+  async importVersions(versions: FolderVersion[]): Promise<number> {
+    const documentId = this.activeId;
+    if (!documentId) return 0;
+    const have = new Set(this.versions.map((v) => v.version));
+    let added = 0;
+    for (const v of versions) {
+      if (have.has(v.version)) continue;
+      have.add(v.version);
+      const record: VersionRecord = {
+        id: this.options.newId(),
+        documentId,
+        version: v.version,
+        createdAt: v.createdAt,
+        sha256: v.sha256,
+        source: v.source,
+        ...(v.label ? { label: v.label } : {}),
+      };
+      await this.repo.addVersion(record);
+      this.versions.push(record);
+      added++;
+    }
+    if (!added) return 0;
+    // Newest first, as the repository lists them.
+    this.versions.sort((a, b) => b.createdAt - a.createdAt);
+    this.publish();
+    return added;
   }
 
   /** A version of the active document as `<name>-v<version>.tex`. */
