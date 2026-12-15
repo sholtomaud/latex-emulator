@@ -46,7 +46,7 @@
   },
   "overrides": {
     "compression": "^1.8.2",
-    "dompurify": "3.4.17"
+    "dompurify": "3.5.1"
   },
   "description": "A LaTeX editing PWA built on Boba: Monaco editor, live diagnostics, and print-CSS PDF output.",
   "private": true,
