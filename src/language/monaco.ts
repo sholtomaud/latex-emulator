@@ -42,9 +42,7 @@ import {
 import { fixesAt, toMarkers } from './markers.ts';
 import { createPositionMap, selectedLines } from './positions.ts';
 import { plainMarkdown } from './plain-markdown.ts';
-import { citeContextAt } from './cite-context.ts';
 import type { CitationServices } from './cite-services.ts';
-import { matchEntries } from '../references/cite-index.ts';
 import type { ZoteroSuggestion } from '../references/zotero-suggest.ts';
 
 const MARKER_OWNER = 'latex';
@@ -84,8 +82,10 @@ monaco.languages.registerCompletionItemProvider(LATEX_LANGUAGE_ID, {
   async provideCompletionItems(model, position) {
     const text = model.getValue();
     const map = createPositionMap(text);
-    const ctx = services && citeContextAt(text, map.toOffset(position));
-    if (!services || !ctx) return { suggestions: [] };
+    const found =
+      services && services.lookup(text, map.toOffset(position), 'complete');
+    if (!services || !found) return { suggestions: [] };
+    const ctx = found.context;
     const a = map.toPosition(ctx.replace.start);
     const b = map.toPosition(ctx.replace.end);
     const range = new monaco.Range(
@@ -112,7 +112,7 @@ monaco.languages.registerCompletionItemProvider(LATEX_LANGUAGE_ID, {
       sortText: sort,
       range,
     });
-    const local = matchEntries(services.entries(), ctx.prefix).map((e, i) =>
+    const local = found.entries.map((e, i) =>
       item(
         e.key,
         e.authors,
@@ -154,13 +154,11 @@ monaco.languages.registerHoverProvider(LATEX_LANGUAGE_ID, {
   provideHover(model, position) {
     const text = model.getValue();
     const map = createPositionMap(text);
-    const ctx = services && citeContextAt(text, map.toOffset(position));
-    if (!services || !ctx) return null;
-    const key = text.slice(ctx.replace.start, ctx.replace.end);
-    const e = services
-      .entries()
-      .find((x) => x.key.toLowerCase() === key.toLowerCase());
-    if (!e) return null;
+    const found =
+      services && services.lookup(text, map.toOffset(position), 'hover');
+    const e = found?.entries[0];
+    if (!found || !e) return null;
+    const ctx = found.context;
     const a = map.toPosition(ctx.replace.start);
     const b = map.toPosition(ctx.replace.end);
     return {

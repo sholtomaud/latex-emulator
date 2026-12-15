@@ -53,17 +53,37 @@ spelling (AGENTS §8) needs the worker.
   worker fails to start or crashes, lint is off and the preview's
   findings show alone.
 
+### Step 2: syntax diagnostics and citation lookups (December 2026)
+
+- **Syntax diagnostics** (the parser's and the document structure's) come
+  from the worker's `analyze` too. The preview reports only what rendering
+  finds (`RenderResult.renderDiagnostics`: references, citations, the
+  bibliography); without a worker it reports them all. `diagnosticsFor`
+  shows each finding once, so the moment before the worker's first answer
+  has no duplicates.
+- **Citation lookups.** The worker receives the references library on
+  every change (`library`, versioned) and indexes it there, off the main
+  thread (35–150 ms for a large library), sending the entries back.
+  Typeahead and hovers then find the key at the cursor (`citeContextAt`)
+  and match the entries (`citeLookup`, pure) on the main thread,
+  synchronously. A first version asked the worker for each lookup, but
+  Monaco drops a trigger character (`,`) typed while an asynchronous
+  completion request is pending, so the next key's suggestions never
+  came (found by `cite-typeahead.spec.ts` on the host). The one parse per
+  lookup stays on the main thread: about 1 ms for the starter document,
+  about 10 ms for 2,000 lines. Without a worker, or before its first
+  answer, the index is built on the main thread as before.
+
 ## Consequences
 
 - Lint costs the main thread nothing. A 2,000-line document analyses in
   about 11 ms (median, Node on the dev container), well inside the 50 ms
   budget (AGENTS §2).
-- The text is parsed twice: in the worker and in the preview's render.
-  Moving the syntax diagnostics, the symbols (labels, citations,
-  sections) and the citation lookups (`citeContextAt`, the typeahead
-  index) into the worker is the next step. Rendering from the worker's
-  tree would need the AST passed back by structured clone; that waits
-  until profiling says the second parse matters.
+- The text is still parsed twice, in the worker and in the preview's
+  render, but the main thread no longer parses for anything else.
+  Rendering from the worker's tree would need the AST passed back by
+  structured clone; that waits until profiling says the second parse
+  matters.
 - Markers wait for the slower of the two producers. Both answer within
   the 150 ms keystroke budget for ordinary documents.
 - There are no lint settings yet. Style profiles (ADR 0023, tier a) will

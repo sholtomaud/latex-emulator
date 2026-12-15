@@ -16,7 +16,7 @@ describe('diagnosticsFor', () => {
     const state = {
       source: 'abc',
       diagnostics: [d('syntax/x', 2)],
-      lint: { source: 'abc', diagnostics: [d('lint/y', 0)] },
+      language: { source: 'abc', diagnostics: [d('lint/y', 0)] },
     };
     assert.deepEqual(
       diagnosticsFor(state, 'abc')!.map((x) => x.code),
@@ -28,18 +28,35 @@ describe('diagnosticsFor', () => {
     const state = {
       source: 'old',
       diagnostics: [d('syntax/x', 0)],
-      lint: { source: 'new', diagnostics: [d('lint/y', 0)] },
+      language: { source: 'new', diagnostics: [d('lint/y', 0)] },
     };
     assert.equal(diagnosticsFor(state, 'new'), null);
     assert.equal(diagnosticsFor(state, 'old'), null);
   });
 
   test('without a language worker, the preview’s findings alone', () => {
-    const state = { source: 'a', diagnostics: [d('syntax/x', 0)], lint: null };
+    const state = {
+      source: 'a',
+      diagnostics: [d('syntax/x', 0)],
+      language: null,
+    };
     assert.deepEqual(
       diagnosticsFor(state, 'a')!.map((x) => x.code),
       ['syntax/x']
     );
     assert.equal(diagnosticsFor(state, 'b'), null);
+  });
+
+  test('a finding both report (the preview before the worker first answered) shows once', () => {
+    const both = d('syntax/x', 0);
+    const state = {
+      source: 'a',
+      diagnostics: [both, d('ref/z', 0)],
+      language: { source: 'a', diagnostics: [{ ...both }] },
+    };
+    assert.deepEqual(
+      diagnosticsFor(state, 'a')!.map((x) => x.code),
+      ['ref/z', 'syntax/x']
+    );
   });
 });

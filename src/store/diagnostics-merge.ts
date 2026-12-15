@@ -7,19 +7,33 @@ export interface SourcedDiagnostics {
 }
 
 /**
- * The diagnostics to show for `text`: the preview's (syntax, references,
- * bibliography) and the language worker's (lint), in source order. Null
- * while either was computed for other text: the editor keeps the markers
- * it has, which Monaco moves with the edits, rather than flicker. `lint`
- * is null when there is no language worker.
+ * The diagnostics to show for `text`: the preview's (references,
+ * citations, the bibliography) and the language worker's (syntax and
+ * lint), in source order, each finding once. Null while either was
+ * computed for other text: the editor keeps the markers it has, which
+ * Monaco moves with the edits, rather than flicker. `language` is null
+ * when there is no language worker; the preview then reports the syntax
+ * findings too.
  */
 export function diagnosticsFor(
-  state: SourcedDiagnostics & { lint: SourcedDiagnostics | null },
+  state: SourcedDiagnostics & { language: SourcedDiagnostics | null },
   text: string
 ): Diagnostic[] | null {
-  const channels = state.lint ? [state, state.lint] : [state];
+  const channels = state.language ? [state, state.language] : [state];
   if (channels.some((c) => c.source !== text)) return null;
+  const seen = new Set<string>();
   return channels
     .flatMap((c) => c.diagnostics)
-    .sort((a, b) => a.range.start - b.range.start || a.range.end - b.range.end);
+    .filter((d) => {
+      const id = `${d.code} ${d.range.start} ${d.range.end} ${d.message}`;
+      if (seen.has(id)) return false;
+      seen.add(id);
+      return true;
+    })
+    .sort(
+      (a, b) =>
+        a.range.start - b.range.start ||
+        a.range.end - b.range.end ||
+        a.code.localeCompare(b.code)
+    );
 }

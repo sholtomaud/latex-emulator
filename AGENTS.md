@@ -760,7 +760,8 @@ chosen branch.
 13. Language worker (parsing and diagnostics off the main thread), lint rules,
     completion/hover, spell checking, pagination-accurate preview.
     ✅ The language worker and the first six lint rules, with quick fixes
-    (ADR 0026); the syntax diagnostics and symbols move into it next.
+    (ADR 0026); then the syntax diagnostics and the typeahead index moved
+    into it. Spelling is next.
     ✅ Project zip export with a CI check that the sample compiles in real
     pdflatex (ADR 0015, phase A). ✅ Offline-first PWA: service worker,
     update prompt, installable manifest (ADR 0021).

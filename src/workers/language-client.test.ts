@@ -2,11 +2,12 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { LanguageClient } from './language-client.ts';
 import type { WorkerLike } from './language-client.ts';
-import { respond } from './language-protocol.ts';
+import { createResponder } from './language-protocol.ts';
 import type { Diagnostic } from '../latex/diagnostics.ts';
 
 /** A worker that answers only when told to, in any order. */
 function fakeWorker() {
+  const respond = createResponder();
   const sent: unknown[] = [];
   let listener: ((e: { data: unknown }) => void) | null = null;
   let terminated = false;
@@ -69,5 +70,51 @@ describe('LanguageClient', () => {
     assert.ok(w.terminated());
     client.analyze('y');
     assert.equal(w.sent.length, 1);
+  });
+
+  test('the worker’s index of the library is kept for lookups on this thread', () => {
+    const w = fakeWorker();
+    const client = new LanguageClient(w.worker, () => {});
+    assert.equal(client.entries(), null);
+    client.setLibrary({
+      refs: '@book{odum_energy_1996, author = {Odum, H. T.}, title = {T}, year = 1996}',
+    });
+    w.answer(0);
+    assert.deepEqual(
+      client.entries()?.map((e) => e.key),
+      ['odum_energy_1996']
+    );
+  });
+
+  test('an index for a library that has since changed is not kept', () => {
+    const w = fakeWorker();
+    const client = new LanguageClient(w.worker, () => {});
+    client.setLibrary({ a: '@misc{old, title={T}}' });
+    client.setLibrary({ a: '@misc{new, title={T}}' });
+    w.answer(0);
+    assert.equal(client.entries(), null);
+    w.answer(1);
+    assert.deepEqual(
+      client.entries()?.map((e) => e.key),
+      ['new']
+    );
+  });
+
+  test('the same library isn’t sent twice', () => {
+    const w = fakeWorker();
+    const client = new LanguageClient(w.worker, () => {});
+    const sources = { a: '' };
+    client.setLibrary(sources);
+    client.setLibrary(sources);
+    assert.equal(w.sent.length, 1);
+  });
+
+  test('after dispose nothing more is sent', () => {
+    const w = fakeWorker();
+    const client = new LanguageClient(w.worker, () => {});
+    client.dispose();
+    client.setLibrary({});
+    client.analyze('x');
+    assert.equal(w.sent.length, 0);
   });
 });
