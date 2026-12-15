@@ -4,6 +4,7 @@ import { uiStore } from '../../store/ui-store.ts';
 import type { UiState } from '../../store/ui-store.ts';
 import { diagnosticsStore } from '../../store/diagnostics-store.ts';
 import type { DiagnosticsState } from '../../store/diagnostics-store.ts';
+import { diagnosticsFor } from '../../store/diagnostics-merge.ts';
 import type { LatexEditor } from '../../language/monaco.ts';
 import { citationServices } from '../../workspace/workspace-service.ts';
 import { editorBridge, editorRequests } from '../../store/editor-bridge.ts';
@@ -107,8 +108,12 @@ export class LatexEditorComponent extends BaseComponent {
         this.editor.setValue(source);
     }) as EventListener);
 
-    const show = ({ source, diagnostics }: DiagnosticsState) =>
-      this.editor?.setDiagnostics(source, diagnostics);
+    const show = (state: DiagnosticsState) => {
+      if (!this.editor) return;
+      const text = this.editor.getValue();
+      const diagnostics = diagnosticsFor(state, text);
+      if (diagnostics) this.editor.setDiagnostics(text, diagnostics);
+    };
     show(diagnosticsStore.getState());
     diagnosticsStore.addEventListener('change', ((
       e: CustomEvent<DiagnosticsState>

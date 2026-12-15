@@ -429,10 +429,12 @@ on-screen pages, implement our own lightweight paginator in
 - **Lint rules:** one file per rule in `src/latex/lint/rules/`, each with
   `meta` (code, default severity, description) and a pure `check(ast, ctx)`.
   Each rule ships with fixture-driven tests covering both positive and negative cases.
-  Candidate rules: non-breaking space before `\ref`/`\cite`, `"` used as a quote,
-  `...` instead of `\ldots`, wrong dash length in number ranges, `$$` display
-  math (discouraged), unused/duplicate labels, undefined refs, `\\` ending a
-  paragraph, mismatched `\left`/`\right`.
+  Rules read prose through `src/latex/lint/prose.ts`, which skips math,
+  verbatim, keys and arguments that aren't text. Done (ADR 0026): a tie
+  before `\ref`/`\cite`, `"` used as a quote, `...` instead of `\ldots`,
+  a hyphen in a number range, `$$` display math, duplicate labels. Still
+  candidates: unused labels, undefined refs, `\\` ending a paragraph,
+  mismatched `\left`/`\right`.
 - **Spell checking:** Monaco has **no** native spellcheck, and the browser's
   `spellcheck` attribute does not apply to it. We extract prose ranges from the
   AST (skipping commands, environment names, `\label`/`\ref`/`\cite` keys,
@@ -757,6 +759,8 @@ chosen branch.
     alongside each step above).
 13. Language worker (parsing and diagnostics off the main thread), lint rules,
     completion/hover, spell checking, pagination-accurate preview.
+    ✅ The language worker and the first six lint rules, with quick fixes
+    (ADR 0026); the syntax diagnostics and symbols move into it next.
     ✅ Project zip export with a CI check that the sample compiles in real
     pdflatex (ADR 0015, phase A). ✅ Offline-first PWA: service worker,
     update prompt, installable manifest (ADR 0021).

@@ -6,6 +6,7 @@ test('diagnosticsStore starts empty and publishes updates', () => {
   assert.deepStrictEqual(diagnosticsStore.getState(), {
     source: '',
     diagnostics: [],
+    lint: null,
   });
   let seen = '';
   diagnosticsStore.addEventListener('change', ((e: CustomEvent) => {

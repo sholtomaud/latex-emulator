@@ -6,6 +6,7 @@ import '../document-explorer/document-explorer.ts';
 import '../latex-editor/latex-editor.ts';
 import { isPrintShortcut } from '../latex-preview/latex-preview.ts';
 import { requestPrint } from '../../store/print-requests.ts';
+import { startLanguageService } from '../../workers/language-service.ts';
 import { updateStore } from '../../store/update-store.ts';
 import type { UpdateState } from '../../store/update-store.ts';
 import { uiStore } from '../../store/ui-store.ts';
@@ -124,6 +125,7 @@ export class AppShellComponent extends BaseComponent {
     );
 
     void startWorkspace();
+    startLanguageService();
   }
 }
 

@@ -1,5 +1,13 @@
 import { test, expect } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { editorReady, setSource } from '../support/editor.ts';
+
+const editorValue = (page: Page) =>
+  page.evaluate(
+    () =>
+      (document.querySelector('latex-editor') as unknown as { value: string })
+        .value
+  );
 
 test.describe('Monaco editor', () => {
   test.beforeEach(async ({ page }) => {
@@ -42,6 +50,34 @@ test.describe('Monaco editor', () => {
 
   test('unknown commands are marked as warnings', async ({ page }) => {
     await setSource(page, 'A \\frobnicate{x} b');
+    await expect(page.locator('latex-editor .squiggly-warning')).toHaveCount(1);
+  });
+
+  test('lint findings from the language worker show as markers with a quick fix', async ({
+    page,
+  }) => {
+    await setSource(page, 'See Figure \\ref{fig}.');
+    const squiggle = page.locator('latex-editor .squiggly-info');
+    await expect(squiggle).toHaveCount(1);
+    await page
+      .locator('latex-editor .view-lines span', { hasText: 'Figure' })
+      .first()
+      .click();
+    await page.keyboard.press('Home');
+    for (let i = 0; i < 'See Figure'.length; i++)
+      await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ControlOrMeta+.');
+    await page
+      .locator('.action-widget, .context-view')
+      .getByText('Replace the space with ~')
+      .click();
+    await expect.poll(() => editorValue(page)).toBe('See Figure~\\ref{fig}.');
+    await expect(squiggle).toHaveCount(0);
+  });
+
+  test('lint and parser markers show together', async ({ page }) => {
+    await setSource(page, 'Wait... \\frobnicate{x}');
+    await expect(page.locator('latex-editor .squiggly-info')).toHaveCount(1);
     await expect(page.locator('latex-editor .squiggly-warning')).toHaveCount(1);
   });
 
