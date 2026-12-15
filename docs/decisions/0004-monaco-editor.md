@@ -12,8 +12,10 @@ entry point bundles far more than we need.
   transitive runtime dependencies of its own, `marked` (hover Markdown) and
   `dompurify` (sanitising that Markdown). We don't import either directly.
   Monaco 0.57.0 pins `dompurify@3.4.15`, which has critical advisories
-  (GHSA-cg2g-xh64-v4q7 and others). An npm `overrides` entry forces the
-  patched `3.4.17`. This path is live: hover Markdown displays diagnostic
+  (GHSA-cg2g-xh64-v4q7 and others). An npm `overrides` entry forces a
+  patched version: `3.4.17` at first, then `3.5.1` (December 2026) for the
+  `SAFE_FOR_TEMPLATES` bypasses GHSA-qm7q-q8h9-jg8q and GHSA-hrxw-jjj6-2g2j,
+  which affect `<=3.4.18`. This path is live: hover Markdown displays diagnostic
   messages that contain user text. Remove the override once Monaco depends
   on a fixed version.
 - **Audit gate:** `npm run audit` (`npm audit --omit=dev --audit-level=high`)
