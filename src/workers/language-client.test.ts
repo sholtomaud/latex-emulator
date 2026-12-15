@@ -7,7 +7,7 @@ import type { Diagnostic } from '../latex/diagnostics.ts';
 
 /** A worker that answers only when told to, in any order. */
 function fakeWorker() {
-  const respond = createResponder();
+  const { respond } = createResponder();
   const sent: unknown[] = [];
   let listener: ((e: { data: unknown }) => void) | null = null;
   let terminated = false;

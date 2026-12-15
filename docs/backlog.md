@@ -111,10 +111,13 @@ In this order (agreed November 2026):
   - Later: export a document other than the open one (from the explorer);
     automatic saving to the drive (off by default), versions in the
     drive.
-- Steps 12–13 of AGENTS §14. Started: the language worker and the first
-  six lint rules, then the syntax diagnostics and citation lookups
-  (ADR 0026). Next in the worker: spelling. The starter-document tour is
-  still to do.
+- Steps 12–13 of AGENTS §14. Done: the language worker, the first six
+  lint rules, the syntax diagnostics and typeahead index in it (ADR 0026),
+  and spell checking (ADR 0027). Spelling follow-ups: per-document and
+  global ignore lists and "add to dictionary" (a command quick fix, beyond
+  ADR 0011's text edits), the language from babel/polyglossia options,
+  and comments optionally checked. The starter-document tour is still to
+  do.
 
 ## Deferred follow-ups (from ADRs and PRs)
 
