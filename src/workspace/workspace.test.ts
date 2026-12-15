@@ -384,6 +384,47 @@ describe('Workspace versions', () => {
     );
   });
 
+  test('versions read from a project folder join the history, newest first', async () => {
+    const { workspace, last, repo } = setup();
+    await workspace.init(SAMPLE);
+    await workspace.saveVersion('minor'); // 0.1.0, already here
+    const sha = (s: string) =>
+      createHash('sha256').update(s, 'utf8').digest('hex');
+    const added = await workspace.importVersions([
+      {
+        version: '0.2.0',
+        createdAt: 5000,
+        sha256: sha('two'),
+        source: 'two',
+        label: 'submitted',
+      },
+      { version: '0.1.0', createdAt: 5, sha256: sha('other'), source: 'other' },
+      { version: '0.0.1', createdAt: 3, sha256: sha('one'), source: 'one' },
+    ]);
+    assert.strictEqual(added, 2);
+    assert.deepStrictEqual(
+      last().versions.map((x) => [x.version, x.label]),
+      [
+        ['0.2.0', 'submitted'],
+        ['0.1.0', undefined],
+        ['0.0.1', undefined],
+      ]
+    );
+    const stored = await repo.listVersions('doc-1');
+    assert.deepStrictEqual(
+      stored.map((x) => x.version),
+      ['0.2.0', '0.1.0', '0.0.1']
+    );
+    // The version already here keeps its own text.
+    assert.strictEqual(
+      stored.find((x) => x.version === '0.1.0')!.source,
+      SAMPLE.source
+    );
+    // The next version follows the newest, wherever it came from.
+    await workspace.save('edit');
+    assert.strictEqual((await workspace.saveVersion()).version, '0.2.1');
+  });
+
   test('deleting a document deletes its versions', async () => {
     const { workspace, repo } = setup();
     await workspace.init(SAMPLE);

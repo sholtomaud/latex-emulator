@@ -13,8 +13,7 @@ Update it in the same PR that starts, finishes or defers an item.
   (done: the zettel, document and comment tools), and ~~the reviewing
   agent~~ (done: "Review as I write" on changed paragraphs, zettels into
   `zk/inbox`). Follow-ups: a per-provider choice of model for the
-  reviewer, and a count of its zettels in the status line. Versions
-  on disk is next otherwise.
+  reviewer, and a count of its zettels in the status line.
 - **Zotero plugin with Zettelkasten tools** (ADR 0024), taken ahead of
   versions on disk and local style rules at the maintainer's request
   (November 2026). Phase 1 is done: the plugin (MCP on Zotero's port,
@@ -40,10 +39,10 @@ In this order (agreed November 2026):
    side bar on the right with the Assistant shell. Later: a draggable
    width for the left side bar (the Assistant's is done), an Outline and
    a Problems view.
-2. **Versions on disk** (ADR 0015 B2, small): with a folder linked, each
-   saved version is written once to `versions/<name>-v1.2.0.tex` and
-   listed in `versions/versions.json` with its label. Working files keep
-   their names and are overwritten by saves.
+2. ~~**Versions on disk** (ADR 0015 B2)~~ (done, December 2026): with a
+   folder linked, each saved version is written once to
+   `versions/<name>-v1.2.0.tex` and listed in `versions/versions.json`;
+   opening a folder brings them back, checked against their SHA-256.
 3. **Local style rules** (ADR 0023, tier a): lint rules with no model, set
    by a style profile. They cover `Supervisor++`'s mechanical rules:
    banned constructions, fillers, the quotation protocol, rhythm, and
@@ -127,8 +126,7 @@ In this order (agreed November 2026):
   dictionaries join the precache when they exist (automatic: every built
   file is listed).
 
-- Folders (ADR 0015 B): save versions into a `versions/` subfolder;
-  "Back up all" into a chosen folder on a schedule; detect a folder's
+- Folders (ADR 0015 B): "Back up all" into a chosen folder on a schedule; detect a folder's
   `.tex` changed elsewhere and offer to load it (today a save just
   reports the conflict).
 - Origin (ADR 0019): every `sholtomaud.github.io/*` site shares one

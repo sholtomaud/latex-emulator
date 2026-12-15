@@ -9,6 +9,8 @@ import type { FolderState } from './folder-sync.ts';
 import { FakeDir, FakeFile } from '../test-support/fake-directory.ts';
 import type { DirectoryHandle } from './fs-access.ts';
 import type { Project } from './project.ts';
+import type { FolderVersion } from './folder-versions.ts';
+import { createHash } from 'node:crypto';
 
 const text = (s: string) => new TextEncoder().encode(s);
 const read = (dir: FakeDir, name: string) =>
@@ -25,7 +27,13 @@ function project(source: string): Project {
   };
 }
 
-function setup(o: { pick?: DirectoryHandle | null; supported?: boolean } = {}) {
+function setup(
+  o: {
+    pick?: DirectoryHandle | null;
+    supported?: boolean;
+    versions?: FolderVersion[];
+  } = {}
+) {
   const parent = new FakeDir('Papers');
   const links = new MemoryFolderLinks();
   const states: FolderState[] = [];
@@ -39,6 +47,7 @@ function setup(o: { pick?: DirectoryHandle | null; supported?: boolean } = {}) {
     },
     now: () => ++clock,
     publish: (s) => states.push(s),
+    ...(o.versions ? { versions: async () => o.versions! } : {}),
   });
   return {
     sync,
@@ -315,6 +324,93 @@ describe('unsupportedMessage', () => {
     assert.equal(
       unsupportedMessage({ brave: false }),
       'Saving to a folder needs Chrome, Edge or Brave (with its flag on). Use Download .zip instead.'
+    );
+  });
+});
+
+describe('FolderSync versions on disk (ADR 0015 B2)', () => {
+  const sha = (s: string) => createHash('sha256').update(s).digest('hex');
+  const version = (v: string, source: string): FolderVersion => ({
+    version: v,
+    source,
+    sha256: sha(source),
+    createdAt: Date.UTC(2026, 11, 1),
+  });
+  const versionsDir = (parent: FakeDir) =>
+    folder(parent).entriesMap.get('versions') as FakeDir;
+
+  test('a save writes the document’s versions beside the working files', async () => {
+    const versions = [version('0.1.0', 'one')];
+    const { sync, parent, last } = setup({ versions });
+    await sync.open('doc-1');
+    await sync.save(project('working'));
+    assert.equal(read(folder(parent), 'a-short-example.tex'), 'working');
+    assert.equal(
+      read(versionsDir(parent), 'a-short-example-v0.1.0.tex'),
+      'one'
+    );
+    assert.ok(versionsDir(parent).entriesMap.has('versions.json'));
+    assert.equal(
+      last().status,
+      'Saved to a-short-example/ in “Papers”: 1 file written, and version 0.1.0 in versions/.'
+    );
+  });
+
+  test('saving a version writes it to a linked folder without a click', async () => {
+    const versions = [version('0.1.0', 'one')];
+    const { sync, parent, last } = setup({ versions });
+    await sync.open('doc-1');
+    await sync.save(project('working'));
+    versions.unshift(version('0.2.0', 'two'));
+    await sync.saveVersions();
+    assert.equal(
+      read(versionsDir(parent), 'a-short-example-v0.2.0.tex'),
+      'two'
+    );
+    assert.equal(
+      last().status,
+      'Wrote version 0.2.0 to a-short-example/versions/.'
+    );
+    // The working .tex isn't touched by a version save.
+    assert.equal(read(folder(parent), 'a-short-example.tex'), 'working');
+  });
+
+  test('without a folder or standing permission, saving a version writes nothing', async () => {
+    const versions = [version('0.1.0', 'one')];
+    const { sync, parent, last } = setup({ versions });
+    await sync.open('doc-1');
+    await sync.saveVersions();
+    assert.equal(last().link, null);
+    await sync.save(project('working'));
+    const dir = folder(parent);
+    dir.state = 'prompt';
+    versions.unshift(version('0.2.0', 'two'));
+    await sync.saveVersions();
+    assert.equal(dir.asked, 0);
+    assert.equal(
+      versionsDir(parent).entriesMap.has('a-short-example-v0.2.0.tex'),
+      false
+    );
+  });
+
+  test('a version file changed in the folder is kept, and the status says so', async () => {
+    const versions = [version('0.1.0', 'one')];
+    const { sync, parent, last } = setup({ versions });
+    await sync.open('doc-1');
+    await sync.save(project('working'));
+    (
+      versionsDir(parent).entriesMap.get(
+        'a-short-example-v0.1.0.tex'
+      ) as FakeFile
+    ).bytes = text('edited');
+    await sync.saveVersions();
+    assert.equal(
+      read(versionsDir(parent), 'a-short-example-v0.1.0.tex'),
+      'edited'
+    );
+    assert.equal(
+      last().status,
+      'versions/a-short-example-v0.1.0.tex is different in the folder, so it was left as it is.'
     );
   });
 });

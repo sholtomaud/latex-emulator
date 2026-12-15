@@ -305,3 +305,58 @@ test('Open folder merges the folder’s .bib into the library, keeping the libra
   await openView(page, 'References');
   await expect(bib).toContainText('6 entries');
 });
+
+test('saving a version writes it to versions/ in the linked folder, and Open folder brings it back', async ({
+  page,
+}) => {
+  await fakePicker(page);
+  await openExplorer(page);
+  await setSource(page, SOURCE);
+  await panel(page).getByRole('button', { name: 'Save to folder…' }).click();
+  await expect(panel(page)).toContainText('Saved to a-short-example/');
+
+  const versions = page.getByRole('region', { name: 'Versions' });
+  await openView(page, 'Versions');
+  await versions.getByRole('button', { name: 'Save version' }).click();
+  await expect
+    .poll(() =>
+      readDisk(
+        page,
+        'Papers/a-short-example/versions/a-short-example-v0.0.1.tex'
+      )
+    )
+    .toBe(SOURCE);
+  const index = JSON.parse(
+    (await readDisk(page, 'Papers/a-short-example/versions/versions.json'))!
+  );
+  expect(index.document).toBe('a-short-example.tex');
+  expect(index.versions.map((v: { version: string }) => v.version)).toEqual([
+    '0.0.1',
+  ]);
+  // The working .tex keeps its name.
+  expect(
+    await readDisk(page, 'Papers/a-short-example/a-short-example.tex')
+  ).toBe(SOURCE);
+
+  // Opening the folder as a new document brings the version back.
+  await openView(page, 'Storage');
+  await page.evaluate(() => {
+    // The fake picker takes one folder name; point it at the project folder.
+    Object.defineProperty(window, 'showDirectoryPicker', {
+      configurable: true,
+      value: async () =>
+        (
+          await (
+            await navigator.storage.getDirectory()
+          ).getDirectoryHandle('Papers')
+        ).getDirectoryHandle('a-short-example'),
+    });
+  });
+  await panel(page).getByRole('button', { name: 'Open folder…' }).click();
+  await expect(panel(page)).toContainText(
+    'Brought back 1 version from versions/.'
+  );
+  await openView(page, 'Versions');
+  await expect(versions.getByRole('listitem')).toHaveCount(1);
+  await expect(versions.getByRole('listitem').first()).toContainText('v0.0.1');
+});

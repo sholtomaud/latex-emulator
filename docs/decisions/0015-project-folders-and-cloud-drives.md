@@ -145,7 +145,7 @@ Built as follows:
   the page when such a handle is read back from IndexedDB; the pinned
   image's does not. Run `e2e/specs/folder.spec.ts` in the container.
 
-**B2. Versions on disk (proposed).** File names don't carry the version.
+**B2. Versions on disk (built, December 2026).** File names don't carry the version.
 
 - **The working files** (`paper.tex`, its `.bib`, images) are the working
   copy, like a git working tree. Saves, and "save there as I type",
@@ -164,6 +164,23 @@ Built as follows:
   it is a snapshot.
 - **Opening a folder** with a `versions/` folder brings its versions back
   into the history, verified against their SHA-256.
+
+Built as follows (`src/workspace/folder-versions.ts`, pure):
+
+- **When.** Every save to the folder (by hand or as you type) also writes
+  the versions the folder lacks. Saving or relabelling a version writes it
+  straight away when the folder is linked and the browser still has
+  permission; it never prompts, so otherwise it waits for the next save.
+- **Never overwritten.** A version file already in the folder with
+  different text is left alone, reported in the status, and not listed in
+  the index (the index never vouches for text that isn't that version's).
+- **The index** (`{ format: 1, document, versions: [{ version, file,
+created, sha256, label? }] }`, newest first) keeps entries for versions
+  this browser doesn't have, such as ones saved from another machine. It
+  is rewritten only when it changed. Entries with an unsafe file name
+  (a folder or `..`), no semantic version or no SHA-256 are ignored.
+- **Opening a folder** imports each listed version whose file matches its
+  SHA-256; a missing or altered file is named in the status instead.
 
 **C. OneDrive (Microsoft Graph).**
 
