@@ -1,11 +1,10 @@
 import type { Diagnostic } from '../latex/diagnostics.ts';
-import type { CiteLookup, CiteLookupMode } from '../references/cite-lookup.ts';
-import { isCiteResponse, isDiagnosticsResponse } from './language-protocol.ts';
-import type {
-  AnalyzeRequest,
-  CiteRequest,
-  LibraryMessage,
+import type { CiteEntry } from '../references/cite-index.ts';
+import {
+  isDiagnosticsResponse,
+  isLibraryResponse,
 } from './language-protocol.ts';
+import type { AnalyzeRequest, LibraryRequest } from './language-protocol.ts';
 
 /** Just what we use of a Worker, so the client is tested without one. */
 export interface WorkerLike {
@@ -17,7 +16,8 @@ export interface WorkerLike {
 /**
  * The main thread's side of the language worker (ADR 0026). Each text gets
  * a new version; only the answer for the latest version is reported, with
- * the exact text it was computed for. Citation lookups are answered by id.
+ * the exact text it was computed for. The references library is indexed
+ * in the worker; the index of the latest library is kept here.
  */
 export class LanguageClient {
   private worker: WorkerLike | null;
@@ -25,8 +25,8 @@ export class LanguageClient {
   private version = 0;
   private source: string | null = null;
   private library: Record<string, string> | null = null;
-  private nextId = 0;
-  private pending = new Map<number, (lookup: CiteLookup | null) => void>();
+  private libraryVersion = 0;
+  private index: CiteEntry[] | null = null;
 
   constructor(
     worker: WorkerLike,
@@ -52,37 +52,28 @@ export class LanguageClient {
   setLibrary(sources: Record<string, string>): void {
     if (!this.worker || sources === this.library) return;
     this.library = sources;
-    const message: LibraryMessage = { type: 'library', sources };
-    this.worker.postMessage(message);
+    this.index = null;
+    const request: LibraryRequest = {
+      type: 'library',
+      version: ++this.libraryVersion,
+      sources,
+    };
+    this.worker.postMessage(request);
   }
 
-  /** The citation key at `offset` and the library entries for it. */
-  cite(
-    source: string,
-    offset: number,
-    mode: CiteLookupMode
-  ): Promise<CiteLookup | null> {
-    if (!this.worker) return Promise.resolve(null);
-    const id = ++this.nextId;
-    const request: CiteRequest = { type: 'cite', id, source, offset, mode };
-    return new Promise((resolve) => {
-      this.pending.set(id, resolve);
-      this.worker!.postMessage(request);
-    });
+  /** The latest library's entries, or null until the worker has indexed it. */
+  entries(): CiteEntry[] | null {
+    return this.index;
   }
 
   dispose(): void {
     this.worker?.terminate();
     this.worker = null;
-    for (const resolve of this.pending.values()) resolve(null);
-    this.pending.clear();
   }
 
   private receive(data: unknown): void {
-    if (isCiteResponse(data)) {
-      const resolve = this.pending.get(data.id);
-      this.pending.delete(data.id);
-      resolve?.(data.lookup);
+    if (isLibraryResponse(data)) {
+      if (data.version === this.libraryVersion) this.index = data.entries;
       return;
     }
     if (!isDiagnosticsResponse(data)) return;

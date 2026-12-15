@@ -2,8 +2,6 @@ import { analyze } from '../latex/analyze.ts';
 import type { Diagnostic } from '../latex/diagnostics.ts';
 import { indexLibrary } from '../references/cite-index.ts';
 import type { CiteEntry } from '../references/cite-index.ts';
-import { citeLookup } from '../references/cite-lookup.ts';
-import type { CiteLookup, CiteLookupMode } from '../references/cite-lookup.ts';
 
 /**
  * Messages between the editor and the language worker (ADR 0026).
@@ -11,9 +9,10 @@ import type { CiteLookup, CiteLookupMode } from '../references/cite-lookup.ts';
  * - `analyze` carries a version; the client drops any answer for an older
  *   one.
  * - `library` gives the worker the references library (file name → .bib
- *   text). It is indexed there, off the main thread, and has no answer.
- * - `cite` asks for the citation key at a cursor and the entries to offer
- *   or show; answered by id.
+ *   text), also versioned. The worker indexes it, off the main thread, and
+ *   sends the entries back: typeahead and hovers match against them on the
+ *   main thread, synchronously, because Monaco drops a trigger character
+ *   typed while an asynchronous completion request is pending.
  */
 export interface AnalyzeRequest {
   type: 'analyze';
@@ -21,17 +20,10 @@ export interface AnalyzeRequest {
   source: string;
 }
 
-export interface LibraryMessage {
+export interface LibraryRequest {
   type: 'library';
+  version: number;
   sources: Record<string, string>;
-}
-
-export interface CiteRequest {
-  type: 'cite';
-  id: number;
-  source: string;
-  offset: number;
-  mode: CiteLookupMode;
 }
 
 export interface DiagnosticsResponse {
@@ -40,13 +32,13 @@ export interface DiagnosticsResponse {
   diagnostics: Diagnostic[];
 }
 
-export interface CiteResponse {
-  type: 'cite';
-  id: number;
-  lookup: CiteLookup | null;
+export interface LibraryResponse {
+  type: 'library';
+  version: number;
+  entries: CiteEntry[];
 }
 
-export type WorkerResponse = DiagnosticsResponse | CiteResponse;
+export type WorkerResponse = DiagnosticsResponse | LibraryResponse;
 
 const isRecord = (x: unknown): x is Record<string, unknown> =>
   typeof x === 'object' && x !== null;
@@ -60,23 +52,13 @@ export function isAnalyzeRequest(m: unknown): m is AnalyzeRequest {
   );
 }
 
-function isLibraryMessage(m: unknown): m is LibraryMessage {
+function isLibraryRequest(m: unknown): m is LibraryRequest {
   return (
     isRecord(m) &&
     m.type === 'library' &&
+    typeof m.version === 'number' &&
     isRecord(m.sources) &&
     Object.values(m.sources).every((v) => typeof v === 'string')
-  );
-}
-
-function isCiteRequest(m: unknown): m is CiteRequest {
-  return (
-    isRecord(m) &&
-    m.type === 'cite' &&
-    typeof m.id === 'number' &&
-    typeof m.source === 'string' &&
-    typeof m.offset === 'number' &&
-    (m.mode === 'complete' || m.mode === 'hover')
   );
 }
 
@@ -89,22 +71,20 @@ export function isDiagnosticsResponse(m: unknown): m is DiagnosticsResponse {
   );
 }
 
-export function isCiteResponse(m: unknown): m is CiteResponse {
+export function isLibraryResponse(m: unknown): m is LibraryResponse {
   return (
     isRecord(m) &&
-    m.type === 'cite' &&
-    typeof m.id === 'number' &&
-    (m.lookup === null || isRecord(m.lookup))
+    m.type === 'library' &&
+    typeof m.version === 'number' &&
+    Array.isArray(m.entries)
   );
 }
 
 /**
- * The worker's message handler, holding the indexed library between
- * messages. Returns the answer to send, or null (no answer, or a message
- * it doesn't handle).
+ * The worker's message handler. Returns the answer to send, or null for a
+ * message it doesn't handle.
  */
 export function createResponder(): (m: unknown) => WorkerResponse | null {
-  let entries: CiteEntry[] = [];
   return (m) => {
     if (isAnalyzeRequest(m))
       return {
@@ -112,15 +92,11 @@ export function createResponder(): (m: unknown) => WorkerResponse | null {
         version: m.version,
         diagnostics: analyze(m.source).diagnostics,
       };
-    if (isLibraryMessage(m)) {
-      entries = indexLibrary(m.sources);
-      return null;
-    }
-    if (isCiteRequest(m))
+    if (isLibraryRequest(m))
       return {
-        type: 'cite',
-        id: m.id,
-        lookup: citeLookup(entries, m.source, m.offset, m.mode),
+        type: 'library',
+        version: m.version,
+        entries: indexLibrary(m.sources),
       };
     return null;
   };

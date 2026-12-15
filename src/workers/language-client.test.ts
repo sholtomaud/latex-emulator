@@ -72,22 +72,32 @@ describe('LanguageClient', () => {
     assert.equal(w.sent.length, 1);
   });
 
-  test('citation lookups are answered by id, in any order', async () => {
+  test('the worker’s index of the library is kept for lookups on this thread', () => {
     const w = fakeWorker();
     const client = new LanguageClient(w.worker, () => {});
+    assert.equal(client.entries(), null);
     client.setLibrary({
       refs: '@book{odum_energy_1996, author = {Odum, H. T.}, title = {T}, year = 1996}',
     });
-    w.answer(0); // the library: no reply
-    const a = client.cite('\\cite{od}', 8, 'complete');
-    const b = client.cite('\\cite{odum_energy_1996}', 9, 'hover');
-    w.answer(2);
-    w.answer(1);
+    w.answer(0);
     assert.deepEqual(
-      (await a)?.entries.map((e) => e.key),
+      client.entries()?.map((e) => e.key),
       ['odum_energy_1996']
     );
-    assert.equal((await b)?.context.prefix, 'odu');
+  });
+
+  test('an index for a library that has since changed is not kept', () => {
+    const w = fakeWorker();
+    const client = new LanguageClient(w.worker, () => {});
+    client.setLibrary({ a: '@misc{old, title={T}}' });
+    client.setLibrary({ a: '@misc{new, title={T}}' });
+    w.answer(0);
+    assert.equal(client.entries(), null);
+    w.answer(1);
+    assert.deepEqual(
+      client.entries()?.map((e) => e.key),
+      ['new']
+    );
   });
 
   test('the same library isn’t sent twice', () => {
@@ -99,14 +109,12 @@ describe('LanguageClient', () => {
     assert.equal(w.sent.length, 1);
   });
 
-  test('disposing answers pending lookups with nothing; later ones get nothing', async () => {
+  test('after dispose nothing more is sent', () => {
     const w = fakeWorker();
     const client = new LanguageClient(w.worker, () => {});
-    const pending = client.cite('\\cite{x}', 7, 'complete');
     client.dispose();
-    assert.equal(await pending, null);
-    assert.equal(await client.cite('\\cite{x}', 7, 'complete'), null);
     client.setLibrary({});
-    assert.equal(w.sent.length, 1);
+    client.analyze('x');
+    assert.equal(w.sent.length, 0);
   });
 });

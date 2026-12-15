@@ -9,13 +9,11 @@ export interface CitationServices {
   /**
    * The citation key at `offset` in `text` and the library entries to
    * offer (completing) or show (hovering); null outside a citation.
-   * Answered by the language worker where there is one (ADR 0026).
+   * Synchronous: Monaco drops a trigger character (`,`) typed while an
+   * asynchronous completion request is pending. The library's index comes
+   * from the language worker (ADR 0026).
    */
-  lookup(
-    text: string,
-    offset: number,
-    mode: CiteLookupMode
-  ): Promise<CiteLookup | null>;
+  lookup(text: string, offset: number, mode: CiteLookupMode): CiteLookup | null;
   /** Zotero matches for what was typed ([] when Zotero typeahead is off). */
   zotero(typed: string): Promise<ZoteroSuggestion[]>;
   /** A Zotero suggestion was chosen: add its entry to the library. */

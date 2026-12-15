@@ -814,13 +814,14 @@ const zoteroTypeahead = createZoteroTypeahead({
 /** Citation typeahead and hovers for the editor (src/language/cite-services.ts). */
 export const citationServices: CitationServices = {
   lookup(text, offset, mode) {
-    // In the language worker (ADR 0026); on this thread only without one.
-    const client = languageClient();
-    if (client) return client.cite(text, offset, mode);
+    // The library's index comes from the language worker (ADR 0026); built
+    // here only without one, or before its first answer.
+    const fromWorker = languageClient()?.entries();
+    if (fromWorker) return citeLookup(fromWorker, text, offset, mode);
     const { sources } = bibStore.getState();
     if (indexed?.sources !== sources)
       indexed = { sources, entries: indexLibrary(sources) };
-    return Promise.resolve(citeLookup(indexed.entries, text, offset, mode));
+    return citeLookup(indexed.entries, text, offset, mode);
   },
   zotero(typed) {
     if (!bibStore.getState().zotero.typeahead || !library)

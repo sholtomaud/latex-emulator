@@ -83,8 +83,7 @@ monaco.languages.registerCompletionItemProvider(LATEX_LANGUAGE_ID, {
     const text = model.getValue();
     const map = createPositionMap(text);
     const found =
-      services &&
-      (await services.lookup(text, map.toOffset(position), 'complete'));
+      services && services.lookup(text, map.toOffset(position), 'complete');
     if (!services || !found) return { suggestions: [] };
     const ctx = found.context;
     const a = map.toPosition(ctx.replace.start);
@@ -152,12 +151,11 @@ monaco.languages.registerCompletionItemProvider(LATEX_LANGUAGE_ID, {
 
 /** Hovering a citation key shows its reference. */
 monaco.languages.registerHoverProvider(LATEX_LANGUAGE_ID, {
-  async provideHover(model, position) {
+  provideHover(model, position) {
     const text = model.getValue();
     const map = createPositionMap(text);
     const found =
-      services &&
-      (await services.lookup(text, map.toOffset(position), 'hover'));
+      services && services.lookup(text, map.toOffset(position), 'hover');
     const e = found?.entries[0];
     if (!found || !e) return null;
     const ctx = found.context;

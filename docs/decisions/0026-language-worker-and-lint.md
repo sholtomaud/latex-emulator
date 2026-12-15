@@ -62,12 +62,17 @@ spelling (AGENTS §8) needs the worker.
   shows each finding once, so the moment before the worker's first answer
   has no duplicates.
 - **Citation lookups.** The worker receives the references library on
-  every change (`library`) and indexes it there, off the main thread
-  (35–150 ms for a large library). Typeahead and hovers ask it by id
-  (`cite`): the key at the cursor (`citeContextAt`, a full parse) and the
-  entries to offer or show (`citeLookup`, pure). Monaco's completion and
-  hover providers are async already. Without a worker the same
-  `citeLookup` runs on the main thread.
+  every change (`library`, versioned) and indexes it there, off the main
+  thread (35–150 ms for a large library), sending the entries back.
+  Typeahead and hovers then find the key at the cursor (`citeContextAt`)
+  and match the entries (`citeLookup`, pure) on the main thread,
+  synchronously. A first version asked the worker for each lookup, but
+  Monaco drops a trigger character (`,`) typed while an asynchronous
+  completion request is pending, so the next key's suggestions never
+  came (found by `cite-typeahead.spec.ts` on the host). The one parse per
+  lookup stays on the main thread: about 1 ms for the starter document,
+  about 10 ms for 2,000 lines. Without a worker, or before its first
+  answer, the index is built on the main thread as before.
 
 ## Consequences
 

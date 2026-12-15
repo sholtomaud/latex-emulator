@@ -173,9 +173,10 @@ In this order (agreed November 2026):
   re-read the library and undefined citations no longer scan it.
   `node scripts/bench-citations.ts` measures it: per render 148 → 20 ms
   with 400 citations, and 1.7 s → 15–52 ms with undefined citations or
-  while a key is typed. The citation lookups (`citeContextAt`, one
-  document parse per completion or hover) and the typeahead index now run
-  in the language worker (ADR 0026). Rust/WASM for `parseBib` only if it
+  while a key is typed. The typeahead index is now built in the language
+  worker (ADR 0026). Still on the main thread: one document parse per
+  completion or hover (`citeContextAt`, ~10 ms at 2,000 lines), which has
+  to stay synchronous for Monaco. Rust/WASM for `parseBib` only if it
   still blocks after that (AGENTS §2).
 
 - Fidelity measurement: switch the prose position checks in

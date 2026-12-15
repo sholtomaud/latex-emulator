@@ -21,24 +21,13 @@ describe('language worker protocol', () => {
     );
   });
 
-  test('a citation lookup uses the library the worker was last sent', () => {
+  test('the library is indexed in the worker and its entries sent back', () => {
     const respond = createResponder();
-    const ask = {
-      type: 'cite',
-      id: 3,
-      source: '\\cite{od}',
-      offset: 8,
-      mode: 'complete',
-    };
-    const before = respond(ask);
-    assert.ok(before?.type === 'cite');
-    assert.equal(before.id, 3);
-    assert.deepEqual(before.lookup?.entries, []);
-    assert.equal(respond({ type: 'library', sources: LIB }), null);
-    const after = respond(ask);
-    assert.ok(after?.type === 'cite');
+    const r = respond({ type: 'library', version: 2, sources: LIB });
+    assert.ok(r?.type === 'library');
+    assert.equal(r.version, 2);
     assert.deepEqual(
-      after.lookup?.entries.map((e) => e.key),
+      r.entries.map((e) => e.key),
       ['odum_energy_1996']
     );
   });
@@ -51,10 +40,10 @@ describe('language worker protocol', () => {
       { type: 'other', version: 1, source: '' },
       { type: 'analyze', version: '1', source: '' },
       { type: 'analyze', version: 1, source: 3 },
-      { type: 'cite', id: 1, source: '', offset: 0, mode: 'other' },
-      { type: 'cite', id: '1', source: '', offset: 0, mode: 'hover' },
-      { type: 'library', sources: null },
-      { type: 'library', sources: { a: 3 } },
+      { type: 'cite', id: 1, source: '', offset: 0, mode: 'hover' },
+      { type: 'library', version: 1, sources: null },
+      { type: 'library', version: 1, sources: { a: 3 } },
+      { type: 'library', sources: {} },
     ])
       assert.equal(respond(m), null);
   });
