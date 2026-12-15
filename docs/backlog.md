@@ -43,7 +43,8 @@ In this order (agreed November 2026):
    folder linked, each saved version is written once to
    `versions/<name>-v1.2.0.tex` and listed in `versions/versions.json`;
    opening a folder brings them back, checked against their SHA-256.
-3. **Local style rules** (ADR 0023, tier a): lint rules with no model, set
+3. **Local style rules** (ADR 0023, tier a; the lint framework they plug
+   into is done, ADR 0026): lint rules with no model, set
    by a style profile. They cover `Supervisor++`'s mechanical rules:
    banned constructions, fillers, the quotation protocol, rhythm, and
    em-dash density.
@@ -110,8 +111,10 @@ In this order (agreed November 2026):
   - Later: export a document other than the open one (from the explorer);
     automatic saving to the drive (off by default), versions in the
     drive.
-- Steps 12–13 of AGENTS §14 (the starter-document tour, the language
-  worker and the rest).
+- Steps 12–13 of AGENTS §14. Started: the language worker and the first
+  six lint rules (ADR 0026). Next in the worker: the syntax diagnostics,
+  symbols and citation lookups (one parse instead of two on the main
+  thread), then spelling. The starter-document tour is still to do.
 
 ## Deferred follow-ups (from ADRs and PRs)
 
