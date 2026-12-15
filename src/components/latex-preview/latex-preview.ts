@@ -203,7 +203,14 @@ export class LatexPreviewComponent extends BaseComponent {
       queueMicrotask(() => this.fitToPane());
     }
     this.title = result.title || 'document';
-    diagnosticsStore.setState({ source, diagnostics: result.diagnostics });
+    // The language worker reports the parse and structure findings
+    // (ADR 0026); without it, the preview reports them all.
+    diagnosticsStore.setState({
+      source,
+      diagnostics: diagnosticsStore.getState().language
+        ? result.renderDiagnostics
+        : result.diagnostics,
+    });
     this.page.replaceChildren(toDom(result.tree, this.page.ownerDocument));
   }
 

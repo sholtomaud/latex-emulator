@@ -112,9 +112,9 @@ In this order (agreed November 2026):
     automatic saving to the drive (off by default), versions in the
     drive.
 - Steps 12–13 of AGENTS §14. Started: the language worker and the first
-  six lint rules (ADR 0026). Next in the worker: the syntax diagnostics,
-  symbols and citation lookups (one parse instead of two on the main
-  thread), then spelling. The starter-document tour is still to do.
+  six lint rules, then the syntax diagnostics and citation lookups
+  (ADR 0026). Next in the worker: spelling. The starter-document tour is
+  still to do.
 
 ## Deferred follow-ups (from ADRs and PRs)
 
@@ -173,10 +173,9 @@ In this order (agreed November 2026):
   re-read the library and undefined citations no longer scan it.
   `node scripts/bench-citations.ts` measures it: per render 148 → 20 ms
   with 400 citations, and 1.7 s → 15–52 ms with undefined citations or
-  while a key is typed. Still on the main thread: one document parse per
-  completion or hover request (`citeContextAt`), and building the
-  typeahead index (≈75–150 ms, once per library change). Both move to
-  the language worker (step 13). Rust/WASM for `parseBib` only if it
+  while a key is typed. The citation lookups (`citeContextAt`, one
+  document parse per completion or hover) and the typeahead index now run
+  in the language worker (ADR 0026). Rust/WASM for `parseBib` only if it
   still blocks after that (AGENTS §2).
 
 - Fidelity measurement: switch the prose position checks in

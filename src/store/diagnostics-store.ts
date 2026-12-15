@@ -5,10 +5,13 @@ import type { SourcedDiagnostics } from './diagnostics-merge.ts';
 export interface DiagnosticsState {
   /** The exact source the preview's diagnostics were computed for. */
   source: string;
-  /** Syntax, reference and bibliography findings, from the preview's render. */
+  /**
+   * Reference, citation and bibliography findings from the preview's
+   * render; the syntax findings too when there is no language worker.
+   */
   diagnostics: Diagnostic[];
-  /** Lint findings from the language worker (ADR 0026); null without one. */
-  lint: SourcedDiagnostics | null;
+  /** Syntax and lint findings from the language worker (ADR 0026); null without one. */
+  language: SourcedDiagnostics | null;
 }
 
 /**
@@ -19,5 +22,5 @@ export interface DiagnosticsState {
 export const diagnosticsStore = new Store<DiagnosticsState>({
   source: '',
   diagnostics: [],
-  lint: null,
+  language: null,
 });

@@ -1,12 +1,15 @@
 import { LanguageClient } from './language-client.ts';
 import { documentStore } from '../store/document-store.ts';
 import { diagnosticsStore } from '../store/diagnostics-store.ts';
+import { bibStore } from '../store/bib-store.ts';
 import { debounce } from '../util/debounce.ts';
 
 /**
  * Browser wiring for the language worker (ADR 0026): every change of the
  * text is sent to it, and its findings go to the diagnostics store beside
- * the preview's. Without a worker (it failed to start) lint is just off.
+ * the preview's; so does the references library, for citation lookups.
+ * Without a worker (it failed to start), the preview reports the syntax
+ * findings, citation lookups run on the main thread, and lint is off.
  */
 let client: LanguageClient | null = null;
 
@@ -26,14 +29,14 @@ export function startLanguageService(): void {
     return;
   }
   const started = new LanguageClient(worker, (source, diagnostics) =>
-    diagnosticsStore.setState({ lint: { source, diagnostics } })
+    diagnosticsStore.setState({ language: { source, diagnostics } })
   );
   client = started;
   worker.addEventListener('error', (error) => {
     console.warn('The language worker failed; lint is off.', error);
     started.dispose();
     if (client === started) client = null;
-    diagnosticsStore.setState({ lint: null });
+    diagnosticsStore.setState({ language: null });
   });
   const send = debounce(
     () => client?.analyze(documentStore.getState().source),
@@ -41,4 +44,13 @@ export function startLanguageService(): void {
   );
   send();
   documentStore.addEventListener('change', send);
+  // The references library, for citation typeahead and hovers.
+  const library = () => client?.setLibrary(bibStore.getState().sources);
+  library();
+  bibStore.addEventListener('change', library);
+}
+
+/** The running language worker's client; null without one. */
+export function languageClient(): LanguageClient | null {
+  return client;
 }

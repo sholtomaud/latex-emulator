@@ -26,6 +26,8 @@ import type { ZoteroSearch, ZoteroSource } from '../references/zotero.ts';
 import { zoteroPluginActions } from '../references/zotero-plugin-service.ts';
 import { zoteroPluginStore } from '../store/zotero-plugin-store.ts';
 import { indexLibrary } from '../references/cite-index.ts';
+import { citeLookup } from '../references/cite-lookup.ts';
+import { languageClient } from '../workers/language-service.ts';
 import type { CiteEntry } from '../references/cite-index.ts';
 import { createZoteroTypeahead } from '../references/zotero-typeahead.ts';
 import { bibliographyFiles } from '../render/bibliography.ts';
@@ -811,11 +813,14 @@ const zoteroTypeahead = createZoteroTypeahead({
 
 /** Citation typeahead and hovers for the editor (src/language/cite-services.ts). */
 export const citationServices: CitationServices = {
-  entries() {
+  lookup(text, offset, mode) {
+    // In the language worker (ADR 0026); on this thread only without one.
+    const client = languageClient();
+    if (client) return client.cite(text, offset, mode);
     const { sources } = bibStore.getState();
     if (indexed?.sources !== sources)
       indexed = { sources, entries: indexLibrary(sources) };
-    return indexed.entries;
+    return Promise.resolve(citeLookup(indexed.entries, text, offset, mode));
   },
   zotero(typed) {
     if (!bibStore.getState().zotero.typeahead || !library)

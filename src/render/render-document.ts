@@ -80,6 +80,12 @@ export interface RenderResult {
   geometry: ArticleGeometry;
   /** Parse, structure and render diagnostics, in that order. */
   diagnostics: Diagnostic[];
+  /**
+   * Only what rendering finds (references, citations, the bibliography,
+   * images): the language worker reports the parse and structure ones
+   * (ADR 0026).
+   */
+  renderDiagnostics: Diagnostic[];
   /** Plain-text title, e.g. for the PDF file name. */
   title: string;
   /**
@@ -405,6 +411,7 @@ export function renderDocument(
       ...bibliography.diagnostics,
       ...renderer.diagnostics,
     ],
+    renderDiagnostics: [...bibliography.diagnostics, ...renderer.diagnostics],
     title: plainText(structure.metadata.title ?? []).trim(),
   };
 }

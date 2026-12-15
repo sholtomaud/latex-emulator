@@ -176,6 +176,18 @@ Text.
     ]);
   });
 
+  test('renderDiagnostics leaves out what the language worker reports (parse and structure)', () => {
+    const r = renderDocument(
+      '\\documentclass{article}\\begin{document}{\\ref{nope}\\end{document}',
+      { today: TODAY }
+    );
+    assert.ok(r.diagnostics.some((d) => d.code === 'syntax/unclosed-group'));
+    assert.deepStrictEqual(
+      r.renderDiagnostics.map((d) => d.code),
+      ['ref/undefined-reference']
+    );
+  });
+
   test('\\newpage, \\label and \\ref', () => {
     // Before any counter, LaTeX's \\@currentlabel is empty: \\ref prints nothing.
     assert.strictEqual(

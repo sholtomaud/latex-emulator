@@ -2,11 +2,12 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { LanguageClient } from './language-client.ts';
 import type { WorkerLike } from './language-client.ts';
-import { respond } from './language-protocol.ts';
+import { createResponder } from './language-protocol.ts';
 import type { Diagnostic } from '../latex/diagnostics.ts';
 
 /** A worker that answers only when told to, in any order. */
 function fakeWorker() {
+  const respond = createResponder();
   const sent: unknown[] = [];
   let listener: ((e: { data: unknown }) => void) | null = null;
   let terminated = false;
@@ -68,6 +69,44 @@ describe('LanguageClient', () => {
     client.dispose();
     assert.ok(w.terminated());
     client.analyze('y');
+    assert.equal(w.sent.length, 1);
+  });
+
+  test('citation lookups are answered by id, in any order', async () => {
+    const w = fakeWorker();
+    const client = new LanguageClient(w.worker, () => {});
+    client.setLibrary({
+      refs: '@book{odum_energy_1996, author = {Odum, H. T.}, title = {T}, year = 1996}',
+    });
+    w.answer(0); // the library: no reply
+    const a = client.cite('\\cite{od}', 8, 'complete');
+    const b = client.cite('\\cite{odum_energy_1996}', 9, 'hover');
+    w.answer(2);
+    w.answer(1);
+    assert.deepEqual(
+      (await a)?.entries.map((e) => e.key),
+      ['odum_energy_1996']
+    );
+    assert.equal((await b)?.context.prefix, 'odu');
+  });
+
+  test('the same library isn’t sent twice', () => {
+    const w = fakeWorker();
+    const client = new LanguageClient(w.worker, () => {});
+    const sources = { a: '' };
+    client.setLibrary(sources);
+    client.setLibrary(sources);
+    assert.equal(w.sent.length, 1);
+  });
+
+  test('disposing answers pending lookups with nothing; later ones get nothing', async () => {
+    const w = fakeWorker();
+    const client = new LanguageClient(w.worker, () => {});
+    const pending = client.cite('\\cite{x}', 7, 'complete');
+    client.dispose();
+    assert.equal(await pending, null);
+    assert.equal(await client.cite('\\cite{x}', 7, 'complete'), null);
+    client.setLibrary({});
     assert.equal(w.sent.length, 1);
   });
 });
