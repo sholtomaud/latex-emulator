@@ -40,6 +40,7 @@ browser with a self-hosted OpenType math font. Equation numbers, `\ref` and
 
   `multline` numbers its last line; `\nonumber`/`\notag` skip a number and
   `\tag` replaces it.
+
 - **Font:** Latin Modern Math, converted to WOFF2 (GUST Font License, like
   the text fonts). It has the same 806/−194 vertical metrics as LM Roman, so
   the ascent/descent overrides keep baselines aligned. The browser loads it

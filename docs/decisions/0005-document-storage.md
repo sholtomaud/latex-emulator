@@ -20,8 +20,8 @@ bibliographies arrive.
   - create, open, rename (unique, case-insensitive names), delete;
   - save (unchanged text is not rewritten);
   - import, export.
-  On first run it creates the sample document. Deleting the last document
-  leaves a fresh "Untitled".
+    On first run it creates the sample document. Deleting the last document
+    leaves a fresh "Untitled".
 - **Autosave:** 400ms after typing stops. Every action (open, new, import,
   delete, download) saves pending text first, so switching documents never
   drops keystrokes. A final save also runs when the tab is hidden or closed.

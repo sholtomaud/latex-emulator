@@ -29,7 +29,7 @@ project-local image references. The CSP now allows `img-src 'self' data:`.
     `info` is the parsed header (type, pixel size, resolution, or a PDF's
     page box);
   - `images`: `{ id: documentId + '/' + name, documentId, name, sha256,
-    updatedAt }`, where `name` is the path as `\includegraphics` reads it,
+updatedAt }`, where `name` is the path as `\includegraphics` reads it,
     e.g. `plots/energy.png`.
 
   "Reuse from another document" adds an `images` entry pointing at the
@@ -40,6 +40,7 @@ project-local image references. The CSP now allows `img-src 'self' data:`.
   transaction, so a blob is never orphaned. Deleting a document deletes
   its folder. The logic is `src/workspace/image-library.ts`, and the pure
   parts are in `src/images/`.
+
 - **Name resolution like graphicx.** An argument with an extension must
   match exactly. Without one, try pdflatex's `\DeclareGraphicsExtensions`
   order: `.pdf`, `.png`, `.jpg`, `.mps`, `.jpeg`, `.jbig2`, `.jb2`, then
@@ -89,6 +90,7 @@ project-local image references. The CSP now allows `img-src 'self' data:`.
   `\centering` (and `\raggedright`/`\raggedleft`) at the start of a
   paragraph now wraps the rest of its group in a block. Before, it wrapped
   inline text in a `span`, where `text-align` has no effect.
+
 - **Adding images.** The explorer gets an Images section for the open
   document (like Bibliography), with upload, drag-and-drop and paste from
   the clipboard, plus "Reuse from another document".

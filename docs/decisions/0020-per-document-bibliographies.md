@@ -52,8 +52,7 @@ Keep (a)'s single store, with (b)'s output:
   Nothing in the library is overwritten by opening a folder.
 
 - **Tests.**
-  - A unit test runs the BibTeX emulator (which matches real bibtex, ADR
-    0007) on the subset and on the whole library for `plainnat`, `unsrt`
+  - A unit test runs the BibTeX emulator (which matches real bibtex, ADR 0007) on the subset and on the whole library for `plainnat`, `unsrt`
     and `elsarticle-harv`; the `.bbl` files are identical.
   - CI's LaTeX-projects job compiles every exported project with real
     pdflatex and bibtex, with no undefined citations allowed.

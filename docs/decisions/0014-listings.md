@@ -44,6 +44,7 @@ pdflatex means emulating listings, not styling a `<pre>`.
   raise `syntax/unsupported-listings-option`, pointing at the `\begin` line,
   and are ignored: `breaklines`, `escapeinside`, `aboveskip`, `upquote`,
   `\color`, and others.
+
 - **Layout** (`src/render/listings.ts`):
   - **Fixed columns.** Each unit is a box n × basewidth wide. Each
     character's left margin comes from the Computer Modern widths, as

@@ -229,6 +229,12 @@ export interface EditorHooks {
   onAddComment?: (range: { start: number; end: number }) => void;
   /** The caret moved to this offset. */
   onCaret?: (offset: number) => void;
+  /**
+   * A paste: LaTeX to paste instead of the plain text, or null to paste
+   * as usual (ADR 0030). The plain text is pasted first, so one undo
+   * brings it back.
+   */
+  convertPaste?: (data: DataTransfer) => string | null;
 }
 
 /** A comment thread to underline (ADR 0025). */
@@ -340,6 +346,48 @@ export function createLatexEditor(
     },
   });
 
+  // Rich text and Markdown paste as LaTeX (ADR 0030). Capturing on the
+  // host runs before Monaco's own paste handler, which this then skips.
+  if (hooks.convertPaste) {
+    const convert = hooks.convertPaste;
+    host.addEventListener(
+      'paste',
+      (e) => {
+        const data = e.clipboardData;
+        if (!data || editor.getOption(monaco.editor.EditorOption.readOnly))
+          return;
+        const latex = convert(data);
+        if (latex === null) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        const plain = data.getData('text/plain');
+        const selection = editor.getSelection() ?? model.getFullModelRange();
+        const start = model.getOffsetAt(selection.getStartPosition());
+        editor.pushUndoStop();
+        editor.executeEdits('paste', [
+          { range: selection, text: plain, forceMoveMarkers: true },
+        ]);
+        editor.pushUndoStop();
+        const a = model.getPositionAt(start);
+        const b = model.getPositionAt(start + plain.length);
+        editor.executeEdits('paste-latex', [
+          {
+            range: new monaco.Range(
+              a.lineNumber,
+              a.column,
+              b.lineNumber,
+              b.column
+            ),
+            text: latex,
+            forceMoveMarkers: true,
+          },
+        ]);
+        editor.pushUndoStop();
+        editor.setPosition(model.getPositionAt(start + latex.length));
+      },
+      true
+    );
+  }
   return {
     getValue: () => model.getValue(),
     setValue: (v) => model.setValue(v),

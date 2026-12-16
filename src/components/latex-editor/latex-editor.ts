@@ -11,6 +11,8 @@ import { editorBridge, editorRequests } from '../../store/editor-bridge.ts';
 import { askAboutSelection } from '../../assistant/assistant-service.ts';
 import { comments } from '../../comments/comments-service.ts';
 import type { CommentsState } from '../../comments/comments-controller.ts';
+import { convertPaste } from '../../convert/paste.ts';
+import { htmlTree } from '../../convert/dom-tree.ts';
 import template from './latex-editor.html?raw';
 import style from './latex-editor.css?raw';
 
@@ -53,6 +55,7 @@ export class LatexEditorComponent extends BaseComponent {
           comments.startComment(range);
           uiStore.setState({ explorerOpen: true, sideView: 'comments' });
         },
+        convertPaste: (data) => this.convertPaste(data),
         onCaret: (offset) => {
           const at = comments.store
             .getState()
@@ -118,6 +121,25 @@ export class LatexEditorComponent extends BaseComponent {
     diagnosticsStore.addEventListener('change', ((
       e: CustomEvent<DiagnosticsState>
     ) => show(e.detail)) as EventListener);
+  }
+
+  noticeTimer = 0;
+
+  /** Word, Google Docs, web pages and Markdown paste as LaTeX (ADR 0030). */
+  convertPaste(data: DataTransfer): string | null {
+    const html = data.getData('text/html');
+    const result = convertPaste({
+      types: Array.from(data.types),
+      text: data.getData('text/plain'),
+      ...(html ? { html, tree: htmlTree(html) } : {}),
+    });
+    if (!result) return null;
+    const notice = this.querySelector<HTMLElement>('.paste-notice')!;
+    notice.textContent = `Pasted from ${result.from} as LaTeX. Undo (Ctrl/⌘+Z) to get the plain text instead.`;
+    notice.hidden = false;
+    clearTimeout(this.noticeTimer);
+    this.noticeTimer = window.setTimeout(() => (notice.hidden = true), 8000);
+    return result.latex;
   }
 }
 

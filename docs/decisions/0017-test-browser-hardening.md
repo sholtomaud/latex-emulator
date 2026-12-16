@@ -8,13 +8,14 @@ fixes, and it launches Chromium with its sandbox **off** unless asked
 web content could then reach the machine it runs on.
 
 Our exposure was already small:
+
 - the suites load only our own app on localhost, and the Pages suite our
   own GitHub Pages site;
 - the bibliography, Zotero and typeahead specs mock doi.org and Zotero with
   `page.route`;
 - CI runs every suite in the pinned Playwright container.
 
-But nothing *enforced* that a test stays off the internet, and
+But nothing _enforced_ that a test stays off the internet, and
 `npm run e2e`, `e2e:smoke` and `e2e:pages` ran the browser directly on the
 developer's machine, unsandboxed.
 

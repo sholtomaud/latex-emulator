@@ -33,11 +33,11 @@ showed that our ties (`~`) were too wide, which affects every document.
   - there is no interline glue above it: its top is the previous line's
     depth plus `\intextsep`;
   - the paragraph after it keeps the `\prevdepth` from before the float.
-  `\caption` numbers `Table n`/`Figure n` (counted separately), sets the
-  `\label` target, and is centred when it fits on one line. A longer caption
-  becomes a justified paragraph, as `\@makecaption` does. The space after
-  the colon includes TeX's extra space (a colon's `\sfcode` is 2000).
-  `\caption` outside a float is an error, and the caption is still shown.
+    `\caption` numbers `Table n`/`Figure n` (counted separately), sets the
+    `\label` target, and is centred when it fits on one line. A longer caption
+    becomes a justified paragraph, as `\@makecaption` does. The space after
+    the colon includes TeX's extra space (a colon's `\sfcode` is 2000).
+    `\caption` outside a float is an error, and the caption is still shown.
 - **Ties are interword spaces.** Latin Modern's U+00A0 is 0.5em wide, but
   TeX's `~` is the font's interword space (0.333em in LM Roman 10). We ship
   our own tiny fonts (`tie-<width>.ttf`, 768 bytes each, made by
