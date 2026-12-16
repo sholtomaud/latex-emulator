@@ -181,6 +181,8 @@ const SYMBOLS: Record<string, string> = {
   dots: '…',
   textellipsis: '…',
   textbackslash: '\\',
+  textasciicircum: '^',
+  textasciitilde: '~',
   textendash: '–',
   textemdash: '—',
   textbullet: '•',

@@ -73,6 +73,14 @@ describe('renderDocument: text styles', () => {
     );
   });
 
+  test('\\textasciicircum and \\textasciitilde print ^ and ~', () => {
+    // latex.ltx: \\DeclareTextSymbolDefault for both (TS1 in textcomp).
+    assert.strictEqual(
+      html('a\\textasciicircum{}b\\textasciitilde{}c'),
+      '<p>a^b~c</p>'
+    );
+  });
+
   test('typewriter text keeps quotes and dashes as typed', () => {
     assert.strictEqual(
       html("\\texttt{``--''}"),
