@@ -81,6 +81,34 @@ test.describe('Monaco editor', () => {
     await expect(page.locator('latex-editor .squiggly-warning')).toHaveCount(1);
   });
 
+  test('a misspelt word is marked, with corrections as quick fixes', async ({
+    page,
+  }) => {
+    await setSource(page, 'We recieve the colour and color of it.');
+    const squiggle = page.locator('latex-editor .squiggly-info');
+    // The dictionary loads in the worker after the first analysis.
+    await expect(squiggle).toHaveCount(1);
+    await squiggle.hover({ force: true });
+    await expect(
+      page.locator('.monaco-hover', {
+        hasText: '“recieve” is not in the dictionary.',
+      })
+    ).toBeVisible();
+    await page
+      .locator('latex-editor .view-lines span', { hasText: 'recieve' })
+      .first()
+      .click();
+    await page.keyboard.press('ControlOrMeta+.');
+    await page
+      .locator('.action-widget, .context-view')
+      .getByText('Change to “receive”')
+      .click();
+    await expect
+      .poll(() => editorValue(page))
+      .toBe('We receive the colour and color of it.');
+    await expect(squiggle).toHaveCount(0);
+  });
+
   test('fixing the error clears the marker', async ({ page }) => {
     await setSource(page, '\\begin{center}\ntext');
     await expect(page.locator('latex-editor .squiggly-error')).toHaveCount(1);

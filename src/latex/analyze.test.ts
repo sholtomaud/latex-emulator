@@ -1,6 +1,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { analyze } from './analyze.ts';
+import { HunspellDictionary } from './spell/hunspell.ts';
 
 describe('analyze', () => {
   test('lint findings for the source', () => {
@@ -37,6 +38,17 @@ describe('analyze', () => {
         'lint/straight-quote',
         'lint/number-range-dash',
       ]
+    );
+  });
+
+  test('with a dictionary, spelling too', () => {
+    const dictionary = new HunspellDictionary('', '2\nsee\nfigure');
+    const { diagnostics } = analyze('See Figure \\ref{a} bleh.', {
+      dictionary,
+    });
+    assert.deepEqual(
+      diagnostics.map((d) => d.code),
+      ['lint/tie-before-ref', 'spell/unknown-word']
     );
   });
 });

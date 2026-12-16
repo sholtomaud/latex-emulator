@@ -222,6 +222,7 @@ src/
 │                                 #   document-css.ts generates @font-face, @page and
 │                                 #   geometry custom properties
 ├── assets/fonts/                 # Latin Modern WOFF2 (Vite-fingerprinted) + GUST licence
+├── assets/dict/                  # Hunspell en_US/en_GB .aff/.dic (SCOWL; licences alongside)
 ├── language/                     # Monaco glue. monaco.ts (curated Monaco entry, the
 │                                 #   only runtime import of monaco-editor), Monarch
 │                                 #   grammar, and pure positions/markers mapping
@@ -244,8 +245,7 @@ crates/                           # Rust workspace (only if/when needed)
 └── latex-spell/ …                # each crate: lib.rs, wasm.rs, ts-rs exports
 public/
 ├── manifest.webmanifest          # + icon-192/512 and maskable PNGs (scripts/make-icons.ts)
-├── sw.js                         # hand-written service worker (ADR 0021)
-└── dict/                         # Hunspell .aff/.dic (licenses alongside)
+└── sw.js                         # hand-written service worker (ADR 0021)
 fixtures/                         # *.tex inputs + pdflatex references (see §10)
 docs/decisions/                   # short ADRs: NNNN-title.md
 e2e/
@@ -440,9 +440,12 @@ on-screen pages, implement our own lightweight paginator in
   AST (skipping commands, environment names, `\label`/`\ref`/`\cite` keys,
   math, verbatim, URLs, and comments if the user setting says so), tokenise them
   with `Intl.Segmenter`, and check them against a Hunspell-format dictionary
-  (`.aff`/`.dic`) loaded in the worker. Users get a per-document and a global
-  ignore list, plus "add to dictionary". Suggestions appear as quick-fixes.
-  The checker is the prime candidate for a Rust/WASM crate.
+  (`.aff`/`.dic`) loaded in the worker. Suggestions appear as quick-fixes.
+  Done (ADR 0027): `src/latex/spell/`, English with US and British
+  spellings both accepted, in TypeScript (about 40 ms for 2,000 lines).
+  Still to do: a per-document and a global ignore list, "add to
+  dictionary", and other languages. The checker stays the prime candidate
+  for a Rust/WASM crate if it ever blocks typing.
 
 ---
 
@@ -761,7 +764,8 @@ chosen branch.
     completion/hover, spell checking, pagination-accurate preview.
     ✅ The language worker and the first six lint rules, with quick fixes
     (ADR 0026); then the syntax diagnostics and the typeahead index moved
-    into it. Spelling is next.
+    into it. ✅ Spell checking in the worker, with corrections as quick
+    fixes (ADR 0027).
     ✅ Project zip export with a CI check that the sample compiles in real
     pdflatex (ADR 0015, phase A). ✅ Offline-first PWA: service worker,
     update prompt, installable manifest (ADR 0021).
