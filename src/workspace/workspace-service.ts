@@ -54,6 +54,7 @@ import { folderStore } from '../store/folder-store.ts';
 import { directoryOf } from './fs-access.ts';
 import type { DirectoryHandle } from './fs-access.ts';
 import { readProject } from './folder-save.ts';
+import { importReport, readProjectZip } from './project-import.ts';
 import { readVersions } from './folder-versions.ts';
 import { mergeBib } from '../references/bib-subset.ts';
 import type { Project } from './project.ts';
@@ -431,36 +432,93 @@ export const folderActions = {
       if (onDisk.rejected.length)
         notes.push(`Not brought back: ${onDisk.rejected.join('; ')}.`);
       const saved = { ...p.saved };
-      for (const bib of p.bibFiles) {
-        const file = `${bib.name}.bib`;
-        const mine = bibStore.getState().sources[bib.name];
-        if (mine === undefined) {
-          await library.importFile(file, bib.source);
-          continue;
-        }
-        const merge = mergeBib(mine, bib.source);
-        if (merge.added.length) {
-          await library.importFile(file, merge.text);
-          const n = merge.added.length;
-          notes.push(
-            `Added ${n} ${n === 1 ? 'entry' : 'entries'} to ${file} from the folder.`
-          );
-        }
-        if (merge.differing.length) {
-          const one = merge.differing.length === 1;
-          notes.push(
-            `${merge.differing.join(', ')} ${one ? 'differs' : 'differ'} in the folder’s ${file}; your library’s copy was kept.`
-          );
-          // Not a baseline: saving asks before replacing the folder's copy.
-          delete saved[file];
-        }
-      }
+      for (const file of await addBibFiles(p.bibFiles, notes, 'folder'))
+        // Not a baseline: saving asks before replacing the folder's copy.
+        delete saved[file];
       await folders.link(id, handle, { texPath: p.texPath, saved });
       if (p.missing.length)
         notes.push(`Not in the folder: ${p.missing.join(', ')}.`);
       folders.say(notes.join(' '));
     }),
 };
+
+/**
+ * Add a project's .bib files to the library, which is the one store of
+ * entries (ADR 0020): a file the library lacks is added whole; otherwise
+ * only the entries it lacks are, and a key in both keeps the library's
+ * copy and is reported. Returns the files that differ.
+ */
+async function addBibFiles(
+  bibFiles: { name: string; source: string }[],
+  notes: string[],
+  from: 'folder' | 'zip'
+): Promise<string[]> {
+  const differ: string[] = [];
+  if (!library) return differ;
+  for (const bib of bibFiles) {
+    const file = `${bib.name}.bib`;
+    const mine = bibStore.getState().sources[bib.name];
+    if (mine === undefined) {
+      await library.importFile(file, bib.source);
+      continue;
+    }
+    const merge = mergeBib(mine, bib.source);
+    if (merge.added.length) {
+      await library.importFile(file, merge.text);
+      const n = merge.added.length;
+      notes.push(
+        `Added ${n} ${n === 1 ? 'entry' : 'entries'} to ${file} from the ${from}.`
+      );
+    }
+    if (merge.differing.length) {
+      const one = merge.differing.length === 1;
+      notes.push(
+        `${merge.differing.join(', ')} ${one ? 'differs' : 'differ'} in the ${from}’s ${file}; your library’s copy was kept.`
+      );
+      differ.push(file);
+    }
+  }
+  return differ;
+}
+
+/**
+ * An Overleaf or Prism export (ADR 0028): each project in the zip becomes a
+ * document with its images and .bib entries, and a report of what didn't
+ * come along.
+ */
+async function importProjectZip(w: Workspace, file: File): Promise<void> {
+  let status: string;
+  try {
+    const read = await readProjectZip(
+      await unzip(new Uint8Array(await file.arrayBuffer())),
+      file.name
+    );
+    if (!read.ok) status = read.message;
+    else {
+      const reports: string[] = [];
+      for (const p of read.projects) {
+        await w.importFile(`${p.name}.tex`, p.source);
+        const id = workspaceStore.getState().activeId!;
+        if (images) {
+          await images.open(id);
+          for (const image of p.images)
+            await images.add(
+              image.name,
+              image.bytes as Uint8Array<ArrayBuffer>,
+              { keepPath: true }
+            );
+        }
+        const notes = [importReport(p)];
+        await addBibFiles(p.bibFiles, notes, 'zip');
+        reports.push(notes.join(' '));
+      }
+      status = reports.join(' ');
+    }
+  } catch (e) {
+    status = e instanceof Error ? e.message : String(e);
+  }
+  workspaceStore.setState({ importStatus: status });
+}
 
 export const storageActions = {
   /** The whole workspace as one zip (ADR 0019). */
@@ -551,8 +609,13 @@ export const workspaceActions = {
       await images?.deleteDocument(id);
       await folderLinks?.delete(id).catch(() => {});
     }),
+  /** A .tex file, or an Overleaf or Prism project zip (ADR 0028). */
   importFile: (file: File) =>
-    act(async (w) => w.importFile(file.name, await file.text())),
+    act(async (w) =>
+      /\.zip$/i.test(file.name) || file.type === 'application/zip'
+        ? importProjectZip(w, file)
+        : w.importFile(file.name, await file.text())
+    ),
   download: (id?: string) =>
     act((w) => {
       const file = id ? w.exportDocument(id) : w.exportActive();

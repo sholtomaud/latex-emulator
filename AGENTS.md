@@ -330,7 +330,8 @@ document (ADR 0003).
 `\hyperref`/`\href`/`\url`, `twocolumn`, `geometry` package options.
 
 **Tier 3 (stretch):** `theorem`-style environments,
-multi-file projects (`\input`/`\include`), Knuth–Plass justification, other
+multi-file projects (`\input`/`\include`; an imported project's are
+merged into one document for now, ADR 0028), Knuth–Plass justification, other
 document classes (`report`, `letter`).
 
 Anything outside the subset: parse it generically (command + brace groups),
@@ -663,6 +664,10 @@ chosen branch.
   work. A failed save is reported, never silent. `localStorage` holds only
   small preferences (open document, explorer state, last backup time).
   Open and save `.tex` files with `<input type=file>` and a download link.
+  The same Import button takes a project `.zip` from Overleaf or Prism:
+  each project in it becomes a document with its figures and `.bib`
+  entries, `\input`/`\include` files merged in, and a report of what
+  the emulator doesn't support (ADR 0028).
   In Chromium, a document's project folder can be saved to and opened from
   a folder on disk with the File System Access API (ADR 0015 phase B); a
   change made in the folder is never overwritten without asking. Saved
