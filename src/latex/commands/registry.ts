@@ -269,6 +269,13 @@ cmd('TeX', '', 'The TeX logo.', 'symbol');
 cmd(['ldots', 'dots', 'textellipsis'], '', 'Ellipsis …', 'symbol');
 cmd('textbackslash', '', 'Backslash \\', 'symbol');
 cmd(
+  'textasciicircum',
+  '',
+  'Circumflex ^ (^ alone starts a superscript).',
+  'symbol'
+);
+cmd('textasciitilde', '', 'Tilde ~ (~ alone is a tie).', 'symbol');
+cmd(
   [
     'textendash',
     'textemdash',

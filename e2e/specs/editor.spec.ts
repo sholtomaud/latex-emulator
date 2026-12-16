@@ -109,6 +109,58 @@ test.describe('Monaco editor', () => {
     await expect(squiggle).toHaveCount(0);
   });
 
+  test('newcomer errors explain themselves and fix in one click (#89)', async ({
+    page,
+  }) => {
+    await setSource(page, 'Smith & Jones, where x_1 is small.');
+    await expect(page.locator('latex-editor .squiggly-error')).toHaveCount(2);
+    await page
+      .locator('latex-editor .view-lines span', { hasText: 'x_1' })
+      .first()
+      .click();
+    // Inside "x_1": its two fixes, maths first.
+    await page.keyboard.press('ControlOrMeta+.');
+    await page
+      .locator('.action-widget, .context-view')
+      .getByText('Put “x_1” in maths: $x_1$')
+      .click();
+    await expect
+      .poll(() => editorValue(page))
+      .toBe('Smith & Jones, where $x_1$ is small.');
+    await expect(page.locator('latex-editor .squiggly-error')).toHaveCount(1);
+    await page.locator('latex-editor .squiggly-error').hover({ force: true });
+    await expect(
+      page.locator('.monaco-hover', {
+        hasText: 'separates table columns',
+      })
+    ).toBeVisible();
+  });
+
+  test('a missing \\usepackage is added by its quick fix (#89)', async ({
+    page,
+  }) => {
+    await setSource(
+      page,
+      '\\documentclass{article}\n\\begin{document}\n\\includegraphics{plot}\n\\end{document}'
+    );
+    const squiggle = page.locator('latex-editor .squiggly-warning');
+    await expect(squiggle).toHaveCount(1);
+    await page
+      .locator('latex-editor .view-lines span', { hasText: 'includegraphics' })
+      .first()
+      .click();
+    await page.keyboard.press('ControlOrMeta+.');
+    await page
+      .locator('.action-widget, .context-view')
+      .getByText('Add \\usepackage{graphicx}')
+      .click();
+    await expect
+      .poll(() => editorValue(page))
+      .toBe(
+        '\\documentclass{article}\n\\usepackage{graphicx}\n\\begin{document}\n\\includegraphics{plot}\n\\end{document}'
+      );
+  });
+
   test('fixing the error clears the marker', async ({ page }) => {
     await setSource(page, '\\begin{center}\ntext');
     await expect(page.locator('latex-editor .squiggly-error')).toHaveCount(1);

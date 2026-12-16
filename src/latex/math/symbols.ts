@@ -398,3 +398,54 @@ export function mapAlphabet(ch: string, alphabet: Alphabet): string {
     return String.fromCodePoint(digit + code - 48);
   return ch;
 }
+
+/** Structural maths commands mathml.ts translates (fractions, fonts, fences…). */
+const MATH_STRUCTURE = new Set([
+  'bmod',
+  'frac',
+  'dfrac',
+  'tfrac',
+  'cfrac',
+  'binom',
+  'dbinom',
+  'tbinom',
+  'sqrt',
+  'left',
+  'middle',
+  'right',
+  'operatorname',
+  'mathrm',
+  'mathup',
+  'mathbf',
+  'mathit',
+  'mathbb',
+  'mathcal',
+  'mathscr',
+  'mathfrak',
+  'mathsf',
+  'mathtt',
+  'boldsymbol',
+  'bm',
+  'overset',
+  'stackrel',
+  'underset',
+  'overbrace',
+  'underbrace',
+  'not',
+]);
+
+/**
+ * A command that only means something in maths (\alpha, \frac, \leq…), so
+ * one written in text needs $…$ (the newcomer's error, #89).
+ */
+export function isMathCommand(name: string): boolean {
+  return (
+    ORDINARY[name] !== undefined ||
+    OPERATORS[`\\${name}`] !== undefined ||
+    BIG_OPERATORS[name] !== undefined ||
+    FUNCTIONS.has(name) ||
+    LIMIT_FUNCTIONS[name] !== undefined ||
+    ACCENTS[name] !== undefined ||
+    MATH_STRUCTURE.has(name)
+  );
+}

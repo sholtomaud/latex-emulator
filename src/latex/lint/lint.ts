@@ -7,6 +7,7 @@ import { numberRangeDash } from './rules/number-range-dash.ts';
 import { straightQuote } from './rules/straight-quote.ts';
 import { duplicateLabel } from './rules/duplicate-label.ts';
 import { displayDollars } from './rules/display-dollars.ts';
+import { missingPackage } from './rules/missing-package.ts';
 
 /** Every lint rule (AGENTS §8), one file each in rules/. */
 export const LINT_RULES: readonly LintRule[] = [
@@ -16,6 +17,7 @@ export const LINT_RULES: readonly LintRule[] = [
   straightQuote,
   duplicateLabel,
   displayDollars,
+  missingPackage,
 ];
 
 /** Run every rule; findings in source order. */
