@@ -183,6 +183,9 @@ src/
 │                                 #   review/: the reviewing agent (ADR 0025)
 ├── convert/                      # pure: pasted HTML (Word, Google Docs, web) and
 │                                 #   Markdown → LaTeX (ADR 0030)
+├── share/                        # share for feedback (ADR 0031): the document and
+│                                 #   comments in a link's #fragment, quotes found in
+│                                 #   the source (pure, tested), and its browser wiring
 ├── comments/                     # comment threads (ADR 0025): anchors that follow
 │                                 #   edits, threads, the controller (pure, tested)
 ├── workspace/                    # documents: pure Workspace logic, names, and the
@@ -196,7 +199,9 @@ src/
 │   ├── assistant-panel/          # the secondary side bar (Ctrl/⌘+Alt+B): the
 │   │                             #   assistant's chat, pinned or floating (ADR 0023)
 │   ├── assistant-setup/          # providers, keys and models (a side bar view)
-│   ├── comments-panel/           # the Comments view: threads, reply, resolve
+│   ├── comments-panel/           # the Comments view: threads, reply, resolve,
+│   │                             #   Share for feedback (ADR 0031)
+│   ├── review-page/              # /review: a shared document, read and commented on
 │   ├── document-explorer/        # the primary side bar (Ctrl/⌘+B): Explorer,
 │   │                             #   Versions, References, Storage, Comments
 │   │                             #   and Assistant setup views
@@ -494,7 +499,10 @@ on-screen pages, implement our own lightweight paginator in
   are kept for the session; if the user ticks Remember, they go to one
   vault (`src/storage/vault.ts`): the browser's password manager where it
   has one, else encrypted on this device in their own IndexedDB database.
-  Never `localStorage`, backups or project folders. The plugin checks
+  Never `localStorage`, backups or project folders. Share for feedback
+  (ADR 0031) uploads nothing: the document goes in the link's #fragment,
+  which browsers never send to a server, and the reviewer's comments come
+  back the same way; whoever has the link can read the document. The plugin checks
   `Host`, `Origin` and the token on every request. Documents live in
   OPFS/IndexedDB on the user's device.
 
@@ -672,7 +680,8 @@ chosen branch.
   Open and save `.tex` files with `<input type=file>` and a download link.
   Pasted rich text (Word, Google Docs, web pages) and Markdown (a
   chatbot's answer) arrive as LaTeX; one undo gives the plain text
-  (ADR 0030).
+  (ADR 0030). A document is shared for feedback as a link that holds
+  it; the reviewer's comments come back as a link too (ADR 0031).
   The same Import button takes a project `.zip` from Overleaf or Prism:
   each project in it becomes a document with its figures and `.bib`
   entries, `\input`/`\include` files merged in, and a report of what

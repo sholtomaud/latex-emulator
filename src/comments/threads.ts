@@ -5,10 +5,13 @@
  */
 import type { Anchor } from './anchors.ts';
 
-export type Author = 'you' | 'assistant';
+/** A reviewer comments through a shared link (ADR 0031). */
+export type Author = 'you' | 'assistant' | 'reviewer';
 
 export interface Message {
   author: Author;
+  /** A reviewer's name, as they gave it. */
+  name?: string;
   text: string;
   /** ms since the epoch */
   at: number;
@@ -27,17 +30,30 @@ export function newThread(t: {
   id: string;
   anchor: Anchor;
   author: Author;
+  name?: string;
   text: string;
   at: number;
 }): Thread {
+  const first: Message = {
+    author: t.author,
+    ...(t.name ? { name: t.name } : {}),
+    text: t.text.trim(),
+    at: t.at,
+  };
   return {
     id: t.id,
     anchor: t.anchor,
     openedBy: t.author,
     status: 'open',
-    messages: [{ author: t.author, text: t.text.trim(), at: t.at }],
+    messages: [first],
     updatedAt: t.at,
   };
+}
+
+/** Who wrote a message, for display. */
+export function authorLabel(m: Message): string {
+  if (m.author === 'reviewer') return m.name?.trim() || 'Reviewer';
+  return m.author === 'you' ? 'You' : 'Assistant';
 }
 
 export function addMessage(
@@ -55,9 +71,9 @@ export function addMessage(
   };
 }
 
-/** You resolve any thread; the assistant only those it opened. */
+/** You resolve any thread; the assistant only those it opened; a reviewer none. */
 export const canResolve = (thread: Thread, who: Author) =>
-  who === 'you' || thread.openedBy === 'assistant';
+  who === 'you' || (who === 'assistant' && thread.openedBy === 'assistant');
 
 export function setResolved(
   thread: Thread,
@@ -87,7 +103,8 @@ const isObj = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
 const isNum = (v: unknown): v is number =>
   typeof v === 'number' && Number.isFinite(v);
-const isAuthor = (v: unknown): v is Author => v === 'you' || v === 'assistant';
+const isAuthor = (v: unknown): v is Author =>
+  v === 'you' || v === 'assistant' || v === 'reviewer';
 
 function parseThread(v: unknown): Thread | null {
   if (!isObj(v) || typeof v.id !== 'string' || !isObj(v.anchor)) return null;
@@ -103,10 +120,16 @@ function parseThread(v: unknown): Thread | null {
       !isObj(m) ||
       !isAuthor(m.author) ||
       typeof m.text !== 'string' ||
-      !isNum(m.at)
+      !isNum(m.at) ||
+      (m.name !== undefined && typeof m.name !== 'string')
     )
       return null;
-    messages.push({ author: m.author, text: m.text, at: m.at });
+    messages.push({
+      author: m.author,
+      ...(typeof m.name === 'string' ? { name: m.name } : {}),
+      text: m.text,
+      at: m.at,
+    });
   }
   return {
     id: v.id,

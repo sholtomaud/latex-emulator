@@ -24,6 +24,19 @@
   line-height: 1.4;
 }
 
+:host .share {
+  margin-bottom: 0.5rem;
+}
+
+:host .share-status {
+  margin: 0.25rem 0;
+  color: var(--boba-text-muted);
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+:host .share-status:empty,
+:host .share-link[hidden],
 :host .comments-empty[hidden],
 :host .comment-draft[hidden],
 :host .thread-lost[hidden] {

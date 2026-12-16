@@ -66,6 +66,8 @@ export class CommentsController {
   });
   private deps: CommentsDeps;
   private timer: ReturnType<typeof setTimeout> | null = null;
+  /** The last openDocument, until its stored threads are in. */
+  private opening: Promise<void> = Promise.resolve();
 
   constructor(deps: CommentsDeps) {
     this.deps = deps;
@@ -76,7 +78,25 @@ export class CommentsController {
     return thread.anchor.start >= thread.anchor.end;
   }
 
-  async openDocument(documentId: string, source: string) {
+  openDocument(documentId: string, source: string): Promise<void> {
+    this.opening = this.load(documentId, source);
+    return this.opening;
+  }
+
+  /**
+   * Wait for the open document's threads to load; true if `documentId` is
+   * the one open then (so threads added now aren't overwritten).
+   */
+  async ready(documentId: string): Promise<boolean> {
+    let opening: Promise<void>;
+    do {
+      opening = this.opening;
+      await opening;
+    } while (opening !== this.opening);
+    return this.store.getState().documentId === documentId;
+  }
+
+  private async load(documentId: string, source: string) {
     await this.flush();
     this.store.setState({
       documentId,
@@ -137,6 +157,33 @@ export class CommentsController {
     });
     await this.commit(sortThreads([...this.store.getState().threads, thread]));
     return thread;
+  }
+
+  /**
+   * A reviewer's comments from a shared link (ADR 0031), each a thread in
+   * their name. Returns how many were added (empty ones are skipped).
+   */
+  async addReview(
+    reviewer: string,
+    items: { anchor: Anchor; text: string }[]
+  ): Promise<number> {
+    const added = items
+      .filter((i) => i.anchor.end > i.anchor.start && i.text.trim())
+      .map((i) =>
+        newThread({
+          id: this.deps.newId(),
+          anchor: i.anchor,
+          author: 'reviewer',
+          name: reviewer,
+          text: i.text,
+          at: this.deps.now(),
+        })
+      );
+    if (added.length)
+      await this.commit(
+        sortThreads([...this.store.getState().threads, ...added])
+      );
+    return added.length;
   }
 
   async reply(id: string, author: Author, text: string) {

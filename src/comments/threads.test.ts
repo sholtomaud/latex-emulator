@@ -2,6 +2,7 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   addMessage,
+  authorLabel,
   canResolve,
   newThread,
   parseThreads,
@@ -99,5 +100,33 @@ describe('comment threads', () => {
       ]),
       []
     );
+  });
+
+  test('a reviewer’s thread (ADR 0031): named, kept in storage, resolved only by you', () => {
+    const r = newThread({
+      id: 'r1',
+      anchor: { start: 0, end: 4, quote: 'Text' },
+      author: 'reviewer',
+      name: 'Alex',
+      text: 'Cite this?',
+      at,
+    });
+    assert.deepEqual(r.messages[0], {
+      author: 'reviewer',
+      name: 'Alex',
+      text: 'Cite this?',
+      at,
+    });
+    assert.equal(authorLabel(r.messages[0]), 'Alex');
+    assert.equal(authorLabel({ author: 'reviewer', text: '', at }), 'Reviewer');
+    assert.equal(authorLabel({ author: 'you', text: '', at }), 'You');
+    assert.equal(
+      authorLabel({ author: 'assistant', text: '', at }),
+      'Assistant'
+    );
+    assert.deepEqual(parseThreads(JSON.parse(JSON.stringify([r]))), [r]);
+    assert.equal(canResolve(r, 'you'), true);
+    assert.equal(canResolve(r, 'assistant'), false);
+    assert.equal(canResolve(r, 'reviewer'), false);
   });
 });

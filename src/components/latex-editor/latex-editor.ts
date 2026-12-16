@@ -11,6 +11,7 @@ import { editorBridge, editorRequests } from '../../store/editor-bridge.ts';
 import { askAboutSelection } from '../../assistant/assistant-service.ts';
 import { comments } from '../../comments/comments-service.ts';
 import type { CommentsState } from '../../comments/comments-controller.ts';
+import { authorLabel } from '../../comments/threads.ts';
 import { convertPaste } from '../../convert/paste.ts';
 import { htmlTree } from '../../convert/dom-tree.ts';
 import template from './latex-editor.html?raw';
@@ -80,9 +81,7 @@ export class LatexEditorComponent extends BaseComponent {
             end: t.anchor.end,
             focused: t.id === focus,
             hover: t.messages
-              .map(
-                (m) => `${m.author === 'you' ? 'You' : 'Assistant'}: ${m.text}`
-              )
+              .map((m) => `${authorLabel(m)}: ${m.text}`)
               .join('\n'),
           }))
       );

@@ -1,5 +1,18 @@
 <section class="comments" aria-label="Comments">
   <h2 class="comments-title">Comments</h2>
+  <div class="share" aria-label="Share for feedback" role="group">
+    <button type="button" class="comment-button share-button">
+      Share for feedback
+    </button>
+    <p class="share-status" role="status"></p>
+    <input
+      class="comment-input share-link"
+      type="text"
+      readonly
+      aria-label="Review link"
+      hidden
+    />
+  </div>
   <form class="comment-draft" aria-label="New comment" hidden>
     <blockquote class="comment-quote draft-quote"></blockquote>
     <textarea
