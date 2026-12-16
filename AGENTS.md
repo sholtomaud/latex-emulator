@@ -181,6 +181,8 @@ src/
 │                                 #   streaming, keys, pane sizing, the tool loop
 │                                 #   (pure, tested), and its browser wiring;
 │                                 #   review/: the reviewing agent (ADR 0025)
+├── convert/                      # pure: pasted HTML (Word, Google Docs, web) and
+│                                 #   Markdown → LaTeX (ADR 0030)
 ├── comments/                     # comment threads (ADR 0025): anchors that follow
 │                                 #   edits, threads, the controller (pure, tested)
 ├── workspace/                    # documents: pure Workspace logic, names, and the
@@ -668,6 +670,9 @@ chosen branch.
   work. A failed save is reported, never silent. `localStorage` holds only
   small preferences (open document, explorer state, last backup time).
   Open and save `.tex` files with `<input type=file>` and a download link.
+  Pasted rich text (Word, Google Docs, web pages) and Markdown (a
+  chatbot's answer) arrive as LaTeX; one undo gives the plain text
+  (ADR 0030).
   The same Import button takes a project `.zip` from Overleaf or Prism:
   each project in it becomes a document with its figures and `.bib`
   entries, `\input`/`\include` files merged in, and a report of what

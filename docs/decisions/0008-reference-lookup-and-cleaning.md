@@ -19,6 +19,7 @@ BibTeX (§14), and nothing may send document content off the device (§9).
     `10.48550/arXiv.<id>`.
 
   Only that identifier is sent, on an explicit "Add" by the user.
+
 - **CSP relaxation:** `connect-src` gains `https://doi.org` and the hosts it
   redirects content negotiation to: `api.crossref.org`, `data.crossref.org`,
   `api.datacite.org`, `data.datacite.org`, `data.crosscite.org` and
@@ -45,6 +46,7 @@ BibTeX (§14), and nothing may send document content off the device (§9).
   - the year.
 
   Collisions anywhere in the library get `a`, `b`, … suffixes.
+
 - **Cleaning is conservative** (`src/references/clean.ts`):
   - It rewrites only the entries BibTeX reads, using source spans from the
     parser, and keeps all other text byte for byte.

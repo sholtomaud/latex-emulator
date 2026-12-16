@@ -31,6 +31,7 @@ template uses `[preprint,12pt]`.
   `\ExecuteOptions{a4paper,…}` does nothing, because elsarticle never
   declares `a4paper`, so the default paper is **letter**, as pdflatex
   shows.
+
 - **Front matter** (`elsFrontmatter`, pure). The model holds:
   - title, authors and their superscripts in the class's order
     (affiliation letters, then `\fnref` numbers, then the `\corref` star),
@@ -47,6 +48,7 @@ template uses `[preprint,12pt]`.
   address:", URLs, then numbered notes) become the first footnotes,
   collected at the end like all footnotes (ADR 0003). `\fntext` numbers
   continue into the body's footnotes.
+
 - **Spacing**, from elsarticle.cls and measured with
   `fixtures/elsarticle-basic`:
   - 18pt after the title, 10pt before the addresses, 36pt and a rule
@@ -87,6 +89,7 @@ template uses `[preprint,12pt]`.
 
   One fixture sentence was shortened: as first written, its line needed
   TeX's interword shrink (the known Knuth–Plass gap).
+
 - The title-page notes are at the end of the document, not at the foot of
   page 1, until there is on-screen pagination (ADR 0003).
 - CI's LaTeX-projects job installs `texlive-publishers`, so the exported
