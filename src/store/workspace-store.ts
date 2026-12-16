@@ -6,6 +6,8 @@ export interface WorkspaceStoreState extends WorkspaceState {
   ready: boolean;
   /** What the last Save version did ('' when nothing to say). */
   versionStatus: string;
+  /** What the last project zip import did (ADR 0028), '' when nothing. */
+  importStatus: string;
 }
 
 /** The document list and which one is open (published by the workspace). */
@@ -16,4 +18,5 @@ export const workspaceStore = new Store<WorkspaceStoreState>({
   versions: [],
   ready: false,
   versionStatus: '',
+  importStatus: '',
 });

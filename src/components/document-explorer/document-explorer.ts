@@ -138,8 +138,10 @@ export class DocumentExplorerComponent extends BaseComponent {
     activeId,
     versions,
     versionStatus,
+    importStatus,
   }: WorkspaceStoreState) {
     this.querySelector('.version-status')!.textContent = versionStatus;
+    this.querySelector('.import-status')!.textContent = importStatus;
     const items = documents.map((doc) =>
       this.renderItem(doc, doc.id === activeId)
     );

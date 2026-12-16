@@ -4,6 +4,7 @@ import { bibliographyFiles } from '../render/bibliography.ts';
 import { graphicReferences } from '../images/references.ts';
 import { resolveGraphic } from '../images/resolve.ts';
 import { nameFromFileName } from './names.ts';
+import { inlineInputs } from './tex-inputs.ts';
 
 /**
  * Saving a document's project folder into a folder on this computer, and
@@ -128,13 +129,26 @@ export interface OpenedProject {
   missing: string[];
   /** Hashes of what was read: the baseline for saving back. */
   saved: SavedHashes;
+  /** \input and \include files merged into `source` (only with `inline`). */
+  inlined: string[];
+}
+
+export interface ReadProjectOptions {
+  /**
+   * Merge \input and \include files into the main source (an imported
+   * project, ADR 0028). Off for a folder that is saved back to.
+   */
+  inline?: boolean;
 }
 
 const decode = (b: Uint8Array) => new TextDecoder().decode(b);
+/** Files no \input reads: images, PDFs and archives. */
+const BINARY = /\.(png|jpe?g|gif|bmp|tiff?|eps|pdf|zip|gz|jbig2|jb2)$/i;
 
 /** The project in a folder: its main .tex and the files that .tex uses. */
 export async function readProject(
-  dir: ProjectDirectory
+  dir: ProjectDirectory,
+  options: ReadProjectOptions = {}
 ): Promise<
   { ok: true; project: OpenedProject } | { ok: false; message: string }
 > {
@@ -147,15 +161,29 @@ export async function readProject(
     };
   const sources = new Map<string, string>();
   for (const p of texPaths) sources.set(p, decode((await dir.read(p))!));
+  const isMain = (p: string) => sources.get(p)!.includes('\\begin{document}');
   const texPath =
     texPaths.find((p) => p.replace(/\.tex$/i, '') === dir.name) ??
-    texPaths.find((p) => sources.get(p)!.includes('\\begin{document}')) ??
+    // Overleaf's and Prism's default name for the main file.
+    texPaths.find((p) => /^main\.tex$/i.test(p) && isMain(p)) ??
+    texPaths.find(isMain) ??
     texPaths[0];
-  const source = sources.get(texPath)!;
+  const original = sources.get(texPath)!;
   const saved: SavedHashes = {
-    [texPath]: await sha256Bytes(new TextEncoder().encode(source)),
+    [texPath]: await sha256Bytes(new TextEncoder().encode(original)),
   };
   const missing: string[] = [];
+  let source = original;
+  let inlined: string[] = [];
+  if (options.inline) {
+    const texts = new Map<string, string>();
+    for (const p of all)
+      if (!BINARY.test(p)) texts.set(p, decode((await dir.read(p))!));
+    const r = inlineInputs(original, (p) => texts.get(p) ?? null);
+    source = r.source;
+    inlined = r.inlined;
+    missing.push(...r.missing);
+  }
 
   const bibFiles: OpenedProject['bibFiles'] = [];
   for (const name of new Set(bibliographyFiles(source))) {
@@ -191,6 +219,7 @@ export async function readProject(
       images,
       missing,
       saved,
+      inlined,
     },
   };
 }

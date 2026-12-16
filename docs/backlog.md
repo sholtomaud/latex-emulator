@@ -7,6 +7,13 @@ Update it in the same PR that starts, finishes or defers an item.
 
 ## In progress
 
+- **The on-ramp** (roadmap #74, step 2, agreed December 2026), in four
+  PRs: ~~import Overleaf and Prism zips~~ (#53, ADR 0028; first because
+  Prism deletes its data on shutdown), then plain-English errors with
+  one-click fixes (#89), paste from Word, Google Docs and Markdown (#88),
+  and a read-only share link that takes comments (#90). Import follow-ups:
+  keep the files of a multi-file project once `\input` is supported
+  (Tier 3), and import `.docx`/`.md` through #88's converter.
 - The writing assistant (ADR 0023), taken ahead of the agreed order on
   request: step 1 (the chat pane, setup and providers) is done. Now
   ADR 0025, in three PRs: ~~comments~~ (done), ~~tools in the chat~~

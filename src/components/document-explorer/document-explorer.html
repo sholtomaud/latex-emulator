@@ -22,20 +22,21 @@
         <button
           type="button"
           class="icon-button import-doc"
-          aria-label="Import .tex file"
-          title="Import a .tex file"
+          aria-label="Import a .tex file or project zip"
+          title="Import a .tex file, or a project .zip downloaded from Overleaf or Prism"
         >
           <span aria-hidden="true">⇪</span>
         </button>
         <input
           class="import-input"
           type="file"
-          accept=".tex,text/x-tex,application/x-tex,text/plain"
+          accept=".tex,text/x-tex,application/x-tex,text/plain,.zip,application/zip"
           hidden
         />
       </div>
     </div>
     <ul class="doc-list"></ul>
+    <p class="import-status" role="status"></p>
     <image-panel></image-panel>
   </div>
   <div
