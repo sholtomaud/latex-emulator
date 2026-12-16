@@ -16,6 +16,8 @@ if (!window.BOBA_BASE_URL) {
 
 const router = Router.getInstance();
 router.registerRoute({ path: '/', component: 'app-shell' });
+// A shared document, for a reviewer to read and comment on (ADR 0031).
+router.registerRoute({ path: '/review', component: 'review-page' });
 
 router.navigate(router.getAppPath());
 

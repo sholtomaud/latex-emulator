@@ -143,4 +143,33 @@ describe('CommentsController', () => {
     await c.forget('d1');
     assert.equal(await store.get('d1'), undefined);
   });
+
+  test('a reviewer’s comments arrive as threads in their name (ADR 0031)', async () => {
+    const { c } = make();
+    await c.openDocument('d1', SRC);
+    const added = await c.addReview('Alex', [
+      { anchor: { start: 0, end: 6, quote: 'Energy' }, text: 'Define it?' },
+      { anchor: { start: 3, end: 3, quote: '' }, text: 'Nowhere' },
+      { anchor: { start: 24, end: 30, quote: 'Emergy' }, text: '  ' },
+    ]);
+    assert.equal(added, 1);
+    const [t] = c.store.getState().threads;
+    assert.equal(t.openedBy, 'reviewer');
+    assert.deepEqual(t.messages[0].name, 'Alex');
+    assert.equal(t.messages[0].text, 'Define it?');
+  });
+  test('a review waits for the document’s stored threads to load', async () => {
+    const { c, store } = make();
+    await c.openDocument('d1', SRC);
+    await c.add({ start: 0, end: 6, quote: 'Energy' }, 'Mine', 'you');
+    await c.openDocument('d2', 'other');
+    void c.openDocument('d1', SRC); // not awaited, as the app follows
+    assert.equal(await c.ready('d1'), true);
+    await c.addReview('Alex', [
+      { anchor: { start: 24, end: 30, quote: 'Emergy' }, text: 'Cite?' },
+    ]);
+    const texts = (await store.get('d1'))!.map((t) => t.messages[0].text);
+    assert.deepEqual(texts.sort(), ['Cite?', 'Mine']);
+    assert.equal(await c.ready('d2'), false);
+  });
 });

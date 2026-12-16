@@ -13,7 +13,9 @@ Update it in the same PR that starts, finishes or defers an item.
   one-click fixes~~ (#89, ADR 0029; the pdflatex log reader waits for the
   pre-flight, #51), ~~paste from Word, Google Docs and Markdown~~ (#88,
   ADR 0030; still to do: images in rich text, footnotes, Word equations,
-  super- and subscripts, and `.docx`/`.md` file import), and a read-only share link that takes comments (#90). Import follow-ups:
+  super- and subscripts, and `.docx`/`.md` file import), and ~~a
+  read-only share link that takes comments~~ (#90, ADR 0031; still to do:
+  figures in the link, and a way to share long documents). Import follow-ups:
   keep the files of a multi-file project once `\input` is supported
   (Tier 3), and import `.docx`/`.md` through #88's converter.
 - The writing assistant (ADR 0023), taken ahead of the agreed order on

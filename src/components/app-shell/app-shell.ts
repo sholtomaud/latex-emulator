@@ -6,6 +6,7 @@ import '../document-explorer/document-explorer.ts';
 import '../latex-editor/latex-editor.ts';
 import { isPrintShortcut } from '../latex-preview/latex-preview.ts';
 import { requestPrint } from '../../store/print-requests.ts';
+import { importReplyLink } from '../../share/share-service.ts';
 import { startLanguageService } from '../../workers/language-service.ts';
 import { updateStore } from '../../store/update-store.ts';
 import type { UpdateState } from '../../store/update-store.ts';
@@ -124,7 +125,8 @@ export class AppShellComponent extends BaseComponent {
       { capture: true }
     );
 
-    void startWorkspace();
+    // Opened from a reviewer's reply link: their comments join the document.
+    void startWorkspace().then(() => importReplyLink());
     startLanguageService();
   }
 }

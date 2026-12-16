@@ -2,7 +2,11 @@ import { BaseComponent } from '../../core/base-component.ts';
 import { comments } from '../../comments/comments-service.ts';
 import type { CommentsState } from '../../comments/comments-controller.ts';
 import type { Thread } from '../../comments/threads.ts';
+import { authorLabel } from '../../comments/threads.ts';
 import { requestReveal } from '../../store/editor-bridge.ts';
+import { shareStore } from '../../store/share-store.ts';
+import type { ShareState } from '../../store/share-store.ts';
+import { createShareLink } from '../../share/share-service.ts';
 import template from './comments-panel.html?raw';
 import style from './comments-panel.css?raw';
 
@@ -32,6 +36,20 @@ export class CommentsPanelComponent extends BaseComponent {
     const list = $<HTMLOListElement>('.comment-threads');
     const threadTpl = $<HTMLTemplateElement>('.thread-template');
     const messageTpl = $<HTMLTemplateElement>('.message-template');
+
+    // Share for feedback (ADR 0031): a link with the document inside it.
+    const shareLink = $<HTMLInputElement>('.share-link');
+    const shareStatus = $<HTMLElement>('.share-status');
+    $('.share-button').addEventListener('click', () => void createShareLink());
+    shareLink.addEventListener('focus', () => shareLink.select());
+    const showShare = ({ link, status }: ShareState) => {
+      shareStatus.textContent = status;
+      shareLink.value = link;
+      shareLink.hidden = !link;
+    };
+    showShare(shareStore.getState());
+    shareStore.addEventListener('change', ((e: CustomEvent<ShareState>) =>
+      showShare(e.detail)) as EventListener);
 
     const submitDraft = () => void comments.addDraft(draftInput.value);
     draft.addEventListener('submit', (e) => {
@@ -74,8 +92,7 @@ export class CommentsPanelComponent extends BaseComponent {
           true
         ) as HTMLElement;
         item.classList.add(m.author);
-        item.querySelector('.message-author')!.textContent =
-          m.author === 'you' ? 'You' : 'Assistant';
+        item.querySelector('.message-author')!.textContent = authorLabel(m);
         item.querySelector('.message-text')!.textContent = m.text;
         messages.append(item);
       }

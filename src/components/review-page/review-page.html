@@ -1,0 +1,59 @@
+<div class="review">
+  <header class="review-bar">
+    <h1 class="review-title">Review</h1>
+    <span class="review-doc" aria-live="polite"></span>
+    <label class="review-name">
+      Your name
+      <input class="review-name-input" type="text" autocomplete="name" />
+    </label>
+  </header>
+  <p class="review-error" role="alert" hidden></p>
+  <main class="review-panes">
+    <section class="review-preview" aria-label="Document preview">
+      <latex-preview></latex-preview>
+    </section>
+    <aside class="review-side" aria-label="Your comments">
+      <p class="review-help">
+        Select text in the document to comment on it. When you are done, send
+        your comments back to the author as a link.
+      </p>
+      <form class="review-draft" aria-label="New comment" hidden>
+        <blockquote class="review-quote draft-quote"></blockquote>
+        <textarea
+          class="review-input"
+          rows="3"
+          aria-label="Comment"
+          placeholder="Comment… (Ctrl/⌘ Enter)"
+        ></textarea>
+        <div class="review-actions">
+          <button type="submit" class="review-button primary">Comment</button>
+        </div>
+      </form>
+      <ol class="review-comments" aria-label="Comments"></ol>
+      <div class="review-send">
+        <button type="button" class="review-button primary send-button">
+          Send comments back
+        </button>
+        <p class="send-status" role="status"></p>
+        <input
+          class="review-input reply-link"
+          type="text"
+          readonly
+          aria-label="Reply link"
+          hidden
+        />
+      </div>
+      <p class="review-note">
+        The document came inside the link you opened; nothing was uploaded. Your
+        comments stay in this tab until you send them.
+      </p>
+      <template class="comment-template">
+        <li class="review-comment">
+          <blockquote class="review-quote"></blockquote>
+          <p class="review-text"></p>
+          <button type="button" class="review-button remove">Remove</button>
+        </li>
+      </template>
+    </aside>
+  </main>
+</div>
