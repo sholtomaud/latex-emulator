@@ -188,6 +188,27 @@ Text.
     );
   });
 
+  test('a misspelt \\ref offers the nearest label as a fix (#89)', () => {
+    const src =
+      '\\documentclass{article}\\begin{document}\\section{A}\\label{sec:intro}See \\ref{sec:inrto} and \\ref{zzz}.\\end{document}';
+    const refs = renderDocument(src, { today: TODAY }).diagnostics.filter(
+      (d) => d.code === 'ref/undefined-reference'
+    );
+    assert.strictEqual(refs.length, 2);
+    assert.strictEqual(
+      refs[0].message,
+      'Reference "sec:inrto" is undefined: no \\label{sec:inrto} in this document. Did you mean sec:intro?'
+    );
+    const fix = refs[0].fixes![0];
+    assert.strictEqual(fix.title, 'Change to sec:intro');
+    const [edit] = fix.edits;
+    assert.strictEqual(
+      src.slice(0, edit.range.start) + edit.text + src.slice(edit.range.end),
+      src.replace('sec:inrto', 'sec:intro')
+    );
+    assert.strictEqual(refs[1].fixes, undefined);
+  });
+
   test('\\newpage, \\label and \\ref', () => {
     // Before any counter, LaTeX's \\@currentlabel is empty: \\ref prints nothing.
     assert.strictEqual(

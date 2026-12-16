@@ -8,9 +8,25 @@ import type {
   Node,
   RootNode,
 } from '../ast/nodes.ts';
-import type { Diagnostic, Severity } from '../diagnostics.ts';
+import type { Diagnostic, DiagnosticFix, Severity } from '../diagnostics.ts';
 import type { Range } from '../source.ts';
-import { lookupCommand, lookupEnvironment } from '../commands/registry.ts';
+import {
+  commandNames,
+  environmentNames,
+  lookupCommand,
+  lookupEnvironment,
+} from '../commands/registry.ts';
+import { isMathCommand } from '../math/symbols.ts';
+import { closestName } from '../suggest.ts';
+import {
+  removeFix,
+  specialFixes,
+  specialMessage,
+  tagNameRange,
+  unclosedEnvironmentFix,
+  unclosedGroupFixes,
+  unclosedMathFixes,
+} from './fixes.ts';
 import type { ArgSpec } from '../commands/registry.ts';
 
 export interface ParseResult {
@@ -85,9 +101,13 @@ class Parser {
     range: Range,
     code: string,
     message: string,
-    severity: Severity = 'error'
-  ) {
-    this.diagnostics.push({ range, code, message, severity, source: 'syntax' });
+    severity: Severity = 'error',
+    fixes?: DiagnosticFix[]
+  ): Diagnostic {
+    const d: Diagnostic = { range, code, message, severity, source: 'syntax' };
+    if (fixes) d.fixes = fixes;
+    this.diagnostics.push(d);
+    return d;
   }
 
   /** Is the token `\end{…}`? Returns the environment name if so. */
@@ -248,7 +268,9 @@ class Parser {
         this.report(
           t.range,
           'syntax/unexpected-close-brace',
-          'Unexpected }: no group is open.'
+          'Unexpected }: no group is open.',
+          'error',
+          [removeFix('Remove this }', t.range)]
         );
         return undefined;
       case 'math-shift':
@@ -273,7 +295,9 @@ class Parser {
       this.report(
         t.range,
         'syntax/misplaced-special',
-        `“${c}” has a special meaning here; write \\${c === '^' ? 'textasciicircum' : c} to print it.`
+        specialMessage(c),
+        'error',
+        specialFixes(this.src, t.range)
       );
   }
 
@@ -289,7 +313,13 @@ class Parser {
         range: { start: open.range.start, end: close.range.end },
       };
     }
-    this.report(open.range, 'syntax/unclosed-group', 'This { is never closed.');
+    this.report(
+      open.range,
+      'syntax/unclosed-group',
+      'This { is never closed.',
+      'error',
+      unclosedGroupFixes(this.src, open.range)
+    );
     return {
       kind: 'group',
       children,
@@ -344,7 +374,9 @@ class Parser {
       this.report(
         { start, end: openEnd },
         'syntax/unclosed-math',
-        `Math started with ${delimiter} is never closed.`
+        `Math started with ${delimiter} is never closed.`,
+        'error',
+        unclosedMathFixes(this.src, delimiter, openEnd, contentEnd)
       );
     return {
       kind: 'math',
@@ -365,10 +397,13 @@ class Parser {
     if (name === 'begin') return this.parseEnvironment(ctx);
     if (name === 'end') {
       const range = this.consumeEnvTag();
+      const tag = this.src.slice(range.start, range.end);
       this.report(
         range,
         'syntax/unmatched-end',
-        `${this.src.slice(range.start, range.end)} has no matching \\begin.`
+        `${tag} has no matching \\begin.`,
+        'error',
+        [removeFix(`Remove ${tag}`, range)]
       );
       return undefined;
     }
@@ -394,13 +429,30 @@ class Parser {
     if (CONTROL_WORD.test(name)) this.skipSpaces({ comments: false });
 
     const spec = lookupCommand(name);
-    if (!spec && !ctx.math)
-      this.report(
-        t.range,
-        'syntax/unknown-command',
-        `\\${name} is not supported by the emulator; its arguments are shown as plain text.`,
-        'warning'
-      );
+    const mathOnly = !spec && !ctx.math && isMathCommand(name);
+    const near =
+      spec || ctx.math || mathOnly ? null : closestName(name, commandNames());
+    const unknown =
+      spec || ctx.math
+        ? null
+        : this.report(
+            t.range,
+            'syntax/unknown-command',
+            mathOnly
+              ? `\\${name} only works in maths. Put it in $…$.`
+              : near
+                ? `\\${name} isn’t a command the emulator knows. Did you mean \\${near}?`
+                : `\\${name} is not supported by the emulator; its arguments are shown as plain text.`,
+            'warning',
+            near
+              ? [
+                  {
+                    title: `Change to \\${near}`,
+                    edits: [{ range: t.range, text: `\\${near}` }],
+                  },
+                ]
+              : undefined
+          );
 
     const node: CommandNode = {
       kind: 'command',
@@ -412,6 +464,15 @@ class Parser {
     };
     if (spec) this.parseArgs(node, spec.args, ctx, spec.raw);
     else this.parseAdjacentArgs(node, ctx);
+    if (unknown && mathOnly) {
+      const text = this.src.slice(node.range.start, node.range.end);
+      unknown.fixes = [
+        {
+          title: `Put it in maths: $${text}$`,
+          edits: [{ range: node.range, text: `$${text}$` }],
+        },
+      ];
+    }
     return node;
   }
 
@@ -623,13 +684,27 @@ class Parser {
     }
 
     const spec = lookupEnvironment(name);
-    if (!spec)
-      this.report(
-        tagRange,
-        'syntax/unknown-environment',
-        `The ${name} environment is not supported by the emulator; its content is shown as plain text.`,
-        'warning'
-      );
+    const near = spec ? null : closestName(name, environmentNames());
+    const unknown = spec
+      ? null
+      : this.report(
+          tagRange,
+          'syntax/unknown-environment',
+          near
+            ? `The ${name} environment isn’t known. Did you mean ${near}?`
+            : `The ${name} environment is not supported by the emulator; its content is shown as plain text.`,
+          'warning',
+          near
+            ? [
+                {
+                  title: `Change to ${near}`,
+                  edits: [
+                    { range: tagNameRange(this.src, tagRange), text: near },
+                  ],
+                },
+              ]
+            : undefined
+        );
 
     const node: EnvironmentNode = {
       kind: 'environment',
@@ -652,12 +727,26 @@ class Parser {
     if (this.endName() === name) {
       const endRange = this.consumeEnvTag();
       node.range = { start: tagRange.start, end: endRange.end };
+      // A misspelt name is corrected in its \end too.
+      if (near)
+        unknown?.fixes?.[0].edits.push({
+          range: tagNameRange(this.src, endRange),
+          text: near,
+        });
     } else {
       // EOF, or an \end for an outer environment: leave it for the outer one.
       this.report(
         tagRange,
         'syntax/unclosed-environment',
-        `\\begin{${name}} is never closed.`
+        `\\begin{${name}} is never closed.`,
+        'error',
+        [
+          unclosedEnvironmentFix(
+            this.src,
+            name,
+            this.peek()?.range.start ?? this.src.length
+          ),
+        ]
       );
       node.range = { start: tagRange.start, end: this.lastEnd() };
     }

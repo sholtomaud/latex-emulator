@@ -9,8 +9,9 @@ Update it in the same PR that starts, finishes or defers an item.
 
 - **The on-ramp** (roadmap #74, step 2, agreed December 2026), in four
   PRs: ~~import Overleaf and Prism zips~~ (#53, ADR 0028; first because
-  Prism deletes its data on shutdown), then plain-English errors with
-  one-click fixes (#89), paste from Word, Google Docs and Markdown (#88),
+  Prism deletes its data on shutdown), ~~plain-English errors with
+  one-click fixes~~ (#89, ADR 0029; the pdflatex log reader waits for the
+  pre-flight, #51), paste from Word, Google Docs and Markdown (#88),
   and a read-only share link that takes comments (#90). Import follow-ups:
   keep the files of a multi-file project once `\input` is supported
   (Tier 3), and import `.docx`/`.md` through #88's converter.

@@ -8,6 +8,7 @@ import type { DocumentStructure } from '../latex/document/structure.ts';
 import { articleGeometry, classOptions } from '../latex/classes/article.ts';
 import type { ArticleGeometry } from '../latex/classes/article.ts';
 import { lookupCommand } from '../latex/commands/registry.ts';
+import { closestName } from '../latex/suggest.ts';
 import type {
   ArgNode,
   CommandNode,
@@ -527,9 +528,12 @@ class Renderer {
     code: string,
     message: string,
     severity: Diagnostic['severity'] = 'warning',
-    source: Diagnostic['source'] = 'syntax'
+    source: Diagnostic['source'] = 'syntax',
+    fixes?: Diagnostic['fixes']
   ) {
-    this.diagnostics.push({ range, code, message, severity, source });
+    const d: Diagnostic = { range, code, message, severity, source };
+    if (fixes) d.fixes = fixes;
+    this.diagnostics.push(d);
   }
 
   // ------------------------------------------------------------ blocks
@@ -1731,15 +1735,36 @@ class Renderer {
         return [];
       case 'ref':
       case 'eqref': {
-        const key = keyText(lastMandatory(c)?.children ?? []).trim();
+        const arg = lastMandatory(c);
+        const key = keyText(arg?.children ?? []).trim();
         const value = this.aux.labels.get(key);
         if (value === undefined) {
+          // A misspelt key: offer the nearest label (#89).
+          const near = arg
+            ? closestName(key, [...this.aux.labels.keys()])
+            : null;
           this.warn(
             c.range,
             'ref/undefined-reference',
-            `Reference "${key}" is undefined: no \\label{${key}} in this document.`,
+            `Reference "${key}" is undefined: no \\label{${key}} in this document.${near ? ` Did you mean ${near}?` : ''}`,
             'warning',
-            'ref'
+            'ref',
+            near && arg
+              ? [
+                  {
+                    title: `Change to ${near}`,
+                    edits: [
+                      {
+                        range: {
+                          start: arg.range.start + 1,
+                          end: arg.range.end - 1,
+                        },
+                        text: near,
+                      },
+                    ],
+                  },
+                ]
+              : undefined
           );
           return [h('span', { class: 'unresolved' }, ['??'])];
         }

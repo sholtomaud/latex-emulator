@@ -433,7 +433,11 @@ on-screen pages, implement our own lightweight paginator in
   Rules read prose through `src/latex/lint/prose.ts`, which skips math,
   verbatim, keys and arguments that aren't text. Done (ADR 0026): a tie
   before `\ref`/`\cite`, `"` used as a quote, `...` instead of `\ldots`,
-  a hyphen in a number range, `$$` display math, duplicate labels. Still
+  a hyphen in a number range, `$$` display math, duplicate labels; and
+  a command from a package the preamble doesn't load (ADR 0029). The
+  parser's own errors explain themselves in plain English and carry
+  one-click fixes (ADR 0029: braces, maths delimiters, special
+  characters, environments, misspelt names, maths commands in text). Still
   candidates: unused labels, undefined refs, `\\` ending a paragraph,
   mismatched `\left`/`\right`.
 - **Spell checking:** Monaco has **no** native spellcheck, and the browser's
