@@ -138,7 +138,10 @@ export default defineConfig({
           reuseExistingServer: !process.env.CI,
         },
         {
-          command: 'npm run build && npx serve -p 3000 -s dist',
+          // e2e/support/serve.json: clean URLs off, so embed.html (the
+          // embeddable components' host page, ADR 0032) is served as is.
+          command:
+            'npm run build && npx serve -p 3000 -s -c ../e2e/support/serve.json dist',
           url: PROD_URL,
           reuseExistingServer: !process.env.CI,
         },

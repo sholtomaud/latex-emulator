@@ -3,6 +3,7 @@ node_modules/
 
 # Build output
 dist/
+dist-embed/
 .vite/
 
 # Generated WASM bindings (see AGENTS.md §2)
