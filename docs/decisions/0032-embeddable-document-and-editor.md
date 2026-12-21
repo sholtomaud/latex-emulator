@@ -3,7 +3,7 @@
 ## Context
 
 GSSK Studio, by the same author, writes papers about the models it runs,
-and has made this emulator its article engine (the studio's ADR 0031,
+and has made this emulator its article engine (the studio's ADR 0035,
 sholtomaud/gssk-studio#94). Its Write pane must show a document beside the
 model's diagram and results, so writing never leaves the studio (#96 there,
 #77 here). The app's `<latex-preview>` and `<latex-editor>` can't be lifted
