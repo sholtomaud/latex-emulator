@@ -1,0 +1,50 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { EmbedImages } from './embed-images.ts';
+
+const png = (w: number, h: number) => {
+  // A PNG signature and IHDR chunk are all imageInfo reads.
+  const b = new Uint8Array(33);
+  b.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], 0);
+  b.set([0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52], 8);
+  new DataView(b.buffer).setUint32(16, w);
+  new DataView(b.buffer).setUint32(20, h);
+  return new Blob([b], { type: 'image/png' });
+};
+
+test('reads each image once and gives the renderer its size and a URL', async () => {
+  let made = 0;
+  const images = new EmbedImages(
+    () => `blob:${++made}`,
+    () => {}
+  );
+  const a = png(20, 10);
+  const out = await images.update({ 'figures/a.png': a });
+  assert.equal(out['figures/a.png']?.url, 'blob:1');
+  assert.equal(out['figures/a.png']?.info.type, 'png');
+  const again = await images.update({ 'figures/a.png': a });
+  assert.equal(again['figures/a.png']?.url, 'blob:1');
+  assert.equal(made, 1);
+});
+
+test('a new blob under the same name gets a new URL; the old one is revoked', async () => {
+  const revoked: string[] = [];
+  let made = 0;
+  const images = new EmbedImages(
+    () => `blob:${++made}`,
+    (u) => revoked.push(u)
+  );
+  await images.update({ 'a.png': png(1, 1) });
+  const out = await images.update({ 'a.png': png(2, 2) });
+  assert.equal(out['a.png']?.url, 'blob:2');
+  assert.deepEqual(revoked, ['blob:1']);
+});
+
+test('a file pdflatex cannot include is left out', async () => {
+  const images = new EmbedImages(
+    () => 'blob:x',
+    () => {}
+  );
+  const out = await images.update({ 'a.png': new Blob(['nope']) });
+  assert.deepEqual(out, {});
+});

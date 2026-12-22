@@ -1,0 +1,14 @@
+:host {
+  display: flex;
+  min-height: 0;
+  position: relative;
+}
+
+:host .host {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  /* Monaco measures its container; keep it a real box. */
+  position: relative;
+  overflow: hidden;
+}

@@ -10,6 +10,7 @@
     "start": "node scripts/build-zotero-plugin.ts public && vite --host",
     "dev": "node scripts/build-zotero-plugin.ts public && vite --host",
     "build": "vite build --base ./ && node scripts/build-zotero-plugin.ts dist && node scripts/precache.ts dist",
+    "build:embed": "vite build -c vite.embed.config.ts",
     "preview": "vite preview",
     "test": "node --test \"src/**/*.test.ts\" \"zotero-plugin/**/*.test.ts\"",
     "typecheck": "tsc -p .",

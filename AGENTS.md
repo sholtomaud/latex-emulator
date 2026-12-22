@@ -181,6 +181,8 @@ src/
 │                                 #   streaming, keys, pane sizing, the tool loop
 │                                 #   (pure, tested), and its browser wiring;
 │                                 #   review/: the reviewing agent (ADR 0025)
+├── embed/                        # the embeddable components' entry (npm run build:embed
+│                                 #   → dist-embed/) and their pure helpers (ADR 0032)
 ├── convert/                      # pure: pasted HTML (Word, Google Docs, web) and
 │                                 #   Markdown → LaTeX (ADR 0030)
 ├── share/                        # share for feedback (ADR 0031): the document and
@@ -194,7 +196,9 @@ src/
 │   ├── app-shell/                # layout: editor | preview split, toolbar
 │   ├── download-menu/            # the toolbar's one Download button + menu (ADR 0022)
 │   ├── latex-editor/             # Monaco host element
-│   ├── latex-preview/            # iframe preview + print trigger
+│   ├── latex-preview/            # the app's preview: PreviewFrame fed by the stores
+│   ├── latex-document/           # embeddable preview + print, files set by the host (ADR 0032)
+│   ├── latex-source-editor/      # embeddable Monaco editor with its own language worker
 │   ├── activity-bar/             # icons choosing the side bar's view (ADR 0022)
 │   ├── assistant-panel/          # the secondary side bar (Ctrl/⌘+Alt+B): the
 │   │                             #   assistant's chat, pinned or floating (ADR 0023)
@@ -226,6 +230,7 @@ src/
 │   ├── spell/                    # prose extraction + checker interface
 │   └── math/                     # TeX math → MathML
 ├── render/                       # AST → HNode tree (pure) → DOM (to-dom.ts only);
+│                                 #   preview-frame.ts: the printable iframe, for both hosts;
 │                                 #   document-css.ts generates @font-face, @page and
 │                                 #   geometry custom properties
 ├── assets/fonts/                 # Latin Modern WOFF2 (Vite-fingerprinted) + GUST licence
@@ -255,6 +260,7 @@ public/
 └── sw.js                         # hand-written service worker (ADR 0021)
 fixtures/                         # *.tex inputs + pdflatex references (see §10)
 docs/decisions/                   # short ADRs: NNNN-title.md
+embed.html, embed/host.ts         # a bare host page for the embeddable components (ADR 0032)
 e2e/
 ├── specs/                        # functional e2e (dev + prod builds)
 ├── smoke/                        # fast smoke checks (prod build)
