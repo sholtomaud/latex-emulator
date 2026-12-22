@@ -24,7 +24,7 @@ only work inside this app.
     `readOnly`, `insert()`, and a `latex-change` event on every edit. A
     host that also shows the document passes its render findings to
     `renderDiagnostics`, so references and citations are marked too.
-  No comments, assistant, Zotero, storage or network: those are the app's.
+    No comments, assistant, Zotero, storage or network: those are the app's.
 - **One preview, two hosts.** The iframe, its stylesheets, scaling and
   printing move out of `<latex-preview>` into `PreviewFrame`
   (`src/render/preview-frame.ts`), which reads its inputs from a function
@@ -59,4 +59,9 @@ only work inside this app.
 - In library mode Vite inlines the language worker's dictionaries into the
   worker (about 1.5 MB, loaded with the editor). Emitting them as files is
   a later optimisation.
+- Library mode also inlines the fonts a stylesheet names, which put
+  Monaco's codicon font in `monaco.css` as a `data:` URL that a host's
+  `font-src 'self'` (or `default-src 'self'`) CSP blocks. The embed build
+  writes such fonts back out as files beside the stylesheet
+  (`src/embed/data-fonts.ts`), so the components need no CSP relaxation.
 - Spell checking in the embedded editor is English, as in the app.
