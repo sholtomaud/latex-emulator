@@ -1,0 +1,72 @@
+{
+  "$schema": "https://sholtomaud.github.io/gssk-studio/schemas/capsule-v1.schema.json",
+  "format": "gssk-capsule",
+  "capsule_version": 1,
+  "id": "1c9b1e0e-2f43-4b8e-8f0e-6a3d5b2c7d10",
+  "title": "Reservoir",
+  "licence": "CC-BY-4.0",
+  "created": "2026-12-21T00:00:00.000Z",
+  "generator": {
+    "name": "gssk-studio",
+    "version": "0.1.0"
+  },
+  "kernel": {
+    "version": "5.3.0",
+    "sha256": "279fa4ce9ce139ddf206589d55cb8ff86ec49e02d1ee28ef21b2b88e276c263e"
+  },
+  "model": {
+    "file": "model.gssk.json",
+    "hash": "95012866549a9b50da8a9e60fd8273eca432a57238afa04bd1230a7754436a32"
+  },
+  "runs": [
+    {
+      "id": "run-d67693c4ab9d",
+      "file": "runs/run-d67693c4ab9d.json",
+      "model_hash": "95012866549a9b50da8a9e60fd8273eca432a57238afa04bd1230a7754436a32",
+      "method": "rk4",
+      "t_start": 0,
+      "t_end": 100,
+      "dt": 0.1,
+      "seed": "-7046029254386353131",
+      "figures": ["figures/run-d67693c4ab9d-levels.svg"],
+      "tables": ["tables/run-d67693c4ab9d-fit.csv"]
+    }
+  ],
+  "files": [
+    {
+      "path": "data/gauge.csv",
+      "role": "data",
+      "sha256": "c7ef9699b3d0edb556e675ea4637e55a5d4a394f8224e320b1d3939f588df894",
+      "bytes": 140,
+      "media_type": "text/csv"
+    },
+    {
+      "path": "figures/run-d67693c4ab9d-levels.svg",
+      "role": "figure",
+      "sha256": "5b3784fe5cbdb6c8052aa18dc7e21afe858d1f579c8c62a49d4fbc7bdab2c7c7",
+      "bytes": 45961,
+      "media_type": "image/svg+xml"
+    },
+    {
+      "path": "model.gssk.json",
+      "role": "model",
+      "sha256": "31caef8f57f89a53db513b1866cf7495ad9f87f1bdc1799484cfb51420b267b6",
+      "bytes": 2112,
+      "media_type": "application/json"
+    },
+    {
+      "path": "runs/run-d67693c4ab9d.json",
+      "role": "run",
+      "sha256": "5186d1d40744099b0bf3acf94097b16e80eec10b846503f4d167bf907db3481e",
+      "bytes": 163332,
+      "media_type": "application/json"
+    },
+    {
+      "path": "tables/run-d67693c4ab9d-fit.csv",
+      "role": "table",
+      "sha256": "26f590b2a1b52784c700cf4d5043f17ceef291e2d73371da850fd6c51fc6c7bf",
+      "bytes": 187,
+      "media_type": "text/csv"
+    }
+  ]
+}
