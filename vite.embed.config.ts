@@ -1,5 +1,36 @@
+import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
+import { extractDataFonts } from './src/embed/data-fonts.ts';
+
+/** Library mode inlines a stylesheet's fonts; put them back in files (data-fonts.ts). */
+function fontFiles(): Plugin {
+  return {
+    name: 'latex-emulator:font-files',
+    generateBundle(_options, bundle) {
+      for (const asset of Object.values(bundle)) {
+        if (asset.type !== 'asset' || !asset.fileName.endsWith('.css'))
+          continue;
+        const source =
+          typeof asset.source === 'string'
+            ? asset.source
+            : new TextDecoder().decode(asset.source);
+        const { css, files } = extractDataFonts(
+          source,
+          (bytes, ext) =>
+            `font-${createHash('sha256').update(bytes).digest('hex').slice(0, 8)}.${ext}`
+        );
+        asset.source = css;
+        for (const f of files)
+          this.emitFile({
+            type: 'asset',
+            fileName: f.fileName,
+            source: f.bytes,
+          });
+      }
+    },
+  };
+}
 
 /**
  * The embeddable components as one ES module and its chunks
@@ -12,6 +43,7 @@ export default defineConfig({
   base: './',
   // The app's icons, manifest and service worker are not the host's.
   publicDir: false,
+  plugins: [fontFiles()],
   build: {
     outDir: 'dist-embed',
     emptyOutDir: true,
