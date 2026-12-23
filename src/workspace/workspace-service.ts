@@ -32,6 +32,7 @@ import type { CiteEntry } from '../references/cite-index.ts';
 import { createZoteroTypeahead } from '../references/zotero-typeahead.ts';
 import { bibliographyFiles } from '../render/bibliography.ts';
 import type { CitationServices } from '../language/cite-services.ts';
+import { CiteChecker } from '../references/cite-check.ts';
 import { ImageLibrary } from './image-library.ts';
 import { imageStore } from '../store/image-store.ts';
 import { downloadBlob } from '../util/download.ts';
@@ -724,6 +725,7 @@ export const workspaceActions = {
   setZotero: (source: 'local' | 'web', userId: string, apiKey?: string) => {
     if (apiKey !== undefined) zoteroKey = apiKey;
     zoteroTypeahead.reset();
+    citeChecker.reset();
     writePref('zotero-source', source);
     writePref('zotero-user', userId.trim());
     bibStore.setState({
@@ -874,6 +876,24 @@ const zoteroTypeahead = createZoteroTypeahead({
   onFailure: (status) => bibStore.setState({ status }),
 });
 
+/**
+ * Do cited keys exist (ADR 0034)? Zotero is searched through the plugin
+ * once connected, or in the web library once its key is entered; without
+ * either there is nowhere to look (null).
+ */
+export const citeChecker = new CiteChecker({
+  sources: () => bibStore.getState().sources,
+  search: (query) => {
+    const source = zoteroSource();
+    if (source.kind === 'local') return zoteroPluginActions.search(query);
+    return source.userId && source.apiKey
+      ? searchLibrary(source, query)
+      : Promise.resolve(null);
+  },
+  add: (item) => citationServices.add(item),
+});
+zoteroPluginStore.addEventListener('change', () => citeChecker.reset());
+
 /** Citation typeahead and hovers for the editor (src/language/cite-services.ts). */
 export const citationServices: CitationServices = {
   lookup(text, offset, mode) {
@@ -891,6 +911,8 @@ export const citationServices: CitationServices = {
       return Promise.resolve([]);
     return zoteroTypeahead.suggest(zoteroSource(), typed);
   },
+  repairs: (text, start, end, lookup) =>
+    citeChecker.repairs(text, start, end, lookup),
   async add(suggestion) {
     if (!library) return;
     // Into the first library file the document's \bibliography lists.

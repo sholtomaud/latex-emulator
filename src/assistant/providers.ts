@@ -8,6 +8,7 @@
  * compatibility endpoint and llama.cpp's server all speak. Calls go out with
  * fetch, not an SDK: AGENTS.md §2 allows no runtime dependency but Monaco.
  */
+import type { ProposedEdit } from './edits.ts';
 
 export const PROVIDER_IDS = [
   'anthropic',
@@ -122,6 +123,8 @@ export type ChatMessage =
       name: string;
       content: string;
       isError?: boolean;
+      /** The edit this call proposed (ADR 0034); shown, never sent. */
+      edit?: ProposedEdit;
     };
 
 /** Claude's messages: tool results go in a user turn, grouped. */

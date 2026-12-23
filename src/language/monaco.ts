@@ -174,7 +174,7 @@ monaco.languages.registerHoverProvider(LATEX_LANGUAGE_ID, {
 
 /** Quick fixes carried by diagnostics (e.g. add a \\bibliography). */
 monaco.languages.registerCodeActionProvider(LATEX_LANGUAGE_ID, {
-  provideCodeActions(model, range) {
+  async provideCodeActions(model, range, context) {
     const text = model.getValue();
     if (text !== shown.source) return { actions: [], dispose() {} };
     const map = createPositionMap(text);
@@ -187,19 +187,82 @@ monaco.languages.registerCodeActionProvider(LATEX_LANGUAGE_ID, {
       }),
       map.toOffset({ lineNumber: range.endLineNumber, column: range.endColumn })
     );
-    return {
-      actions: fixes.map((f) => ({
-        title: f.title,
-        kind: 'quickfix',
-        isPreferred: true,
-        edit: {
-          edits: f.edits.map((e) => ({
-            resource: model.uri,
-            textEdit: { range: e.range, text: e.text },
-            versionId: model.getVersionId(),
-          })),
-        },
+    const versionId = model.getVersionId();
+    const workspaceEdit = (
+      edits: monaco.languages.TextEdit[]
+    ): monaco.languages.WorkspaceEdit => ({
+      edits: edits.map((textEdit) => ({
+        resource: model.uri,
+        textEdit,
+        versionId,
       })),
+    });
+    // Undefined citations (ADR 0034): the closest real references. Zotero
+    // is asked only when the author opens the fixes, not as the caret moves.
+    const start = map.toOffset({
+      lineNumber: range.startLineNumber,
+      column: range.startColumn,
+    });
+    const end = map.toOffset({
+      lineNumber: range.endLineNumber,
+      column: range.endColumn,
+    });
+    const undefinedHere = shown.diagnostics.filter(
+      (d) =>
+        d.code === 'ref/undefined-citation' &&
+        d.range.end >= start &&
+        d.range.start <= end
+    );
+    const repairs =
+      services && undefinedHere.length
+        ? await services.repairs(
+            text,
+            Math.min(...undefinedHere.map((d) => d.range.start)),
+            Math.max(...undefinedHere.map((d) => d.range.end)),
+            context.trigger === monaco.languages.CodeActionTriggerType.Invoke
+          )
+        : [];
+    return {
+      actions: [
+        ...fixes.map((f) => ({
+          title: f.title,
+          kind: 'quickfix',
+          isPreferred: true,
+          edit: workspaceEdit(f.edits),
+        })),
+        ...repairs.map((r) => {
+          const a = r.edit && map.toPosition(r.edit.start);
+          const b = r.edit && map.toPosition(r.edit.end);
+          return {
+            title: r.title,
+            kind: 'quickfix',
+            ...(a && b
+              ? {
+                  edit: workspaceEdit([
+                    {
+                      range: new monaco.Range(
+                        a.lineNumber,
+                        a.column,
+                        b.lineNumber,
+                        b.column
+                      ),
+                      text: r.edit!.text,
+                    },
+                  ]),
+                }
+              : {}),
+            ...(r.add
+              ? {
+                  command: {
+                    id: ADD_CITATION,
+                    title: r.title,
+                    arguments: [r.add],
+                  },
+                }
+              : {}),
+          };
+        }),
+      ],
       dispose() {},
     };
   },
@@ -254,6 +317,8 @@ export interface LatexEditor {
   setReadOnly(readOnly: boolean): void;
   /** Insert at the cursor, replacing the selection; one undo step. */
   insert(text: string): void;
+  /** Replace a range (offsets), as one undo step, and show it. */
+  replace(edit: { start: number; end: number; text: string }): void;
   /** Underline these comment threads. */
   setComments(marks: CommentMark[]): void;
   /** Select a range and scroll it into view. */
@@ -436,6 +501,25 @@ export function createLatexEditor(
       ]);
       editor.pushUndoStop();
       editor.focus();
+    },
+    replace({ start, end, text }) {
+      const a = model.getPositionAt(start);
+      const b = model.getPositionAt(end);
+      editor.pushUndoStop();
+      editor.executeEdits('assistant', [
+        {
+          range: new monaco.Range(
+            a.lineNumber,
+            a.column,
+            b.lineNumber,
+            b.column
+          ),
+          text,
+          forceMoveMarkers: true,
+        },
+      ]);
+      editor.pushUndoStop();
+      editor.revealPositionInCenterIfOutsideViewport(a);
     },
     setDiagnostics(source, diagnostics) {
       // Stale results (computed for older text) are dropped.

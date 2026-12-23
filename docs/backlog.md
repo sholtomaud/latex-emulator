@@ -31,7 +31,10 @@ Update it in the same PR that starts, finishes or defers an item.
   ADR 0025, in three PRs: ~~comments~~ (done), ~~tools in the chat~~
   (done: the zettel, document and comment tools), and ~~the reviewing
   agent~~ (done: "Review as I write" on changed paragraphs, zettels into
-  `zk/inbox`). Follow-ups: a per-provider choice of model for the
+  `zk/inbox`). Small edits applied from the chat, and citations checked
+  against the library and Zotero (#133, #134, ADR 0034), are done too;
+  once track changes (#55) lands, an applied edit is recorded there
+  (`requestEdit`). Follow-ups: a per-provider choice of model for the
   reviewer, and a count of its zettels in the status line.
 - **Zotero plugin with Zettelkasten tools** (ADR 0024), taken ahead of
   versions on disk and local style rules at the maintainer's request
