@@ -43,6 +43,11 @@ describe('\\includegraphics', () => {
     );
   });
 
+  test('a width of the text is a known length, not an unknown command', () => {
+    for (const w of ['textwidth', 'linewidth', 'columnwidth', 'hsize'])
+      assert.deepEqual(codes(`\\includegraphics[width=0.5\\${w}]{plot}`), []);
+  });
+
   test('a quarter turn: the box is the rotated size', () => {
     assert.match(
       html('\\includegraphics[angle=90]{plot}'),

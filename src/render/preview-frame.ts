@@ -60,6 +60,8 @@ export class PreviewFrame {
   /** The .bst styles, once their chunk has loaded. */
   bstStyles: Record<string, string> | null = null;
   lstLanguages: Record<string, LstLanguage> | null = null;
+  /** An image was double-clicked: its name (embedding hosts, #123). */
+  onFigureOpen: ((name: string) => void) | null = null;
   private inputs: () => PreviewInputs;
   private onRendered: (source: string, result: RenderResult) => void;
 
@@ -128,6 +130,12 @@ export class PreviewFrame {
     this.page = doc.createElement('div');
     this.page.className = 'latex-page';
     doc.body.replaceChildren(this.page);
+
+    this.page.addEventListener('dblclick', (e) => {
+      const img = (e.target as Element).closest('img.graphic');
+      const name = img?.getAttribute('alt');
+      if (name) this.onFigureOpen?.(name);
+    });
 
     // Cmd/Ctrl+P while the preview has focus prints the document too.
     this.frame.contentWindow?.addEventListener('keydown', (e) => {
