@@ -12,6 +12,8 @@ export class EmbedImages {
   private seen = new Map<Blob, { url: string; info: ImageInfo | null }>();
   private create: (blob: Blob) => string;
   private revoke: (url: string) => void;
+  /** Settles when the last update asked for has finished. */
+  private last: Promise<unknown> = Promise.resolve();
 
   constructor(
     create: (blob: Blob) => string = (b) => URL.createObjectURL(b),
@@ -21,8 +23,20 @@ export class EmbedImages {
     this.revoke = revoke;
   }
 
-  /** The renderer's `images` option for these files. */
-  async update(
+  /**
+   * The renderer's `images` option for these files. Updates run one at a
+   * time, in order: an earlier one finishing late would revoke the URLs of
+   * the images that replaced its own.
+   */
+  update(
+    files: Record<string, Blob>
+  ): Promise<Record<string, { url: string; info: ImageInfo }>> {
+    const result = this.last.then(() => this.read(files));
+    this.last = result.catch(() => undefined);
+    return result;
+  }
+
+  private async read(
     files: Record<string, Blob>
   ): Promise<Record<string, { url: string; info: ImageInfo }>> {
     const out: Record<string, { url: string; info: ImageInfo }> = {};
