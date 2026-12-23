@@ -6,6 +6,7 @@
  */
 import { streamReply } from './chat-client.ts';
 import { buildChatRequest } from './providers.ts';
+import type { ProposedEdit } from './edits.ts';
 import type {
   ChatMessage,
   ProviderConfig,
@@ -15,7 +16,9 @@ import type {
 
 export interface LoopTools {
   definitions(): ToolDef[];
-  run(call: ToolCall): Promise<{ content: string; isError?: true }>;
+  run(
+    call: ToolCall
+  ): Promise<{ content: string; isError?: true; edit?: ProposedEdit }>;
 }
 
 /** An error, with what to do when it is a known one. */
@@ -128,6 +131,7 @@ export async function runToolLoop(o: LoopOptions): Promise<LoopResult> {
             name: call.name,
             content: result.content,
             ...(result.isError ? { isError: true } : {}),
+            ...(result.edit ? { edit: result.edit } : {}),
           },
         ];
         show();

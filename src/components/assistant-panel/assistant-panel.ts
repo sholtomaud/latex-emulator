@@ -1,9 +1,21 @@
 import { BaseComponent } from '../../core/base-component.ts';
-import { workspaceActions } from '../../workspace/workspace-service.ts';
+import {
+  citeChecker,
+  workspaceActions,
+} from '../../workspace/workspace-service.ts';
 import { uiStore } from '../../store/ui-store.ts';
 import type { UiState } from '../../store/ui-store.ts';
+import { bibStore } from '../../store/bib-store.ts';
 import { documentStore } from '../../store/document-store.ts';
-import { assistant, assistantKeys } from '../../assistant/assistant-service.ts';
+import {
+  assistant,
+  assistantKeys,
+  proposals,
+} from '../../assistant/assistant-service.ts';
+import { changedPart } from '../../assistant/edits.ts';
+import type { EditStatus, ProposedEdit } from '../../assistant/edits.ts';
+import { citeNote } from '../../assistant/cite-notes.ts';
+import { renameCiteKey } from '../../references/cite-check.ts';
 import type { AssistantState } from '../../assistant/assistant-controller.ts';
 import { PROVIDER_IDS, PROVIDERS } from '../../assistant/providers.ts';
 import type { ProviderId } from '../../assistant/providers.ts';
@@ -12,8 +24,12 @@ import { callLine, resultLine } from '../../assistant/tool-lines.ts';
 import { review } from '../../assistant/review-service.ts';
 import { reviewStatus } from '../../assistant/review/review-controller.ts';
 import type { ReviewState } from '../../assistant/review/review-controller.ts';
-import { excerptLabel } from '../../assistant/context.ts';
-import { editorBridge, requestInsert } from '../../store/editor-bridge.ts';
+import { QUICK_REQUESTS, excerptLabel } from '../../assistant/context.ts';
+import {
+  editorBridge,
+  requestInsert,
+  requestReveal,
+} from '../../store/editor-bridge.ts';
 import type { EditorBridgeState } from '../../store/editor-bridge.ts';
 import {
   MAX_WIDTH,
@@ -60,6 +76,10 @@ export class AssistantPanelComponent extends BaseComponent {
     const attachment = $<HTMLElement>('.assistant-attachment');
     const attachmentLabel = $<HTMLElement>('.assistant-attachment-label');
     const askSelection = $<HTMLButtonElement>('.assistant-ask-selection');
+    const quick = $<HTMLElement>('.assistant-quick');
+    const applyAll = $<HTMLButtonElement>('.assistant-apply-all');
+    const editTemplate = $<HTMLTemplateElement>('.edit-template');
+    const noteTemplate = $<HTMLTemplateElement>('.cite-note-template');
     const reviewOn = $<HTMLInputElement>('.assistant-review-on');
     const reviewAll = $<HTMLButtonElement>('.assistant-review-all');
     const reviewStop = $<HTMLButtonElement>('.assistant-review-stop');
@@ -99,6 +119,25 @@ export class AssistantPanelComponent extends BaseComponent {
     });
     assistant.store.addEventListener('focus-composer', () => input.focus());
 
+    // One-click requests about the selection (ADR 0034).
+    for (const { label, prompt } of QUICK_REQUESTS) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'assistant-link';
+      button.textContent = label;
+      button.addEventListener('click', () => {
+        const { selection } = editorBridge.getState();
+        if (!selection) return;
+        assistant.attach(selection);
+        void assistant.send(prompt, documentStore.getState().source);
+      });
+      quick.append(button);
+    }
+    // Each finds its own place again after the ones before it.
+    applyAll.addEventListener('click', () => {
+      for (const edit of proposals.pending()) proposals.apply(edit);
+    });
+
     // Insert a suggested block at the cursor, replacing the selection.
     const showInsert = (button: HTMLButtonElement) => {
       const replace = !!editorBridge.getState().selection;
@@ -111,8 +150,14 @@ export class AssistantPanelComponent extends BaseComponent {
       );
       button.disabled = uiStore.getState().readOnly;
     };
+    const showQuick = () => {
+      quick.hidden =
+        !editorBridge.getState().selection ||
+        assistant.store.getState().streaming;
+    };
     const showSelection = ({ selection }: EditorBridgeState) => {
       askSelection.hidden = !selection;
+      showQuick();
       if (selection)
         askSelection.textContent = `Ask about the selection (${excerptLabel(selection)})`;
       for (const b of list.querySelectorAll<HTMLButtonElement>('.code-insert'))
@@ -203,10 +248,133 @@ export class AssistantPanelComponent extends BaseComponent {
     });
     stop.addEventListener('click', () => assistant.stop());
 
+    const atBottom = () =>
+      scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight < 24;
+
+    /**
+     * What is known of the citations in a suggestion (ADR 0034): nothing
+     * for those in the library; for the rest, where they are, or what to
+     * cite instead. `use` puts another key in the suggestion.
+     */
+    const noteRenderers = new Map<HTMLElement, () => void>();
+    const citeNotes = (
+      host: HTMLElement,
+      text: () => string,
+      use: (from: string, to: string) => void
+    ) => {
+      let shown = '';
+      const draw = () => {
+        const checks = citeChecker
+          .keysIn(text())
+          .map((key) => citeChecker.view(key))
+          .filter((c) => c.state !== 'library');
+        const now = JSON.stringify(checks);
+        if (now === shown) return;
+        shown = now;
+        host.replaceChildren(
+          ...checks.map((c) => {
+            const note = noteTemplate.content.firstElementChild!.cloneNode(
+              true
+            ) as HTMLElement;
+            note.dataset.state = c.state;
+            note.querySelector('.cite-note-text')!.textContent = citeNote(c);
+            const options = note.querySelector('.cite-note-options')!;
+            const option = (label: string, about: string, act: () => void) => {
+              const li = document.createElement('li');
+              const button = document.createElement('button');
+              button.type = 'button';
+              button.className = 'assistant-link';
+              button.textContent = label;
+              button.addEventListener('click', act);
+              li.append(button, about ? ` ${about}` : '');
+              options.append(li);
+            };
+            for (const x of c.candidates)
+              option(
+                `Use ${x.key}`,
+                `${`${x.authors} ${x.year}`.trim()}, ${x.title}`,
+                () => {
+                  void citeChecker.adopt(x);
+                  use(c.key, x.key);
+                  draw();
+                }
+              );
+            if (['unchecked', 'no-zotero', 'failed'].includes(c.state))
+              option('Look in Zotero', '', () => void citeChecker.check(c.key));
+            return note;
+          })
+        );
+      };
+      noteRenderers.set(host, draw);
+      draw();
+    };
+    const drawNotes = () => {
+      // Notes arrive after the reply: stay at the bottom if there.
+      const stay = atBottom();
+      for (const [host, draw] of noteRenderers)
+        if (host.isConnected) draw();
+        else noteRenderers.delete(host);
+      if (stay) scroll.scrollTop = scroll.scrollHeight;
+    };
+    citeChecker.addEventListener('change', drawNotes);
+    bibStore.addEventListener('change', drawNotes);
+
+    const EDIT_STATUS: Record<EditStatus, string> = {
+      pending: '',
+      applied: 'Applied.',
+      dismissed: 'Dismissed.',
+      gone: 'Not applied: this text has changed since.',
+    };
+    /** A proposed edit: what goes and what comes, to apply or dismiss. */
+    const renderEdit = (body: HTMLElement, edit: ProposedEdit) => {
+      const card = editTemplate.content.firstElementChild!.cloneNode(
+        true
+      ) as HTMLElement;
+      const part = <T extends HTMLElement>(s: string) =>
+        card.querySelector<T>(s)!;
+      const show = () => {
+        const { before, removed, added, after } = changedPart(
+          edit.quote,
+          edit.text
+        );
+        const del = document.createElement('del');
+        del.textContent = removed;
+        const ins = document.createElement('ins');
+        ins.textContent = added;
+        part('.edit-text').replaceChildren(before, del, ins, after);
+      };
+      show();
+      part('.edit-reason').textContent = edit.reason;
+      card.dataset.status = edit.status;
+      part('.edit-status').textContent = EDIT_STATUS[edit.status];
+      const pending = edit.status === 'pending';
+      part('.edit-actions').hidden = !pending;
+      if (pending) {
+        const apply = part<HTMLButtonElement>('.edit-apply');
+        apply.disabled = uiStore.getState().readOnly;
+        apply.addEventListener('click', () => proposals.apply(edit));
+        part('.edit-dismiss').addEventListener('click', () =>
+          proposals.dismiss(edit)
+        );
+        part('.edit-show').addEventListener('click', () => requestReveal(edit));
+        citeNotes(
+          part('.cite-notes'),
+          () => edit.text,
+          (from, to) => {
+            edit.text = renameCiteKey(edit.text, from, to);
+            show();
+          }
+        );
+      }
+      body.replaceChildren(card);
+    };
+
     const renderBody = (
       body: HTMLElement,
       text: string,
-      role: 'user' | 'assistant'
+      role: 'user' | 'assistant',
+      /** Still arriving: a key may be half written. */
+      live: boolean
     ) => {
       body.replaceChildren();
       for (const seg of splitFences(text)) {
@@ -220,13 +388,27 @@ export class AssistantPanelComponent extends BaseComponent {
         const block = codeTemplate.content.firstElementChild!.cloneNode(
           true
         ) as HTMLElement;
-        block.querySelector('code')!.textContent = seg.text;
+        const code = block.querySelector('code')!;
+        code.textContent = seg.text;
         if (seg.lang) block.dataset.lang = seg.lang;
         const insert = block.querySelector<HTMLButtonElement>('.code-insert')!;
         if (role === 'user') insert.remove();
         else {
           showInsert(insert);
-          insert.addEventListener('click', () => requestInsert(seg.text));
+          insert.addEventListener('click', () => {
+            requestInsert(seg.text);
+            // Works it cites that only Zotero has join the library.
+            void citeChecker.ensure(seg.text);
+          });
+          if (!live)
+            citeNotes(
+              block.querySelector('.cite-notes')!,
+              () => seg.text,
+              (from, to) => {
+                seg.text = renameCiteKey(seg.text, from, to);
+                code.textContent = seg.text;
+              }
+            );
         }
         const copy = block.querySelector<HTMLButtonElement>('.code-copy')!;
         copy.setAttribute('aria-label', 'Copy code');
@@ -254,8 +436,7 @@ export class AssistantPanelComponent extends BaseComponent {
         : 'Only your messages are sent, not the document.';
       // Keep the view at the bottom while a reply arrives, unless the
       // reader has scrolled up.
-      const atBottom =
-        scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight < 24;
+      const stay = atBottom();
       const items = [...list.children] as HTMLElement[];
       s.messages.forEach((m, i) => {
         let li = items[i];
@@ -266,6 +447,10 @@ export class AssistantPanelComponent extends BaseComponent {
           list.append(li);
         }
         li.className = `message ${m.role}`;
+        if (m.role === 'tool') {
+          li.classList.toggle('tool-error', !!m.isError);
+          li.classList.toggle('edit', !!m.edit);
+        }
         const role = li.querySelector<HTMLElement>('.message-role')!;
         role.textContent =
           m.role === 'user' ? 'You' : m.role === 'tool' ? '' : 'Assistant';
@@ -276,17 +461,30 @@ export class AssistantPanelComponent extends BaseComponent {
           m.role === 'tool'
             ? resultLine(m)
             : m.role === 'assistant' && m.toolCalls?.length
-              ? [m.content, ...m.toolCalls.map((c) => `⚙ ${callLine(c)}`)]
+              ? [
+                  m.content,
+                  ...m.toolCalls
+                    // A proposed edit is a card of its own.
+                    .filter((c) => c.name !== 'document_edit')
+                    .map((c) => `⚙ ${callLine(c)}`),
+                ]
                   .filter(Boolean)
                   .join('\n')
               : m.content;
-        if (body.dataset.text !== shown) {
-          body.dataset.text = shown;
-          if (m.role === 'tool') {
+        const live = s.streaming && i === s.messages.length - 1;
+        const drawn = `${live && m.role === 'assistant' ? 'live ' : ''}${shown}`;
+        if (body.dataset.text !== drawn) {
+          body.dataset.text = drawn;
+          if (m.role === 'tool' && m.edit) renderEdit(body, m.edit);
+          else if (m.role === 'tool') {
             body.textContent = shown;
-            li.classList.toggle('tool-error', !!m.isError);
           } else
-            renderBody(body, shown, m.role === 'user' ? 'user' : 'assistant');
+            renderBody(
+              body,
+              shown,
+              m.role === 'user' ? 'user' : 'assistant',
+              live
+            );
         }
       });
       for (const extra of items.slice(s.messages.length)) extra.remove();
@@ -300,11 +498,16 @@ export class AssistantPanelComponent extends BaseComponent {
       if (s.draft && s.draft !== lastDraft && !input.value)
         input.value = s.draft;
       lastDraft = s.draft;
+      showQuick();
+      const waiting = proposals.pending().length;
+      applyAll.hidden = waiting < 2;
+      applyAll.disabled = uiStore.getState().readOnly;
+      applyAll.textContent = `Apply all ${waiting} suggested edits`;
       attachment.hidden = !s.attachment;
       attachmentLabel.textContent = s.attachment
         ? `Asking about ${excerptLabel(s.attachment)}; they are sent with your question.`
         : '';
-      if (atBottom) scroll.scrollTop = scroll.scrollHeight;
+      if (stay) scroll.scrollTop = scroll.scrollHeight;
     };
     showSelection(editorBridge.getState());
     editorBridge.addEventListener('change', ((

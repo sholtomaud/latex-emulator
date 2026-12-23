@@ -15,6 +15,9 @@ import {
   withExcerpt,
 } from './context.ts';
 import type { AssistantSettings, Excerpt } from './context.ts';
+import { EDIT_OUTCOME } from './edits.ts';
+import type { EditProposals, ProposedEdit } from './edits.ts';
+import { splitFences } from './fences.ts';
 import type { KeyStore } from './key-store.ts';
 import {
   PROVIDERS,
@@ -52,6 +55,10 @@ export interface AssistantDeps {
   writePref: (key: string, value: string) => void;
   /** The tools the model may call (ADR 0025); none if left out. */
   tools?: LoopTools;
+  /** The edits the open conversation proposes (ADR 0034). */
+  edits?: Pick<EditProposals, 'open'>;
+  /** Check the citations in LaTeX the model has suggested (ADR 0034). */
+  checkCitations?: (latex: string) => void;
 }
 
 export interface AssistantState {
@@ -214,9 +221,29 @@ export class AssistantController {
       attachment: null,
     });
     this.store.setState(this.permissions(documentId));
+    this.deps.edits?.open([]);
     const messages = (await this.deps.chats.get(documentId)) ?? [];
-    if (this.store.getState().documentId === documentId)
-      this.store.setState({ messages });
+    if (this.store.getState().documentId !== documentId) return;
+    this.deps.edits?.open(
+      messages.flatMap((m) => (m.role === 'tool' && m.edit ? [m.edit] : []))
+    );
+    this.store.setState({ messages });
+  }
+
+  /**
+   * An edit was applied, dismissed or lost its text: show it, keep it, and
+   * let the model know with the next question. The message is changed in
+   * place, because a reply still arriving has its own list of messages.
+   */
+  editSettled(edit: ProposedEdit) {
+    const { messages, documentId, streaming } = this.store.getState();
+    const of = messages.find((m) => m.role === 'tool' && m.edit === edit);
+    if (!of) return;
+    of.content = EDIT_OUTCOME[edit.status];
+    this.store.setState({ messages: [...messages] });
+    // A reply arriving is saved, with this, when it ends.
+    if (documentId && !streaming)
+      void this.deps.chats.put(documentId, messages);
   }
 
   /**
@@ -239,6 +266,7 @@ export class AssistantController {
     this.stop();
     const { documentId } = this.store.getState();
     this.store.setState({ messages: [], error: '', draft: '' });
+    this.deps.edits?.open([]);
     if (documentId) await this.deps.chats.delete(documentId);
   }
 
@@ -339,6 +367,10 @@ export class AssistantController {
     }
     show();
     this.store.setState({ streaming: false, error: withHint(error) });
+    for (const m of history.slice(start.length))
+      if (m.role === 'assistant')
+        for (const part of splitFences(m.content))
+          if (part.kind === 'code') this.deps.checkCitations?.(part.text);
     if (
       this.store.getState().documentId === state.documentId &&
       state.documentId
