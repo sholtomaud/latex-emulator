@@ -258,6 +258,8 @@ export interface LatexEditor {
   setComments(marks: CommentMark[]): void;
   /** Select a range and scroll it into view. */
   reveal(range: { start: number; end: number }): void;
+  /** Free Monaco's editor and its text; nothing works after this. */
+  dispose(): void;
 }
 
 export function createLatexEditor(
@@ -302,24 +304,28 @@ export function createLatexEditor(
   editor.onDidChangeCursorPosition((e) =>
     hooks.onCaret?.(model.getOffsetAt(e.position))
   );
-  editor.addAction({
-    id: 'latex.addComment',
-    label: 'Add Comment',
-    keybindings: [
-      monaco.KeyMod.CtrlCmd | monaco.KeyMod.Alt | monaco.KeyCode.KeyM,
-    ],
-    precondition: 'editorHasSelection',
-    contextMenuGroupId: 'navigation',
-    contextMenuOrder: 1,
-    run: () => {
-      const sel = editor.getSelection();
-      if (!sel || sel.isEmpty()) return;
-      hooks.onAddComment?.({
-        start: model.getOffsetAt(sel.getStartPosition()),
-        end: model.getOffsetAt(sel.getEndPosition()),
-      });
-    },
-  });
+  // Each action is offered only where the host handles it: an embedded
+  // editor has no comments or assistant (ADR 0032).
+  const { onAddComment, onAskAboutSelection } = hooks;
+  if (onAddComment)
+    editor.addAction({
+      id: 'latex.addComment',
+      label: 'Add Comment',
+      keybindings: [
+        monaco.KeyMod.CtrlCmd | monaco.KeyMod.Alt | monaco.KeyCode.KeyM,
+      ],
+      precondition: 'editorHasSelection',
+      contextMenuGroupId: 'navigation',
+      contextMenuOrder: 1,
+      run: () => {
+        const sel = editor.getSelection();
+        if (!sel || sel.isEmpty()) return;
+        onAddComment({
+          start: model.getOffsetAt(sel.getStartPosition()),
+          end: model.getOffsetAt(sel.getEndPosition()),
+        });
+      },
+    });
   const commentDecorations = editor.createDecorationsCollection();
 
   const selected = (): SelectedText | null => {
@@ -331,20 +337,21 @@ export function createLatexEditor(
     };
   };
   editor.onDidChangeCursorSelection(() => hooks.onSelection?.(selected()));
-  editor.addAction({
-    id: 'latex.askAssistantAboutSelection',
-    label: 'Ask the Assistant about the Selection',
-    keybindings: [
-      monaco.KeyMod.CtrlCmd | monaco.KeyMod.Shift | monaco.KeyCode.KeyA,
-    ],
-    precondition: 'editorHasSelection',
-    contextMenuGroupId: 'navigation',
-    contextMenuOrder: 0,
-    run: () => {
-      const sel = selected();
-      if (sel) hooks.onAskAboutSelection?.(sel);
-    },
-  });
+  if (onAskAboutSelection)
+    editor.addAction({
+      id: 'latex.askAssistantAboutSelection',
+      label: 'Ask the Assistant about the Selection',
+      keybindings: [
+        monaco.KeyMod.CtrlCmd | monaco.KeyMod.Shift | monaco.KeyCode.KeyA,
+      ],
+      precondition: 'editorHasSelection',
+      contextMenuGroupId: 'navigation',
+      contextMenuOrder: 0,
+      run: () => {
+        const sel = selected();
+        if (sel) onAskAboutSelection(sel);
+      },
+    });
 
   // Rich text and Markdown paste as LaTeX (ADR 0030). Capturing on the
   // host runs before Monaco's own paste handler, which this then skips.
@@ -390,6 +397,10 @@ export function createLatexEditor(
   }
   return {
     getValue: () => model.getValue(),
+    dispose: () => {
+      editor.dispose();
+      model.dispose();
+    },
     setValue: (v) => model.setValue(v),
     focus: () => editor.focus(),
     setReadOnly: (readOnly) => editor.updateOptions({ readOnly }),

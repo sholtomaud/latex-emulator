@@ -243,3 +243,23 @@ test('an embedding page sets the zoom and hears it change', async ({
   // The host keeps the setting; the component stores nothing.
   expect(await page.evaluate(() => Object.keys(localStorage))).toEqual([]);
 });
+
+test('a moved embedded document keeps its zoom', async ({ page }) => {
+  await page.goto('embed.html');
+  const sheet = sheetIn(page, 'latex-document');
+  await expect(sheet.locator('header.maketitle')).toBeVisible();
+  await level(page).selectOption('150%');
+  await expect.poll(() => scale(sheet)).toBeCloseTo(1.5, 3);
+  await page.evaluate(() => {
+    const pane = document.createElement('div');
+    pane.style.display = 'contents';
+    document.body.append(pane);
+    pane.append(document.querySelector('latex-document')!);
+  });
+  // The browser has reloaded the iframe: the page in it is a new one.
+  await expect(sheet.locator('header.maketitle')).toBeVisible();
+  await expect.poll(() => scale(sheet)).toBeCloseTo(1.5, 3);
+  await expect(level(page).locator('option:checked')).toHaveText('150%');
+  await button(page, 'Zoom in').click();
+  await expect.poll(() => scale(sheet)).toBeCloseTo(1.75, 3);
+});

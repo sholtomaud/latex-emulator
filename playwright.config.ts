@@ -8,6 +8,7 @@ import { chromium, defineConfig, devices } from '@playwright/test';
  *   functional-prod  e2e/specs   against the production build
  *   smoke            e2e/smoke   fast "is the build alive?" checks (prod build)
  *   visual           e2e/visual  toHaveScreenshot snapshots (prod build)
+ *   embed            e2e/embed   the embed package (dist-embed/) in a strict host page
  *   pages            e2e/pages   GitHub Pages build served under /latex-emulator/;
  *                                with PAGES_URL set, runs against the live site
  *
@@ -42,6 +43,7 @@ function fallbackChromium(): string | undefined {
 const DEV_URL = 'http://localhost:5173';
 const PROD_URL = 'http://localhost:3000';
 const PAGES_PORT = 3001;
+const EMBED_PORT = 3002;
 // Set PAGES_URL (e.g. https://sholtomaud.github.io/latex-emulator/) to run the
 // pages suite against a live deployment instead of a local Pages build.
 // An empty PAGES_URL (e.g. passed through by the Docker wrapper) means unset.
@@ -122,6 +124,11 @@ export default defineConfig({
       use: { ...chrome, baseURL: PAGES_URL },
     },
     {
+      name: 'embed',
+      testDir: './e2e/embed',
+      use: { ...chrome, baseURL: `http://localhost:${EMBED_PORT}` },
+    },
+    {
       name: 'visual',
       testDir: './e2e/visual',
       use: { ...chrome, baseURL: PROD_URL },
@@ -143,6 +150,11 @@ export default defineConfig({
           command:
             'npm run build && npx serve -p 3000 -s -c ../e2e/support/serve.json dist',
           url: PROD_URL,
+          reuseExistingServer: !process.env.CI,
+        },
+        {
+          command: `npm run build:embed && node e2e/support/embed-host.ts ${EMBED_PORT}`,
+          url: `http://localhost:${EMBED_PORT}`,
           reuseExistingServer: !process.env.CI,
         },
         {

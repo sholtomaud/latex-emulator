@@ -47,6 +47,8 @@ export class LatexDocumentComponent extends BaseComponent {
   #imageInputs: Record<string, { url: string; info: ImageInfo }> = {};
   #embedImages = new EmbedImages();
   #zoom: Zoom = 'auto';
+  /** Settles once the images last set are ready to render. */
+  #imagesRead: Promise<void> = Promise.resolve();
   #started: Promise<void> | null = null;
   #renderLater = debounce(() => this.preview?.render(), RENDER_DEBOUNCE_MS);
 
@@ -78,10 +80,36 @@ export class LatexDocumentComponent extends BaseComponent {
   }
   set images(value: Record<string, Blob>) {
     this.#images = value;
-    void this.#embedImages.update(value).then((inputs) => {
-      if (this.#images !== value) return;
-      this.#imageInputs = inputs;
-      this.#renderLater();
+    // Out of the page there is nothing to show, and URLs would leak.
+    if (this.isConnected) this.#readImages();
+  }
+
+  #readImages() {
+    const images = this.#images;
+    this.#imagesRead = this.#embedImages.update(images).then(
+      (inputs) => {
+        if (this.#images !== images || !this.isConnected) return;
+        this.#imageInputs = inputs;
+        this.#renderLater();
+      },
+      (error) => console.warn('The images could not be read.', error)
+    );
+  }
+
+  /** Put back or moved: the browser has reloaded the iframe, so set it up again. */
+  connectedCallback() {
+    const again = this.preview !== null;
+    super.connectedCallback();
+    if (again) this.#start();
+  }
+
+  disconnectedCallback() {
+    // A move disconnects and reconnects at once: only a removal stops it.
+    queueMicrotask(() => {
+      if (this.isConnected) return;
+      this.preview?.stop();
+      this.#imageInputs = {};
+      void this.#embedImages.update({}); // revokes the images' URLs
     });
   }
 
@@ -93,6 +121,11 @@ export class LatexDocumentComponent extends BaseComponent {
     const zoom = parseZoom(String(value));
     if (this.preview) this.preview.setZoom(zoom);
     else this.#zoom = zoom;
+  }
+
+  #start() {
+    this.#readImages();
+    this.#started = this.preview!.start();
   }
 
   init() {
@@ -131,12 +164,17 @@ export class LatexDocumentComponent extends BaseComponent {
         })
       );
     });
-    this.#started = preview.start();
+    this.#start();
   }
 
-  /** Resolves once the preview shows the current source. */
+  /** Resolves once the preview shows the current source, .bib files and images. */
   async ready(): Promise<void> {
     await this.#started;
+    // Set again while waiting: wait for those instead.
+    let read: Promise<void>;
+    do await (read = this.#imagesRead);
+    while (read !== this.#imagesRead);
+    await this.preview?.loadFor(this.#source);
     this.preview?.render();
   }
 
