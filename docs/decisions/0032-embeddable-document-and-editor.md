@@ -56,12 +56,20 @@ only work inside this app.
 - The library bundles its own copy of the curated Monaco (about 1 MB
   gzipped, loaded when the editor first opens). A host with its own Monaco
   0.57.0 still loads this one; sharing one copy is a later optimisation.
-- In library mode Vite inlines the language worker's dictionaries into the
-  worker (about 1.5 MB, loaded with the editor). Emitting them as files is
-  a later optimisation.
+- Library mode inlines assets. The language worker's dictionaries are
+  imported with `no-inline`, so they stay files: as `data:` URLs, a host's
+  `connect-src 'self'` stopped the worker fetching them and spelling was
+  silently off (#115).
 - Library mode also inlines the fonts a stylesheet names, which put
   Monaco's codicon font in `monaco.css` as a `data:` URL that a host's
   `font-src 'self'` (or `default-src 'self'`) CSP blocks. The embed build
   writes such fonts back out as files beside the stylesheet
   (`src/embed/data-fonts.ts`), so the components need no CSP relaxation.
+- The package itself is tested, not only the source: the `embed` suite
+  (`e2e/embed/`) builds `dist-embed/` and runs it in a host page under a
+  sub-path with a CSP that allows only its own origin (#116).
+- A host may move the components or take them out and put them back. Taken
+  out, the editor stops its worker and frees Monaco (undo history goes, the
+  text stays); put back or moved, the preview sets its iframe up again,
+  since browsers reload a moved iframe (#119).
 - Spell checking in the embedded editor is English, as in the app.
