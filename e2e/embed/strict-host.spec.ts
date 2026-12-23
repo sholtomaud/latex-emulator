@@ -59,3 +59,31 @@ test("Monaco's icon font loads from the package", async ({ page }) => {
   expect(loaded).toBe(1);
   expect(found).toEqual([]);
 });
+
+test('what a host sets before the package has loaded is kept', async ({
+  page,
+}) => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route('**/latex-emulator.js', async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto('/', { waitUntil: 'commit' });
+  await page.locator('latex-source-editor').waitFor({ state: 'attached' });
+  await page.evaluate(() => {
+    const editor = document.querySelector('latex-source-editor')!;
+    editor.figures = [{ name: 'levels.svg', title: 'Levels' }];
+    editor.value = 'Early.';
+  });
+  release();
+  await expect(
+    page.locator('latex-source-editor .monaco-editor')
+  ).toBeVisible();
+  expect(
+    await page.evaluate(() => {
+      const editor = document.querySelector('latex-source-editor')!;
+      return [editor.figures.length, editor.value];
+    })
+  ).toEqual([1, 'Early.']);
+});

@@ -4,6 +4,8 @@
  * Pure: bytes in, numbers out.
  */
 
+import type { SvgInfo } from './svg.ts';
+
 export type ImageInfo =
   | {
       type: 'png' | 'jpeg';
@@ -19,6 +21,9 @@ export type ImageInfo =
       widthBp?: number;
       heightBp?: number;
     };
+
+/** An image the preview can be given: pdflatex's formats, or a host's SVG (#122). */
+export type PreviewImageInfo = ImageInfo | SvgInfo;
 
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 
@@ -36,9 +41,9 @@ export function imageInfo(bytes: Uint8Array): ImageInfo | null {
  * pdftexconfig.tex) when there is none. For a PDF, its page box.
  */
 export function naturalSizeBp(
-  info: ImageInfo
+  info: PreviewImageInfo
 ): { width: number; height: number } | null {
-  if (info.type === 'pdf')
+  if (info.type === 'pdf' || info.type === 'svg')
     return info.widthBp !== undefined && info.heightBp !== undefined
       ? { width: info.widthBp, height: info.heightBp }
       : null;

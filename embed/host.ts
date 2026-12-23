@@ -4,11 +4,6 @@
  * to it ("saved"), and the two components are wired together only here.
  */
 import '../src/embed/index.ts';
-import type {
-  LatexDocumentComponent,
-  LatexRenderedDetail,
-  LatexSourceEditorComponent,
-} from '../src/embed/index.ts';
 
 const START = `\\documentclass{article}
 \\title{Embedded}
@@ -19,21 +14,18 @@ Written in a host page.
 \\end{document}
 `;
 
-const editor = document.querySelector(
-  'latex-source-editor'
-) as LatexSourceEditorComponent;
-const doc = document.querySelector('latex-document') as LatexDocumentComponent;
+const editor = document.querySelector('latex-source-editor')!;
+const doc = document.querySelector('latex-document')!;
 const saved = document.querySelector<HTMLElement>('#saved')!;
 
 editor.value = START;
 doc.source = START;
 editor.addEventListener('latex-change', (e) => {
-  const text = (e as CustomEvent<string>).detail;
+  const text = e.detail;
   doc.source = text;
   saved.textContent = text;
 });
 doc.addEventListener('latex-rendered', (e) => {
-  const { source, renderDiagnostics } = (e as CustomEvent<LatexRenderedDetail>)
-    .detail;
+  const { source, renderDiagnostics } = e.detail;
   editor.renderDiagnostics = { source, diagnostics: renderDiagnostics };
 });

@@ -411,6 +411,11 @@ cmd(
   'An image from this document’s Images (graphicx): \\includegraphics[width=\\linewidth]{name}. PNG and JPEG are shown; PDF figures appear as a framed box.'
 );
 cmd(
+  ['textwidth', 'linewidth', 'columnwidth', 'hsize'],
+  '',
+  'The width of the text, for a length: width=0.8\\linewidth.'
+);
+cmd(
   'graphicspath',
   'm',
   'Folders \\includegraphics also searches: \\graphicspath{{figs/}}.',
