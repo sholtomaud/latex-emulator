@@ -166,4 +166,103 @@ test.describe('embedded components', () => {
     });
     expect(title).toBe('Embedded');
   });
+
+  test('print() right after setting images waits for them', async ({
+    page,
+  }) => {
+    await expect(preview(page).locator('header.maketitle')).toBeVisible();
+    const printed = await page.evaluate(async () => {
+      const canvas = document.createElement('canvas');
+      const png = await new Promise<Blob | null>((r) => canvas.toBlob(r));
+      const frame = document.querySelector<HTMLIFrameElement>(
+        'latex-document iframe'
+      )!;
+      let count = -1;
+      frame.contentWindow!.print = () => {
+        count = frame.contentDocument!.images.length;
+      };
+      const doc = document.querySelector('latex-document') as unknown as {
+        source: string;
+        images: Record<string, Blob>;
+        print(): Promise<void>;
+      };
+      doc.images = { 'a.png': png! };
+      doc.source =
+        '\\documentclass{article}\n\\usepackage{graphicx}\n\\begin{document}\n\\includegraphics{a}\n\\end{document}\n';
+      await doc.print();
+      return count;
+    });
+    expect(printed).toBe(1);
+  });
+
+  test('both components keep working after being moved or taken out and put back', async ({
+    page,
+  }) => {
+    await expect(preview(page)).toContainText('Written in a host page.');
+    await expect(
+      page.locator('latex-source-editor .monaco-editor')
+    ).toBeVisible();
+    for (const pause of [0, 200]) {
+      await page.evaluate(async (pause) => {
+        const parts = [
+          ...document.querySelectorAll('latex-source-editor, latex-document'),
+        ];
+        const pane = document.createElement('div');
+        pane.style.display = 'contents';
+        if (pause) {
+          parts.forEach((el) => el.remove());
+          await new Promise((r) => setTimeout(r, pause));
+        }
+        pane.append(...parts);
+        document.body.prepend(pane);
+      }, pause);
+      await expect(preview(page)).toContainText('Written in a host page.');
+      await expect(
+        page.locator('latex-source-editor .monaco-editor')
+      ).toHaveCount(1);
+      expect(await editorText(page)).toContain('Written in a host page.');
+    }
+    // Edits still reach the preview, and the language worker still answers.
+    await paste(
+      page,
+      '\\documentclass{article}\n\\begin{document}\nMoved.\n\\begin{itemize}\n\\end{document}\n'
+    );
+    await expect(preview(page)).toContainText('Moved.');
+    await expect(
+      page.locator('latex-source-editor .squiggly-error').first()
+    ).toBeVisible();
+  });
+
+  test('an editor taken out of the page stops its language worker', async ({
+    page,
+  }) => {
+    await expect(
+      page.locator('latex-source-editor .monaco-editor')
+    ).toBeVisible();
+    const language = () =>
+      page.workers().filter((w) => w.url().includes('language.worker')).length;
+    await expect.poll(language).toBe(1);
+    await page.evaluate(() =>
+      document.querySelector('latex-source-editor')!.remove()
+    );
+    await expect.poll(language).toBe(0);
+  });
+
+  test("the editor's menu has no comment or assistant actions", async ({
+    page,
+  }) => {
+    await expect(
+      page.locator('latex-source-editor .monaco-editor')
+    ).toBeVisible();
+    await page.getByRole('textbox', { name: 'LaTeX source' }).focus();
+    await page.keyboard.press('ControlOrMeta+a');
+    await page
+      .locator('latex-source-editor .view-line')
+      .first()
+      .click({ button: 'right' });
+    await expect(page.getByRole('menuitem', { name: 'Copy' })).toBeVisible();
+    await expect(
+      page.getByRole('menuitem', { name: /Comment|Assistant/ })
+    ).toHaveCount(0);
+  });
 });
