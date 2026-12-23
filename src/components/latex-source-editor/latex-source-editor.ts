@@ -32,6 +32,7 @@ export class LatexSourceEditorComponent extends BaseComponent {
   #client: LanguageClient | null = null;
   #analyze = debounce(() => this.#client?.analyze(this.value), ANALYZE_MS);
   #loaded: Promise<void> | null = null;
+  #running = false;
 
   constructor() {
     super(template, style);
@@ -63,8 +64,40 @@ export class LatexSourceEditorComponent extends BaseComponent {
 
   init() {
     upgradeProperties(this, ['value', 'readOnly', 'renderDiagnostics']);
+    this.#start();
+  }
+
+  connectedCallback() {
+    super.connectedCallback();
+    if (!this.#running) this.#start();
+  }
+
+  disconnectedCallback() {
+    // A move disconnects and reconnects at once: only a removal stops it.
+    queueMicrotask(() => {
+      if (!this.isConnected) this.#stop();
+    });
+  }
+
+  #start() {
+    this.#running = true;
     this.#startWorker();
-    this.#loaded = this.#load();
+    // After any load a removal interrupted, so two never build editors at once.
+    this.#loaded = (this.#loaded ?? Promise.resolve()).then(() => this.#load());
+  }
+
+  /** Free the worker and Monaco; the text is kept for when it is put back. */
+  #stop() {
+    this.#running = false;
+    this.#client?.dispose();
+    this.#client = null;
+    this.#language = null;
+    this.#value = this.value;
+    this.editor?.dispose();
+    this.editor = null;
+    const host = this.querySelector<HTMLElement>('.host');
+    host?.replaceChildren();
+    host?.setAttribute('data-loading', 'true');
   }
 
   /** Resolves once Monaco is showing the text. */
@@ -84,6 +117,7 @@ export class LatexSourceEditorComponent extends BaseComponent {
   async #load() {
     const host = this.querySelector<HTMLElement>('.host')!;
     const { createLatexEditor } = await import('../../language/monaco.ts');
+    if (!this.#running || this.editor) return; // removed meanwhile
     this.editor = createLatexEditor(host, this.#value, (value) => {
       this.#value = value;
       this.#analyze();

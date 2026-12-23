@@ -110,6 +110,8 @@ jobs:
             projects: --project=functional-dev --project=functional-prod
           - suite: visual
             projects: --project=visual
+          - suite: embed
+            projects: --project=embed
           - suite: pages
             projects: --project=pages
     steps:
