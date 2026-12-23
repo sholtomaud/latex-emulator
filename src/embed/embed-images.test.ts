@@ -67,3 +67,39 @@ test('an SVG is given its size and an SVG type, which <img> needs', async () => 
   });
   assert.deepEqual(types, ['image/svg+xml']);
 });
+
+test('overlapping updates run in order: the latest keeps its URLs', async () => {
+  const live = new Set<string>();
+  let made = 0;
+  const images = new EmbedImages(
+    () => {
+      const url = `blob:${++made}`;
+      live.add(url);
+      return url;
+    },
+    (u) => live.delete(u)
+  );
+  // The first image is slower to read than the one that replaces it.
+  const slow = png(1, 1);
+  const read = slow.arrayBuffer.bind(slow);
+  slow.arrayBuffer = async () => {
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    return read();
+  };
+  const first = images.update({ 'a.png': slow });
+  const second = images.update({ 'a.png': png(2, 2) });
+  await first;
+  const url = (await second)['a.png']!.url;
+  assert.deepEqual([...live], [url]);
+});
+
+test('an image that cannot be read fails its own update, not the next', async () => {
+  const images = new EmbedImages(
+    () => 'blob:x',
+    () => {}
+  );
+  const bad = png(1, 1);
+  bad.arrayBuffer = () => Promise.reject(new Error('gone'));
+  await assert.rejects(images.update({ 'a.png': bad }), /gone/);
+  assert.ok((await images.update({ 'a.png': png(1, 1) }))['a.png']);
+});

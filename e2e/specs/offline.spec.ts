@@ -71,6 +71,18 @@ test('after one visit the app starts, edits and previews with no network', async
   expect(failed).toEqual([]);
 });
 
+test("the embeddable components' page opens as itself, not as the app", async ({
+  page,
+  context,
+}) => {
+  await install(page);
+  await context.setOffline(true);
+  await page.goto('/embed.html');
+  await expect(
+    page.frameLocator('latex-document iframe').locator('.latex-page')
+  ).toContainText('Written in a host page.');
+});
+
 test('the build is cached once, under its version', async ({ page }) => {
   await install(page);
   const sw = fs.readFileSync('dist/sw.js', 'utf8');

@@ -133,3 +133,23 @@ test('the project has a PNG pdflatex sets at the SVG’s size', async ({
   expect(info).toMatchObject({ widthPx: 1500, heightPx: 875, dpiX: 300 });
   expect(naturalSizeBp(info)).toEqual({ width: 360, height: 210 });
 });
+
+test('the workbench keeps its text and figures when put back', async ({
+  page,
+}) => {
+  await page.getByRole('button', { name: 'Insert the chart' }).click();
+  await expect(figure(page, 'levels')).toBeVisible();
+  const before = await value(page);
+  await page.evaluate(async () => {
+    const el = document.querySelector('latex-workbench')!;
+    el.remove();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    document.body.append(el);
+  });
+  await expect(figure(page, 'levels')).toBeVisible();
+  await expect(page.locator('latex-workbench .monaco-editor')).toBeVisible();
+  expect(await value(page)).toBe(before);
+  await page.getByRole('button', { name: 'Insert the diagram' }).click();
+  await figure(page, 'diagram').dblclick();
+  await expect(page.getByRole('status')).toHaveText('Open figures/diagram.svg');
+});

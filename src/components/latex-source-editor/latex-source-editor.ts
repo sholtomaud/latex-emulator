@@ -31,14 +31,14 @@ export class LatexSourceEditorComponent
   editor: LatexEditor | null = null;
   #value = '';
   #readOnly = false;
-  /** The host's figures, offered in \includegraphics{…} (#123). */
-  figures: HostFigure[] = [];
+  #figures: HostFigure[] = [];
   /** Null until the host passes render findings: the worker's alone then. */
   #render: SourcedDiagnostics | null = null;
   #language: SourcedDiagnostics | null = null;
   #client: LanguageClient | null = null;
   #analyze = debounce(() => this.#client?.analyze(this.value), ANALYZE_MS);
   #loaded: Promise<void> | null = null;
+  #running = false;
 
   constructor() {
     super(template, style);
@@ -62,6 +62,14 @@ export class LatexSourceEditorComponent
     this.editor?.setReadOnly(readOnly);
   }
 
+  /** The host's figures, offered in \includegraphics{…} (#123). */
+  get figures(): HostFigure[] {
+    return this.#figures;
+  }
+  set figures(figures: HostFigure[]) {
+    this.#figures = figures;
+  }
+
   /** The document's render findings, for the exact source they came from. */
   set renderDiagnostics(value: { source: string; diagnostics: Diagnostic[] }) {
     this.#render = value;
@@ -69,9 +77,46 @@ export class LatexSourceEditorComponent
   }
 
   init() {
-    upgradeProperties(this, ['value', 'readOnly', 'renderDiagnostics']);
+    upgradeProperties(this, [
+      'value',
+      'readOnly',
+      'figures',
+      'renderDiagnostics',
+    ]);
+    this.#start();
+  }
+
+  connectedCallback() {
+    super.connectedCallback();
+    if (!this.#running) this.#start();
+  }
+
+  disconnectedCallback() {
+    // A move disconnects and reconnects at once: only a removal stops it.
+    queueMicrotask(() => {
+      if (!this.isConnected) this.#stop();
+    });
+  }
+
+  #start() {
+    this.#running = true;
     this.#startWorker();
-    this.#loaded = this.#load();
+    // After any load a removal interrupted, so two never build editors at once.
+    this.#loaded = (this.#loaded ?? Promise.resolve()).then(() => this.#load());
+  }
+
+  /** Free the worker and Monaco; the text is kept for when it is put back. */
+  #stop() {
+    this.#running = false;
+    this.#client?.dispose();
+    this.#client = null;
+    this.#language = null;
+    this.#value = this.value;
+    this.editor?.dispose();
+    this.editor = null;
+    const host = this.querySelector<HTMLElement>('.host');
+    host?.replaceChildren();
+    host?.setAttribute('data-loading', 'true');
   }
 
   /** Resolves once Monaco is showing the text. */
@@ -104,6 +149,7 @@ export class LatexSourceEditorComponent
   async #load() {
     const host = this.querySelector<HTMLElement>('.host')!;
     const { createLatexEditor } = await import('../../language/monaco.ts');
+    if (!this.#running || this.editor) return; // removed meanwhile
     this.editor = createLatexEditor(
       host,
       this.#value,
@@ -118,7 +164,7 @@ export class LatexSourceEditorComponent
         );
       },
       undefined,
-      { figures: () => this.figures }
+      { figures: () => this.#figures }
     );
     this.editor.setReadOnly(this.#readOnly);
     host.removeAttribute('data-loading');

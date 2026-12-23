@@ -29,6 +29,8 @@
     "check:projects": "rm -rf .projects && node scripts/export-projects.ts .projects && scripts/check-projects.sh .projects",
     "e2e:pages": "scripts/playwright-docker.sh test --project=pages",
     "e2e:pages:host": "playwright test --project=pages",
+    "e2e:embed": "scripts/playwright-docker.sh test --project=embed",
+    "e2e:embed:host": "playwright test --project=embed",
     "audit": "npm audit --omit=dev --audit-level=high"
   },
   "devDependencies": {
