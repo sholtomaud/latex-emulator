@@ -56,3 +56,7 @@ your system refuses Chromium's sandbox ("No usable sandbox!").
 
 Read [`AGENTS.md`](AGENTS.md) first. It's the project's rulebook for humans and
 AI agents alike.
+
+## Use it in another page
+
+The editor and preview are web components. [docs/embedding.md](docs/embedding.md) shows how to host them and supply your own diagrams and charts.

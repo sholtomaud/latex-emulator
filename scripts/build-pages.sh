@@ -16,6 +16,10 @@ npx vite build --base "$BASE" --outDir "$SITE" --emptyOutDir
 node scripts/build-zotero-plugin.ts "$SITE"
 # Offline support: the build's file list into sw.js (ADR 0021).
 node scripts/precache.ts "$SITE"
+# The embeddable components, for other pages on this origin and for hosts to
+# copy (docs/embedding.md). Built after the precache list: the app doesn't
+# use them, so visitors don't download them.
+npx vite build -c vite.embed.config.ts --outDir "$SITE/embed" --emptyOutDir
 # SPA fallback: Pages serves 404.html for unknown paths; with an absolute
 # base it can be the app itself, and the router shows the right page.
 cp "$SITE/index.html" "$SITE/404.html"

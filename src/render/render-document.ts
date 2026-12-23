@@ -40,9 +40,9 @@ import type { Column } from './tabular.ts';
 import type { LengthContext } from './lengths.ts';
 import { toBp } from '../latex/classes/article.ts';
 import { graphicsBox, parseKeyval } from './graphics.ts';
-import { resolveGraphic } from '../images/resolve.ts';
+import { resolvePreviewGraphic } from '../images/resolve.ts';
 import { naturalSizeBp } from '../images/header.ts';
-import type { ImageInfo } from '../images/header.ts';
+import type { PreviewImageInfo } from '../images/header.ts';
 import { DEFAULT_LST, applyLstOptions } from '../latex/listings/options.ts';
 import type { LstSettings } from '../latex/listings/options.ts';
 import type { LstLanguage } from '../latex/listings/language-types.ts';
@@ -66,7 +66,7 @@ export interface RenderOptions {
    * The document's images by name (ADR 0013), with the blob: URL the
    * preview made for each. Only these URLs ever become an image source.
    */
-  images?: Record<string, { url: string; info: ImageInfo }>;
+  images?: Record<string, { url: string; info: PreviewImageInfo }>;
   /**
    * listings' language definitions (src/latex/listings/languages.ts),
    * loaded lazily by the preview for documents that use listings.
@@ -89,6 +89,11 @@ export interface RenderResult {
   renderDiagnostics: Diagnostic[];
   /** Plain-text title, e.g. for the PDF file name. */
   title: string;
+  /**
+   * \includegraphics, in order and without repeats: the images used (with
+   * an SVG drawn for a PDF, #122), and the names nothing was found for.
+   */
+  graphics: { used: string[]; missing: string[] };
   /**
    * The class's footer on the first page (elsarticle's \ps@pprintTitle:
    * "Preprint submitted to …" left, the date right), when it has one.
@@ -416,6 +421,10 @@ export function renderDocument(
     ],
     renderDiagnostics: [...bibliography.diagnostics, ...renderer.diagnostics],
     title: plainText(structure.metadata.title ?? []).trim(),
+    graphics: {
+      used: [...renderer.graphicsUsed],
+      missing: [...renderer.graphicsMissing],
+    },
   };
 }
 
@@ -482,6 +491,8 @@ class Renderer {
   /** Lengths for p{…} columns and \\includegraphics, in bp. */
   lengths: LengthContext = { textwidth: 345, em: 10, ex: 4.3 };
   images: NonNullable<RenderOptions['images']> = {};
+  graphicsUsed = new Set<string>();
+  graphicsMissing = new Set<string>();
   /** elsarticle's options when the document uses that class (ADR 0018). */
   elsarticle: ElsOptions | null = null;
   lstLanguages: Record<string, LstLanguage> = {};
@@ -1012,15 +1023,19 @@ class Renderer {
     const raw = keyText(arg?.children ?? []).trim();
     const optional = c.args.find((a) => a.optional);
     const options = parseKeyval(optional ? toLatex(optional.children) : '');
-    const name = resolveGraphic(
+    const found = resolvePreviewGraphic(
       raw,
       Object.keys(this.images),
       this.structure.graphicsPath
     );
-    const image = name === null ? undefined : this.images[name];
+    const name = found?.name ?? null;
+    const file = found && this.images[found.name];
+    // What is drawn: the SVG beside a PDF, which browsers can't draw.
+    const image = found?.drawn ? this.images[found.drawn] : file;
     const box = graphicsBox(
       options,
-      image ? naturalSizeBp(image.info) : null,
+      (file && naturalSizeBp(file.info)) ||
+        (image ? naturalSizeBp(image.info) : null),
       this.lengths
     );
     const range = arg?.range ?? c.range;
@@ -1039,6 +1054,7 @@ class Renderer {
         [label]
       );
     if (!image || name === null) {
+      this.graphicsMissing.add(raw);
       this.warn(
         range,
         'ref/missing-image',
@@ -1047,6 +1063,26 @@ class Renderer {
         'ref'
       );
       return placeholder(raw);
+    }
+    this.graphicsUsed.add(name);
+    if (found?.drawn) this.graphicsUsed.add(found.drawn);
+    if (found?.unreadable) {
+      const last = arg?.children.at(-1);
+      const at = last?.kind === 'text' &&
+        last.value.endsWith('.svg') && {
+          start: last.range.end - 4,
+          end: last.range.end,
+        };
+      this.warn(
+        range,
+        'render/svg-image',
+        `pdflatex can’t include an SVG. Write \\includegraphics{${raw.slice(0, -4)}}: the preview draws the SVG, and pdflatex takes the PDF or PNG of that name.`,
+        'warning',
+        'syntax',
+        at
+          ? [{ title: 'Drop “.svg”', edits: [{ range: at, text: '' }] }]
+          : undefined
+      );
     }
     if (image.info.type === 'pdf') {
       this.warn(

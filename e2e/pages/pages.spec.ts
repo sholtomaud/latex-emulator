@@ -105,4 +105,54 @@ test.describe('github pages', () => {
     ).toBeVisible();
     await expect(page.locator('latex-editor .monaco-editor')).toBeVisible();
   });
+
+  test('a page can load the published components from embed/ (ADR 0033)', async ({
+    page,
+    request,
+  }) => {
+    const types = await request.get('./embed/latex-emulator.d.ts');
+    expect(await types.text()).toContain('interface LatexWorkbenchElement');
+
+    // A bare page on this origin that knows only the published URLs, under
+    // the CSP docs/embedding.md asks hosts for.
+    const host = new URL('./host-page', test.info().project.use.baseURL!).href;
+    await page.route(host, (route) =>
+      route.fulfill({
+        contentType: 'text/html',
+        headers: {
+          'content-security-policy':
+            "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:",
+        },
+        body: `<!doctype html>
+          <link rel="stylesheet" href="embed/monaco.css">
+          <script type="module" src="embed/latex-emulator.js"></script>
+          <latex-workbench style="height: 600px"></latex-workbench>`,
+      })
+    );
+    const problems: string[] = [];
+    page.on('pageerror', (err) => problems.push(err.message));
+    page.on('response', (res) => {
+      if (res.status() >= 400) problems.push(`${res.status()}: ${res.url()}`);
+    });
+    await page.goto(host);
+    await page.evaluate(async () => {
+      await customElements.whenDefined('latex-workbench');
+      const paper = document.querySelector('latex-workbench')!;
+      paper.images = {
+        'levels.svg': new Blob([
+          '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="48"><path d="M0 48L96 0" stroke="blue"/></svg>',
+        ]),
+      };
+      paper.value =
+        '\\documentclass{article}\n\\usepackage{graphicx}\n\\begin{document}\n\n\\end{document}\n';
+      await paper.insertFigure({ name: 'levels.svg', title: 'Levels' });
+    });
+    await expect(
+      page
+        .frameLocator('latex-workbench iframe')
+        .getByRole('img', { name: 'levels.svg' })
+    ).toBeVisible();
+    await expect(page.locator('latex-workbench .monaco-editor')).toBeVisible();
+    expect(problems).toEqual([]);
+  });
 });

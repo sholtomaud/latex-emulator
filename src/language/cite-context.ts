@@ -17,7 +17,8 @@ export interface CiteContext {
   keys: string[];
 }
 
-function findCommand(
+/** The innermost command around `offset` whose name `wanted` accepts. */
+export function findCommandAt(
   nodes: Node[],
   offset: number,
   wanted: (name: string) => boolean
@@ -27,7 +28,7 @@ function findCommand(
     if (n.kind === 'command') {
       if (wanted(n.name) && n.range.start < offset) return n;
       for (const a of n.args) {
-        const found = findCommand(a.children, offset, wanted);
+        const found = findCommandAt(a.children, offset, wanted);
         if (found) return found;
       }
     } else if (
@@ -35,7 +36,7 @@ function findCommand(
       n.kind === 'environment' ||
       n.kind === 'math'
     ) {
-      const found = findCommand(n.children, offset, wanted);
+      const found = findCommandAt(n.children, offset, wanted);
       if (found) return found;
     }
   }
@@ -58,7 +59,7 @@ export function keyContextAt(
   text: string,
   wanted: (name: string) => boolean
 ): CiteContext | null {
-  const cite = findCommand(root.children, offset, wanted);
+  const cite = findCommandAt(root.children, offset, wanted);
   const arg = cite?.args.filter((a) => !a.optional).at(-1);
   if (!arg || text[arg.range.start] !== '{') return null;
   const closed =

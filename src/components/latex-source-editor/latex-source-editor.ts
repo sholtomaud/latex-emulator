@@ -5,6 +5,8 @@ import { diagnosticsFor } from '../../store/diagnostics-merge.ts';
 import type { SourcedDiagnostics } from '../../store/diagnostics-merge.ts';
 import { LanguageClient } from '../../workers/language-client.ts';
 import { debounce } from '../../util/debounce.ts';
+import { figureInsertion } from '../../embed/figures.ts';
+import type { HostFigure, LatexSourceEditorElement } from '../../embed/api.ts';
 import { upgradeProperties } from '../../embed/upgrade-properties.ts';
 import template from './latex-source-editor.html?raw';
 import style from './latex-source-editor.css?raw';
@@ -21,11 +23,15 @@ const ANALYZE_MS = 100;
  * `renderDiagnostics`, so the editor marks them too. No comments,
  * assistant or Zotero: those belong to the app.
  */
-export class LatexSourceEditorComponent extends BaseComponent {
+export class LatexSourceEditorComponent
+  extends BaseComponent
+  implements LatexSourceEditorElement
+{
   static tagName = 'latex-source-editor';
   editor: LatexEditor | null = null;
   #value = '';
   #readOnly = false;
+  #figures: HostFigure[] = [];
   /** Null until the host passes render findings: the worker's alone then. */
   #render: SourcedDiagnostics | null = null;
   #language: SourcedDiagnostics | null = null;
@@ -56,6 +62,14 @@ export class LatexSourceEditorComponent extends BaseComponent {
     this.editor?.setReadOnly(readOnly);
   }
 
+  /** The host's figures, offered in \includegraphics{…} (#123). */
+  get figures(): HostFigure[] {
+    return this.#figures;
+  }
+  set figures(figures: HostFigure[]) {
+    this.#figures = figures;
+  }
+
   /** The document's render findings, for the exact source they came from. */
   set renderDiagnostics(value: { source: string; diagnostics: Diagnostic[] }) {
     this.#render = value;
@@ -63,7 +77,12 @@ export class LatexSourceEditorComponent extends BaseComponent {
   }
 
   init() {
-    upgradeProperties(this, ['value', 'readOnly', 'renderDiagnostics']);
+    upgradeProperties(this, [
+      'value',
+      'readOnly',
+      'figures',
+      'renderDiagnostics',
+    ]);
     this.#start();
   }
 
@@ -110,6 +129,19 @@ export class LatexSourceEditorComponent extends BaseComponent {
     this.editor?.insert(text);
   }
 
+  /** Insert a figure float at the cursor; false if the editor is read-only. */
+  async insertFigure(figure: HostFigure): Promise<boolean> {
+    await this.#loaded;
+    if (!this.editor || this.#readOnly) return false;
+    const { edits, caret } = figureInsertion(
+      this.editor.getValue(),
+      this.editor.caret(),
+      figure
+    );
+    this.editor.applyEdits(edits, caret);
+    return true;
+  }
+
   focus(): void {
     this.editor?.focus();
   }
@@ -118,16 +150,22 @@ export class LatexSourceEditorComponent extends BaseComponent {
     const host = this.querySelector<HTMLElement>('.host')!;
     const { createLatexEditor } = await import('../../language/monaco.ts');
     if (!this.#running || this.editor) return; // removed meanwhile
-    this.editor = createLatexEditor(host, this.#value, (value) => {
-      this.#value = value;
-      this.#analyze();
-      this.dispatchEvent(
-        new CustomEvent<string>('latex-change', {
-          bubbles: true,
-          detail: value,
-        })
-      );
-    });
+    this.editor = createLatexEditor(
+      host,
+      this.#value,
+      (value) => {
+        this.#value = value;
+        this.#analyze();
+        this.dispatchEvent(
+          new CustomEvent<string>('latex-change', {
+            bubbles: true,
+            detail: value,
+          })
+        );
+      },
+      undefined,
+      { figures: () => this.#figures }
+    );
     this.editor.setReadOnly(this.#readOnly);
     host.removeAttribute('data-loading');
     this.#show();
