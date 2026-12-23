@@ -5,7 +5,7 @@
  */
 import { parse } from '../latex/parser/parser.ts';
 import { CITE_COMMANDS } from '../latex/commands/registry.ts';
-import type { CommandNode, Node } from '../latex/ast/nodes.ts';
+import type { CommandNode, Node, RootNode } from '../latex/ast/nodes.ts';
 import type { Range } from '../latex/source.ts';
 
 export interface CiteContext {
@@ -17,17 +17,17 @@ export interface CiteContext {
   keys: string[];
 }
 
-function findCite(nodes: Node[], offset: number): CommandNode | null {
+function findCommand(
+  nodes: Node[],
+  offset: number,
+  wanted: (name: string) => boolean
+): CommandNode | null {
   for (const n of nodes) {
     if (n.range.end < offset - 1 || n.range.start > offset) continue;
     if (n.kind === 'command') {
-      if (
-        (CITE_COMMANDS.has(n.name) || n.name === 'nocite') &&
-        n.range.start < offset
-      )
-        return n;
+      if (wanted(n.name) && n.range.start < offset) return n;
       for (const a of n.args) {
-        const found = findCite(a.children, offset);
+        const found = findCommand(a.children, offset, wanted);
         if (found) return found;
       }
     } else if (
@@ -35,7 +35,7 @@ function findCite(nodes: Node[], offset: number): CommandNode | null {
       n.kind === 'environment' ||
       n.kind === 'math'
     ) {
-      const found = findCite(n.children, offset);
+      const found = findCommand(n.children, offset, wanted);
       if (found) return found;
     }
   }
@@ -44,11 +44,21 @@ function findCite(nodes: Node[], offset: number): CommandNode | null {
 
 const KEY_END = /[,}\s]/;
 
-export function citeContextAt(
+const isCite = (name: string) => CITE_COMMANDS.has(name) || name === 'nocite';
+
+export const citeContextAt = (
   text: string,
   offset: number
+): CiteContext | null => keyContextAt(parse(text).root, offset, text, isCite);
+
+/** The key under the cursor in the key list of one of the `wanted` commands. */
+export function keyContextAt(
+  root: RootNode,
+  offset: number,
+  text: string,
+  wanted: (name: string) => boolean
 ): CiteContext | null {
-  const cite = findCite(parse(text).root.children, offset);
+  const cite = findCommand(root.children, offset, wanted);
   const arg = cite?.args.filter((a) => !a.optional).at(-1);
   if (!arg || text[arg.range.start] !== '{') return null;
   const closed =

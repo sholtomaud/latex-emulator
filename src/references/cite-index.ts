@@ -75,7 +75,8 @@ export function indexLibrary(sources: Record<string, string>): CiteEntry[] {
 
 /**
  * Entries matching what was typed: keys starting with it first, then keys,
- * authors or titles containing it (case-insensitive), each group by key.
+ * authors or titles containing it, then entries with every word typed
+ * (“knuth tex”), wherever each is (case-insensitive); each group by key.
  */
 export function matchEntries(
   entries: CiteEntry[],
@@ -83,12 +84,14 @@ export function matchEntries(
   limit = 50
 ): CiteEntry[] {
   const q = typed.toLowerCase();
+  const words = q.split(/\s+/).filter(Boolean);
   const score = (e: CiteEntry) => {
     const key = e.key.toLowerCase();
     if (key.startsWith(q)) return 0;
     if (key.includes(q)) return 1;
-    if (`${e.authors} ${e.title} ${e.year}`.toLowerCase().includes(q)) return 2;
-    return -1;
+    const about = `${e.authors} ${e.title} ${e.year}`.toLowerCase();
+    if (about.includes(q)) return 2;
+    return words.every((w) => key.includes(w) || about.includes(w)) ? 3 : -1;
   };
   return entries
     .map((e) => ({ e, s: score(e) }))

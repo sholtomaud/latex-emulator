@@ -42,6 +42,7 @@ import {
 import { fixesAt, toMarkers } from './markers.ts';
 import { createPositionMap, selectedLines } from './positions.ts';
 import { plainMarkdown } from './plain-markdown.ts';
+import { latexCompletionsAt } from './latex-completions.ts';
 import type { CitationServices } from './cite-services.ts';
 import type { ZoteroSuggestion } from '../references/zotero-suggest.ts';
 
@@ -65,6 +66,7 @@ let shown: { source: string; diagnostics: Diagnostic[] } = {
   diagnostics: [],
 };
 
+const SUGGEST = 'editor.action.triggerSuggest';
 const ADD_CITATION = 'latex.addCitationFromZotero';
 monaco.editor.registerCommand(
   ADD_CITATION,
@@ -145,6 +147,69 @@ monaco.languages.registerCompletionItemProvider(LATEX_LANGUAGE_ID, {
     return {
       suggestions: [...local, ...zotero],
       incomplete: true,
+    };
+  },
+});
+
+/** Commands, environments and labels, from the registry (AGENTS §6). */
+monaco.languages.registerCompletionItemProvider(LATEX_LANGUAGE_ID, {
+  triggerCharacters: ['\\', '{', ':'],
+  provideCompletionItems(model, position) {
+    const text = model.getValue();
+    const map = createPositionMap(text);
+    const found = latexCompletionsAt(text, map.toOffset(position));
+    if (!found) return { suggestions: [] };
+    const a = map.toPosition(found.replace.start);
+    const b = map.toPosition(found.replace.end);
+    const range = new monaco.Range(
+      a.lineNumber,
+      a.column,
+      b.lineNumber,
+      b.column
+    );
+    const typed = model.getValueInRange(
+      range.setEndPosition(position.lineNumber, position.column)
+    );
+    const kinds = monaco.languages.CompletionItemKind;
+    const label = found.kind === 'label';
+    return {
+      suggestions: found.items.map((c, i) => ({
+        label: c.label,
+        detail: c.detail,
+        kind: {
+          command: kinds.Function,
+          environment: kinds.Module,
+          label: kinds.Reference,
+        }[found.kind],
+        insertText: c.insert,
+        // Only where needed: with 'smart' Enter, Monaco takes any snippet
+        // for a change of text, even a command already typed in full.
+        ...(!label && /\$\d/.test(c.insert)
+          ? {
+              insertTextRules:
+                monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+            }
+          : {}),
+        range,
+        ...(label
+          ? {
+              // Our matches in our order, as for citation keys above.
+              filterText: `${typed} ${c.label}`,
+              sortText: String(i).padStart(4, '0'),
+            }
+          : {}),
+        ...(c.asksKey
+          ? {
+              command: {
+                id: SUGGEST,
+                title: 'Suggest',
+                arguments: [{ auto: true }],
+              },
+            }
+          : {}),
+      })),
+      // A label's colon ends a word for Monaco: ask again on each key.
+      incomplete: label,
     };
   },
 });
@@ -260,6 +325,39 @@ export interface LatexEditor {
   reveal(range: { start: number; end: number }): void;
 }
 
+/**
+ * Keep the list of keys open while one is typed in \cite{…} or \ref{…}.
+ * Monaco closes it when nothing matches and at the end of a word, and then
+ * a comma or a Backspace doesn't bring it back (#129).
+ */
+function keepKeyList(editor: monaco.editor.IStandaloneCodeEditor) {
+  const suggest = editor.getContribution(
+    'editor.contrib.suggestController'
+  ) as unknown as { model: { state: number } } | null;
+  editor.onDidChangeModelContent((e) => {
+    // Typing or deleting one character; not a paste or a chosen key.
+    const [c, ...more] = e.changes;
+    if (e.isFlush || e.isUndoing || e.isRedoing || !c || more.length) return;
+    if (c.text.length > 1 || c.rangeLength > 1) return;
+    setTimeout(() => {
+      const model = editor.getModel();
+      const position = editor.getPosition();
+      if (!model || !position || !editor.hasTextFocus()) return;
+      if (suggest?.model.state !== 0) return; // open, or on its way
+      const line = model
+        .getLineContent(position.lineNumber)
+        .slice(0, position.column - 1);
+      if (
+        !/\\(?:[a-zA-Z]*cite[a-z]*|ref|eqref|pageref)\b[^{}]*\{[^}]*$/i.test(
+          line
+        )
+      )
+        return;
+      editor.trigger('latex', SUGGEST, { auto: true });
+    }, 50);
+  });
+}
+
 export function createLatexEditor(
   host: HTMLElement,
   value: string,
@@ -285,6 +383,11 @@ export function createLatexEditor(
     renderLineHighlight: 'line',
     unicodeHighlight: { ambiguousCharacters: false },
     fixedOverflowWidgets: true,
+    // Monaco's default offers the document's own words, a popup that comes
+    // and goes in prose (#128).
+    wordBasedSuggestions: 'off',
+    // Enter after a finished \item is a new line, not a choice.
+    acceptSuggestionOnEnter: 'smart',
   });
   const model = editor.getModel()!;
   model.setEOL(monaco.editor.EndOfLineSequence.LF);
@@ -299,6 +402,7 @@ export function createLatexEditor(
     );
     onChange(model.getValue());
   });
+  keepKeyList(editor);
   editor.onDidChangeCursorPosition((e) =>
     hooks.onCaret?.(model.getOffsetAt(e.position))
   );
