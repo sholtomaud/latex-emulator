@@ -263,3 +263,25 @@ test('a moved embedded document keeps its zoom', async ({ page }) => {
   await button(page, 'Zoom in').click();
   await expect.poll(() => scale(sheet)).toBeCloseTo(1.75, 3);
 });
+
+test('the workbench has the zoom too', async ({ page }) => {
+  await page.goto('example-host.html');
+  const sheet = sheetIn(page, 'latex-workbench');
+  await expect(sheet.locator('header.maketitle')).toBeVisible();
+  await page.evaluate(() => {
+    const paper = document.querySelector('latex-workbench')!;
+    paper.addEventListener('latex-zoom', (e) => {
+      paper.dataset.heard = String(e.detail.zoom);
+    });
+    paper.zoom = 1.5;
+  });
+  await expect.poll(() => scale(sheet)).toBeCloseTo(1.5, 3);
+  await level(page).selectOption('text');
+  await expect(page.locator('latex-workbench')).toHaveAttribute(
+    'data-heard',
+    'text'
+  );
+  expect(
+    await page.evaluate(() => document.querySelector('latex-workbench')!.zoom)
+  ).toBe('text');
+});

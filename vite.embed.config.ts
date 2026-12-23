@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 import { extractDataFonts } from './src/embed/data-fonts.ts';
@@ -32,6 +33,23 @@ function fontFiles(): Plugin {
   };
 }
 
+/** The public interface as the build's type declarations (src/embed/api.ts). */
+function declarations(): Plugin {
+  return {
+    name: 'latex-emulator:declarations',
+    generateBundle() {
+      this.emitFile({
+        type: 'asset',
+        fileName: 'latex-emulator.d.ts',
+        source: readFileSync(
+          resolve(import.meta.dirname, 'src/embed/api.ts'),
+          'utf8'
+        ),
+      });
+    },
+  };
+}
+
 /**
  * The embeddable components as one ES module and its chunks
  * (`npm run build:embed` → dist-embed/, ADR 0032), for hosts such as
@@ -43,7 +61,7 @@ export default defineConfig({
   base: './',
   // The app's icons, manifest and service worker are not the host's.
   publicDir: false,
-  plugins: [fontFiles()],
+  plugins: [fontFiles(), declarations()],
   build: {
     outDir: 'dist-embed',
     emptyOutDir: true,

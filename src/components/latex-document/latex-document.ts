@@ -1,11 +1,18 @@
 import { BaseComponent } from '../../core/base-component.ts';
 import { PreviewFrame } from '../../render/preview-frame.ts';
-import type { PreviewPrintJob } from '../../render/preview-frame.ts';
-import type { ImageInfo } from '../../images/header.ts';
-import type { Diagnostic } from '../../latex/diagnostics.ts';
+import type { PreviewImageInfo } from '../../images/header.ts';
+import type {
+  LatexDocumentElement,
+  LatexFigureOpenDetail,
+  LatexPrintJob,
+  LatexRenderedDetail,
+  LatexZoomDetail,
+} from '../../embed/api.ts';
 import { EmbedImages } from '../../embed/embed-images.ts';
 import { parseZoom } from '../../render/zoom.ts';
 import type { Zoom } from '../../render/zoom.ts';
+import { projectFiles } from '../../embed/project-files.ts';
+import { svgToPng } from '../../embed/svg-to-png.ts';
 import { debounce } from '../../util/debounce.ts';
 import { upgradeProperties } from '../../embed/upgrade-properties.ts';
 import '../preview-zoom/preview-zoom.ts';
@@ -15,36 +22,24 @@ import style from './latex-document.css?raw';
 
 const RENDER_DEBOUNCE_MS = 150;
 
-/** `latex-rendered`'s detail: what the preview now shows. */
-export interface LatexRenderedDetail {
-  source: string;
-  /** Parse, structure and render findings (references, citations…). */
-  diagnostics: Diagnostic[];
-  /** Render findings only: what the language worker doesn't report. */
-  renderDiagnostics: Diagnostic[];
-  title: string;
-}
-
-/** `latex-zoom`'s detail: the zoom now set, and the scale it gives. */
-export interface LatexZoomDetail {
-  zoom: Zoom;
-  scale: number;
-}
-
 /**
  * The embeddable document (ADR 0032): the emulator's preview in its
  * isolated, printable iframe, with its files set by the host page rather
  * than the app's stores. Set `source`, `bibFiles` and `images`; call
- * `print()`. Fires `latex-rendered` after each render, and `latex-zoom`
- * when `zoom` changes, so a host can remember it.
+ * `print()`. Fires `latex-rendered` after each render, `latex-zoom` when
+ * `zoom` changes, so a host can remember it, and `latex-figure-open` when
+ * a figure is double-clicked.
  */
-export class LatexDocumentComponent extends BaseComponent {
+export class LatexDocumentComponent
+  extends BaseComponent
+  implements LatexDocumentElement
+{
   static tagName = 'latex-document';
   preview: PreviewFrame | null = null;
   #source = '';
   #bibFiles: Record<string, string> = {};
   #images: Record<string, Blob> = {};
-  #imageInputs: Record<string, { url: string; info: ImageInfo }> = {};
+  #imageInputs: Record<string, { url: string; info: PreviewImageInfo }> = {};
   #embedImages = new EmbedImages();
   #zoom: Zoom = 'auto';
   /** Settles once the images last set are ready to render. */
@@ -74,7 +69,7 @@ export class LatexDocumentComponent extends BaseComponent {
     this.#renderLater();
   }
 
-  /** PNG, JPEG or PDF figures by the name \includegraphics uses. */
+  /** PNG, JPEG, PDF or SVG figures by the name \includegraphics uses. */
   get images(): Record<string, Blob> {
     return this.#images;
   }
@@ -146,10 +141,19 @@ export class LatexDocumentComponent extends BaseComponent {
               diagnostics: result.diagnostics,
               renderDiagnostics: result.renderDiagnostics,
               title: result.title || 'document',
+              figures: result.graphics.used,
+              missingFigures: result.graphics.missing,
             },
           })
         )
     );
+    this.preview.onFigureOpen = (name) =>
+      this.dispatchEvent(
+        new CustomEvent<LatexFigureOpenDetail>('latex-figure-open', {
+          bubbles: true,
+          detail: { name },
+        })
+      );
     const { preview } = this;
     preview.setZoom(this.#zoom);
     this.querySelector<PreviewZoomComponent>('preview-zoom')!.connect(preview);
@@ -179,9 +183,21 @@ export class LatexDocumentComponent extends BaseComponent {
   }
 
   /** Print the document (the browser's Save as PDF), as the preview shows it. */
-  async print(job: PreviewPrintJob = {}): Promise<void> {
+  async print(job: LatexPrintJob = {}): Promise<void> {
     await this.ready();
     await this.preview?.print(job);
+  }
+
+  /** What pdflatex needs to compile this document, by file name. */
+  projectFiles(): Promise<Record<string, Blob>> {
+    return projectFiles(
+      {
+        source: this.#source,
+        bibFiles: this.#bibFiles,
+        images: this.#images,
+      },
+      svgToPng
+    );
   }
 }
 

@@ -9,7 +9,7 @@ import {
   PREPRINT_FONTS,
 } from './document-css.ts';
 import type { ArticleGeometry } from '../latex/classes/article.ts';
-import type { ImageInfo } from '../images/header.ts';
+import type { PreviewImageInfo } from '../images/header.ts';
 import type { LstLanguage } from '../latex/listings/language-types.ts';
 import type { PreprintStamp } from '../workspace/workspace.ts';
 import { FONT_URLS } from './fonts.ts';
@@ -32,7 +32,7 @@ export interface PreviewInputs {
   /** .bib sources by file name, read by \bibliography. */
   bibFiles: Record<string, string>;
   /** Images by name, with a blob: URL the host made for each. */
-  images: Record<string, { url: string; info: ImageInfo }>;
+  images: Record<string, { url: string; info: PreviewImageInfo }>;
 }
 
 /** What to print. Empty: the current document, as is. */
@@ -65,6 +65,8 @@ export class PreviewFrame extends EventTarget {
   /** The .bst styles, once their chunk has loaded. */
   bstStyles: Record<string, string> | null = null;
   lstLanguages: Record<string, LstLanguage> | null = null;
+  /** An image was double-clicked: its name (embedding hosts, #123). */
+  onFigureOpen: ((name: string) => void) | null = null;
   private inputs: () => PreviewInputs;
   private onRendered: (source: string, result: RenderResult) => void;
   /** Counts renders asked for, so a late chunk load can't redo an old one. */
@@ -152,6 +154,12 @@ export class PreviewFrame extends EventTarget {
     this.page = doc.createElement('div');
     this.page.className = 'latex-page';
     doc.body.replaceChildren(this.page);
+
+    this.page.addEventListener('dblclick', (e) => {
+      const img = (e.target as Element).closest('img.graphic');
+      const name = img?.getAttribute('alt');
+      if (name) this.onFigureOpen?.(name);
+    });
 
     // Cmd/Ctrl+P while the preview has focus prints the document too.
     this.frame.contentWindow?.addEventListener('keydown', (e) => {
