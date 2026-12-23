@@ -183,7 +183,9 @@ src/
 │                                 #   edits.ts: proposed edits (ADR 0034);
 │                                 #   review/: the reviewing agent (ADR 0025)
 ├── embed/                        # the embeddable components' entry (npm run build:embed
-│                                 #   → dist-embed/) and their pure helpers (ADR 0032)
+│                                 #   → dist-embed/) and their pure helpers (ADR 0032);
+│                                 #   api.ts: the public interface, shipped as its .d.ts;
+│                                 #   figures a host supplies, project files (ADR 0033)
 ├── convert/                      # pure: pasted HTML (Word, Google Docs, web) and
 │                                 #   Markdown → LaTeX (ADR 0030)
 ├── share/                        # share for feedback (ADR 0031): the document and
@@ -203,6 +205,7 @@ src/
 │   ├── latex-preview/            # the app's preview: PreviewFrame fed by the stores
 │   ├── latex-document/           # embeddable preview + print, files set by the host (ADR 0032)
 │   ├── latex-source-editor/      # embeddable Monaco editor with its own language worker
+│   ├── latex-workbench/          # the two above, wired together (ADR 0033)
 │   ├── activity-bar/             # icons choosing the side bar's view (ADR 0022)
 │   ├── assistant-panel/          # the secondary side bar (Ctrl/⌘+Alt+B): the
 │   │                             #   assistant's chat, pinned or floating (ADR 0023)
@@ -267,6 +270,7 @@ public/
 fixtures/                         # *.tex inputs + pdflatex references (see §10)
 docs/decisions/                   # short ADRs: NNNN-title.md
 embed.html, embed/host.ts         # a bare host page for the embeddable components (ADR 0032)
+example-host.html, embed/example.ts # an example host with its own diagram and chart (ADR 0033)
 e2e/
 ├── specs/                        # functional e2e (dev + prod builds)
 ├── smoke/                        # fast smoke checks (prod build)
@@ -334,7 +338,8 @@ document (ADR 0003).
 - Figures (ADR 0013): the `figure` float and graphicx's `\includegraphics`
   (PNG and JPEG drawn at pdfTeX's natural size, PDF figures as a framed box;
   `width`, `height`, `scale`, `keepaspectratio`, `angle` in quarter turns,
-  `draft`) and `\graphicspath`, from the document's own Images folder.
+  `draft`) and `\graphicspath`, from the document's own Images folder. An
+  embedding host may also supply SVGs, for the preview only (ADR 0033).
 - Code (ADR 0014): `listings`' `lstlisting`, `\lstinline`, `\lstset`,
   `\lstdefinestyle`/`style=`; 18 languages generated from TeX Live's
   definitions; fixed and flexible columns, numbers, frames, captions.
@@ -658,7 +663,8 @@ run `npx playwright install --with-deps chromium`.
   pinned Playwright container and uploads its report and diffs as an artifact.
 
 **`deploy.yml`** (push to `main`, or manual) runs CI, then builds with
-`npm run build:pages` (absolute base `/<repo>/`, `404.html` SPA fallback),
+`npm run build:pages` (absolute base `/<repo>/`, `404.html` SPA fallback, the
+embeddable components under `embed/`),
 deploys to **GitHub Pages** with `actions/deploy-pages`, then runs the `pages`
 suite against the live URL (`PAGES_URL`). See ADR 0002. One-time setup: in the
 repo's Settings → Pages, set the source to **GitHub Actions**.

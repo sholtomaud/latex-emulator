@@ -1,5 +1,5 @@
-import type { CommandNode, Node } from '../../ast/nodes.ts';
-import type { Diagnostic } from '../../diagnostics.ts';
+import type { CommandNode, Node, RootNode } from '../../ast/nodes.ts';
+import type { Diagnostic, TextEdit } from '../../diagnostics.ts';
 import { packageOptions, plainText } from '../../document/structure.ts';
 import type { LintRule } from '../types.ts';
 import { walkAll } from '../walk.ts';
@@ -74,6 +74,41 @@ const CLASS_LOADS: Record<string, readonly string[]> = {
   elsarticle: ['natbib'],
 };
 
+/** What the class and the preamble load, and where another package goes. */
+function preamble(root: RootNode) {
+  const top = root.children;
+  const cls = top.find(
+    (n): n is CommandNode => n.kind === 'command' && n.name === 'documentclass'
+  );
+  if (!cls) return null;
+  const className = plainText(
+    cls.args.find((a) => !a.optional)?.children ?? []
+  ).trim();
+  // After the last \usepackage in the preamble, else after \documentclass.
+  let anchor: Node = cls;
+  for (const n of top) {
+    if (n.kind === 'environment' && n.name === 'document') break;
+    if (n.kind === 'command' && n.name === 'usepackage') anchor = n;
+  }
+  return {
+    at: anchor.range.end,
+    loaded: (p: string) =>
+      packageOptions(top, p) !== null ||
+      (CLASS_LOADS[className] ?? []).includes(p),
+  };
+}
+
+const addPackage = (at: number, pkg: string): TextEdit => ({
+  range: { start: at, end: at },
+  text: `\n\\usepackage{${pkg}}`,
+});
+
+/** The edit that loads a package, or null if it is loaded (or has no class). */
+export function packageEdit(root: RootNode, pkg: string): TextEdit | null {
+  const found = preamble(root);
+  return found && !found.loaded(pkg) ? addPackage(found.at, pkg) : null;
+}
+
 export const missingPackage: LintRule = {
   meta: {
     code: 'lint/missing-package',
@@ -82,26 +117,9 @@ export const missingPackage: LintRule = {
       'A command or environment from a package the preamble doesn’t load.',
   },
   check(root) {
-    const top = root.children;
-    const cls = top.find(
-      (n): n is CommandNode =>
-        n.kind === 'command' && n.name === 'documentclass'
-    );
-    if (!cls) return [];
-    const className = plainText(
-      cls.args.find((a) => !a.optional)?.children ?? []
-    ).trim();
-    const loaded = (p: string) =>
-      packageOptions(top, p) !== null ||
-      (CLASS_LOADS[className] ?? []).includes(p);
-
-    // After the last \usepackage in the preamble, else after \documentclass.
-    let anchor: Node = cls;
-    for (const n of top) {
-      if (n.kind === 'environment' && n.name === 'document') break;
-      if (n.kind === 'command' && n.name === 'usepackage') anchor = n;
-    }
-    const at = anchor.range.end;
+    const found = preamble(root);
+    if (!found) return [];
+    const { at, loaded } = found;
 
     const out: Diagnostic[] = [];
     const reported = new Set<string>();
@@ -129,9 +147,7 @@ export const missingPackage: LintRule = {
         fixes: [
           {
             title: `Add \\usepackage{${pkg}}`,
-            edits: [
-              { range: { start: at, end: at }, text: `\n\\usepackage{${pkg}}` },
-            ],
+            edits: [addPackage(at, pkg)],
           },
         ],
       });

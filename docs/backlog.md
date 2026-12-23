@@ -10,10 +10,14 @@ Update it in the same PR that starts, finishes or defers an item.
 - **Embeddable components** (#77, ADR 0032) for GSSK Studio's Write pane
   (sholtomaud/gssk-studio#96). Done: `<latex-document>` and
   `<latex-source-editor>`, one `PreviewFrame` for the app and embedders,
-  `npm run build:embed`, and a bare host page under e2e. Follow-ups: share
-  the host's Monaco instead of bundling a copy, SVG figures for the
-  studio's charts (the preview frames SVG as unsupported today), and the
-  licensed SDK's packaging (#77).
+  `npm run build:embed`, and a bare host page under e2e. Also
+  done (ADR 0033, `docs/embedding.md`): a host's SVG diagrams and charts
+  (#122), figures offered, inserted and opened (#123), a project folder
+  for pdflatex (#124), the build on Pages with types and an example host
+  (#125), and `<latex-workbench>` (#126). Follow-ups: share the host's
+  Monaco instead of bundling a copy, loading the build from another
+  origin (its workers must be same-origin today), and the licensed SDK's
+  packaging (#77).
 - **The on-ramp** (roadmap #74, step 2, agreed December 2026), in four
   PRs: ~~import Overleaf and Prism zips~~ (#53, ADR 0028; first because
   Prism deletes its data on shutdown), ~~plain-English errors with

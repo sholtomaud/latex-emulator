@@ -1,6 +1,10 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { resolveGraphic, GRAPHICS_EXTENSIONS } from './resolve.ts';
+import {
+  resolveGraphic,
+  resolvePreviewGraphic,
+  GRAPHICS_EXTENSIONS,
+} from './resolve.ts';
 
 describe('resolveGraphic (graphicx + pdftex.def)', () => {
   const names = [
@@ -41,5 +45,39 @@ describe('resolveGraphic (graphicx + pdftex.def)', () => {
     assert.equal(resolveGraphic('./plot.png', names), 'plot.png');
     // A directory without its trailing slash still works.
     assert.equal(resolveGraphic('map', names, ['figs']), 'figs/map.jpg');
+  });
+});
+
+describe('resolvePreviewGraphic: an SVG stands in for what pdflatex reads', () => {
+  const at = (arg: string, names: string[], path?: string[]) =>
+    resolvePreviewGraphic(arg, names, path);
+
+  test('a name pdflatex finds is used as it is', () => {
+    assert.deepEqual(at('a', ['a.png', 'a.svg']), { name: 'a.png' });
+  });
+
+  test('a PDF is drawn from the SVG beside it', () => {
+    assert.deepEqual(at('f/a', ['f/a.pdf', 'f/a.svg']), {
+      name: 'f/a.pdf',
+      drawn: 'f/a.svg',
+    });
+    assert.deepEqual(at('a.pdf', ['a.pdf']), { name: 'a.pdf' });
+  });
+
+  test('an SVG alone answers its name, or the PNG a project gets for it', () => {
+    assert.deepEqual(at('./a', ['a.svg']), { name: 'a.svg' });
+    assert.deepEqual(at('a.png', ['a.svg']), { name: 'a.svg' });
+    assert.deepEqual(at('a', ['figs/a.svg'], ['figs']), {
+      name: 'figs/a.svg',
+    });
+    assert.equal(at('a.pdf', ['a.svg']), null);
+    assert.equal(at('b', ['a.svg']), null);
+  });
+
+  test('naming the .svg itself is found, but pdflatex can’t read it', () => {
+    assert.deepEqual(at('a.svg', ['a.svg']), {
+      name: 'a.svg',
+      unreadable: true,
+    });
   });
 });

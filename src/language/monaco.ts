@@ -33,7 +33,7 @@ import 'monaco-editor/editor/contrib/wordHighlighter/browser/wordHighlighter.js'
 import 'monaco-editor/editor/contrib/wordOperations/browser/wordOperations.js';
 import 'monaco-editor/editor/common/standaloneStrings.js';
 
-import type { Diagnostic } from '../latex/diagnostics.ts';
+import type { Diagnostic, TextEdit } from '../latex/diagnostics.ts';
 import {
   LATEX_LANGUAGE_ID,
   latexLanguageConfiguration,
@@ -43,6 +43,9 @@ import { fixesAt, toMarkers } from './markers.ts';
 import { createPositionMap, selectedLines } from './positions.ts';
 import { plainMarkdown } from './plain-markdown.ts';
 import type { TextEdit } from '../changes/changes.ts';
+import { graphicContextAt } from './graphic-context.ts';
+import { figureReference } from '../embed/figures.ts';
+import type { HostFigure } from '../embed/api.ts';
 import type { CitationServices } from './cite-services.ts';
 import type { ZoteroSuggestion } from '../references/zotero-suggest.ts';
 
@@ -146,6 +149,49 @@ monaco.languages.registerCompletionItemProvider(LATEX_LANGUAGE_ID, {
     return {
       suggestions: [...local, ...zotero],
       incomplete: true,
+    };
+  },
+});
+
+/** Each editor's figures from its host page (#123). */
+const hostFigures = new WeakMap<monaco.editor.ITextModel, () => HostFigure[]>();
+
+/** The host's figures in \includegraphics{…}. */
+monaco.languages.registerCompletionItemProvider(LATEX_LANGUAGE_ID, {
+  triggerCharacters: ['{', '/'],
+  provideCompletionItems(model, position) {
+    const figures = hostFigures.get(model)?.() ?? [];
+    if (!figures.length) return { suggestions: [] };
+    const text = model.getValue();
+    const map = createPositionMap(text);
+    const ctx = graphicContextAt(text, map.toOffset(position));
+    if (!ctx) return { suggestions: [] };
+    const a = map.toPosition(ctx.replace.start);
+    const b = map.toPosition(ctx.replace.end);
+    const range = new monaco.Range(
+      a.lineNumber,
+      a.column,
+      b.lineNumber,
+      b.column
+    );
+    return {
+      suggestions: figures.flatMap((f, i) => {
+        let name: string;
+        try {
+          name = figureReference(f.name);
+        } catch {
+          return []; // not a name LaTeX can use
+        }
+        return {
+          label: { label: name, description: f.title ?? '' },
+          kind: monaco.languages.CompletionItemKind.File,
+          detail: f.caption ?? f.title,
+          insertText: name,
+          filterText: `${name} ${f.title ?? ''}`,
+          sortText: String(i).padStart(4, '0'),
+          range,
+        };
+      }),
     };
   },
 });
@@ -296,6 +342,8 @@ export interface EditorHooks {
   onScroll?: (top: number) => void;
   /** "Add Comment" (Ctrl/⌘+Alt+M) on the selection, in offsets. */
   onAddComment?: (range: { start: number; end: number }) => void;
+  /** The host's figures, offered in \includegraphics{…}. */
+  figures?: () => HostFigure[];
   /** The caret moved to this offset. */
   onCaret?: (offset: number) => void;
   /**
@@ -338,6 +386,10 @@ export interface LatexEditor {
   setReadOnly(readOnly: boolean): void;
   /** Insert at the cursor, replacing the selection; one undo step. */
   insert(text: string): void;
+  /** The cursor's offset. */
+  caret(): number;
+  /** Make these edits as one undo step and put the cursor at `caret`. */
+  applyEdits(edits: TextEdit[], caret: number): void;
   /** Replace a range (offsets), as one undo step, and show it. */
   replace(edit: { start: number; end: number; text: string }): void;
   /** Underline these comment threads. */
@@ -389,6 +441,7 @@ export function createLatexEditor(
   });
   const model = editor.getModel()!;
   model.setEOL(monaco.editor.EndOfLineSequence.LF);
+  if (hooks.figures) hostFigures.set(model, hooks.figures);
   editor.onDidChangeModelContent((e) => {
     hooks.onEdits?.(
       e.changes.map((c) => ({
@@ -612,6 +665,26 @@ export function createLatexEditor(
         { range, text, forceMoveMarkers: true },
       ]);
       editor.pushUndoStop();
+      editor.focus();
+    },
+    caret: () => model.getOffsetAt(editor.getPosition()!),
+    applyEdits(edits, caret) {
+      if (editor.getOption(monaco.editor.EditorOption.readOnly)) return;
+      editor.pushUndoStop();
+      editor.executeEdits(
+        'host',
+        edits.map((e) => ({
+          range: monaco.Range.fromPositions(
+            model.getPositionAt(e.range.start),
+            model.getPositionAt(e.range.end)
+          ),
+          text: e.text,
+          forceMoveMarkers: true,
+        }))
+      );
+      editor.pushUndoStop();
+      editor.setPosition(model.getPositionAt(caret));
+      editor.revealPositionInCenterIfOutsideViewport(editor.getPosition()!);
       editor.focus();
     },
     replace({ start, end, text }) {
