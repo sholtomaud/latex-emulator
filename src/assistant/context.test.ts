@@ -36,6 +36,8 @@ describe('assistant context', () => {
       readDocuments: [],
       toolsOff: [],
       reviewDocuments: [],
+      suggestDocuments: [],
+      suggestModels: {},
     });
     assert.deepEqual(
       parseAssistantSettings(
@@ -46,6 +48,8 @@ describe('assistant context', () => {
           readDocuments: ['d1', 2],
           toolsOff: ['local', 'nonsense'],
           reviewDocuments: ['d1', null],
+          suggestDocuments: ['d1', 4],
+          suggestModels: { local: 'small', openrouter: 1 },
         })
       ),
       {
@@ -55,6 +59,8 @@ describe('assistant context', () => {
         readDocuments: ['d1'],
         toolsOff: ['local'],
         reviewDocuments: ['d1'],
+        suggestDocuments: ['d1'],
+        suggestModels: { local: 'small' },
       }
     );
     // An unknown provider or a non-local server URL falls back.
@@ -69,6 +75,8 @@ describe('assistant context', () => {
         readDocuments: [],
         toolsOff: [],
         reviewDocuments: [],
+        suggestDocuments: [],
+        suggestModels: {},
       }
     );
     assert.equal(parseAssistantSettings('nope').provider, 'anthropic');

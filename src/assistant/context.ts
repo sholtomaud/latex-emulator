@@ -61,10 +61,25 @@ export interface AssistantSettings {
   toolsOff: ProviderId[];
   /** Documents reviewed as the author writes (ADR 0025 §3), ids. */
   reviewDocuments: string[];
+  /** Documents with "Suggest as I type" on (ADR 0036), ids. */
+  suggestDocuments: string[];
+  /** The model for suggestions, per provider ('' or missing: its default). */
+  suggestModels: Partial<Record<ProviderId, string>>;
 }
 
 const strings = (v: unknown) =>
   Array.isArray(v) ? v.filter((d): d is string => typeof d === 'string') : [];
+
+/** A model per provider, from a preference. */
+function modelsIn(v: unknown): Partial<Record<ProviderId, string>> {
+  const models: Partial<Record<ProviderId, string>> = {};
+  if (typeof v === 'object' && v && !Array.isArray(v))
+    for (const id of PROVIDER_IDS) {
+      const m = (v as Record<string, unknown>)[id];
+      if (typeof m === 'string') models[id] = m;
+    }
+  return models;
+}
 
 /** The remembered `assistant-settings` preference, with safe defaults. */
 export function parseAssistantSettings(text: string | null): AssistantSettings {
@@ -78,20 +93,16 @@ export function parseAssistantSettings(text: string | null): AssistantSettings {
     string,
     unknown
   >;
-  const models: Partial<Record<ProviderId, string>> = {};
-  if (typeof o.models === 'object' && o.models && !Array.isArray(o.models))
-    for (const id of PROVIDER_IDS) {
-      const m = (o.models as Record<string, unknown>)[id];
-      if (typeof m === 'string') models[id] = m;
-    }
   const url = typeof o.localBaseUrl === 'string' ? o.localBaseUrl : '';
   return {
     provider: PROVIDER_IDS.find((id) => id === o.provider) ?? 'anthropic',
-    models,
+    models: modelsIn(o.models),
     localBaseUrl:
       url && !baseUrlProblem('local', url) ? url : PROVIDERS.local.baseUrl,
     readDocuments: strings(o.readDocuments),
     reviewDocuments: strings(o.reviewDocuments),
+    suggestDocuments: strings(o.suggestDocuments),
+    suggestModels: modelsIn(o.suggestModels),
     toolsOff: Array.isArray(o.toolsOff)
       ? PROVIDER_IDS.filter((id) => (o.toolsOff as unknown[]).includes(id))
       : [],

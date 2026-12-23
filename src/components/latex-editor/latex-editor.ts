@@ -9,6 +9,7 @@ import type { LatexEditor } from '../../language/monaco.ts';
 import { citationServices } from '../../workspace/workspace-service.ts';
 import { editorBridge, editorRequests } from '../../store/editor-bridge.ts';
 import { askAboutSelection } from '../../assistant/assistant-service.ts';
+import { inlineSuggester } from '../../assistant/inline-service.ts';
 import { comments } from '../../comments/comments-service.ts';
 import type { CommentsState } from '../../comments/comments-controller.ts';
 import { authorLabel } from '../../comments/threads.ts';
@@ -56,6 +57,10 @@ export class LatexEditorComponent extends BaseComponent {
           comments.startComment(range);
           uiStore.setState({ explorerOpen: true, sideView: 'comments' });
         },
+        // AI inline suggestions (ADR 0036).
+        suggestInline: (text, offset, signal) =>
+          inlineSuggester.suggest(text, offset, signal),
+        onSuggestionDismissed: () => inlineSuggester.dismiss(),
         convertPaste: (data) => this.convertPaste(data),
         onCaret: (offset) => {
           const at = comments.store

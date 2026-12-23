@@ -23,6 +23,7 @@ import 'monaco-editor/editor/contrib/gotoError/browser/gotoError.js';
 import 'monaco-editor/editor/contrib/gotoError/browser/markerSelectionStatus.js';
 import 'monaco-editor/editor/contrib/hover/browser/hoverContribution.js';
 import 'monaco-editor/editor/contrib/indentation/browser/indentation.js';
+import 'monaco-editor/editor/contrib/inlineCompletions/browser/inlineCompletions.contribution.js';
 import 'monaco-editor/editor/contrib/linesOperations/browser/linesOperations.js';
 import 'monaco-editor/editor/contrib/links/browser/links.js';
 import 'monaco-editor/editor/contrib/multicursor/browser/multicursor.js';
@@ -300,7 +301,73 @@ export interface EditorHooks {
    * brings it back.
    */
   convertPaste?: (data: DataTransfer) => string | null;
+  /**
+   * The words to show in grey after the cursor (ADR 0036), or null. Asked
+   * after every change; `signal` aborts when the next one comes.
+   */
+  suggestInline?: (
+    text: string,
+    offset: number,
+    signal: AbortSignal
+  ) => Promise<string | null>;
+  /** The author dismissed the grey text (Escape). */
+  onSuggestionDismissed?: () => void;
 }
+
+/** Each editor's own suggestions: embedded editors have none. */
+const inlineHooks = new WeakMap<monaco.editor.ITextModel, EditorHooks>();
+
+interface Suggested extends monaco.languages.InlineCompletions {
+  model: monaco.editor.ITextModel;
+}
+
+/** AI inline suggestions (ADR 0036): grey text that Tab accepts. */
+monaco.languages.registerInlineCompletionsProvider(LATEX_LANGUAGE_ID, {
+  // The suggester waits for a pause itself, and answers typing along at once.
+  debounceDelayMs: 0,
+  async provideInlineCompletions(model, position, _context, token) {
+    const suggest = inlineHooks.get(model)?.suggestInline;
+    if (!suggest) return { model, items: [] };
+    const abort = new AbortController();
+    const listener = token.onCancellationRequested(() => abort.abort());
+    if (token.isCancellationRequested) abort.abort();
+    try {
+      const text = await suggest(
+        model.getValue(),
+        model.getOffsetAt(position),
+        abort.signal
+      );
+      return {
+        model,
+        items: text
+          ? [
+              {
+                insertText: text,
+                range: new monaco.Range(
+                  position.lineNumber,
+                  position.column,
+                  position.lineNumber,
+                  position.column
+                ),
+              },
+            ]
+          : [],
+      };
+    } finally {
+      listener.dispose();
+    }
+  },
+  handleEndOfLifetime(completions, _item, reason) {
+    if (
+      reason.kind ===
+      monaco.languages.InlineCompletionEndOfLifeReasonKind.Rejected
+    )
+      inlineHooks
+        .get((completions as Suggested).model)
+        ?.onSuggestionDismissed?.();
+  },
+  disposeInlineCompletions() {},
+});
 
 /** A comment thread to underline (ADR 0025). */
 export interface CommentMark {
@@ -390,6 +457,7 @@ export function createLatexEditor(
     acceptSuggestionOnEnter: 'smart',
   });
   const model = editor.getModel()!;
+  inlineHooks.set(model, hooks);
   model.setEOL(monaco.editor.EndOfLineSequence.LF);
   editor.onDidChangeModelContent((e) => {
     hooks.onEdits?.(

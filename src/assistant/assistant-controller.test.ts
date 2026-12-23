@@ -133,6 +133,36 @@ describe('AssistantController', () => {
     );
   });
 
+  test('"Suggest as I type" is per document, only where the assistant may read, with its own model', async () => {
+    const { c, keys } = make([]);
+    await c.openDocument('d1', 'Thesis');
+    c.setSuggesting(true);
+    assert.equal(c.store.getState().suggesting, false);
+    c.allowReading(true);
+    c.setSuggesting(true);
+    assert.equal(c.store.getState().suggesting, true);
+    await c.openDocument('d2', 'Other');
+    assert.equal(c.store.getState().suggesting, false);
+    await c.openDocument('d1', 'Thesis');
+    assert.equal(c.store.getState().suggesting, true);
+    // Claude needs a key; suggestions use a fast model unless one is set.
+    assert.match(c.suggestProblem()!, /needs an API key/);
+    await keys.set('anthropic', 'k', false);
+    assert.equal(c.suggestProblem(), null);
+    assert.equal(c.suggestConfig().model, 'claude-haiku-5-5');
+    c.setSuggestModel('anthropic', ' claude-opus-5-6 ');
+    assert.equal(c.suggestConfig().model, 'claude-opus-5-6');
+    // Elsewhere, the chat's model.
+    c.setProvider('local');
+    c.setModel('local', 'qwen');
+    assert.equal(c.suggestConfig().model, 'qwen');
+    c.allowReading(false);
+    assert.equal(c.store.getState().suggesting, false);
+    assert.match(c.suggestProblem()!, /read this document/);
+    c.allowReading(true);
+    assert.equal(c.store.getState().suggesting, false);
+  });
+
   test('"Review as I write" is per document, and only where the assistant may read', async () => {
     const { c, prefs } = make([]);
     await c.openDocument('d1', 'Thesis');
