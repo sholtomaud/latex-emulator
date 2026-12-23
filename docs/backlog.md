@@ -39,6 +39,9 @@ Update it in the same PR that starts, finishes or defers an item.
   once track changes (#55) lands, an applied edit is recorded there
   (`requestEdit`). Follow-ups: a per-provider choice of model for the
   reviewer, and a count of its zettels in the status line.
+  ~~Inline suggestions while typing~~ (done, ADR 0036, #130). Follow-ups:
+  a shortcut that asks for one on demand, suggestions in the middle of a
+  line, and measuring the wait against live providers (tests mock them).
 - **Zotero plugin with Zettelkasten tools** (ADR 0024), taken ahead of
   versions on disk and local style rules at the maintainer's request
   (November 2026). Phase 1 is done: the plugin (MCP on Zotero's port,

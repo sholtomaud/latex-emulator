@@ -58,6 +58,7 @@ export class AssistantSetupComponent extends BaseComponent {
       const key = q<HTMLInputElement>('.provider-key');
       const remember = q<HTMLInputElement>('.provider-remember');
       const model = q<HTMLInputElement>('.provider-model');
+      const suggest = q<HTMLInputElement>('.provider-suggest-model');
       const models = q<HTMLDataListElement>('.provider-models');
       const status = q<HTMLElement>('.provider-status');
       q('.provider-name').textContent = info.name;
@@ -81,6 +82,12 @@ export class AssistantSetupComponent extends BaseComponent {
       );
       models.id = `assistant-models-${id}`;
       model.setAttribute('list', models.id);
+      suggest.setAttribute('aria-label', `${info.name} suggestions model`);
+      suggest.setAttribute('list', models.id);
+      suggest.placeholder = info.suggestModel ?? 'the same model';
+      suggest.addEventListener('change', () =>
+        assistant.setSuggestModel(id, suggest.value)
+      );
       model.placeholder =
         info.defaultModel ||
         (id === 'local' ? 'the server’s model' : 'Load models, or type one');
@@ -150,6 +157,8 @@ export class AssistantSetupComponent extends BaseComponent {
         if (document.activeElement !== url) url.value = s.settings.localBaseUrl;
         if (document.activeElement !== model)
           model.value = s.settings.models[id] ?? '';
+        if (document.activeElement !== suggest)
+          suggest.value = s.settings.suggestModels[id] ?? '';
         if (document.activeElement !== key) key.value = assistantKeys.get(id);
         remember.checked = assistantKeys.remembered(id);
         toolsBox.checked = assistant.toolsEnabled(id);
