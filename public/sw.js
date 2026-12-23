@@ -52,10 +52,12 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     (async () => {
       const cache = await caches.open(CACHE);
-      // Every page of the app is the app: serve the cached start page.
+      // Every page of the app is the app: serve the cached start page,
+      // except for a page that is a file of its own (embed.html, ADR 0032).
       const hit =
         request.mode === 'navigate'
-          ? await cache.match(here('./'))
+          ? ((await cache.match(request, { ignoreSearch: true })) ??
+            (await cache.match(here('./'))))
           : await cache.match(request);
       return hit ?? fetch(request);
     })()
