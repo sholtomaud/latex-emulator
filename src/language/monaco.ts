@@ -42,7 +42,7 @@ import {
 import { fixesAt, toMarkers } from './markers.ts';
 import { createPositionMap, selectedLines } from './positions.ts';
 import { plainMarkdown } from './plain-markdown.ts';
-import type { TextEdit } from '../changes/changes.ts';
+import type { TextEdit as ChangeEdit } from '../changes/changes.ts';
 import { graphicContextAt } from './graphic-context.ts';
 import { figureReference } from '../embed/figures.ts';
 import type { HostFigure } from '../embed/api.ts';
@@ -333,7 +333,7 @@ export interface EditorHooks {
    * the text: undoing back to it gives the same one.
    */
   onEdits?: (
-    edits: TextEdit[],
+    edits: ChangeEdit[],
     how: { replaced: boolean; undoing: boolean; version: number }
   ) => void;
   /** The layout or the length of the text changed: positions moved. */
@@ -397,7 +397,7 @@ export interface LatexEditor {
   /** Mark these tracked changes. */
   setChanges(marks: ChangeMark[]): void;
   /** Make these edits as one undo step; false when read-only. */
-  edit(edits: TextEdit[]): boolean;
+  edit(edits: ChangeEdit[]): boolean;
   /** Names the current text (see EditorHooks.onEdits). */
   version(): number;
   /** The selection (or the caret, empty), in offsets. */
