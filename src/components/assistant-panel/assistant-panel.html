@@ -100,6 +100,17 @@
       title="Send the selected lines with your next question (Ctrl/⌘ Shift A in the editor)"
       hidden
     ></button>
+    <span
+      class="assistant-quick"
+      role="group"
+      aria-label="Change the selected text"
+      hidden
+    ></span>
+    <button
+      type="button"
+      class="assistant-link assistant-apply-all"
+      hidden
+    ></button>
   </div>
   <form class="assistant-composer">
     <textarea
@@ -130,6 +141,30 @@
         <button type="button" class="assistant-link code-copy">Copy</button>
       </span>
       <pre><code></code></pre>
+      <div class="cite-notes" role="status"></div>
+    </div>
+  </template>
+  <template class="edit-template">
+    <div class="edit-card" role="group" aria-label="Suggested edit">
+      <p class="edit-text"></p>
+      <p class="edit-reason"></p>
+      <div class="cite-notes" role="status"></div>
+      <span class="edit-actions">
+        <button type="button" class="assistant-link edit-apply">Apply</button>
+        <button type="button" class="assistant-link edit-dismiss">
+          Dismiss
+        </button>
+        <button type="button" class="assistant-link edit-show">
+          Show in document
+        </button>
+      </span>
+      <span class="edit-status"></span>
+    </div>
+  </template>
+  <template class="cite-note-template">
+    <div class="cite-note">
+      <p class="cite-note-text"></p>
+      <ul class="cite-note-options"></ul>
     </div>
   </template>
 </aside>

@@ -11,8 +11,7 @@ Update it in the same PR that starts, finishes or defers an item.
   (sholtomaud/gssk-studio#96). Done: `<latex-document>` and
   `<latex-source-editor>`, one `PreviewFrame` for the app and embedders,
   `npm run build:embed`, and a bare host page under e2e. Follow-ups: share
-  the host's Monaco instead of bundling a copy, emit the worker's
-  dictionaries as files in the library build, SVG figures for the
+  the host's Monaco instead of bundling a copy, SVG figures for the
   studio's charts (the preview frames SVG as unsupported today), and the
   licensed SDK's packaging (#77).
 - **The on-ramp** (roadmap #74, step 2, agreed December 2026), in four
@@ -31,7 +30,10 @@ Update it in the same PR that starts, finishes or defers an item.
   ADR 0025, in three PRs: ~~comments~~ (done), ~~tools in the chat~~
   (done: the zettel, document and comment tools), and ~~the reviewing
   agent~~ (done: "Review as I write" on changed paragraphs, zettels into
-  `zk/inbox`). Follow-ups: a per-provider choice of model for the
+  `zk/inbox`). Small edits applied from the chat, and citations checked
+  against the library and Zotero (#133, #134, ADR 0034), are done too;
+  once track changes (#55) lands, an applied edit is recorded there
+  (`requestEdit`). Follow-ups: a per-provider choice of model for the
   reviewer, and a count of its zettels in the status line.
   ~~Inline suggestions while typing~~ (done, ADR 0036, #130). Follow-ups:
   a shortcut that asks for one on demand, suggestions in the middle of a

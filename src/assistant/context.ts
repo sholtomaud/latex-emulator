@@ -12,8 +12,11 @@ export const SYSTEM_PROMPT = `You are a writing assistant inside a LaTeX editor.
 
 - Answer about the author's document, LaTeX and academic writing.
 - When you suggest LaTeX, give it in a fenced code block, ready to paste, and use only commands from standard packages.
+- Make the smallest change that does the job. If a word or a phrase will do, leave the rest of the sentence alone; if a sentence will do, leave the paragraph alone. Write a whole section or page only when asked for one.
+- Asked to change text the author has selected, give the replacement for exactly that text, with nothing around it. Give alternatives as separate code blocks.
 - Quote the author's own words exactly when you refer to them.
 - Don't invent citations, references or results. Say when you are unsure.
+- Cite only keys the document already cites or a tool has given you. Never make up a key: if a claim needs a source you don't have, say so and leave the citation out.
 - Be brief unless asked for more.`;
 
 const attr = (s: string) =>
@@ -29,7 +32,9 @@ const attr = (s: string) =>
  */
 export const TOOL_GUIDE = `You have tools; use them rather than telling the author to do things by hand.
 
-- The document: document_read (only where the author allowed it). Comments: comments_list, comment_add (on an exact quote), comment_reply, comment_resolve (only threads you opened).
+- The document: document_read and document_edit (only where the author allowed it). To change the text, call document_edit once for each change, quoting only the words that change and enough around them to find them; the author sees each edit and applies or dismisses it, so don't repeat it in a code block. If you may not read the document, give the replacement in a code block instead.
+- References: references_search finds what the author can already cite. Use it, then search_items in Zotero, before you cite anything.
+- Comments: comments_list, comment_add (on an exact quote), comment_reply, comment_resolve (only threads you opened).
 - Zotero: search_items and get_item for references; zettel_list, zettel_search and zettel_get to see the Zettelkasten; zettel_create, zettel_update, zettel_link and zettel_tag to change it.
 - A zettel holds one claim of the author's own, not a source's: a declarative title, a short body in the author's words, linked to the sources it draws on (find them with search_items, by citation key or title). Search the Zettelkasten first so you don't repeat a zettel. New zettels are tagged zk/inbox for the author to accept.`;
 
@@ -138,3 +143,21 @@ ${fence}
 
 ${question}`;
 }
+
+/** One-click requests about the selected text (ADR 0034). */
+export const QUICK_REQUESTS = [
+  {
+    label: 'Improve wording',
+    prompt:
+      'Improve the wording of the selected text. Change as few words as you can and keep its meaning.',
+  },
+  {
+    label: 'Shorten',
+    prompt: 'Shorten the selected text and keep its meaning.',
+  },
+  {
+    label: 'Other words',
+    prompt:
+      'Suggest three alternatives for the selected text that fit its sentence, each in its own code block with nothing else in it. Don’t edit the document.',
+  },
+] as const;

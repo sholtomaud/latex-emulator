@@ -19,6 +19,9 @@ import { readPref, writePref } from '../util/browser-prefs.ts';
 import { workspaceStore } from '../store/workspace-store.ts';
 import { uiStore } from '../store/ui-store.ts';
 import type { Excerpt } from './context.ts';
+import { EditProposals } from './edits.ts';
+import { citeChecker } from '../workspace/workspace-service.ts';
+import { requestEdit } from '../store/editor-bridge.ts';
 import type { WorkspaceStoreState } from '../store/workspace-store.ts';
 
 export const assistantKeys = new KeyStore(vaultSection(appVault, PROVIDER_IDS));
@@ -50,8 +53,23 @@ export const toolDeps: AssistantToolDeps = {
   },
   comments,
   zotero: (name, args) => zoteroPluginActions.callTool(name, args),
+  citations: citeChecker,
 };
-const tools = new AssistantTools(toolDeps);
+
+/** The edits the chat proposes, until the author decides (ADR 0034). */
+export const proposals = new EditProposals({
+  source: () => documentStore.getState().source,
+  replace: (edit) => requestEdit({ ...edit, author: 'assistant' }),
+  settled: (edit) => {
+    assistant.editSettled(edit);
+    // Works it cites that only Zotero has join the library.
+    if (edit.status === 'applied') void citeChecker.ensure(edit.text);
+  },
+});
+const tools = new AssistantTools({
+  ...toolDeps,
+  propose: (edit) => proposals.add(edit),
+});
 
 export const assistant: AssistantController = new AssistantController({
   fetch: (url, init) => fetch(url, init),
@@ -60,6 +78,8 @@ export const assistant: AssistantController = new AssistantController({
   readPref,
   writePref,
   tools,
+  edits: proposals,
+  checkCitations: (latex) => void citeChecker.checkText(latex),
 });
 
 /** Follow the open document; forget the conversation of a deleted one. */

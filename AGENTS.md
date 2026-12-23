@@ -180,6 +180,7 @@ src/
 ├── assistant/                    # the writing assistant (ADR 0023): providers,
 │                                 #   streaming, keys, pane sizing, the tool loop
 │                                 #   (pure, tested), and its browser wiring;
+│                                 #   edits.ts: proposed edits (ADR 0034);
 │                                 #   review/: the reviewing agent (ADR 0025);
 │                                 #   inline/: suggestions while typing (ADR 0036)
 ├── embed/                        # the embeddable components' entry (npm run build:embed
@@ -265,6 +266,7 @@ embed.html, embed/host.ts         # a bare host page for the embeddable componen
 e2e/
 ├── specs/                        # functional e2e (dev + prod builds)
 ├── smoke/                        # fast smoke checks (prod build)
+├── embed/                        # the embed package (dist-embed/) in a strict host page
 ├── visual/                       # toHaveScreenshot specs + __screenshots__/ baselines
 └── pages/                        # GitHub Pages build + live-site checks
 scripts/playwright-docker.sh      # run Playwright in the pinned CI image
@@ -505,7 +507,10 @@ on-screen pages, implement our own lightweight paginator in
   made), carrying the pairing request, the plugin's token and the search
   text (ADR 0024), and, when the assistant's model calls a Zotero tool,
   that call's arguments (ADR 0025; the app pairs asking for `read` and
-  `write-notes`). Secrets (the assistant's API keys, the plugin's token)
+  `write-notes`); and, when the assistant suggests a citation the library
+  lacks, or the author opens an undefined citation's quick fixes, that
+  key's author and year, to the plugin or the zotero.org library already
+  set up (ADR 0034). Secrets (the assistant's API keys, the plugin's token)
   are kept for the session; if the user ticks Remember, they go to one
   vault (`src/storage/vault.ts`): the browser's password manager where it
   has one, else encrypted on this device in their own IndexedDB database.
@@ -545,6 +550,7 @@ the commit message.
 | **E2E (functional)** | `e2e/specs/`                   | Playwright                    | `npm run e2e`                        | Vite dev server **and** production build                                |
 | **Smoke**            | `e2e/smoke/`                   | Playwright                    | `npm run e2e:smoke`                  | production build                                                        |
 | **Visual snapshots** | `e2e/visual/`                  | Playwright `toHaveScreenshot` | `npm run e2e:visual`                 | production build, in the pinned container                               |
+| **Embed**            | `e2e/embed/`                   | Playwright                    | `npm run e2e:embed`                  | the embed package (`dist-embed/`) in a host page with a strict CSP      |
 | **Pages**            | `e2e/pages/`                   | Playwright                    | `npm run e2e:pages`                  | GitHub Pages build under `/latex-emulator/`; the live site after deploy |
 | **Zotero**           | `zotero-plugin/integration/`   | `node --test`                 | `npm run test:zotero`                | the built `.xpi` in a real, headless Zotero (`ZOTERO_DIR`, Xvfb)        |
 
@@ -614,6 +620,7 @@ npm run build                # vite build
 npm run e2e:smoke            # smoke (Docker, pinned image)
 npm run e2e                  # functional e2e, dev + prod (Docker)
 npm run e2e:visual           # visual snapshots (Docker)
+npm run e2e:embed            # the embed package in a strict host page (Docker)
 npm run e2e:pages            # Pages build served under /latex-emulator/ (Docker)
 npm run check:projects       # project folders compile in pdflatex (needs TeX Live)
 npm run test:zotero          # the Zotero plugin in a real Zotero (needs ZOTERO_DIR, Xvfb)
@@ -623,7 +630,7 @@ npm run build:wasm           # wasm-bindgen → src/wasm/ (also regenerates ts-r
 ```
 
 The e2e scripts run in the pinned Playwright container (`scripts/playwright-docker.sh`);
-`e2e:host`, `e2e:smoke:host` and `e2e:pages:host` run on the host for quick
+`e2e:host`, `e2e:smoke:host`, `e2e:embed:host` and `e2e:pages:host` run on the host for quick
 iteration. Either way the test browser cannot reach the internet: every
 request outside localhost (and the live Pages host) goes to a dead proxy,
 and Chromium's sandbox is on except as root (ADR 0017). Mock outside
@@ -646,7 +653,7 @@ run `npx playwright install --with-deps chromium`.
 - **Zotero:** downloads a pinned Zotero for Linux and runs
   `npm run test:zotero` under Xvfb: the freshly built plugin in a clean
   profile, driven over HTTP (ADR 0024). On failure it uploads Zotero's log.
-- **Playwright (smoke)**, **(e2e)**, **(visual)**, **(pages)**: each runs in the
+- **Playwright (smoke)**, **(e2e)**, **(visual)**, **(embed)**, **(pages)**: each runs in the
   pinned Playwright container and uploads its report and diffs as an artifact.
 
 **`deploy.yml`** (push to `main`, or manual) runs CI, then builds with
@@ -820,8 +827,13 @@ chosen branch.
     ✅ The reviewing agent (ADR 0025): "Review as I write" per document
     and "Review whole document"; each changed paragraph reviewed once
     (comments, replies, its own threads resolved, zettels into
-    `zk/inbox`). ✅ Inline suggestions (ADR 0036): grey text while typing,
-    Tab accepts, off by default per document. Next: style rules, profiles, audits, Z3.
+    `zk/inbox`). ✅ Small edits and checked citations (ADR 0034): the
+    model proposes a word, a phrase or a sentence, applied or dismissed
+    from the chat; one-click requests on the selection; every citation it
+    suggests is looked for in the library and Zotero, and an undefined
+    citation's quick fixes offer the closest real references. ✅ Inline
+    suggestions (ADR 0036): grey text while typing, Tab accepts, off by
+    default per document. Next: style rules, profiles, audits, Z3.
 
 **Rule for every feature above:** the document stays standard LaTeX that
 compiles with pdflatex and the named CTAN packages. Browser conveniences

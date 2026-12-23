@@ -8,7 +8,11 @@ import { diagnosticsFor } from '../../store/diagnostics-merge.ts';
 import type { LatexEditor } from '../../language/monaco.ts';
 import { citationServices } from '../../workspace/workspace-service.ts';
 import { editorBridge, editorRequests } from '../../store/editor-bridge.ts';
-import { askAboutSelection } from '../../assistant/assistant-service.ts';
+import type { EditRequest } from '../../store/editor-bridge.ts';
+import {
+  askAboutSelection,
+  proposals,
+} from '../../assistant/assistant-service.ts';
 import { inlineSuggester } from '../../assistant/inline-service.ts';
 import { comments } from '../../comments/comments-service.ts';
 import type { CommentsState } from '../../comments/comments-controller.ts';
@@ -52,6 +56,10 @@ export class LatexEditorComponent extends BaseComponent {
           const source = this.editor?.getValue() ?? '';
           if (replaced) comments.sourceReplaced(source);
           else comments.applyEdits(edits, source);
+          // So do the assistant's proposed edits (ADR 0034). After a
+          // wholesale change they wait for the document store to have it.
+          if (replaced) queueMicrotask(() => proposals.relocate());
+          else proposals.applyEdits(edits);
         },
         onAddComment: (range) => {
           comments.startComment(range);
@@ -100,6 +108,12 @@ export class LatexEditorComponent extends BaseComponent {
     // The assistant's Insert (ADR 0023); refused while the tab is read-only.
     editorRequests.addEventListener('insert', ((e: CustomEvent<string>) => {
       if (!uiStore.getState().readOnly) this.editor?.insert(e.detail);
+    }) as EventListener);
+    // An edit the author applied from the chat (ADR 0034).
+    editorRequests.addEventListener('edit', ((e: CustomEvent<EditRequest>) => {
+      if (uiStore.getState().readOnly || !this.editor) return;
+      this.editor.replace(e.detail);
+      e.preventDefault();
     }) as EventListener);
     host.removeAttribute('data-loading');
     // A tab whose edits can no longer be saved stops taking them (ADR 0019).

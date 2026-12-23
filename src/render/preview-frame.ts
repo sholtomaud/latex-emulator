@@ -62,6 +62,10 @@ export class PreviewFrame {
   lstLanguages: Record<string, LstLanguage> | null = null;
   private inputs: () => PreviewInputs;
   private onRendered: (source: string, result: RenderResult) => void;
+  /** Counts renders asked for, so a late chunk load can't redo an old one. */
+  private asked = 0;
+  /** Aborted by stop(): ends this start's listeners and observers. */
+  private life = new AbortController();
 
   constructor(
     frame: HTMLIFrameElement,
@@ -76,29 +80,43 @@ export class PreviewFrame {
   /**
    * Resolves once the srcdoc document (standards mode) has replaced the
    * initial about:blank, which happens asynchronously, and the frame is
-   * set up and showing the current inputs.
+   * set up and showing the current inputs. Moving an iframe in the page
+   * reloads it, so a host that is moved or put back starts it again.
    */
   start(): Promise<void> {
+    this.stop();
+    const { signal } = (this.life = new AbortController());
     return new Promise((resolve) => {
+      // Stopped before it loaded: nobody should wait for it for ever.
+      signal.addEventListener('abort', () => resolve(), { once: true });
+      const observe = (el: Element, onResize: () => void) => {
+        const observer = new ResizeObserver(() =>
+          requestAnimationFrame(onResize)
+        );
+        observer.observe(el);
+        signal.addEventListener('abort', () => observer.disconnect());
+      };
       const go = () => {
         this.setUpFrameDocument();
         this.render();
         // Layout changes are deferred a frame so observers never re-trigger
         // themselves within one frame ("ResizeObserver loop" errors).
-        new ResizeObserver(() =>
-          requestAnimationFrame(() => this.fitToPane())
-        ).observe(this.frame);
-        new ResizeObserver(() =>
-          requestAnimationFrame(() => this.trackPageHeight())
-        ).observe(this.page!);
+        observe(this.frame, () => this.fitToPane());
+        observe(this.page!, () => this.trackPageHeight());
         void this.ensureStyles().then(() => this.render());
         resolve();
       };
       const doc = this.frame.contentDocument;
       if (doc?.compatMode === 'CSS1Compat' && doc.readyState === 'complete')
         go();
-      else this.frame.addEventListener('load', go, { once: true });
+      else this.frame.addEventListener('load', go, { once: true, signal });
     });
+  }
+
+  /** Stop watching the frame; nothing renders until the next start(). */
+  stop() {
+    this.life.abort();
+    this.page = null;
   }
 
   /** Build the iframe's document skeleton with DOM APIs (never innerHTML). */
@@ -168,8 +186,15 @@ export class PreviewFrame {
     this.bstStyles ??= await loadBstStyles();
   }
 
+  /** Load what rendering `source` needs, so render() draws it at once. */
+  async loadFor(source: string) {
+    await this.ensureStyles();
+    if (usesListings(source)) this.lstLanguages ??= await loadLstLanguages();
+  }
+
   /** Render the host's current inputs, or `source` in their place. */
   render(source?: string) {
+    const asked = ++this.asked;
     if (!this.page) return;
     const inputs = this.inputs();
     const src = source ?? inputs.source;
@@ -180,7 +205,8 @@ export class PreviewFrame {
     if (!this.lstLanguages && usesListings(src)) {
       void loadLstLanguages().then((languages) => {
         this.lstLanguages = languages;
-        this.render(source);
+        // The text may have changed since, and been drawn already.
+        if (asked === this.asked) this.render(source);
       });
       return;
     }
@@ -214,9 +240,7 @@ export class PreviewFrame {
     const win = this.frame.contentWindow;
     const doc = this.frame.contentDocument;
     if (!win || !doc) return;
-    await this.ensureStyles();
-    if (usesListings(job.source ?? this.inputs().source))
-      this.lstLanguages ??= await loadLstLanguages();
+    await this.loadFor(job.source ?? this.inputs().source);
     const other = job.source !== undefined;
     if (other) this.render(job.source!);
     if (job.stamp && this.geometry && this.preprintStyle)

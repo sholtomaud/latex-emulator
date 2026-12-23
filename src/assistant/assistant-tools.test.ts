@@ -1,6 +1,8 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { AssistantTools } from './assistant-tools.ts';
+import type { ProposedEdit } from './edits.ts';
+import { CiteChecker } from '../references/cite-check.ts';
 import {
   CommentsController,
   MemoryThreads,
@@ -8,10 +10,20 @@ import {
 
 const SRC = 'Energy is the currency. Energy flows. Emergy is memory.';
 
+const BIB = `@book{odum_environmental_1996, author = {Odum, Howard}, title = {Environmental Accounting}, year = {1996}}`;
+const ROSSI = {
+  type: 'book',
+  title: 'Wholes',
+  author: [{ family: 'Rossi', given: 'A.' }],
+  issued: { 'date-parts': [[2001]] },
+};
+
 async function make(
   mayRead = true,
-  scope?: () => { start: number; end: number } | null
+  scope?: () => { start: number; end: number } | null,
+  editing = true
 ) {
+  const proposed: ProposedEdit[] = [];
   let n = 0;
   const comments = new CommentsController({
     store: new MemoryThreads(),
@@ -24,6 +36,27 @@ async function make(
     document: () => (mayRead ? { name: 'Paper', source: SRC } : null),
     comments,
     scope,
+    citations: new CiteChecker({
+      sources: () => ({ references: BIB }),
+      search: async (q) =>
+        q.startsWith('offline')
+          ? null
+          : {
+              ok: true,
+              hits: q.startsWith('Rossi')
+                ? [
+                    {
+                      title: 'Wholes',
+                      creators: 'Rossi',
+                      year: '2001',
+                      csl: ROSSI,
+                    },
+                  ]
+                : [],
+            },
+      add: async () => {},
+    }),
+    ...(editing ? { propose: (e: ProposedEdit) => proposed.push(e) } : {}),
     zotero: async (name, args) => {
       zotero.push({ name, args });
       return name === 'zettel_create'
@@ -31,7 +64,7 @@ async function make(
         : { ok: false, message: 'Zotero: no zettel 9.' };
     },
   });
-  return { tools, comments, zotero };
+  return { tools, comments, zotero, proposed };
 }
 
 const run = async (
@@ -220,5 +253,113 @@ describe('the assistant’s tools (ADR 0025)', () => {
     const out = await run(tools, 'comment_add', { quote: 'Energy', text: 'x' });
     assert.equal(out.isError, true);
     assert.match(out.content, /paragraph has changed/);
+  });
+});
+
+describe('proposing edits (ADR 0034)', () => {
+  test('an exact quote becomes an edit for the author; the document is untouched', async () => {
+    const { tools, proposed } = await make();
+    const r = await run(tools, 'document_edit', {
+      quote: 'flows',
+      replacement: 'moves',
+      reason: 'Plainer.',
+    });
+    assert.equal(r.isError, undefined);
+    assert.match(r.content, /hasn’t decided/);
+    assert.equal(r.edit, proposed[0]);
+    assert.deepEqual(proposed, [
+      {
+        start: 31,
+        end: 36,
+        quote: 'flows',
+        text: 'moves',
+        reason: 'Plainer.',
+        status: 'pending',
+      },
+    ]);
+  });
+
+  test('refused: not allowed to read, not found, ambiguous, nothing to change, bad arguments', async () => {
+    const { tools, proposed } = await make();
+    const why = async (input: Record<string, unknown>, t = tools) => {
+      const r = await run(t, 'document_edit', input);
+      assert.equal(r.isError, true);
+      return r.content;
+    };
+    assert.match(
+      await why(
+        { quote: 'flows', replacement: 'x' },
+        (await make(false)).tools
+      ),
+      /Let the assistant read/
+    );
+    assert.match(await why({ quote: 'nope', replacement: 'x' }), /not found/);
+    assert.match(
+      await why({ quote: 'Energy', replacement: 'x', line: 1 }),
+      /2 times on line 1/
+    );
+    assert.match(await why({ quote: 'a', replacement: 'a' }), /same/);
+    assert.match(await why({ quote: 'flows' }), /Give quote and replacement/);
+    assert.deepEqual(proposed, []);
+  });
+
+  test('a citation that exists nowhere is refused, with the closest references', async () => {
+    const { tools, proposed } = await make();
+    const cite = (key: string) =>
+      run(tools, 'document_edit', {
+        quote: 'Energy flows',
+        replacement: `Energy flows \\citep{${key}}`,
+      });
+    const r = await cite('odum_environment_1996');
+    assert.equal(r.isError, true);
+    assert.match(
+      r.content,
+      /odum_environment_1996 is not in the references library or Zotero\. Closest: odum_environmental_1996 \(Odum 1996, “Environmental Accounting”\)/
+    );
+    assert.match(
+      (await cite('offline_x_1990')).content,
+      /Zotero couldn’t be searched/
+    );
+    assert.deepEqual(proposed, []);
+    // In the library, or in Zotero: fine.
+    assert.equal((await cite('odum_environmental_1996')).isError, undefined);
+    assert.equal((await cite('Rossi_wholes_2001')).isError, undefined);
+    assert.equal(proposed.length, 2);
+  });
+
+  test('a key already in the quoted text is the author’s: it isn’t checked', async () => {
+    const { tools } = await make();
+    const r = await run(tools, 'document_edit', {
+      quote: '\\cite{mine} a',
+      replacement: '\\cite{mine} b',
+    });
+    assert.match(r.content, /not found in the document/);
+  });
+
+  test('references_search gives the keys that can be cited', async () => {
+    const { tools } = await make();
+    const r = await run(tools, 'references_search', { query: 'odum 1996' });
+    assert.deepEqual(JSON.parse(r.content).references, [
+      {
+        key: 'odum_environmental_1996',
+        authors: 'Odum',
+        year: '1996',
+        title: 'Environmental Accounting',
+      },
+    ]);
+    assert.match(
+      (await run(tools, 'references_search', { query: 'nobody' })).content,
+      /Try search_items/
+    );
+  });
+
+  test('the reviewer has no edit tool', async () => {
+    const { tools } = await make(true, undefined, false);
+    assert.ok(!tools.definitions().some((d) => d.name === 'document_edit'));
+    const r = await run(tools, 'document_edit', {
+      quote: 'flows',
+      replacement: 'x',
+    });
+    assert.match(r.content, /Unknown tool/);
   });
 });

@@ -9,6 +9,9 @@
 import { TOOLS as PLUGIN_TOOLS } from '../../zotero-plugin/src/tools.ts';
 import type { CommentsController } from '../comments/comments-controller.ts';
 import { canResolve } from '../comments/threads.ts';
+import type { CiteCheck, CiteChecker } from '../references/cite-check.ts';
+import { EDIT_OUTCOME, locateQuote } from './edits.ts';
+import type { ProposedEdit } from './edits.ts';
 import type { ToolCall, ToolDef } from './providers.ts';
 
 export type ZoteroCall = (
@@ -21,6 +24,13 @@ export interface AssistantToolDeps {
   document: () => { name: string; source: string } | null;
   comments: CommentsController;
   zotero: ZoteroCall;
+  /** The references library, and whether what is cited exists (ADR 0034). */
+  citations: Pick<CiteChecker, 'search' | 'check' | 'keysIn'>;
+  /**
+   * Show the author an edit to apply or dismiss (ADR 0034). Left out for
+   * the reviewer, which comments and never edits.
+   */
+  propose?: (edit: ProposedEdit) => void;
   /**
    * For the reviewer (ADR 0025 §3): the paragraph under review, where it
    * is now (null once it has changed). New comments must quote it.
@@ -31,6 +41,7 @@ export interface AssistantToolDeps {
 export interface ToolResult {
   content: string;
   isError?: true;
+  edit?: ProposedEdit;
 }
 
 /** The plugin tools the assistant gets: search, read, and the Zettelkasten. */
@@ -58,6 +69,48 @@ const OWN_TOOLS: ToolDef[] = [
     description:
       'The author’s LaTeX document, each line numbered ("12| …"). Quote its text exactly (without the numbers) when commenting.',
     parameters: object({}),
+  },
+  {
+    name: 'document_edit',
+    description:
+      'Propose one small change to the document: replace an exact quote with new text. The author sees it and applies or dismisses it. Quote the least that says what changes (a word, a phrase, a sentence); make one call per change.',
+    parameters: object(
+      {
+        quote: {
+          type: 'string',
+          minLength: 1,
+          maxLength: 4000,
+          description: 'The text to replace, exactly as in the document.',
+        },
+        replacement: {
+          type: 'string',
+          maxLength: 8000,
+          description:
+            'What goes in its place. Empty deletes the quote. To insert, quote the words beside the place and repeat them here.',
+        },
+        line: {
+          type: 'integer',
+          minimum: 1,
+          description:
+            'The line the quote starts on, needed when it occurs more than once.',
+        },
+        reason: {
+          type: 'string',
+          maxLength: 300,
+          description: 'Why, in a few words, for the author.',
+        },
+      },
+      ['quote', 'replacement']
+    ),
+  },
+  {
+    name: 'references_search',
+    description:
+      'Search the author’s references library by author, title words, year or key. Returns the citation keys that can be cited now.',
+    parameters: object(
+      { query: { type: 'string', minLength: 1, maxLength: 200 } },
+      ['query']
+    ),
   },
   {
     name: 'comments_list',
@@ -117,7 +170,9 @@ export class AssistantTools {
 
   definitions(): ToolDef[] {
     return [
-      ...OWN_TOOLS,
+      ...OWN_TOOLS.filter(
+        (t) => t.name !== 'document_edit' || this.deps.propose
+      ),
       ...PLUGIN_TOOLS.filter((t) => ZOTERO_TOOLS.has(t.name)).map((t) => ({
         name: t.name,
         description: `Zotero: ${t.description}`,
@@ -136,7 +191,7 @@ export class AssistantTools {
       const r = await this.deps.zotero(call.name, input);
       return r.ok ? ok(r.result) : fail(r.message);
     }
-    const own = OWN_TOOLS.find((t) => t.name === call.name);
+    const own = this.definitions().find((t) => t.name === call.name);
     if (!own) return fail(`Unknown tool ${call.name}.`);
     const doc = this.deps.document();
     if (!doc) return fail(PERMISSION);
@@ -151,6 +206,23 @@ export class AssistantTools {
             .map((line, i) => `${i + 1}| ${line}`)
             .join('\n')
         );
+      case 'document_edit':
+        return this.edit(input);
+      case 'references_search': {
+        const references = this.deps.citations.search(str('query'));
+        return references.length
+          ? ok({
+              references: references.map(({ key, authors, year, title }) => ({
+                key,
+                authors,
+                year,
+                title,
+              })),
+            })
+          : ok(
+              'Nothing in the references library matches. Try search_items to look in Zotero.'
+            );
+      }
       case 'comments_list':
         return ok({
           threads: comments.store.getState().threads.map((t) => ({
@@ -224,4 +296,59 @@ export class AssistantTools {
     }
     return fail(`Unknown tool ${call.name}.`);
   }
+
+  /** document_edit: checked, then put to the author. */
+  private async edit(input: Record<string, unknown>): Promise<ToolResult> {
+    const { quote, replacement, line, reason } = input;
+    if (typeof quote !== 'string' || typeof replacement !== 'string')
+      return fail('Give quote and replacement, both text.');
+    if (quote === replacement)
+      return fail('The replacement is the same as the quote.');
+    // Keys already in the quoted text are the author's own.
+    const { citations } = this.deps;
+    const before = new Set(citations.keysIn(quote));
+    const checks = await Promise.all(
+      citations
+        .keysIn(replacement)
+        .filter((key) => !before.has(key))
+        .map((key) => citations.check(key))
+    );
+    const bad = checks.filter(
+      (c) => c.state !== 'library' && c.state !== 'zotero'
+    );
+    if (bad.length)
+      return fail(
+        `No edit proposed. ${bad.map(citationProblem).join(' ')} Cite only references that exist: find one with references_search or search_items, or leave the citation out and tell the author what needs a source.`
+      );
+    // Read now: the author may have typed during the lookup.
+    const doc = this.deps.document();
+    if (!doc) return fail(PERMISSION);
+    const at = locateQuote(
+      doc.source,
+      quote,
+      typeof line === 'number' ? line : undefined
+    );
+    if ('problem' in at) return fail(at.problem);
+    const edit: ProposedEdit = {
+      ...at,
+      quote,
+      text: replacement,
+      reason: typeof reason === 'string' ? reason : '',
+      status: 'pending',
+    };
+    this.deps.propose!(edit);
+    return { content: EDIT_OUTCOME.pending, edit };
+  }
+}
+
+/** Why a key can't be cited, and what is close to it, for the model. */
+function citationProblem(c: CiteCheck): string {
+  const why =
+    c.state === 'missing'
+      ? 'is not in the references library or Zotero.'
+      : 'is not in the references library, and Zotero couldn’t be searched.';
+  const close = c.candidates
+    .map((x) => `${x.key} (${x.authors} ${x.year}, “${x.title}”)`)
+    .join('; ');
+  return `${c.key} ${why}${close ? ` Closest: ${close}.` : ''}`;
 }

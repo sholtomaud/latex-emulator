@@ -1,6 +1,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  QUICK_REQUESTS,
   SYSTEM_PROMPT,
   excerptLabel,
   parseAssistantSettings,
@@ -110,4 +111,12 @@ describe('assistant context', () => {
       /^About line 1 of my document:\n\n`````latex\na ``` b ````\n`````\n\nQ$/
     );
   });
+});
+
+test('one-click requests about a selection are labelled and complete', () => {
+  assert.deepEqual(
+    QUICK_REQUESTS.map((q) => q.label),
+    ['Improve wording', 'Shorten', 'Other words']
+  );
+  for (const q of QUICK_REQUESTS) assert.match(q.prompt, /selected text/);
 });
