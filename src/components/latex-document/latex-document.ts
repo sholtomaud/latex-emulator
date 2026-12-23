@@ -1,7 +1,7 @@
 import { BaseComponent } from '../../core/base-component.ts';
 import { PreviewFrame } from '../../render/preview-frame.ts';
 import type { PreviewPrintJob } from '../../render/preview-frame.ts';
-import type { ImageInfo } from '../../images/header.ts';
+import type { PreviewImageInfo } from '../../images/header.ts';
 import type { Diagnostic } from '../../latex/diagnostics.ts';
 import { EmbedImages } from '../../embed/embed-images.ts';
 import { debounce } from '../../util/debounce.ts';
@@ -33,7 +33,7 @@ export class LatexDocumentComponent extends BaseComponent {
   #source = '';
   #bibFiles: Record<string, string> = {};
   #images: Record<string, Blob> = {};
-  #imageInputs: Record<string, { url: string; info: ImageInfo }> = {};
+  #imageInputs: Record<string, { url: string; info: PreviewImageInfo }> = {};
   #embedImages = new EmbedImages();
   #started: Promise<void> | null = null;
   #renderLater = debounce(() => this.preview?.render(), RENDER_DEBOUNCE_MS);

@@ -113,3 +113,74 @@ describe('figure', () => {
     );
   });
 });
+
+describe('SVG figures from a host page (#122)', () => {
+  const svg = (url: string) => ({
+    url,
+    info: { type: 'svg', widthBp: 300, heightBp: 150 } as const,
+  });
+  const at = (body: string, files: RenderOptions['images']) => {
+    const r = renderDocument(doc(body), { images: files });
+    return {
+      html: r.tree.children.map(serialize).join(''),
+      codes: r.diagnostics.map((d) => [d.code, d.severity]),
+      fixes: r.diagnostics.flatMap((d) => d.fixes ?? []),
+      graphics: r.graphics,
+    };
+  };
+
+  test('drawn at its own size, under the name pdflatex will look for', () => {
+    const r = at('\\includegraphics{levels}', {
+      'levels.svg': svg('blob:x/9'),
+    });
+    assert.match(
+      r.html,
+      /<img class="graphic" src="blob:x\/9" alt="levels\.svg" style="width: 300pt; height: 150pt">/
+    );
+    assert.deepEqual(r.codes, []);
+  });
+
+  test('stands in for the PDF beside it, at the PDF’s size', () => {
+    const r = at('\\includegraphics{scan}', {
+      ...images,
+      'scan.svg': svg('blob:x/9'),
+    });
+    assert.match(
+      r.html,
+      /src="blob:x\/9" alt="scan\.pdf" style="width: 50pt; height: 20pt"/
+    );
+    assert.deepEqual(r.codes, []);
+  });
+
+  test('a PDF of unknown size takes the SVG’s', () => {
+    const r = at('\\includegraphics{z}', {
+      'z.pdf': { url: 'blob:x/1', info: { type: 'pdf' } },
+      'z.svg': svg('blob:x/9'),
+    });
+    assert.match(r.html, /style="width: 300pt; height: 150pt"/);
+  });
+
+  test('\\includegraphics{x.svg} warns, with a fix that drops the .svg', () => {
+    const body = '\\includegraphics{levels.svg}';
+    const r = at(body, { 'levels.svg': svg('blob:x/9') });
+    assert.match(r.html, /<img /);
+    assert.deepEqual(r.codes, [['render/svg-image', 'warning']]);
+    const src = doc(body);
+    const { range, text } = r.fixes[0].edits[0];
+    assert.equal(
+      src.slice(0, range.start) + text + src.slice(range.end),
+      doc('\\includegraphics{levels}')
+    );
+  });
+
+  test('the result lists the figures used and the ones missing, once each', () => {
+    const r = at(
+      '\\includegraphics{levels} \\includegraphics{levels} \\includegraphics{gone} \\includegraphics{scan}',
+      { ...images, 'levels.svg': svg('blob:x/9'), 'scan.svg': svg('blob:x/8') }
+    );
+    assert.deepEqual(r.graphics, {
+      used: ['levels.svg', 'scan.pdf', 'scan.svg'],
+      missing: ['gone'],
+    });
+  });
+});

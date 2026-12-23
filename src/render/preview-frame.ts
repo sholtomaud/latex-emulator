@@ -9,7 +9,7 @@ import {
   PREPRINT_FONTS,
 } from './document-css.ts';
 import type { ArticleGeometry } from '../latex/classes/article.ts';
-import type { ImageInfo } from '../images/header.ts';
+import type { PreviewImageInfo } from '../images/header.ts';
 import type { LstLanguage } from '../latex/listings/language-types.ts';
 import type { PreprintStamp } from '../workspace/workspace.ts';
 import { FONT_URLS } from './fonts.ts';
@@ -31,7 +31,7 @@ export interface PreviewInputs {
   /** .bib sources by file name, read by \bibliography. */
   bibFiles: Record<string, string>;
   /** Images by name, with a blob: URL the host made for each. */
-  images: Record<string, { url: string; info: ImageInfo }>;
+  images: Record<string, { url: string; info: PreviewImageInfo }>;
 }
 
 /** What to print. Empty: the current document, as is. */

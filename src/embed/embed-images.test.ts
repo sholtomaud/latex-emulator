@@ -48,3 +48,22 @@ test('a file pdflatex cannot include is left out', async () => {
   const out = await images.update({ 'a.png': new Blob(['nope']) });
   assert.deepEqual(out, {});
 });
+
+test('an SVG is given its size and an SVG type, which <img> needs', async () => {
+  const types: string[] = [];
+  const images = new EmbedImages(
+    (b) => {
+      types.push(b.type);
+      return 'blob:svg';
+    },
+    () => {}
+  );
+  const svg =
+    '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="48"/>';
+  const out = await images.update({ 'a.svg': new Blob([svg]) });
+  assert.deepEqual(out['a.svg'], {
+    url: 'blob:svg',
+    info: { type: 'svg', widthBp: 72, heightBp: 36 },
+  });
+  assert.deepEqual(types, ['image/svg+xml']);
+});
