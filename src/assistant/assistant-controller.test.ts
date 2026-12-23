@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { AssistantController, MemoryChats } from './assistant-controller.ts';
 import { KeyStore } from './key-store.ts';
 import { SYSTEM_PROMPT } from './context.ts';
+import type { ProposedEdit } from './edits.ts';
+import type { ChatMessage } from './providers.ts';
 
 interface Sent {
   url: string;
@@ -341,5 +343,90 @@ describe('AssistantController', () => {
     // An empty selection attaches nothing.
     c.attach({ text: '  ', startLine: 1, endLine: 1 });
     assert.equal(c.store.getState().attachment, null);
+  });
+});
+
+describe('proposed edits and citations in the conversation (ADR 0034)', () => {
+  const edit = (): ProposedEdit => ({
+    start: 0,
+    end: 1,
+    quote: 'a',
+    text: 'b',
+    reason: '',
+    status: 'pending',
+  });
+  const proposal = (e: ProposedEdit): ChatMessage => ({
+    role: 'tool',
+    callId: 'c1',
+    name: 'document_edit',
+    content: 'Proposed.',
+    edit: e,
+  });
+
+  function withEdits(replies: string[][] = []) {
+    const s = server(replies);
+    const chats = new MemoryChats();
+    const opened: ProposedEdit[][] = [];
+    const checked: string[] = [];
+    const c = new AssistantController({
+      fetch: s.fetch,
+      chats,
+      keys: new KeyStore(null),
+      readPref: () => null,
+      writePref: () => {},
+      edits: { open: (e) => opened.push(e) },
+      checkCitations: (latex) => checked.push(latex),
+    });
+    c.setProvider('local');
+    return { c, chats, opened, checked, sent: s.sent };
+  }
+
+  test('a conversation opened again brings its edits; another document drops them', async () => {
+    const { c, chats, opened } = withEdits();
+    const e = edit();
+    await chats.put('d1', [proposal(e)]);
+    await c.openDocument('d1', 'A');
+    assert.deepEqual(opened, [[], [e]]);
+    await c.openDocument('d2', 'B');
+    assert.deepEqual(opened.at(-1), []);
+  });
+
+  test('what became of an edit is kept, and the model hears of it, but not of the edit’s own record', async () => {
+    const { c, chats, sent } = withEdits([['Fine.']]);
+    const e = edit();
+    await chats.put('d1', [
+      { role: 'user', content: 'Q' },
+      {
+        role: 'assistant',
+        content: '',
+        toolCalls: [{ id: 'c1', name: 'document_edit', input: {} }],
+      },
+      proposal(e),
+    ]);
+    await c.openDocument('d1', 'A');
+    e.status = 'dismissed';
+    c.editSettled(e);
+    assert.match((await chats.get('d1'))!.at(-1)!.content, /dismissed it/);
+    c.editSettled(edit()); // Not in this conversation: nothing happens.
+    await c.send('Next', '');
+    assert.deepEqual(
+      (sent[0].body!.messages as { role: string }[]).find(
+        (m) => m.role === 'tool'
+      ),
+      {
+        role: 'tool',
+        tool_call_id: 'c1',
+        content: 'Proposed, and the author dismissed it.',
+      }
+    );
+  });
+
+  test('citations are checked in the code a reply suggests, once it has arrived', async () => {
+    const { c, checked } = withEdits([
+      ['See \\cite{prose}.\n```latex\n\\cite{a', '_b}\n```\n'],
+    ]);
+    await c.openDocument('d1', 'A');
+    await c.send('Q', '');
+    assert.deepEqual(checked, ['\\cite{a_b}']);
   });
 });

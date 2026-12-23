@@ -26,7 +26,7 @@ export function citeKeys(c: CommandNode): string[] {
 }
 
 /** Visit every node, including command arguments, in document order. */
-function walk(nodes: Node[], visit: (n: Node) => void) {
+export function walk(nodes: Node[], visit: (n: Node) => void) {
   for (const n of nodes) {
     visit(n);
     if (n.kind === 'command') for (const a of n.args) walk(a.children, visit);
