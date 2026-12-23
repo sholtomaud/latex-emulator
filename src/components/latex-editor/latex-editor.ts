@@ -8,7 +8,11 @@ import { diagnosticsFor } from '../../store/diagnostics-merge.ts';
 import type { LatexEditor } from '../../language/monaco.ts';
 import { citationServices } from '../../workspace/workspace-service.ts';
 import { editorBridge, editorRequests } from '../../store/editor-bridge.ts';
-import { askAboutSelection } from '../../assistant/assistant-service.ts';
+import type { EditRequest } from '../../store/editor-bridge.ts';
+import {
+  askAboutSelection,
+  proposals,
+} from '../../assistant/assistant-service.ts';
 import { comments } from '../../comments/comments-service.ts';
 import type { CommentsState } from '../../comments/comments-controller.ts';
 import { authorLabel } from '../../comments/threads.ts';
@@ -55,19 +59,21 @@ export class LatexEditorComponent extends BaseComponent {
         // Comments follow every edit (ADR 0025).
         onEdits: (edits, { replaced, ...how }) => {
           const source = this.editor?.getValue() ?? '';
+          const moved = edits.map((e) => ({
+            offset: e.start,
+            removed: e.end - e.start,
+            inserted: e.text.length,
+          }));
           if (replaced) {
             comments.sourceReplaced(source);
             changes.sourceReplaced(source, how.version);
+            // The assistant's proposed edits (ADR 0034) wait for the
+            // document store to have the new text.
+            queueMicrotask(() => proposals.relocate());
             return;
           }
-          comments.applyEdits(
-            edits.map((e) => ({
-              offset: e.start,
-              removed: e.end - e.start,
-              inserted: e.text.length,
-            })),
-            source
-          );
+          comments.applyEdits(moved, source);
+          proposals.applyEdits(moved);
           changes.applyEdits(edits, source, how);
         },
         onLayout: () => margin.relayout(),
@@ -148,6 +154,17 @@ export class LatexEditorComponent extends BaseComponent {
           author: 'assistant',
         });
       else this.editor.insert(e.detail);
+    }) as EventListener);
+    // An edit the author applied from the chat (ADR 0034).
+    editorRequests.addEventListener('edit', ((e: CustomEvent<EditRequest>) => {
+      if (uiStore.getState().readOnly || !this.editor) return;
+      // While tracking, it is recorded as the assistant's (ADR 0033).
+      if (changes.store.getState().tracking) {
+        if (changes.edit(e.detail)) e.preventDefault();
+        return;
+      }
+      this.editor.replace(e.detail);
+      e.preventDefault();
     }) as EventListener);
     host.removeAttribute('data-loading');
     // A tab whose edits can no longer be saved stops taking them (ADR 0019).

@@ -15,9 +15,11 @@ export interface EditorBridgeState {
 export const editorBridge = new Store<EditorBridgeState>({ selection: null });
 
 /**
- * Requests for <latex-editor>: 'insert' (CustomEvent<string>), 'edits'
- * (CustomEvent<TextEdit[]>, cancelled once made) and 'reveal'
- * (CustomEvent<{ start, end }>: select that range and scroll to it).
+ * Requests for <latex-editor>: 'insert' (CustomEvent<string>), 'reveal'
+ * (CustomEvent<{ start, end }>: select that range and scroll to it),
+ * 'edit' (CustomEvent<EditRequest>: an edit made for someone else) and
+ * 'edits' (CustomEvent<TextEdit[]>: track changes' own, made as they are).
+ * The editor calls preventDefault() on the last two once it has made them.
  */
 export const editorRequests = new EventTarget();
 
@@ -44,5 +46,22 @@ export function requestReveal(range: { start: number; end: number }): void {
     new CustomEvent<{ start: number; end: number }>('reveal', {
       detail: range,
     })
+  );
+}
+
+/** A change to the document made for someone other than the typing author. */
+export interface EditRequest {
+  start: number;
+  end: number;
+  text: string;
+  author: 'assistant';
+  /** Why, shown with the change while tracking (ADR 0033). */
+  note?: string;
+}
+
+/** Replace a range of the source, as one undo step; false if it can't be. */
+export function requestEdit(edit: EditRequest): boolean {
+  return !editorRequests.dispatchEvent(
+    new CustomEvent<EditRequest>('edit', { detail: edit, cancelable: true })
   );
 }

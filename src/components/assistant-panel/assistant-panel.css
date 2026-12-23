@@ -271,6 +271,14 @@
   flex: 1;
 }
 
+:host .assistant-quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.125rem 0.75rem;
+}
+
+:host .assistant-quick[hidden],
+:host .assistant-apply-all[hidden],
 :host .assistant-attachment[hidden],
 :host .assistant-ask-selection[hidden] {
   display: none;
@@ -386,4 +394,88 @@
   font-size: 0.75rem;
   color: var(--boba-text-muted);
   overflow-wrap: anywhere;
+}
+
+/* An edit the assistant proposes (ADR 0034): what goes and what comes. */
+:host .message.tool.edit {
+  margin: 0 0 0.5rem;
+  font-family: inherit;
+  font-size: 0.8125rem;
+  color: var(--boba-text);
+}
+
+:host .edit-card {
+  padding: 0.375rem 0.5rem;
+  border: 1px solid var(--boba-border);
+  border-left: 3px solid var(--boba-accent);
+  border-radius: 0.25rem;
+}
+
+:host .edit-card:not([data-status='pending']) {
+  border-left-color: var(--boba-border);
+}
+
+:host .edit-text {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+:host .edit-text del {
+  color: #991b1b;
+  background: #fef2f2;
+}
+
+:host .edit-text ins {
+  color: #166534;
+  background: #f0fdf4;
+  text-decoration: underline;
+}
+
+:host .edit-reason,
+:host .edit-status {
+  margin: 0.125rem 0 0;
+  font-size: 0.75rem;
+  color: var(--boba-text-muted);
+}
+
+:host .edit-reason:empty,
+:host .edit-status:empty,
+:host .edit-actions[hidden] {
+  display: none;
+}
+
+:host .edit-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 0.25rem;
+}
+
+/* A citation in a suggestion that isn't in the library (ADR 0034). */
+:host .cite-note {
+  margin-top: 0.25rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.25rem;
+  font-size: 0.75rem;
+  color: #92400e;
+  background: #fffbeb;
+  overflow-wrap: anywhere;
+}
+
+:host .cite-note[data-state='zotero'],
+:host .cite-note[data-state='checking'] {
+  color: var(--boba-text-muted);
+  background: none;
+  padding-left: 0;
+}
+
+:host .cite-note-text {
+  margin: 0;
+}
+
+:host .cite-note-options {
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }

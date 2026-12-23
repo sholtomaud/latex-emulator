@@ -3,9 +3,11 @@ import { HunspellDictionary } from '../latex/spell/hunspell.ts';
 import { EXTRA_WORDS } from '../latex/spell/extra-words.ts';
 // Fingerprinted by Vite and precached by the service worker; resolved
 // against this module, so they load under any base path (ADR 0027).
-import affUrl from '../assets/dict/en_US.aff?url';
-import usUrl from '../assets/dict/en_US.dic?url';
-import gbUrl from '../assets/dict/en_GB.dic?url';
+// `no-inline`: the embed build (library mode) would otherwise make them
+// data: URLs, which a host's CSP may refuse to fetch (ADR 0032).
+import affUrl from '../assets/dict/en_US.aff?url&no-inline';
+import usUrl from '../assets/dict/en_US.dic?url&no-inline';
+import gbUrl from '../assets/dict/en_GB.dic?url&no-inline';
 
 /**
  * The language worker (AGENTS §4, ADR 0026): parses, checks, spells and
