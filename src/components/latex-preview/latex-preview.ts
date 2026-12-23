@@ -5,16 +5,21 @@ import { printRequests } from '../../store/print-requests.ts';
 import type { PrintJob } from '../../store/print-requests.ts';
 import { diagnosticsStore } from '../../store/diagnostics-store.ts';
 import { PreviewFrame } from '../../render/preview-frame.ts';
+import { parseZoom } from '../../render/zoom.ts';
+import { readPref, writePref } from '../../util/browser-prefs.ts';
 import { debounce } from '../../util/debounce.ts';
 import { bibStore } from '../../store/bib-store.ts';
 import { imageStore } from '../../store/image-store.ts';
 import { ImageUrls } from '../../render/image-urls.ts';
+import '../preview-zoom/preview-zoom.ts';
+import type { PreviewZoomComponent } from '../preview-zoom/preview-zoom.ts';
 import template from './latex-preview.html?raw';
 import style from './latex-preview.css?raw';
 
 export { isPrintShortcut } from '../../render/preview-frame.ts';
 
 const PREVIEW_DEBOUNCE_MS = 150;
+const ZOOM_PREF = 'previewZoom';
 
 /**
  * The app's preview: a PreviewFrame (the isolated, printable iframe) whose
@@ -47,6 +52,13 @@ export class LatexPreviewComponent extends BaseComponent {
             ? result.renderDiagnostics
             : result.diagnostics,
         })
+    );
+    this.preview.setZoom(parseZoom(readPref(ZOOM_PREF)));
+    this.querySelector<PreviewZoomComponent>('preview-zoom')!.connect(
+      this.preview
+    );
+    this.preview.addEventListener('zoom', () =>
+      writePref(ZOOM_PREF, String(this.preview.zoom))
     );
     void this.preview.start().then(() => this.listen());
   }

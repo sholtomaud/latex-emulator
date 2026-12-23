@@ -4,8 +4,12 @@ import type { PreviewPrintJob } from '../../render/preview-frame.ts';
 import type { ImageInfo } from '../../images/header.ts';
 import type { Diagnostic } from '../../latex/diagnostics.ts';
 import { EmbedImages } from '../../embed/embed-images.ts';
+import { parseZoom } from '../../render/zoom.ts';
+import type { Zoom } from '../../render/zoom.ts';
 import { debounce } from '../../util/debounce.ts';
 import { upgradeProperties } from '../../embed/upgrade-properties.ts';
+import '../preview-zoom/preview-zoom.ts';
+import type { PreviewZoomComponent } from '../preview-zoom/preview-zoom.ts';
 import template from './latex-document.html?raw';
 import style from './latex-document.css?raw';
 
@@ -21,11 +25,18 @@ export interface LatexRenderedDetail {
   title: string;
 }
 
+/** `latex-zoom`'s detail: the zoom now set, and the scale it gives. */
+export interface LatexZoomDetail {
+  zoom: Zoom;
+  scale: number;
+}
+
 /**
  * The embeddable document (ADR 0032): the emulator's preview in its
  * isolated, printable iframe, with its files set by the host page rather
  * than the app's stores. Set `source`, `bibFiles` and `images`; call
- * `print()`. Fires `latex-rendered` after each render.
+ * `print()`. Fires `latex-rendered` after each render, and `latex-zoom`
+ * when `zoom` changes, so a host can remember it.
  */
 export class LatexDocumentComponent extends BaseComponent {
   static tagName = 'latex-document';
@@ -35,6 +46,7 @@ export class LatexDocumentComponent extends BaseComponent {
   #images: Record<string, Blob> = {};
   #imageInputs: Record<string, { url: string; info: ImageInfo }> = {};
   #embedImages = new EmbedImages();
+  #zoom: Zoom = 'auto';
   #started: Promise<void> | null = null;
   #renderLater = debounce(() => this.preview?.render(), RENDER_DEBOUNCE_MS);
 
@@ -73,8 +85,18 @@ export class LatexDocumentComponent extends BaseComponent {
     });
   }
 
+  /** 'auto' (fit, at most 100%), 'width' or 'text' (fill the pane), or a scale. */
+  get zoom(): Zoom {
+    return this.#zoom;
+  }
+  set zoom(value: Zoom) {
+    const zoom = parseZoom(String(value));
+    if (this.preview) this.preview.setZoom(zoom);
+    else this.#zoom = zoom;
+  }
+
   init() {
-    upgradeProperties(this, ['source', 'bibFiles', 'images']);
+    upgradeProperties(this, ['source', 'bibFiles', 'images', 'zoom']);
     this.preview = new PreviewFrame(
       this.querySelector('iframe')!,
       () => ({
@@ -95,7 +117,21 @@ export class LatexDocumentComponent extends BaseComponent {
           })
         )
     );
-    this.#started = this.preview.start();
+    const { preview } = this;
+    preview.setZoom(this.#zoom);
+    this.querySelector<PreviewZoomComponent>('preview-zoom')!.connect(preview);
+    preview.addEventListener('zoom', () => {
+      const { zoom, scale } = preview;
+      if (zoom === this.#zoom) return; // only the pane's size changed
+      this.#zoom = zoom;
+      this.dispatchEvent(
+        new CustomEvent<LatexZoomDetail>('latex-zoom', {
+          bubbles: true,
+          detail: { zoom, scale },
+        })
+      );
+    });
+    this.#started = preview.start();
   }
 
   /** Resolves once the preview shows the current source. */
