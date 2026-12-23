@@ -190,7 +190,13 @@ export async function searchViaPlugin(
   const items = (r.result.structuredContent as { items?: unknown } | undefined)
     ?.items;
   if (!Array.isArray(items)) return { ok: false, message: FAILURES.error };
-  const csl = items.map((i) => (i as { csl?: unknown } | null)?.csl);
+  const csl = items.map((i) => {
+    const item = i as { csl?: unknown; citationKey?: unknown } | null;
+    // The key Zotero shows for the item, to recognise it when cited.
+    return item?.csl && typeof item.csl === 'object' && item.citationKey
+      ? { 'citation-key': item.citationKey, ...item.csl }
+      : item?.csl;
+  });
   if (items.length && csl.every((c) => c === undefined))
     return { ok: false, message: UPDATE_PLUGIN };
   return { ok: true, hits: parseZoteroItems(csl) };

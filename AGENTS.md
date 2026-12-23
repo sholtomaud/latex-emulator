@@ -180,6 +180,7 @@ src/
 ├── assistant/                    # the writing assistant (ADR 0023): providers,
 │                                 #   streaming, keys, pane sizing, the tool loop
 │                                 #   (pure, tested), and its browser wiring;
+│                                 #   edits.ts: proposed edits (ADR 0034);
 │                                 #   review/: the reviewing agent (ADR 0025)
 ├── embed/                        # the embeddable components' entry (npm run build:embed
 │                                 #   → dist-embed/) and their pure helpers (ADR 0032);
@@ -507,7 +508,10 @@ on-screen pages, implement our own lightweight paginator in
   made), carrying the pairing request, the plugin's token and the search
   text (ADR 0024), and, when the assistant's model calls a Zotero tool,
   that call's arguments (ADR 0025; the app pairs asking for `read` and
-  `write-notes`). Secrets (the assistant's API keys, the plugin's token)
+  `write-notes`); and, when the assistant suggests a citation the library
+  lacks, or the author opens an undefined citation's quick fixes, that
+  key's author and year, to the plugin or the zotero.org library already
+  set up (ADR 0034). Secrets (the assistant's API keys, the plugin's token)
   are kept for the session; if the user ticks Remember, they go to one
   vault (`src/storage/vault.ts`): the browser's password manager where it
   has one, else encrypted on this device in their own IndexedDB database.
@@ -822,7 +826,12 @@ chosen branch.
     ✅ The reviewing agent (ADR 0025): "Review as I write" per document
     and "Review whole document"; each changed paragraph reviewed once
     (comments, replies, its own threads resolved, zettels into
-    `zk/inbox`). Next: style rules, profiles, audits, Z3.
+    `zk/inbox`). ✅ Small edits and checked citations (ADR 0034): the
+    model proposes a word, a phrase or a sentence, applied or dismissed
+    from the chat; one-click requests on the selection; every citation it
+    suggests is looked for in the library and Zotero, and an undefined
+    citation's quick fixes offer the closest real references. Next:
+    style rules, profiles, audits, Z3.
 
 **Rule for every feature above:** the document stays standard LaTeX that
 compiles with pdflatex and the named CTAN packages. Browser conveniences
