@@ -99,9 +99,13 @@ test.describe('visual', () => {
     await expect(margin.locator('.margin-thread')).toBeVisible();
     await expect(margin.locator('change-card')).toBeVisible();
     await expect(
-      page.frameLocator('latex-preview iframe').locator('.latex-page p')
+      page.frameLocator('latex-preview iframe').locator('.latex-page')
     ).toContainText('Power');
     await page.mouse.move(0, 0); // no hover state
+    // Monaco highlights the word just typed for a moment: wait for that to go.
+    await expect(
+      page.locator('latex-editor [class*="wordHighlight"]')
+    ).toHaveCount(0);
     await expect(page.locator('latex-editor')).toHaveScreenshot(
       'review-margin.png'
     );
