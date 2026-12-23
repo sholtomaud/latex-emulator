@@ -1,5 +1,5 @@
 /**
- * Tracked changes in the browser (ADR 0033): one controller following the
+ * Tracked changes in the browser (ADR 0035): one controller following the
  * open document, kept in IndexedDB (in memory when that is unavailable),
  * making its edits in the app's editor.
  */

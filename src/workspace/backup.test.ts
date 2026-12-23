@@ -470,7 +470,7 @@ describe('comments in backups (ADR 0025)', () => {
   });
 });
 
-describe('tracked changes in backups (ADR 0033)', () => {
+describe('tracked changes in backups (ADR 0035)', () => {
   const record = (updatedAt: number, documentId = 'd1') => ({
     documentId,
     source: 'new',

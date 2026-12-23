@@ -25,6 +25,8 @@ export interface ProviderInfo {
   baseUrl: string;
   /** '' when the user must pick one (or the server has only one). */
   defaultModel: string;
+  /** A fast model for inline suggestions (ADR 0036), if not the chat's. */
+  suggestModel?: string;
   needsKey: boolean;
   /** Where to get a key, shown in Assistant setup. */
   keyHelp: string;
@@ -36,6 +38,7 @@ export const PROVIDERS: Record<ProviderId, ProviderInfo> = {
     api: 'anthropic',
     baseUrl: 'https://api.anthropic.com',
     defaultModel: 'claude-opus-5-5',
+    suggestModel: 'claude-haiku-5-5',
     needsKey: true,
     keyHelp: 'An API key from console.anthropic.com → API keys.',
   },
@@ -240,16 +243,29 @@ function openaiHeaders(cfg: ProviderConfig): Record<string, string> {
   };
 }
 
+export interface ChatRequestOptions {
+  /** A few words, wanted at once: a small cap, and no thinking if possible. */
+  quick?: boolean;
+}
+
+/**
+ * Claude models that accept `thinking: disabled`, which a quick reply wants
+ * (the current Opus and Sonnet refuse it with a 400).
+ */
+const THINKING_OFF = new Set(['claude-haiku-5-5']);
+
 /** A streamed chat request: the system prompt and the conversation. */
 export function buildChatRequest(
   cfg: ProviderConfig,
   system: string,
   messages: ChatMessage[],
-  tools: ToolDef[] = []
+  tools: ToolDef[] = [],
+  { quick = false }: ChatRequestOptions = {}
 ): HttpRequest {
   const base = trimSlash(cfg.baseUrl);
   if (PROVIDERS[cfg.provider].api === 'anthropic') {
     const fallback = FALLBACK_MODELS.has(cfg.model);
+    const unthinking = quick && THINKING_OFF.has(cfg.model);
     return {
       url: `${base}/v1/messages`,
       method: 'POST',
@@ -262,7 +278,9 @@ export function buildChatRequest(
       body: JSON.stringify({
         model: cfg.model,
         // Streamed, so a long reply can't time out.
-        max_tokens: 32000,
+        // A quick one may still think first, unless it is told not to.
+        max_tokens: unthinking ? 500 : quick ? 4000 : 32000,
+        ...(unthinking ? { thinking: { type: 'disabled' } } : {}),
         stream: true,
         system,
         messages: anthropicMessages(messages),
@@ -286,6 +304,7 @@ export function buildChatRequest(
     body: JSON.stringify({
       ...(cfg.model ? { model: cfg.model } : {}),
       stream: true,
+      ...(quick ? { max_tokens: 4000 } : {}),
       messages: [
         { role: 'system', content: system },
         ...openaiMessages(messages, cfg.provider === 'gemini'),

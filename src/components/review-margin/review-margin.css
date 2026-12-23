@@ -1,5 +1,5 @@
 /* The margin beside the editor: comments and tracked changes level with
-   their text (ADR 0033). */
+   their text (ADR 0035). */
 :host {
   display: flex;
   flex: 0 0 13.5rem;

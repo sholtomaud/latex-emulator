@@ -30,7 +30,7 @@
   overflow: hidden;
 }
 
-/* Tracked changes (ADR 0033): new text underlined, old text struck through,
+/* Tracked changes (ADR 0035): new text underlined, old text struck through,
    in a colour for each author. */
 :host .latex-inserted,
 :host .latex-deleted,

@@ -19,7 +19,7 @@ export function isToggleExplorerShortcut(e: KeyLike): boolean {
   return plainModified(e, 'b');
 }
 
-/** Ctrl/⌘+Shift+E turns Track changes on or off, as in Word (ADR 0033). */
+/** Ctrl/⌘+Shift+E turns Track changes on or off, as in Word (ADR 0035). */
 export function isTrackChangesShortcut(e: KeyLike): boolean {
   return (
     (e.metaKey || e.ctrlKey) &&

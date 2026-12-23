@@ -449,3 +449,41 @@ export function isMathCommand(name: string): boolean {
     MATH_STRUCTURE.has(name)
   );
 }
+
+/** Letter-named maths commands, for completion: each once. */
+export function mathCommandNames(): string[] {
+  return [
+    ...new Set([
+      ...MATH_STRUCTURE,
+      ...Object.keys(ORDINARY),
+      ...Object.keys(OPERATORS)
+        .filter((k) => k.startsWith('\\'))
+        .map((k) => k.slice(1)),
+      ...Object.keys(BIG_OPERATORS),
+      ...FUNCTIONS,
+      ...Object.keys(LIMIT_FUNCTIONS),
+      ...Object.keys(ACCENTS),
+    ]),
+  ].filter((n) => /^[A-Za-z]+$/.test(n));
+}
+
+const NO_ARGUMENT = new Set(['bmod', 'left', 'middle', 'right', 'not']);
+const TWO_ARGUMENTS = new Set([
+  'frac',
+  'dfrac',
+  'tfrac',
+  'cfrac',
+  'binom',
+  'dbinom',
+  'tbinom',
+  'overset',
+  'stackrel',
+  'underset',
+]);
+
+/** How many arguments in braces a maths command takes. */
+export function mathCommandArguments(name: string): number {
+  if (TWO_ARGUMENTS.has(name)) return 2;
+  if (ACCENTS[name] !== undefined) return 1;
+  return MATH_STRUCTURE.has(name) && !NO_ARGUMENT.has(name) ? 1 : 0;
+}

@@ -13,6 +13,7 @@ import {
   askAboutSelection,
   proposals,
 } from '../../assistant/assistant-service.ts';
+import { inlineSuggester } from '../../assistant/inline-service.ts';
 import { comments } from '../../comments/comments-service.ts';
 import type { CommentsState } from '../../comments/comments-controller.ts';
 import { authorLabel } from '../../comments/threads.ts';
@@ -80,10 +81,14 @@ export class LatexEditorComponent extends BaseComponent {
         onScroll: (top) => margin.scrolledTo(top),
         onAddComment: (range) => {
           comments.startComment(range);
-          // In the margin when there is room (ADR 0033), else the side bar.
+          // In the margin when there is room (ADR 0035), else the side bar.
           if (!margin.canShow())
             uiStore.setState({ explorerOpen: true, sideView: 'comments' });
         },
+        // AI inline suggestions (ADR 0036).
+        suggestInline: (text, offset, signal) =>
+          inlineSuggester.suggest(text, offset, signal),
+        onSuggestionDismissed: () => inlineSuggester.dismiss(),
         convertPaste: (data) => this.convertPaste(data),
         onCaret: (offset) => {
           changes.caretAt(offset);
@@ -146,7 +151,7 @@ export class LatexEditorComponent extends BaseComponent {
     // The assistant's Insert (ADR 0023); refused while the tab is read-only.
     editorRequests.addEventListener('insert', ((e: CustomEvent<string>) => {
       if (!this.editor || uiStore.getState().readOnly) return;
-      // While tracking, it is recorded as the assistant's (ADR 0033).
+      // While tracking, it is recorded as the assistant's (ADR 0035).
       if (changes.store.getState().tracking)
         changes.edit({
           ...this.editor.selection(),
@@ -158,7 +163,7 @@ export class LatexEditorComponent extends BaseComponent {
     // An edit the author applied from the chat (ADR 0034).
     editorRequests.addEventListener('edit', ((e: CustomEvent<EditRequest>) => {
       if (uiStore.getState().readOnly || !this.editor) return;
-      // While tracking, it is recorded as the assistant's (ADR 0033).
+      // While tracking, it is recorded as the assistant's (ADR 0035).
       if (changes.store.getState().tracking) {
         if (changes.edit(e.detail)) e.preventDefault();
         return;

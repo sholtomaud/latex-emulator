@@ -1,5 +1,5 @@
 /**
- * The open document's tracked changes (ADR 0033): recording edits while
+ * The open document's tracked changes (ADR 0035): recording edits while
  * tracking is on, suggestions, accepting and rejecting, and undo. Storage,
  * ids, the clock and the editor are passed in, so this is tested in Node;
  * changes-service.ts wires it to the browser.

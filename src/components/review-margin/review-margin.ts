@@ -21,7 +21,7 @@ const isSend = (e: KeyboardEvent) =>
   e.key === 'Enter' && (e.ctrlKey || e.metaKey);
 
 /**
- * The margin beside the editor (ADR 0033): open comments and tracked
+ * The margin beside the editor (ADR 0035): open comments and tracked
  * changes as cards level with their text, scrolling with it. Shown when
  * there is something to show, room for it, and the user hasn't hidden it;
  * the Comments view covers the rest.

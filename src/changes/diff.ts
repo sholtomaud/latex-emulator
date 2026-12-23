@@ -1,5 +1,5 @@
 /**
- * What changed between two texts, by whole words (ADR 0033), so a
+ * What changed between two texts, by whole words (ADR 0035), so a
  * rewritten sentence shows the words that differ and not all of it. Pure.
  */
 import type { TextEdit } from './changes.ts';

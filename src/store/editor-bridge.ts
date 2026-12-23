@@ -55,7 +55,7 @@ export interface EditRequest {
   end: number;
   text: string;
   author: 'assistant';
-  /** Why, shown with the change while tracking (ADR 0033). */
+  /** Why, shown with the change while tracking (ADR 0035). */
   note?: string;
 }
 

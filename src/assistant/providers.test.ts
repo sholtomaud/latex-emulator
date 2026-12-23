@@ -67,6 +67,27 @@ describe('providers (ADR 0023)', () => {
     assert.deepEqual(body.messages, history);
   });
 
+  test('a quick reply: a small cap, and no thinking where Claude allows that', () => {
+    const quick = (provider: 'anthropic' | 'local', model: string) =>
+      JSON.parse(
+        buildChatRequest(
+          { provider, model, baseUrl: PROVIDERS[provider].baseUrl },
+          'S',
+          [{ role: 'user', content: 'Q' }],
+          [],
+          { quick: true }
+        ).body!
+      );
+    const haiku = quick('anthropic', 'claude-haiku-5-5');
+    assert.deepEqual(haiku.thinking, { type: 'disabled' });
+    assert.equal(haiku.max_tokens, 500);
+    // Others may think before they answer, and refuse "disabled".
+    const opus = quick('anthropic', 'claude-opus-5-6');
+    assert.equal(opus.thinking, undefined);
+    assert.equal(opus.max_tokens, 4000);
+    assert.equal(quick('local', 'qwen').max_tokens, 4000);
+  });
+
   test('Claude: an older model gets no fallbacks', () => {
     const req = buildChatRequest(
       { ...claude, model: 'claude-haiku-4-5' },

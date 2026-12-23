@@ -4,7 +4,7 @@ import { editorInput, editorReady, setSource } from '../support/editor.ts';
 import { openView } from '../support/views.ts';
 
 /**
- * Track changes and the review margin (ADR 0033): edits recorded and marked
+ * Track changes and the review margin (ADR 0035): edits recorded and marked
  * in the editor, accepted or rejected from cards beside the text, with
  * comments in the same margin. None of it is in the .tex.
  */

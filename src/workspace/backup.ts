@@ -45,7 +45,7 @@ export interface WorkspaceSnapshot {
   blobs: { sha256: string; bytes: Uint8Array }[];
   /** Absent from backups made before comments (ADR 0025). */
   comments?: CommentRecord[];
-  /** Tracked changes; absent from backups made before them (ADR 0033). */
+  /** Tracked changes; absent from backups made before them (ADR 0035). */
   changes?: ChangeRecord[];
 }
 

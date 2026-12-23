@@ -78,6 +78,8 @@ export interface AssistantState {
   attachment: Excerpt | null;
   /** "Review as I write" is on for the open document (ADR 0025 §3). */
   reviewing: boolean;
+  /** "Suggest as I type" is on for the open document (ADR 0036). */
+  suggesting: boolean;
 }
 
 const SETTINGS = 'assistant-settings';
@@ -102,6 +104,7 @@ export class AssistantController {
       mayRead: false,
       attachment: null,
       reviewing: false,
+      suggesting: false,
     });
     // A key added after "needs an API key" clears the message.
     deps.keys.addEventListener('change', () => {
@@ -143,6 +146,7 @@ export class AssistantController {
     return {
       mayRead,
       reviewing: mayRead && settings.reviewDocuments.includes(documentId!),
+      suggesting: mayRead && settings.suggestDocuments.includes(documentId!),
     };
   }
 
@@ -178,10 +182,13 @@ export class AssistantController {
     this.saveSettings({
       ...settings,
       readDocuments: allow ? [...others, documentId] : others,
-      // Reviewing reads the document: it stops when reading does.
+      // Reviewing and suggesting read the document: they stop with it.
       reviewDocuments: allow
         ? settings.reviewDocuments
         : settings.reviewDocuments.filter((d) => d !== documentId),
+      suggestDocuments: allow
+        ? settings.suggestDocuments
+        : settings.suggestDocuments.filter((d) => d !== documentId),
     });
   }
 
@@ -207,6 +214,48 @@ export class AssistantController {
       ...settings,
       reviewDocuments: on ? [...others, documentId] : others,
     });
+  }
+
+  /** Suggest the next words in the open document as the author types. */
+  setSuggesting(on: boolean) {
+    const { settings, documentId, mayRead } = this.store.getState();
+    if (!documentId || (on && !mayRead)) return;
+    const others = settings.suggestDocuments.filter((d) => d !== documentId);
+    this.saveSettings({
+      ...settings,
+      suggestDocuments: on ? [...others, documentId] : others,
+    });
+  }
+
+  setSuggestModel(provider: ProviderId, model: string) {
+    const { settings } = this.store.getState();
+    this.saveSettings({
+      ...settings,
+      suggestModels: { ...settings.suggestModels, [provider]: model.trim() },
+    });
+  }
+
+  /** The chat's provider, with the model for suggestions. */
+  suggestConfig(): ProviderConfig {
+    const { settings } = this.store.getState();
+    const cfg = this.config(settings.provider);
+    return {
+      ...cfg,
+      model:
+        settings.suggestModels[cfg.provider] ||
+        PROVIDERS[cfg.provider].suggestModel ||
+        cfg.model,
+    };
+  }
+
+  /** Why suggestions can't be made now (ADR 0036), or null. */
+  suggestProblem(): string | null {
+    const { settings, mayRead } = this.store.getState();
+    if (!mayRead) return 'Let the assistant read this document first.';
+    return PROVIDERS[settings.provider].needsKey &&
+      !this.config(settings.provider).apiKey
+      ? needsKey(settings.provider)
+      : null;
   }
 
   /** Switch to a document's own conversation. */

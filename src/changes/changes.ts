@@ -1,5 +1,5 @@
 /**
- * Tracked changes (ADR 0033). The document's text always has every change
+ * Tracked changes (ADR 0035). The document's text always has every change
  * in it; a change records where its new text is and what was there before,
  * so accepting one only forgets it and rejecting one puts the old text
  * back. Changes are kept in document order and never overlap. Offsets are

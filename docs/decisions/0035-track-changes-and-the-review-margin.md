@@ -1,4 +1,4 @@
-# 0033: Track changes and the review margin
+# 0035: Track changes and the review margin
 
 Status: accepted (December 2026). Issues #55 and #131.
 

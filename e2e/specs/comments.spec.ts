@@ -7,7 +7,7 @@ import { openView } from '../support/views.ts';
  * Comments (ADR 0025): threads on a selection, their own underline in the
  * editor, kept in step with edits, replies and resolving, kept per
  * document across reloads, never in the .tex. These cover the Comments
- * view, which takes over when the margin (ADR 0033,
+ * view, which takes over when the margin (ADR 0035,
  * track-changes.spec.ts) is hidden.
  */
 

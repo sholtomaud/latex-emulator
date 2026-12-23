@@ -105,7 +105,7 @@ export class AppShellComponent extends BaseComponent {
       docName.textContent = active ? `— ${active.name}` : '';
     }) as EventListener);
 
-    // Track changes (ADR 0033): recorded per document.
+    // Track changes (ADR 0035): recorded per document.
     const track = this.querySelector<HTMLButtonElement>('.track-changes')!;
     const toggleTracking = () =>
       void changes.setTracking(!changes.store.getState().tracking);

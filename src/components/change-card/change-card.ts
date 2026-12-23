@@ -15,7 +15,7 @@ const short = (s: string) => {
 
 /**
  * One tracked change, or the changes of one suggestion, with Accept and
- * Reject (ADR 0033). Used in the margin and the Comments view. Text only.
+ * Reject (ADR 0035). Used in the margin and the Comments view. Text only.
  */
 export class ChangeCardComponent extends BaseComponent {
   static tagName = 'change-card';

@@ -1,5 +1,5 @@
 /**
- * Where the margin's cards go (ADR 0033): level with their text, stacked
+ * Where the margin's cards go (ADR 0035): level with their text, stacked
  * where they would overlap, with the card in use kept level. Pure.
  */
 export interface MarginCard {

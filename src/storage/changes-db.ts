@@ -2,7 +2,7 @@ import type { ChangeStore } from '../changes/changes-controller.ts';
 import type { ChangeRecord } from '../changes/changes.ts';
 
 /**
- * Each document's tracked changes (ADR 0033), in a small database of their
+ * Each document's tracked changes (ADR 0035), in a small database of their
  * own like its comments. Workspace backups include them (ADR 0019).
  */
 

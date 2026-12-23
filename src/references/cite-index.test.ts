@@ -44,6 +44,12 @@ describe('matchEntries', () => {
     assert.strictEqual(keys('l')[0], 'lamport_latex_1994');
   });
 
+  test('several words match wherever each one is', () => {
+    assert.deepStrictEqual(keys('knuth tex'), ['knuth_texbook_1984']);
+    assert.deepStrictEqual(keys('ulgiati 2004'), ['brown_energy_2004']);
+    assert.deepStrictEqual(keys('knuth zzz'), []);
+  });
+
   test('an empty prefix lists everything by key; the limit applies', () => {
     assert.strictEqual(keys('').length, 7);
     assert.deepStrictEqual(keys(''), [...keys('')].sort());

@@ -57,7 +57,7 @@ export class CommentsPanelComponent extends BaseComponent {
     shareStore.addEventListener('change', ((e: CustomEvent<ShareState>) =>
       showShare(e.detail)) as EventListener);
 
-    // Tracked changes, for when the margin is hidden (ADR 0033).
+    // Tracked changes, for when the margin is hidden (ADR 0035).
     const check = $<HTMLInputElement>('.margin-check');
     check.addEventListener('change', () =>
       uiStore.setState({ reviewMargin: check.checked })
