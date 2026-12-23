@@ -18,9 +18,12 @@ import {
   startWorkspace,
   workspaceActions,
 } from '../../workspace/workspace-service.ts';
+import { changes } from '../../changes/changes-service.ts';
+import type { ChangesState } from '../../changes/changes-controller.ts';
 import {
   isToggleAssistantShortcut,
   isToggleExplorerShortcut,
+  isTrackChangesShortcut,
 } from '../../util/shortcuts.ts';
 import template from './app-shell.html?raw';
 import style from './app-shell.css?raw';
@@ -102,6 +105,17 @@ export class AppShellComponent extends BaseComponent {
       docName.textContent = active ? `— ${active.name}` : '';
     }) as EventListener);
 
+    // Track changes (ADR 0033): recorded per document.
+    const track = this.querySelector<HTMLButtonElement>('.track-changes')!;
+    const toggleTracking = () =>
+      void changes.setTracking(!changes.store.getState().tracking);
+    track.addEventListener('click', toggleTracking);
+    changes.store.addEventListener('change', ((e: CustomEvent<ChangesState>) =>
+      track.setAttribute(
+        'aria-pressed',
+        String(e.detail.tracking)
+      )) as EventListener);
+
     toggle.addEventListener('click', () => workspaceActions.toggleExplorer());
 
     // Capture phase: the editor handles (and may swallow) its own key events.
@@ -116,6 +130,10 @@ export class AppShellComponent extends BaseComponent {
           e.preventDefault();
           e.stopPropagation();
           workspaceActions.toggleAssistant();
+        } else if (isTrackChangesShortcut(e)) {
+          e.preventDefault();
+          e.stopPropagation();
+          toggleTracking();
         } else if (isToggleExplorerShortcut(e)) {
           e.preventDefault();
           e.stopPropagation();

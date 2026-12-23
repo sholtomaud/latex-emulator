@@ -7,6 +7,12 @@ import { requestReveal } from '../../store/editor-bridge.ts';
 import { shareStore } from '../../store/share-store.ts';
 import type { ShareState } from '../../store/share-store.ts';
 import { createShareLink } from '../../share/share-service.ts';
+import { changes } from '../../changes/changes-service.ts';
+import type { ChangesState } from '../../changes/changes-controller.ts';
+import { groupChanges } from '../../changes/changes.ts';
+import { showChangeCards } from '../change-card/change-card.ts';
+import { uiStore } from '../../store/ui-store.ts';
+import type { UiState } from '../../store/ui-store.ts';
 import template from './comments-panel.html?raw';
 import style from './comments-panel.css?raw';
 
@@ -50,6 +56,30 @@ export class CommentsPanelComponent extends BaseComponent {
     showShare(shareStore.getState());
     shareStore.addEventListener('change', ((e: CustomEvent<ShareState>) =>
       showShare(e.detail)) as EventListener);
+
+    // Tracked changes, for when the margin is hidden (ADR 0033).
+    const check = $<HTMLInputElement>('.margin-check');
+    check.addEventListener('change', () =>
+      uiStore.setState({ reviewMargin: check.checked })
+    );
+    const showSwitch = ({ reviewMargin }: UiState) => {
+      check.checked = reviewMargin;
+    };
+    showSwitch(uiStore.getState());
+    uiStore.addEventListener('change', ((e: CustomEvent<UiState>) =>
+      showSwitch(e.detail)) as EventListener);
+    $('.accept-all').addEventListener('click', () => void changes.acceptAll());
+    $('.reject-all').addEventListener('click', () => changes.rejectAll());
+    const showChanges = (s: ChangesState) => {
+      const groups = groupChanges(s.changes);
+      $<HTMLElement>('.changes').hidden = !groups.length;
+      $('.changes-title').textContent =
+        `${groups.length} tracked ${groups.length === 1 ? 'change' : 'changes'}`;
+      showChangeCards($('.change-cards'), groups, s);
+    };
+    showChanges(changes.store.getState());
+    changes.store.addEventListener('change', ((e: CustomEvent<ChangesState>) =>
+      showChanges(e.detail)) as EventListener);
 
     const submitDraft = () => void comments.addDraft(draftInput.value);
     draft.addEventListener('submit', (e) => {

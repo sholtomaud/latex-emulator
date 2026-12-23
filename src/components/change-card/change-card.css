@@ -1,0 +1,83 @@
+/* One tracked change, or one suggestion's changes (ADR 0033). */
+:host {
+  display: block;
+  box-sizing: border-box;
+  padding: 0.375rem 0.5rem;
+  border: 1px solid var(--boba-border);
+  border-left: 3px solid rgb(13 148 136);
+  border-radius: 0.25rem;
+  background: var(--boba-surface);
+  color: var(--boba-text);
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+change-card.assistant {
+  border-left-color: rgb(124 58 237);
+}
+
+change-card.focused {
+  box-shadow: 0 1px 6px rgb(0 0 0 / 0.25);
+}
+
+:host .change-text {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+:host .change-author {
+  font-weight: 600;
+}
+
+:host .change-line {
+  display: block;
+}
+
+:host .change-old {
+  text-decoration: line-through;
+}
+
+:host .change-note {
+  display: block;
+  margin-top: 0.125rem;
+  font-style: italic;
+  color: var(--boba-text-muted);
+}
+
+:host .change-note[hidden] {
+  display: none;
+}
+
+:host .change-actions {
+  display: flex;
+  gap: 0.375rem;
+  margin-top: 0.25rem;
+}
+
+:host .change-button {
+  font: inherit;
+  padding: 0.0625rem 0.5rem;
+  border: 1px solid var(--boba-border);
+  border-radius: 0.25rem;
+  background: var(--boba-bg);
+  color: var(--boba-text);
+  cursor: pointer;
+}
+
+:host .change-button:hover {
+  background: var(--boba-border);
+}
+
+:host .change-button:focus-visible,
+:host .change-text:focus-visible {
+  outline: 2px solid var(--boba-accent);
+  outline-offset: 1px;
+}

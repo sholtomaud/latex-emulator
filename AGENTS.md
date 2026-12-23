@@ -190,6 +190,9 @@ src/
 │                                 #   the source (pure, tested), and its browser wiring
 ├── comments/                     # comment threads (ADR 0025): anchors that follow
 │                                 #   edits, threads, the controller (pure, tested)
+├── changes/                      # track changes (ADR 0033): the change model, word
+│                                 #   diff, margin stacking, the controller (pure,
+│                                 #   tested), and its browser wiring
 ├── workspace/                    # documents: pure Workspace logic, names, and the
 │                                 #   browser wiring (autosave, import/export)
 ├── components/
@@ -205,6 +208,8 @@ src/
 │   ├── assistant-setup/          # providers, keys and models (a side bar view)
 │   ├── comments-panel/           # the Comments view: threads, reply, resolve,
 │   │                             #   Share for feedback (ADR 0031)
+│   ├── review-margin/            # comments and changes beside the editor (ADR 0033)
+│   ├── change-card/              # one tracked change: Accept, Reject
 │   ├── review-page/              # /review: a shared document, read and commented on
 │   ├── document-explorer/        # the primary side bar (Ctrl/⌘+B): Explorer,
 │   │                             #   Versions, References, Storage, Comments
@@ -813,7 +818,9 @@ chosen branch.
     ✅ The reviewing agent (ADR 0025): "Review as I write" per document
     and "Review whole document"; each changed paragraph reviewed once
     (comments, replies, its own threads resolved, zettels into
-    `zk/inbox`). Next: style rules, profiles, audits, Z3.
+    `zk/inbox`). ✅ Track changes and the review margin (ADR 0033): edits
+    recorded per document, accepted or rejected from cards beside the
+    editor, which also hold the comments. Next: style rules, profiles, audits, Z3.
 
 **Rule for every feature above:** the document stays standard LaTeX that
 compiles with pdflatex and the named CTAN packages. Browser conveniences

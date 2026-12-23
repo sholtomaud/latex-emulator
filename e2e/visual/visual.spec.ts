@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import fs from 'node:fs';
-import { editorReady, setSource } from '../support/editor.ts';
+import { editorInput, editorReady, setSource } from '../support/editor.ts';
 import { openView } from '../support/views.ts';
 
 /**
@@ -74,6 +74,37 @@ test.describe('visual', () => {
     ).toBeVisible();
     await page.mouse.move(0, 0); // no hover state
     await expect(page).toHaveScreenshot('app-shell-assistant.png');
+  });
+
+  test('track changes and comments in the margin', async ({ page }) => {
+    await openApp(page);
+    await setSource(
+      page,
+      '\\documentclass{article}\n\\begin{document}\nEnergy is the currency of systems.\n\\end{document}\n'
+    );
+    await page.getByRole('button', { name: 'Track changes' }).click();
+    await editorInput(page).focus();
+    await page.keyboard.press('ControlOrMeta+Home');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ControlOrMeta+Shift+ArrowRight');
+    await page.keyboard.type('Power');
+    await page.keyboard.press('End');
+    await page.keyboard.press('ControlOrMeta+Shift+ArrowLeft');
+    await page.keyboard.press('ControlOrMeta+Shift+ArrowLeft');
+    await page.keyboard.press('ControlOrMeta+Alt+m');
+    const margin = page.getByRole('complementary', { name: 'Review margin' });
+    await margin.getByLabel('Comment', { exact: true }).fill('Which ones?');
+    await margin.getByRole('button', { name: 'Comment', exact: true }).click();
+    await expect(margin.locator('.margin-thread')).toBeVisible();
+    await expect(margin.locator('change-card')).toBeVisible();
+    await expect(
+      page.frameLocator('latex-preview iframe').locator('.latex-page p')
+    ).toContainText('Power');
+    await page.mouse.move(0, 0); // no hover state
+    await expect(page.locator('latex-editor')).toHaveScreenshot(
+      'review-margin.png'
+    );
   });
 
   test('app shell, mobile', async ({ page }) => {

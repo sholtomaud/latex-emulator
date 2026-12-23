@@ -13,6 +13,18 @@
       hidden
     />
   </div>
+  <label class="margin-switch">
+    <input type="checkbox" class="margin-check" />
+    Show beside the text
+  </label>
+  <section class="changes" aria-label="Tracked changes" hidden>
+    <h3 class="changes-title"></h3>
+    <div class="comment-actions">
+      <button type="button" class="comment-button accept-all">Accept all</button>
+      <button type="button" class="comment-button reject-all">Reject all</button>
+    </div>
+    <div class="change-cards"></div>
+  </section>
   <form class="comment-draft" aria-label="New comment" hidden>
     <blockquote class="comment-quote draft-quote"></blockquote>
     <textarea

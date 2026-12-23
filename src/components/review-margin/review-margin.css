@@ -1,0 +1,138 @@
+/* The margin beside the editor: comments and tracked changes level with
+   their text (ADR 0033). */
+:host {
+  display: flex;
+  flex: 0 0 13.5rem;
+  min-height: 0;
+}
+
+review-margin[hidden] {
+  display: none;
+}
+
+:host .margin {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  border-left: 1px solid var(--boba-border);
+  background: var(--boba-bg);
+  font-size: 0.75rem;
+}
+
+/* At the foot, so the cards' tops stay level with the editor's lines. */
+:host .margin-head {
+  position: absolute;
+  inset: auto 0 0 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem 0.375rem;
+  border-top: 1px solid var(--boba-border);
+  background: var(--boba-surface);
+}
+
+:host .margin-hide {
+  margin-left: auto;
+}
+
+:host .margin-scroll {
+  flex: 1;
+  min-width: 0;
+  margin-bottom: 2rem;
+  overflow: hidden auto;
+  scrollbar-width: none;
+}
+
+:host .margin-cards {
+  position: relative;
+}
+
+:host .margin-cards > * {
+  position: absolute;
+  left: 0.375rem;
+  right: 0.375rem;
+}
+
+:host .margin-card {
+  box-sizing: border-box;
+  padding: 0.375rem 0.5rem;
+  border: 1px solid var(--boba-border);
+  border-left: 3px solid rgb(217 119 6);
+  border-radius: 0.25rem;
+  background: var(--boba-surface);
+  color: var(--boba-text);
+  line-height: 1.4;
+}
+
+:host .margin-card.focused,
+:host .margin-draft {
+  z-index: 1;
+  box-shadow: 0 1px 6px rgb(0 0 0 / 0.25);
+}
+
+:host .margin-card[hidden],
+:host .margin-button[hidden] {
+  display: none;
+}
+
+:host .margin-messages {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+:host .margin-message {
+  margin-bottom: 0.25rem;
+  overflow-wrap: anywhere;
+}
+
+:host .message-text {
+  white-space: pre-wrap;
+}
+
+:host .message-author {
+  font-weight: 600;
+}
+
+:host .margin-input {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  resize: vertical;
+  font: inherit;
+  padding: 0.25rem 0.375rem;
+  border: 1px solid var(--boba-border);
+  border-radius: 0.25rem;
+  background: var(--boba-bg);
+  color: var(--boba-text);
+}
+
+:host .margin-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.25rem;
+  margin-top: 0.25rem;
+}
+
+:host .margin-button {
+  font: inherit;
+  padding: 0.0625rem 0.375rem;
+  border: 1px solid var(--boba-border);
+  border-radius: 0.25rem;
+  background: var(--boba-bg);
+  color: var(--boba-text);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+:host .margin-button:hover {
+  background: var(--boba-border);
+}
+
+:host .margin-button:focus-visible,
+:host .margin-input:focus-visible {
+  outline: 2px solid var(--boba-accent);
+  outline-offset: 1px;
+}

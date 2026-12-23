@@ -47,6 +47,7 @@ export const comments = new CommentsController({
 export const commentRecords = {
   all: async () => (await db()).all(),
   async put(record: CommentRecord) {
+    comments.release(record.documentId);
     await (await db()).put(record.documentId, record.threads);
   },
   /** After a restore: read the open document's threads again. */

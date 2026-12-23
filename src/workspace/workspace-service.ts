@@ -1,3 +1,4 @@
+import { changeRecords, changes } from '../changes/changes-service.ts';
 import { comments, commentRecords } from '../comments/comments-service.ts';
 import { Workspace } from './workspace.ts';
 import { IndexedDbRepository } from '../storage/indexeddb-repository.ts';
@@ -109,6 +110,7 @@ export async function startWorkspace(): Promise<void> {
     explorerOpen: readPref('explorer-open') === 'true',
     sideView: parseSideView(readPref('side-view')),
     assistantOpen: readPref('assistant-open') === 'true',
+    reviewMargin: readPref('review-margin') !== 'false',
     ...(({ pinned, width }) => ({
       assistantPinned: pinned,
       assistantWidth: width,
@@ -117,6 +119,7 @@ export async function startWorkspace(): Promise<void> {
   uiStore.addEventListener('change', ((e: CustomEvent) => {
     writePref('explorer-open', String(e.detail.explorerOpen));
     writePref('side-view', e.detail.sideView);
+    writePref('review-margin', String(e.detail.reviewMargin));
     writePref('assistant-open', String(e.detail.assistantOpen));
     writePref(
       'assistant-pane',
@@ -295,6 +298,7 @@ async function snapshot(repo: DocumentRepository): Promise<WorkspaceSnapshot> {
   }
   // Pending typing is saved first, so the backup has the latest anchors.
   await comments.flush();
+  await changes.flush();
   return {
     documents,
     versions,
@@ -302,6 +306,7 @@ async function snapshot(repo: DocumentRepository): Promise<WorkspaceSnapshot> {
     images: entries.filter((e) => blobs.some((b) => b.sha256 === e.sha256)),
     blobs,
     comments: await commentRecords.all(),
+    changes: await changeRecords.all(),
   };
 }
 
@@ -550,6 +555,7 @@ export const storageActions = {
           images: now.images,
           blobShas: new Set(now.blobs.map((b) => b.sha256)),
           comments: now.comments,
+          changes: now.changes,
           untouched: {
             documents: new Set(
               now.documents
@@ -575,8 +581,10 @@ export const storageActions = {
       for (const b of plan.bibFiles) await repo.putBibFile(b);
       for (const i of plan.images) await repo.putImage(i.entry, i.blob);
       for (const c of plan.comments) await commentRecords.put(c);
+      for (const c of plan.changes) await changeRecords.put(c);
       await reload();
       await commentRecords.reload();
+      await changeRecords.reload();
       return restoreSummary(plan);
     }),
 };

@@ -1,5 +1,6 @@
 import { Store } from '../core/store.ts';
 import type { Excerpt } from '../assistant/context.ts';
+import type { TextEdit } from '../changes/changes.ts';
 
 /**
  * What other parts of the app need from the editor without reaching into
@@ -14,7 +15,8 @@ export interface EditorBridgeState {
 export const editorBridge = new Store<EditorBridgeState>({ selection: null });
 
 /**
- * Requests for <latex-editor>: 'insert' (CustomEvent<string>) and 'reveal'
+ * Requests for <latex-editor>: 'insert' (CustomEvent<string>), 'edits'
+ * (CustomEvent<TextEdit[]>, cancelled once made) and 'reveal'
  * (CustomEvent<{ start, end }>: select that range and scroll to it).
  */
 export const editorRequests = new EventTarget();
@@ -23,6 +25,16 @@ export const editorRequests = new EventTarget();
 export function requestInsert(text: string): void {
   editorRequests.dispatchEvent(
     new CustomEvent<string>('insert', { detail: text })
+  );
+}
+
+/**
+ * Make these edits (which don't overlap) as one undo step. False when no
+ * editor made them: it isn't loaded, or it is read-only.
+ */
+export function requestEdits(edits: TextEdit[]): boolean {
+  return !editorRequests.dispatchEvent(
+    new CustomEvent<TextEdit[]>('edits', { detail: edits, cancelable: true })
   );
 }
 

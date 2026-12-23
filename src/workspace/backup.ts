@@ -11,6 +11,8 @@ import type { ImageInfo } from '../images/header.ts';
 import { fileNameFor, uniqueName } from './names.ts';
 import { sha256Hex } from './versions.ts';
 import { parseThreads } from '../comments/threads.ts';
+import { parseChangeRecord } from '../changes/changes.ts';
+import type { ChangeRecord } from '../changes/changes.ts';
 import type { Thread } from '../comments/threads.ts';
 
 /** A document's comment threads (ADR 0025). */
@@ -43,6 +45,8 @@ export interface WorkspaceSnapshot {
   blobs: { sha256: string; bytes: Uint8Array }[];
   /** Absent from backups made before comments (ADR 0025). */
   comments?: CommentRecord[];
+  /** Tracked changes; absent from backups made before them (ADR 0033). */
+  changes?: ChangeRecord[];
 }
 
 export interface Backup extends Omit<WorkspaceSnapshot, 'blobs'> {
@@ -58,6 +62,7 @@ export interface CurrentWorkspace {
   images: ImageEntry[];
   blobShas: ReadonlySet<string>;
   comments?: CommentRecord[];
+  changes?: ChangeRecord[];
   /**
    * Starter items nobody has edited (the sample document and references.bib
    * a fresh browser creates). They give way to the backup's copies.
@@ -77,6 +82,7 @@ export interface RestorePlan {
   /** With the bytes when the browser doesn't have them yet. */
   images: { entry: ImageEntry; blob?: ImageBlob }[];
   comments: CommentRecord[];
+  changes: ChangeRecord[];
   /** Items left alone because this browser's copy is the same or newer. */
   unchanged: number;
 }
@@ -103,6 +109,7 @@ export function backupFiles(
     images: s.images,
     blobs: s.blobs.map((b) => b.sha256),
     comments: s.comments ?? [],
+    changes: s.changes ?? [],
   };
   const files: ZipFile[] = [
     {
@@ -254,6 +261,15 @@ export async function readBackup(files: ZipFile[]): Promise<Result> {
             threads: parseThreads(c.threads),
             updatedAt: num(c, 'updatedAt'),
           }));
+    // So did tracked changes.
+    const changes: ChangeRecord[] =
+      m.changes === undefined
+        ? []
+        : list(m.changes).map((c) => {
+            const record = parseChangeRecord(c);
+            if (!record) throw new Damaged();
+            return record;
+          });
 
     // A version's hash is what its preprint stamp prints: it must be right.
     for (const v of versions)
@@ -297,6 +313,7 @@ export async function readBackup(files: ZipFile[]): Promise<Result> {
         images,
         blobs,
         comments,
+        changes,
       },
     };
   } catch (e) {
@@ -385,6 +402,12 @@ export function planRestore(current: CurrentWorkspace, b: Backup): RestorePlan {
   const comments = (b.comments ?? []).filter(
     (c) => known.has(c.documentId) && newer(mineComments.get(c.documentId), c)
   );
+  const mineChanges = new Map(
+    (current.changes ?? []).map((c) => [c.documentId, c])
+  );
+  const changes = (b.changes ?? []).filter(
+    (c) => known.has(c.documentId) && newer(mineChanges.get(c.documentId), c)
+  );
   return {
     remove,
     documents,
@@ -392,6 +415,7 @@ export function planRestore(current: CurrentWorkspace, b: Backup): RestorePlan {
     bibFiles,
     images,
     comments,
+    changes,
     unchanged,
   };
 }
@@ -407,6 +431,8 @@ export function restoreSummary(plan: RestorePlan): string {
     plan.images.length && count(plan.images.length, 'image'),
     plan.comments.length &&
       `comments on ${count(plan.comments.length, 'document')}`,
+    plan.changes.length &&
+      `tracked changes in ${count(plan.changes.length, 'document')}`,
   ].filter((p): p is string => Boolean(p));
   if (!parts.length)
     return `Nothing to restore: everything in the backup is already here (${count(plan.unchanged, 'item')}).`;

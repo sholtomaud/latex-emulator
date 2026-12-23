@@ -19,6 +19,16 @@ export function isToggleExplorerShortcut(e: KeyLike): boolean {
   return plainModified(e, 'b');
 }
 
+/** Ctrl/⌘+Shift+E turns Track changes on or off, as in Word (ADR 0033). */
+export function isTrackChangesShortcut(e: KeyLike): boolean {
+  return (
+    (e.metaKey || e.ctrlKey) &&
+    e.shiftKey &&
+    !e.altKey &&
+    e.key.toLowerCase() === 'e'
+  );
+}
+
 /**
  * Ctrl+Alt+B (⌘⌥B on a Mac) toggles the assistant, as VS Code's secondary
  * side bar (ADR 0022).

@@ -1,6 +1,7 @@
 # 0025: Comments, tools in the chat, and the reviewing agent
 
-Status: accepted (November 2026). Built in three PRs: comments (built),
+Status: accepted (November 2026); comments also show in a margin beside the
+text since ADR 0033. Built in three PRs: comments (built),
 tools in the chat (built), the reviewing agent (built).
 
 ## Context
