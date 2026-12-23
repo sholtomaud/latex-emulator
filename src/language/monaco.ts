@@ -401,12 +401,15 @@ function keepKeyList(editor: monaco.editor.IStandaloneCodeEditor) {
   const suggest = editor.getContribution(
     'editor.contrib.suggestController'
   ) as unknown as { model: { state: number } } | null;
+  let timer = 0;
   editor.onDidChangeModelContent((e) => {
+    // A newer edit (a chosen key, say) replaces what the last one asked for.
+    clearTimeout(timer);
     // Typing or deleting one character; not a paste or a chosen key.
     const [c, ...more] = e.changes;
     if (e.isFlush || e.isUndoing || e.isRedoing || !c || more.length) return;
     if (c.text.length > 1 || c.rangeLength > 1) return;
-    setTimeout(() => {
+    timer = window.setTimeout(() => {
       const model = editor.getModel();
       const position = editor.getPosition();
       if (!model || !position || !editor.hasTextFocus()) return;
