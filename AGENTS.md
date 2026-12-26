@@ -465,7 +465,11 @@ on-screen pages, implement our own lightweight paginator in
   verbatim, keys and arguments that aren't text. Done (ADR 0026): a tie
   before `\ref`/`\cite`, `"` used as a quote, `...` instead of `\ldots`,
   a hyphen in a number range, `$$` display math, duplicate labels; and
-  a command from a package the preamble doesn't load (ADR 0029). The
+  a command from a package the preamble doesn't load (ADR 0029). Checks on
+  notation and numbers (ADR 0041): references to unnumbered equations,
+  labelled equations nothing refers to, symbols the text never introduces,
+  one symbol written two ways or given two meanings, p-values, percentages,
+  table totals and decimals, sample sizes, and impossible means. The
   parser's own errors explain themselves in plain English and carry
   one-click fixes (ADR 0029: braces, maths delimiters, special
   characters, environments, misspelt names, maths commands in text). Still

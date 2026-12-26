@@ -47,11 +47,33 @@ const LEADING_NOT_PROSE = new Map([
 ]);
 
 /** Whether the command's argument at `index` (its mandatory number `m`) is prose. */
-function proseArg(node: CommandNode, optional: boolean, m: number): boolean {
+export function proseArg(
+  node: CommandNode,
+  optional: boolean,
+  m: number
+): boolean {
   if (NOT_PROSE.has(node.name)) return false;
   if (optional) return true;
   if (lookupCommand(node.name)?.raw) return false;
   return m >= (LEADING_NOT_PROSE.get(node.name) ?? 0);
+}
+
+/**
+ * Siblings without the trim and range after each \\cmidrule: the parser
+ * leaves `(lr){2-3}` as text and a group (see the registry).
+ */
+export function withoutRuleRanges(nodes: Node[]): Node[] {
+  if (!nodes.some((n) => n.kind === 'command' && n.name === 'cmidrule'))
+    return nodes;
+  let after = false;
+  return nodes.filter((n) => {
+    if (n.kind === 'command') after = n.name === 'cmidrule';
+    else if (after && n.kind === 'group') {
+      after = false;
+      return false;
+    } else if (after && n.kind === 'text') return !/^\([lr]*\)$/.test(n.value);
+    return true;
+  });
 }
 
 export function proseRuns(root: RootNode): ProseRun[] {
@@ -62,7 +84,7 @@ export function proseRuns(root: RootNode): ProseRun[] {
       if (run.length) runs.push(run);
       run = [];
     };
-    for (const n of nodes) {
+    for (const n of withoutRuleRanges(nodes)) {
       switch (n.kind) {
         case 'parbreak':
           end();
