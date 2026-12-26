@@ -30,6 +30,8 @@ export type PluginFailure =
   | 'unpaired'
   /** The connection may read, not write (paired before ADR 0025). */
   | 'read-only'
+  /** The installed plugin is older than the tool asked for. */
+  | 'outdated'
   | 'error';
 
 type Outcome<T> = ({ ok: true } & T) | { ok: false; failure: PluginFailure };
@@ -72,10 +74,18 @@ async function rpc(
     unknown
   > | null;
   if (body && typeof body.error === 'object' && body.error) {
-    const code = (body.error as { code?: unknown }).code;
+    const { code, message } = body.error as {
+      code?: unknown;
+      message?: unknown;
+    };
     if (code === RPC.pairingRefused) return { ok: false, failure: 'refused' };
     if (code === RPC.pairingBusy) return { ok: false, failure: 'busy' };
     if (code === RPC.forbidden) return { ok: false, failure: 'read-only' };
+    if (
+      code === RPC.invalidParams &&
+      String(message).startsWith('Unknown tool')
+    )
+      return { ok: false, failure: 'outdated' };
     return { ok: false, failure: 'error' };
   }
   if (!body || typeof body.result !== 'object' || !body.result)
@@ -135,6 +145,8 @@ const FAILURES: Record<PluginFailure, string> = {
     'This connection was removed in Zotero. Connect again to make a new one.',
   'read-only':
     'Zotero lets this site read only. To let the assistant write zettels: References → Zotero plugin → Disconnect, then Connect, and allow it in Zotero.',
+  outdated:
+    'Update the LaTeX Emulator plugin in Zotero (Tools → Plugins → ⚙ → Check for Updates): this one can’t do that yet.',
   error: 'Something went wrong talking to the plugin. Try again.',
 };
 

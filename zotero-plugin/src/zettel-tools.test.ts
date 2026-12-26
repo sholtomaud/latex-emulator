@@ -44,6 +44,8 @@ test('read tools for read; write tools only with write-notes', () => {
   assert.deepStrictEqual(read, [
     'search_items',
     'get_item',
+    'get_annotations',
+    'get_fulltext',
     'zettel_list',
     'zettel_get',
     'zettel_search',

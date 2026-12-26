@@ -49,7 +49,8 @@ Update it in the same PR that starts, finishes or defers an item.
   it and connect, and a CI job running it in a real Zotero 10. Phase 2's
   zettel tools are done (plugin 0.3.0). The assistant calls them,
   and the reviewing agent makes zettels from a document's citations
-  (ADR 0025). Next, phase 2's rest: `get_annotations`, `get_fulltext`, `literature_note_create`.
+  (ADR 0025). `get_annotations` and `get_fulltext` are done (plugin
+  0.4.0). Next, phase 2's rest: `literature_note_create`.
   Follow-ups:
   - a scheduled CI run against Zotero's latest release, so a new Zotero
     that breaks the plugin is noticed before users update;
@@ -88,8 +89,8 @@ In this order (agreed November 2026):
    for agents' notes) and, later, preprint versions. Four phases:
    - ~~skeleton, pairing and read tools, and a CI job with a real
      Zotero~~ (done);
-   - ~~Zettelkasten tools~~ (done, plugin 0.3.0; literature notes,
-     annotations and full text still to do);
+   - ~~Zettelkasten tools~~ (done, plugin 0.3.0; annotations and full
+     text, 0.4.0; literature notes still to do);
    - ~~Zotero search and typeahead through the plugin~~ (done, plugin
      0.2.0); a document's references as a collection;
    - preprint versions with linked project files.
