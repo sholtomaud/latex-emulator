@@ -181,7 +181,8 @@ src/
 │                                 #   streaming, keys, pane sizing, the tool loop
 │                                 #   (pure, tested), and its browser wiring;
 │                                 #   edits.ts: proposed edits (ADR 0034);
-│                                 #   review/: the reviewing agent (ADR 0025)
+│                                 #   review/: the reviewing agent (ADR 0025);
+│                                 #   inline/: suggestions while typing (ADR 0036)
 ├── embed/                        # the embeddable components' entry (npm run build:embed
 │                                 #   → dist-embed/) and their pure helpers (ADR 0032);
 │                                 #   api.ts: the public interface, shipped as its .d.ts;
@@ -193,6 +194,9 @@ src/
 │                                 #   the source (pure, tested), and its browser wiring
 ├── comments/                     # comment threads (ADR 0025): anchors that follow
 │                                 #   edits, threads, the controller (pure, tested)
+├── changes/                      # track changes (ADR 0035): the change model, word
+│                                 #   diff, margin stacking, the controller (pure,
+│                                 #   tested), and its browser wiring
 ├── workspace/                    # documents: pure Workspace logic, names, and the
 │                                 #   browser wiring (autosave, import/export)
 ├── components/
@@ -210,6 +214,8 @@ src/
 │   ├── assistant-setup/          # providers, keys and models (a side bar view)
 │   ├── comments-panel/           # the Comments view: threads, reply, resolve,
 │   │                             #   Share for feedback (ADR 0031)
+│   ├── review-margin/            # comments and changes beside the editor (ADR 0035)
+│   ├── change-card/              # one tracked change: Accept, Reject
 │   ├── review-page/              # /review: a shared document, read and commented on
 │   ├── document-explorer/        # the primary side bar (Ctrl/⌘+B): Explorer,
 │   │                             #   Versions, References, Storage, Comments
@@ -507,7 +513,10 @@ on-screen pages, implement our own lightweight paginator in
   allowed it to read; the reviewing agent (ADR 0025), only for a document
   they allowed it to read and switched on ("Review as I write") or asked
   to review, to the same provider: one changed paragraph at a time with
-  its neighbours and comment threads; and our Zotero plugin on `127.0.0.1:23119`, only
+  its neighbours and comment threads; inline suggestions (ADR 0036), only
+  for a document they allowed it to read and switched on ("Suggest as I
+  type"), to the same provider: after a pause in typing, up to 3,000
+  characters before the cursor and 800 after it; and our Zotero plugin on `127.0.0.1:23119`, only
   after the user opens its section, clicks Connect or searches Zotero
   (the References search or the opt-in typeahead, with a connection
   made), carrying the pairing request, the plugin's token and the search
@@ -814,6 +823,9 @@ chosen branch.
     (ADR 0026); then the syntax diagnostics and the typeahead index moved
     into it. ✅ Spell checking in the worker, with corrections as quick
     fixes (ADR 0027).
+    ✅ Completion from the registry: commands after a backslash,
+    environments in `\begin{`/`\end{`, and labels in `\ref{`
+    (`src/language/latex-completions.ts`, #128).
     ✅ Project zip export with a CI check that the sample compiles in real
     pdflatex (ADR 0015, phase A). ✅ Offline-first PWA: service worker,
     update prompt, installable manifest (ADR 0021).
@@ -836,8 +848,13 @@ chosen branch.
     model proposes a word, a phrase or a sentence, applied or dismissed
     from the chat; one-click requests on the selection; every citation it
     suggests is looked for in the library and Zotero, and an undefined
-    citation's quick fixes offer the closest real references. Next:
-    style rules, profiles, audits, Z3.
+    citation's quick fixes offer the closest real references. ✅ Inline
+    suggestions (ADR 0036): grey text while typing, Tab accepts, off by
+    default per document.
+    ✅ Track changes and the review margin (ADR 0035): edits recorded per
+    document, accepted or rejected from cards beside the editor, which
+    also hold the comments; an edit applied from the chat is recorded as
+    the assistant's. Next: style rules, profiles, audits, Z3.
 
 **Rule for every feature above:** the document stays standard LaTeX that
 compiles with pdflatex and the named CTAN packages. Browser conveniences

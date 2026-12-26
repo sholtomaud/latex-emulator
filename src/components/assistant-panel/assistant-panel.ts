@@ -22,6 +22,8 @@ import type { ProviderId } from '../../assistant/providers.ts';
 import { splitFences } from '../../assistant/fences.ts';
 import { callLine, resultLine } from '../../assistant/tool-lines.ts';
 import { review } from '../../assistant/review-service.ts';
+import { inlineSuggester } from '../../assistant/inline-service.ts';
+import { inlineStatus } from '../../assistant/inline/inline-suggester.ts';
 import { reviewStatus } from '../../assistant/review/review-controller.ts';
 import type { ReviewState } from '../../assistant/review/review-controller.ts';
 import { QUICK_REQUESTS, excerptLabel } from '../../assistant/context.ts';
@@ -81,6 +83,7 @@ export class AssistantPanelComponent extends BaseComponent {
     const editTemplate = $<HTMLTemplateElement>('.edit-template');
     const noteTemplate = $<HTMLTemplateElement>('.cite-note-template');
     const reviewOn = $<HTMLInputElement>('.assistant-review-on');
+    const suggestOn = $<HTMLInputElement>('.assistant-suggest-on');
     const reviewAll = $<HTMLButtonElement>('.assistant-review-all');
     const reviewStop = $<HTMLButtonElement>('.assistant-review-stop');
     const reviewLine = $<HTMLElement>('.assistant-review-status');
@@ -88,6 +91,9 @@ export class AssistantPanelComponent extends BaseComponent {
     // The reviewing agent (ADR 0025 §3): it needs to read the document.
     reviewOn.addEventListener('change', () =>
       assistant.setReviewing(reviewOn.checked)
+    );
+    suggestOn.addEventListener('change', () =>
+      assistant.setSuggesting(suggestOn.checked)
     );
     reviewAll.addEventListener('click', () => review.reviewWhole());
     reviewStop.addEventListener('click', () => review.stop());
@@ -102,10 +108,19 @@ export class AssistantPanelComponent extends BaseComponent {
         : 'Let the assistant read this document first.';
       reviewOn.parentElement!.title = why;
       reviewAll.title = why;
+      suggestOn.checked = a.suggesting;
+      suggestOn.disabled = !a.mayRead;
+      suggestOn.parentElement!.title = why;
       reviewStop.hidden = !r.whole && r.reviewing === null;
-      reviewLine.textContent = reviewStatus(r);
+      reviewLine.textContent = [
+        reviewStatus(r),
+        inlineStatus(inlineSuggester.store.getState()),
+      ]
+        .filter(Boolean)
+        .join(' ');
     };
     review.store.addEventListener('change', showReview);
+    inlineSuggester.store.addEventListener('change', showReview);
 
     // Ask about the editor's selection (ADR 0023): attach it to the next
     // question, from here or with Ctrl/⌘+Shift+A in the editor.
@@ -432,7 +447,11 @@ export class AssistantPanelComponent extends BaseComponent {
       read.checked = s.mayRead;
       read.disabled = !s.documentId;
       consentNote.textContent = s.mayRead
-        ? `Each message sends this document’s source to ${PROVIDERS[p].name}.`
+        ? `Each message sends this document’s source to ${PROVIDERS[p].name}.${
+            s.suggesting
+              ? ` As you type, the text around the cursor goes there too${assistant.suggestConfig().model && ` (${assistant.suggestConfig().model})`}.`
+              : ''
+          }`
         : 'Only your messages are sent, not the document.';
       // Keep the view at the bottom while a reply arrives, unless the
       // reader has scrolled up.

@@ -23,6 +23,7 @@ import 'monaco-editor/editor/contrib/gotoError/browser/gotoError.js';
 import 'monaco-editor/editor/contrib/gotoError/browser/markerSelectionStatus.js';
 import 'monaco-editor/editor/contrib/hover/browser/hoverContribution.js';
 import 'monaco-editor/editor/contrib/indentation/browser/indentation.js';
+import 'monaco-editor/editor/contrib/inlineCompletions/browser/inlineCompletions.contribution.js';
 import 'monaco-editor/editor/contrib/linesOperations/browser/linesOperations.js';
 import 'monaco-editor/editor/contrib/links/browser/links.js';
 import 'monaco-editor/editor/contrib/multicursor/browser/multicursor.js';
@@ -42,6 +43,8 @@ import {
 import { fixesAt, toMarkers } from './markers.ts';
 import { createPositionMap, selectedLines } from './positions.ts';
 import { plainMarkdown } from './plain-markdown.ts';
+import type { TextEdit as ChangeEdit } from '../changes/changes.ts';
+import { latexCompletionsAt } from './latex-completions.ts';
 import { graphicContextAt } from './graphic-context.ts';
 import { figureReference } from '../embed/figures.ts';
 import type { HostFigure } from '../embed/api.ts';
@@ -68,6 +71,7 @@ let shown: { source: string; diagnostics: Diagnostic[] } = {
   diagnostics: [],
 };
 
+const SUGGEST = 'editor.action.triggerSuggest';
 const ADD_CITATION = 'latex.addCitationFromZotero';
 monaco.editor.registerCommand(
   ADD_CITATION,
@@ -148,6 +152,69 @@ monaco.languages.registerCompletionItemProvider(LATEX_LANGUAGE_ID, {
     return {
       suggestions: [...local, ...zotero],
       incomplete: true,
+    };
+  },
+});
+
+/** Commands, environments and labels, from the registry (AGENTS §6). */
+monaco.languages.registerCompletionItemProvider(LATEX_LANGUAGE_ID, {
+  triggerCharacters: ['\\', '{', ':'],
+  provideCompletionItems(model, position) {
+    const text = model.getValue();
+    const map = createPositionMap(text);
+    const found = latexCompletionsAt(text, map.toOffset(position));
+    if (!found) return { suggestions: [] };
+    const a = map.toPosition(found.replace.start);
+    const b = map.toPosition(found.replace.end);
+    const range = new monaco.Range(
+      a.lineNumber,
+      a.column,
+      b.lineNumber,
+      b.column
+    );
+    const typed = model.getValueInRange(
+      range.setEndPosition(position.lineNumber, position.column)
+    );
+    const kinds = monaco.languages.CompletionItemKind;
+    const label = found.kind === 'label';
+    return {
+      suggestions: found.items.map((c, i) => ({
+        label: c.label,
+        detail: c.detail,
+        kind: {
+          command: kinds.Function,
+          environment: kinds.Module,
+          label: kinds.Reference,
+        }[found.kind],
+        insertText: c.insert,
+        // Only where needed: with 'smart' Enter, Monaco takes any snippet
+        // for a change of text, even a command already typed in full.
+        ...(!label && /\$\d/.test(c.insert)
+          ? {
+              insertTextRules:
+                monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+            }
+          : {}),
+        range,
+        ...(label
+          ? {
+              // Our matches in our order, as for citation keys above.
+              filterText: `${typed} ${c.label}`,
+              sortText: String(i).padStart(4, '0'),
+            }
+          : {}),
+        ...(c.asksKey
+          ? {
+              command: {
+                id: SUGGEST,
+                title: 'Suggest',
+                arguments: [{ auto: true }],
+              },
+            }
+          : {}),
+      })),
+      // A label's colon ends a word for Monaco: ask again on each key.
+      incomplete: label,
     };
   },
 });
@@ -328,12 +395,17 @@ export interface EditorHooks {
   onAskAboutSelection?: (selection: SelectedText) => void;
   /**
    * The text changed: the edits in the old text's offsets, or `replaced`
-   * when it was set wholesale (another document opened).
+   * when it was set wholesale (another document opened). `version` names
+   * the text: undoing back to it gives the same one.
    */
   onEdits?: (
-    edits: { offset: number; removed: number; inserted: number }[],
-    replaced: boolean
+    edits: ChangeEdit[],
+    how: { replaced: boolean; undoing: boolean; version: number }
   ) => void;
+  /** The layout or the length of the text changed: positions moved. */
+  onLayout?: () => void;
+  /** Scrolled to this many pixels from the top. */
+  onScroll?: (top: number) => void;
   /** "Add Comment" (Ctrl/⌘+Alt+M) on the selection, in offsets. */
   onAddComment?: (range: { start: number; end: number }) => void;
   /** The host's figures, offered in \includegraphics{…}. */
@@ -346,7 +418,73 @@ export interface EditorHooks {
    * brings it back.
    */
   convertPaste?: (data: DataTransfer) => string | null;
+  /**
+   * The words to show in grey after the cursor (ADR 0036), or null. Asked
+   * after every change; `signal` aborts when the next one comes.
+   */
+  suggestInline?: (
+    text: string,
+    offset: number,
+    signal: AbortSignal
+  ) => Promise<string | null>;
+  /** The author dismissed the grey text (Escape). */
+  onSuggestionDismissed?: () => void;
 }
+
+/** Each editor's own suggestions: embedded editors have none. */
+const inlineHooks = new WeakMap<monaco.editor.ITextModel, EditorHooks>();
+
+interface Suggested extends monaco.languages.InlineCompletions {
+  model: monaco.editor.ITextModel;
+}
+
+/** AI inline suggestions (ADR 0036): grey text that Tab accepts. */
+monaco.languages.registerInlineCompletionsProvider(LATEX_LANGUAGE_ID, {
+  // The suggester waits for a pause itself, and answers typing along at once.
+  debounceDelayMs: 0,
+  async provideInlineCompletions(model, position, _context, token) {
+    const suggest = inlineHooks.get(model)?.suggestInline;
+    if (!suggest) return { model, items: [] };
+    const abort = new AbortController();
+    const listener = token.onCancellationRequested(() => abort.abort());
+    if (token.isCancellationRequested) abort.abort();
+    try {
+      const text = await suggest(
+        model.getValue(),
+        model.getOffsetAt(position),
+        abort.signal
+      );
+      return {
+        model,
+        items: text
+          ? [
+              {
+                insertText: text,
+                range: new monaco.Range(
+                  position.lineNumber,
+                  position.column,
+                  position.lineNumber,
+                  position.column
+                ),
+              },
+            ]
+          : [],
+      };
+    } finally {
+      listener.dispose();
+    }
+  },
+  handleEndOfLifetime(completions, _item, reason) {
+    if (
+      reason.kind ===
+      monaco.languages.InlineCompletionEndOfLifeReasonKind.Rejected
+    )
+      inlineHooks
+        .get((completions as Suggested).model)
+        ?.onSuggestionDismissed?.();
+  },
+  disposeInlineCompletions() {},
+});
 
 /** A comment thread to underline (ADR 0025). */
 export interface CommentMark {
@@ -356,6 +494,21 @@ export interface CommentMark {
   hover: string;
   focused: boolean;
 }
+
+/** A tracked change to mark (ADR 0035). */
+export interface ChangeMark {
+  start: number;
+  end: number;
+  /** Deleted text, drawn struck through before `start`. */
+  old: string;
+  /** Shown on hover, as plain text. */
+  hover: string;
+  author: 'you' | 'assistant' | 'reviewer';
+  focused: boolean;
+}
+
+/** The most deleted text drawn in the editor; its card has the rest. */
+const MAX_DELETED = 300;
 
 export interface LatexEditor {
   getValue(): string;
@@ -373,10 +526,59 @@ export interface LatexEditor {
   replace(edit: { start: number; end: number; text: string }): void;
   /** Underline these comment threads. */
   setComments(marks: CommentMark[]): void;
+  /** Mark these tracked changes. */
+  setChanges(marks: ChangeMark[]): void;
+  /** Make these edits as one undo step; false when read-only. */
+  edit(edits: ChangeEdit[]): boolean;
+  /** Names the current text (see EditorHooks.onEdits). */
+  version(): number;
+  /** The selection (or the caret, empty), in offsets. */
+  selection(): { start: number; end: number };
+  /** An offset's line, in pixels from the top of the text. */
+  topOf(offset: number): number;
+  contentHeight(): number;
+  scrollTop(): number;
+  setScrollTop(top: number): void;
   /** Select a range and scroll it into view. */
   reveal(range: { start: number; end: number }): void;
   /** Free Monaco's editor and its text; nothing works after this. */
   dispose(): void;
+}
+
+/**
+ * Keep the list of keys open while one is typed in \cite{…} or \ref{…}.
+ * Monaco closes it when nothing matches and at the end of a word, and then
+ * a comma or a Backspace doesn't bring it back (#129).
+ */
+function keepKeyList(editor: monaco.editor.IStandaloneCodeEditor) {
+  const suggest = editor.getContribution(
+    'editor.contrib.suggestController'
+  ) as unknown as { model: { state: number } } | null;
+  let timer = 0;
+  editor.onDidChangeModelContent((e) => {
+    // A newer edit (a chosen key, say) replaces what the last one asked for.
+    clearTimeout(timer);
+    // Typing or deleting one character; not a paste or a chosen key.
+    const [c, ...more] = e.changes;
+    if (e.isFlush || e.isUndoing || e.isRedoing || !c || more.length) return;
+    if (c.text.length > 1 || c.rangeLength > 1) return;
+    timer = window.setTimeout(() => {
+      const model = editor.getModel();
+      const position = editor.getPosition();
+      if (!model || !position || !editor.hasTextFocus()) return;
+      if (suggest?.model.state !== 0) return; // open, or on its way
+      const line = model
+        .getLineContent(position.lineNumber)
+        .slice(0, position.column - 1);
+      if (
+        !/\\(?:[a-zA-Z]*cite[a-z]*|ref|eqref|pageref)\b[^{}]*\{[^}]*$/i.test(
+          line
+        )
+      )
+        return;
+      editor.trigger('latex', SUGGEST, { auto: true });
+    }, 50);
+  });
 }
 
 export function createLatexEditor(
@@ -404,21 +606,37 @@ export function createLatexEditor(
     renderLineHighlight: 'line',
     unicodeHighlight: { ambiguousCharacters: false },
     fixedOverflowWidgets: true,
+    // Monaco's default offers the document's own words, a popup that comes
+    // and goes in prose (#128).
+    wordBasedSuggestions: 'off',
+    // Enter after a finished \item is a new line, not a choice.
+    acceptSuggestionOnEnter: 'smart',
   });
   const model = editor.getModel()!;
+  inlineHooks.set(model, hooks);
   model.setEOL(monaco.editor.EndOfLineSequence.LF);
   if (hooks.figures) hostFigures.set(model, hooks.figures);
   editor.onDidChangeModelContent((e) => {
     hooks.onEdits?.(
       e.changes.map((c) => ({
-        offset: c.rangeOffset,
-        removed: c.rangeLength,
-        inserted: c.text.length,
+        start: c.rangeOffset,
+        end: c.rangeOffset + c.rangeLength,
+        text: c.text,
       })),
-      e.isFlush
+      {
+        replaced: e.isFlush,
+        undoing: e.isUndoing || e.isRedoing,
+        version: model.getAlternativeVersionId(),
+      }
     );
     onChange(model.getValue());
   });
+  editor.onDidLayoutChange(() => hooks.onLayout?.());
+  editor.onDidContentSizeChange(() => hooks.onLayout?.());
+  editor.onDidScrollChange((e) => {
+    if (e.scrollTopChanged) hooks.onScroll?.(e.scrollTop);
+  });
+  keepKeyList(editor);
   editor.onDidChangeCursorPosition((e) =>
     hooks.onCaret?.(model.getOffsetAt(e.position))
   );
@@ -445,6 +663,12 @@ export function createLatexEditor(
       },
     });
   const commentDecorations = editor.createDecorationsCollection();
+  const changeDecorations = editor.createDecorationsCollection();
+  const rangeOf = (start: number, end: number) => {
+    const a = model.getPositionAt(start);
+    const b = model.getPositionAt(end);
+    return new monaco.Range(a.lineNumber, a.column, b.lineNumber, b.column);
+  };
 
   const selected = (): SelectedText | null => {
     const sel = editor.getSelection();
@@ -523,14 +747,9 @@ export function createLatexEditor(
     focus: () => editor.focus(),
     setReadOnly: (readOnly) => editor.updateOptions({ readOnly }),
     setComments(marks) {
-      const range = (start: number, end: number) => {
-        const a = model.getPositionAt(start);
-        const b = model.getPositionAt(end);
-        return new monaco.Range(a.lineNumber, a.column, b.lineNumber, b.column);
-      };
       commentDecorations.set(
         marks.map((m) => ({
-          range: range(m.start, m.end),
+          range: rangeOf(m.start, m.end),
           options: {
             inlineClassName: m.focused
               ? 'latex-comment latex-comment-focused'
@@ -543,15 +762,72 @@ export function createLatexEditor(
         }))
       );
     },
-    reveal({ start, end }) {
-      const a = model.getPositionAt(start);
-      const b = model.getPositionAt(end);
-      const r = new monaco.Range(
-        a.lineNumber,
-        a.column,
-        b.lineNumber,
-        b.column
+    setChanges(marks) {
+      changeDecorations.set(
+        marks.map((m) => {
+          const who = `latex-change-${m.author}${m.focused ? ' latex-change-focused' : ''}`;
+          // Drawn on one line: ⏎ stands for a deleted line break.
+          const old = m.old.replace(/\n/g, '⏎');
+          return {
+            range: rangeOf(m.start, m.end),
+            options: {
+              description: 'latex-change',
+              showIfCollapsed: true,
+              inlineClassName: `latex-inserted ${who}`,
+              linesDecorationsClassName: `latex-change-gutter ${who}`,
+              hoverMessage: { value: plainMarkdown(m.hover) },
+              stickiness:
+                monaco.editor.TrackedRangeStickiness
+                  .NeverGrowsWhenTypingAtEdges,
+              ...(old
+                ? {
+                    before: {
+                      content:
+                        old.length > MAX_DELETED
+                          ? `${old.slice(0, MAX_DELETED)}…`
+                          : old,
+                      inlineClassName: `latex-deleted ${who}`,
+                      inlineClassNameAffectsLetterSpacing: true,
+                      cursorStops: monaco.editor.InjectedTextCursorStops.None,
+                    },
+                  }
+                : {}),
+            },
+          };
+        })
       );
+    },
+    edit(edits) {
+      if (editor.getOption(monaco.editor.EditorOption.readOnly)) return false;
+      editor.pushUndoStop();
+      const made = editor.executeEdits(
+        'review',
+        edits.map((e) => ({
+          range: rangeOf(e.start, e.end),
+          text: e.text,
+          forceMoveMarkers: true,
+        }))
+      );
+      editor.pushUndoStop();
+      return made;
+    },
+    version: () => model.getAlternativeVersionId(),
+    selection() {
+      const s = editor.getSelection() ?? model.getFullModelRange();
+      return {
+        start: model.getOffsetAt(s.getStartPosition()),
+        end: model.getOffsetAt(s.getEndPosition()),
+      };
+    },
+    topOf(offset) {
+      const p = model.getPositionAt(offset);
+      return editor.getTopForPosition(p.lineNumber, p.column);
+    },
+    contentHeight: () => editor.getContentHeight(),
+    scrollTop: () => editor.getScrollTop(),
+    setScrollTop: (top) => editor.setScrollTop(top),
+    reveal({ start, end }) {
+      const r = rangeOf(start, end);
       editor.setSelection(r);
       editor.revealRangeInCenterIfOutsideViewport(r);
       editor.focus();

@@ -369,3 +369,36 @@ test('an undefined citation already in the document can be repaired from Zotero'
     'systems [Giannantoni, 2006].'
   );
 });
+
+test('while tracking, an applied edit is the assistant’s tracked change', async ({
+  page,
+}) => {
+  await setUp(page);
+  await model(page, [
+    {
+      calls: [
+        edit('a theory of systems', 'a theory of ecosystems', {
+          reason: 'Narrower claim.',
+        }),
+      ],
+    },
+    { text: 'Done.' },
+  ]);
+  await page.getByRole('button', { name: 'Track changes' }).click();
+  await ask(page, 'Tighten this');
+  await cards(page).getByRole('button', { name: 'Apply' }).click();
+  await expect
+    .poll(() => editorValue(page))
+    .toBe(SOURCE.replace('of systems', 'of ecosystems'));
+  await expect(
+    page.locator('latex-editor .latex-inserted.latex-change-assistant')
+  ).toHaveText('ecosystems');
+  await openView(page, 'Comments');
+  const change = page
+    .getByRole('region', { name: 'Comments' })
+    .locator('change-card');
+  await expect(change).toContainText('Assistant');
+  await expect(change).toContainText('Narrower claim.');
+  await change.getByRole('button', { name: 'Reject' }).click();
+  await expect.poll(() => editorValue(page)).toBe(SOURCE);
+});

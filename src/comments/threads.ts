@@ -51,7 +51,9 @@ export function newThread(t: {
 }
 
 /** Who wrote a message, for display. */
-export function authorLabel(m: Message): string {
+export function authorLabel(
+  m: Pick<Message, 'author' | 'name'> & Partial<Message>
+): string {
   if (m.author === 'reviewer') return m.name?.trim() || 'Reviewer';
   return m.author === 'you' ? 'You' : 'Assistant';
 }

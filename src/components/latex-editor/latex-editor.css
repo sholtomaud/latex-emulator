@@ -30,6 +30,45 @@
   overflow: hidden;
 }
 
+/* Tracked changes (ADR 0035): new text underlined, old text struck through,
+   in a colour for each author. */
+:host .latex-inserted,
+:host .latex-deleted,
+:host .latex-change-gutter {
+  --change: 13 148 136;
+}
+
+:host .latex-change-assistant {
+  --change: 124 58 237;
+}
+
+:host .latex-inserted {
+  background: rgb(var(--change) / 0.12);
+  border-bottom: 2px solid rgb(var(--change));
+}
+
+:host .latex-deleted {
+  color: rgb(185 28 28);
+  text-decoration: line-through;
+  opacity: 0.8;
+}
+
+:host .latex-change-focused {
+  background: rgb(var(--change) / 0.28);
+}
+
+:host .latex-change-gutter {
+  margin-left: 6px;
+  width: 3px !important;
+  background: rgb(var(--change));
+}
+
+@media (prefers-color-scheme: dark) {
+  :host .latex-deleted {
+    color: rgb(252 165 165);
+  }
+}
+
 /* Comment threads (ADR 0025): their own colour, apart from the error,
    warning and spelling squiggles. Monaco is in the light DOM, so these
    reach its decorations. */

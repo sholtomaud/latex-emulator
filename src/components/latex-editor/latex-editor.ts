@@ -13,9 +13,15 @@ import {
   askAboutSelection,
   proposals,
 } from '../../assistant/assistant-service.ts';
+import { inlineSuggester } from '../../assistant/inline-service.ts';
 import { comments } from '../../comments/comments-service.ts';
 import type { CommentsState } from '../../comments/comments-controller.ts';
 import { authorLabel } from '../../comments/threads.ts';
+import { changes } from '../../changes/changes-service.ts';
+import type { ChangesState } from '../../changes/changes-controller.ts';
+import type { TextEdit } from '../../changes/changes.ts';
+import '../review-margin/review-margin.ts';
+import type { ReviewMarginComponent } from '../review-margin/review-margin.ts';
 import { convertPaste } from '../../convert/paste.ts';
 import { htmlTree } from '../../convert/dom-tree.ts';
 import template from './latex-editor.html?raw';
@@ -41,6 +47,7 @@ export class LatexEditorComponent extends BaseComponent {
 
   async init() {
     const host = this.querySelector<HTMLElement>('.host')!;
+    const margin = this.querySelector<ReviewMarginComponent>('review-margin')!;
     const { createLatexEditor } = await import('../../language/monaco.ts');
     this.editor = createLatexEditor(
       host,
@@ -51,21 +58,40 @@ export class LatexEditorComponent extends BaseComponent {
         onSelection: (selection) => editorBridge.setState({ selection }),
         onAskAboutSelection: askAboutSelection,
         // Comments follow every edit (ADR 0025).
-        onEdits: (edits, replaced) => {
+        onEdits: (edits, { replaced, ...how }) => {
           const source = this.editor?.getValue() ?? '';
-          if (replaced) comments.sourceReplaced(source);
-          else comments.applyEdits(edits, source);
-          // So do the assistant's proposed edits (ADR 0034). After a
-          // wholesale change they wait for the document store to have it.
-          if (replaced) queueMicrotask(() => proposals.relocate());
-          else proposals.applyEdits(edits);
+          const moved = edits.map((e) => ({
+            offset: e.start,
+            removed: e.end - e.start,
+            inserted: e.text.length,
+          }));
+          if (replaced) {
+            comments.sourceReplaced(source);
+            changes.sourceReplaced(source, how.version);
+            // The assistant's proposed edits (ADR 0034) wait for the
+            // document store to have the new text.
+            queueMicrotask(() => proposals.relocate());
+            return;
+          }
+          comments.applyEdits(moved, source);
+          proposals.applyEdits(moved);
+          changes.applyEdits(edits, source, how);
         },
+        onLayout: () => margin.relayout(),
+        onScroll: (top) => margin.scrolledTo(top),
         onAddComment: (range) => {
           comments.startComment(range);
-          uiStore.setState({ explorerOpen: true, sideView: 'comments' });
+          // In the margin when there is room (ADR 0035), else the side bar.
+          if (!margin.canShow())
+            uiStore.setState({ explorerOpen: true, sideView: 'comments' });
         },
+        // AI inline suggestions (ADR 0036).
+        suggestInline: (text, offset, signal) =>
+          inlineSuggester.suggest(text, offset, signal),
+        onSuggestionDismissed: () => inlineSuggester.dismiss(),
         convertPaste: (data) => this.convertPaste(data),
         onCaret: (offset) => {
+          changes.caretAt(offset);
           const at = comments.store
             .getState()
             .threads.find(
@@ -97,16 +123,51 @@ export class LatexEditorComponent extends BaseComponent {
     comments.store.addEventListener('change', ((
       e: CustomEvent<CommentsState>
     ) => showComments(e.detail)) as EventListener);
+    changes.sourceReplaced(this.editor.getValue(), this.editor.version());
+    margin.attach(this.editor, this);
+    const showChanges = (s: ChangesState) => {
+      // Mid-switch, the editor still has the last document's text.
+      if (this.editor?.getValue() !== s.source) return;
+      this.editor.setChanges(
+        s.changes.map((c) => ({
+          start: c.start,
+          end: c.end,
+          old: c.old,
+          author: c.author,
+          focused: c.group === s.focus,
+          hover: `${authorLabel(c)} changed this.${c.note ? `\n${c.note}` : ''}${c.old ? `\nIt was: ${c.old}` : ''}`,
+        }))
+      );
+    };
+    showChanges(changes.store.getState());
+    changes.store.addEventListener('change', ((e: CustomEvent<ChangesState>) =>
+      showChanges(e.detail)) as EventListener);
+    editorRequests.addEventListener('edits', ((e: CustomEvent<TextEdit[]>) => {
+      if (this.editor?.edit(e.detail)) e.preventDefault();
+    }) as EventListener);
     editorRequests.addEventListener('reveal', ((
       e: CustomEvent<{ start: number; end: number }>
     ) => this.editor?.reveal(e.detail)) as EventListener);
     // The assistant's Insert (ADR 0023); refused while the tab is read-only.
     editorRequests.addEventListener('insert', ((e: CustomEvent<string>) => {
-      if (!uiStore.getState().readOnly) this.editor?.insert(e.detail);
+      if (!this.editor || uiStore.getState().readOnly) return;
+      // While tracking, it is recorded as the assistant's (ADR 0035).
+      if (changes.store.getState().tracking)
+        changes.edit({
+          ...this.editor.selection(),
+          text: e.detail,
+          author: 'assistant',
+        });
+      else this.editor.insert(e.detail);
     }) as EventListener);
     // An edit the author applied from the chat (ADR 0034).
     editorRequests.addEventListener('edit', ((e: CustomEvent<EditRequest>) => {
       if (uiStore.getState().readOnly || !this.editor) return;
+      // While tracking, it is recorded as the assistant's (ADR 0035).
+      if (changes.store.getState().tracking) {
+        if (changes.edit(e.detail)) e.preventDefault();
+        return;
+      }
       this.editor.replace(e.detail);
       e.preventDefault();
     }) as EventListener);

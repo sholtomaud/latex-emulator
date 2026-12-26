@@ -16,7 +16,7 @@ const editorValue = (page: Page) =>
         .value
   );
 const suggestions = (page: Page) =>
-  page.locator('latex-editor .suggest-widget .monaco-list-row');
+  page.locator('latex-editor .suggest-widget.visible .monaco-list-row');
 
 /** Put `text` in the editor with the cursor at the end, then type `typed`. */
 async function typeAtEnd(page: Page, text: string, typed: string) {
@@ -54,6 +54,31 @@ test.describe('citation typeahead', () => {
     await expect
       .poll(() => editorValue(page))
       .toBe('\\citet{knuth_texbook_1984, brown_energy_2004');
+  });
+
+  test('the list stays while a key is typed: after a comma, a Backspace and a second word', async ({
+    page,
+  }) => {
+    // #129: each of these closed the list although an entry matched.
+    await typeAtEnd(page, '', '\\citep{knu,');
+    await expect(suggestions(page).first()).toContainText('brown_energy_2004');
+
+    await page.keyboard.press('Escape');
+    await typeAtEnd(page, 'x ', '\\citep{knuz');
+    await expect(suggestions(page)).toHaveCount(0);
+    await page.keyboard.press('Backspace');
+    await expect(suggestions(page).first()).toContainText('knuth_texbook_1984');
+
+    await page.keyboard.press('Escape');
+    await typeAtEnd(page, 'y ', '\\citep{knuth tex');
+    await expect(suggestions(page).first()).toContainText('knuth_texbook_1984');
+    // Choosing closes it, and it stays closed.
+    await page.keyboard.press('Enter');
+    await expect
+      .poll(() => editorValue(page))
+      .toBe('y \\citep{knuth_texbook_1984}');
+    await page.waitForTimeout(300);
+    await expect(suggestions(page)).toHaveCount(0);
   });
 
   test('hovering a key shows its reference', async ({ page }) => {

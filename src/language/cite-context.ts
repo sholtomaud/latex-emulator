@@ -5,7 +5,7 @@
  */
 import { parse } from '../latex/parser/parser.ts';
 import { CITE_COMMANDS } from '../latex/commands/registry.ts';
-import type { CommandNode, Node } from '../latex/ast/nodes.ts';
+import type { CommandNode, Node, RootNode } from '../latex/ast/nodes.ts';
 import type { Range } from '../latex/source.ts';
 
 export interface CiteContext {
@@ -45,15 +45,21 @@ export function findCommandAt(
 
 const KEY_END = /[,}\s]/;
 
-export function citeContextAt(
+const isCite = (name: string) => CITE_COMMANDS.has(name) || name === 'nocite';
+
+export const citeContextAt = (
   text: string,
   offset: number
+): CiteContext | null => keyContextAt(parse(text).root, offset, text, isCite);
+
+/** The key under the cursor in the key list of one of the `wanted` commands. */
+export function keyContextAt(
+  root: RootNode,
+  offset: number,
+  text: string,
+  wanted: (name: string) => boolean
 ): CiteContext | null {
-  const cite = findCommandAt(
-    parse(text).root.children,
-    offset,
-    (name) => CITE_COMMANDS.has(name) || name === 'nocite'
-  );
+  const cite = findCommandAt(root.children, offset, wanted);
   const arg = cite?.args.filter((a) => !a.optional).at(-1);
   if (!arg || text[arg.range.start] !== '{') return null;
   const closed =
