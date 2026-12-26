@@ -23,6 +23,13 @@ html {
   overflow-x: hidden;
 }
 
+/* A zoom the reader chose can be wider than the pane. */
+@media screen {
+  html[data-zoomed] {
+    overflow-x: auto;
+  }
+}
+
 body {
   margin: 0;
   padding: 24px 0;
@@ -33,7 +40,7 @@ body {
   width: var(--paper-width);
   min-height: var(--paper-height);
   /*
-   * Fit-to-pane: <latex-preview> sets --preview-zoom and --page-height. The
+   * Zoom (fit to pane by default): PreviewFrame sets --preview-zoom and --page-height. The
    * page keeps its full-size layout (so line breaks match the PDF) and is
    * scaled with a transform; the margins centre it and give back the height.
    */

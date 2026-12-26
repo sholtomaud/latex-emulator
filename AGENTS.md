@@ -205,6 +205,7 @@ src/
 │   ├── latex-editor/             # Monaco host element
 │   ├── latex-preview/            # the app's preview: PreviewFrame fed by the stores
 │   ├── latex-document/           # embeddable preview + print, files set by the host (ADR 0032)
+│   ├── preview-zoom/             # the zoom bar above the document, in both of them (#127)
 │   ├── latex-source-editor/      # embeddable Monaco editor with its own language worker
 │   ├── latex-workbench/          # the two above, wired together (ADR 0033)
 │   ├── activity-bar/             # icons choosing the side bar's view (ADR 0022)
@@ -440,7 +441,11 @@ browsers it was verified in.
 that match the PDF. Today it is a single long page, laid out at full size and
 scaled with `transform: scale()`, never `zoom`. Zoom re-runs layout at the
 smaller size and changes line breaks in some Chromium builds; a test checks
-that the scaled preview breaks lines exactly like the full-size page. For
+that the scaled preview breaks lines exactly like the full-size page. The
+reader can zoom it (#127, `src/render/zoom.ts`): Automatic (fits the pane, at
+most 100%), Page width, Text width (the margins out of view), or 25% to 400%,
+from the bar above the document or, in the preview, Ctrl/⌘ `+`/`-`/`0`, Ctrl+wheel and pinch. That only changes
+the transform's scale, so it never changes the PDF. For
 on-screen pages, implement our own lightweight paginator in
 `src/render/paginate/` rather than adding a polyfill dependency.
 
@@ -704,7 +709,8 @@ chosen branch.
   shows the storage status in the explorer, and backs up and restores the
   whole workspace as one zip. A restore merges and never overwrites newer
   work. A failed save is reported, never silent. `localStorage` holds only
-  small preferences (open document, explorer state, last backup time).
+  small preferences (open document, explorer state, preview zoom, last
+  backup time).
   Open and save `.tex` files with `<input type=file>` and a download link.
   Pasted rich text (Word, Google Docs, web pages) and Markdown (a
   chatbot's answer) arrive as LaTeX; one undo gives the plain text

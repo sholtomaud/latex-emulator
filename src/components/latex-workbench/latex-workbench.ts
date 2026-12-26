@@ -7,6 +7,7 @@ import type {
   LatexPrintJob,
   LatexSourceEditorElement,
   LatexWorkbenchElement,
+  LatexZoom,
 } from '../../embed/api.ts';
 import { upgradeProperties } from '../../embed/upgrade-properties.ts';
 import template from './latex-workbench.html?raw';
@@ -29,6 +30,8 @@ export class LatexWorkbenchComponent
   #figures: HostFigure[] = [];
   #bibFiles: Record<string, string> = {};
   #images: Record<string, Blob> = {};
+  /** Until there is a preview, which then holds it. */
+  #zoom: LatexZoom = 'auto';
 
   constructor() {
     super(template, style);
@@ -75,6 +78,14 @@ export class LatexWorkbenchComponent
     if (this.preview) this.preview.images = images;
   }
 
+  get zoom(): LatexZoom {
+    return this.preview?.zoom ?? this.#zoom;
+  }
+  set zoom(zoom: LatexZoom) {
+    this.#zoom = zoom;
+    if (this.preview) this.preview.zoom = zoom;
+  }
+
   init() {
     upgradeProperties(this, [
       'value',
@@ -82,6 +93,7 @@ export class LatexWorkbenchComponent
       'figures',
       'bibFiles',
       'images',
+      'zoom',
     ]);
     const editor = this.querySelector('latex-source-editor')!;
     const preview = this.querySelector('latex-document')!;
@@ -99,6 +111,7 @@ export class LatexWorkbenchComponent
     preview.bibFiles = this.#bibFiles;
     preview.images = this.#images;
     preview.source = this.#value;
+    preview.zoom = this.#zoom;
     editor.figures = this.#figures;
     editor.readOnly = this.#readOnly;
     editor.value = this.#value;

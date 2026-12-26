@@ -18,7 +18,10 @@ only work inside this app.
     The host sets `source`, `bibFiles` (`.bib` sources by the name
     `\bibliography` uses) and `images` (blobs by the name
     `\includegraphics` uses), calls `print()`, and hears `latex-rendered`
-    with the render's findings and title.
+    with the render's findings and title. The reader can zoom it from its
+    own bar (#127); the host may set `zoom` (`'auto'`, `'width'`, `'text'` or a
+    scale, 1 being 100%) and hears `latex-zoom` when it changes, so that it
+    can remember it. The component stores nothing.
   - `<latex-source-editor>`: Monaco with the LaTeX grammar, its own
     language worker (syntax, lint and spelling markers), `value`,
     `readOnly`, `insert()`, and a `latex-change` event on every edit. A

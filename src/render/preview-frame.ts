@@ -13,7 +13,8 @@ import type { PreviewImageInfo } from '../images/header.ts';
 import type { LstLanguage } from '../latex/listings/language-types.ts';
 import type { PreprintStamp } from '../workspace/workspace.ts';
 import { FONT_URLS } from './fonts.ts';
-import { fitScale } from './fit-scale.ts';
+import { stepZoom, wheelZoom, zoomKey, zoomScale } from './zoom.ts';
+import type { Zoom } from './zoom.ts';
 import { loadBstStyles } from './bst-styles.ts';
 import { loadLstLanguages, usesListings } from './lst-languages.ts';
 import documentCss from '../styles/document/base.css?raw';
@@ -48,15 +49,19 @@ export interface PreviewPrintJob {
  * The document preview in a same-origin <iframe> holding only the
  * document and its own stylesheets (no app chrome, no Tailwind). Printing
  * that iframe produces the PDF (AGENTS.md §4, decision 4). It reads its
- * inputs from the host on each render and reports each result.
+ * inputs from the host on each render and reports each result. Fires
+ * `zoom` when `zoom` or the `scale` it gives changes.
  */
-export class PreviewFrame {
+export class PreviewFrame extends EventTarget {
   frame: HTMLIFrameElement;
   page: HTMLElement | null = null;
   geometryStyle: HTMLStyleElement | null = null;
   preprintStyle: HTMLStyleElement | null = null;
   geometry: ArticleGeometry | null = null;
   title = 'document';
+  /** The zoom chosen, and the scale it gives the page in this pane. */
+  zoom: Zoom = 'auto';
+  scale = 1;
   /** The .bst styles, once their chunk has loaded. */
   bstStyles: Record<string, string> | null = null;
   lstLanguages: Record<string, LstLanguage> | null = null;
@@ -74,6 +79,7 @@ export class PreviewFrame {
     inputs: () => PreviewInputs,
     onRendered: (source: string, result: RenderResult) => void = () => {}
   ) {
+    super();
     this.frame = frame;
     this.inputs = inputs;
     this.onRendered = onRendered;
@@ -161,24 +167,100 @@ export class PreviewFrame {
         e.preventDefault();
         void this.print();
       }
+      const zoom = zoomKey(e);
+      if (!zoom) return;
+      e.preventDefault(); // not the browser's own zoom
+      if (zoom === 'reset') this.setZoom('auto');
+      else this.stepZoom(zoom === 'in' ? 1 : -1);
     });
+    // Ctrl+wheel, which is also how a trackpad pinch arrives.
+    this.frame.contentWindow?.addEventListener(
+      'wheel',
+      (e) => {
+        if (!e.ctrlKey) return;
+        e.preventDefault();
+        this.setZoom(wheelZoom(this.scale, e.deltaY), {
+          x: e.clientX,
+          y: e.clientY,
+        });
+      },
+      { passive: false }
+    );
+  }
+
+  /** Zoom to the next level up (1) or down (-1). */
+  stepZoom(direction: 1 | -1) {
+    this.setZoom(stepZoom(this.scale, direction));
   }
 
   /**
-   * Scale the screen preview so the whole page width is visible. The page is
-   * still laid out at full size (a transform, not `zoom`), so its line breaks
-   * are the PDF's. Print resets the transform in the document CSS.
+   * Change the zoom, keeping the point of the page at `at` (in the frame's
+   * window) where it is: the pointer, or else the middle of the pane. At
+   * the top of the document, the top stays.
+   */
+  setZoom(zoom: Zoom, at?: { x: number; y: number }) {
+    if (zoom === this.zoom) return;
+    this.zoom = zoom;
+    const win = this.frame.contentWindow;
+    if (!this.page || !win) {
+      this.dispatchEvent(new Event('zoom'));
+      return;
+    }
+    const x = at?.x ?? this.frame.clientWidth / 2;
+    const y = at?.y ?? (win.scrollY > 0 ? this.frame.clientHeight / 2 : 0);
+    const before = this.page.getBoundingClientRect();
+    const old = this.scale;
+    this.fitToPane();
+    const after = this.page.getBoundingClientRect();
+    const grown = this.scale / old;
+    win.scrollBy({
+      // Text width has put the text in view already.
+      left: zoom === 'text' ? 0 : after.left + (x - before.left) * grown - x,
+      top: after.top + (y - before.top) * grown - y,
+      behavior: 'instant',
+    });
+    this.dispatchEvent(new Event('zoom'));
+  }
+
+  /**
+   * Scale the screen preview as the zoom says; by default, so the whole page
+   * width is visible. The page is still laid out at full size (a transform,
+   * not `zoom`), so its line breaks are the PDF's. Print resets the transform in the document CSS.
    */
   fitToPane() {
     if (!this.page) return;
     const root = this.page.ownerDocument.documentElement;
+    // The sheet's padding is the page's margins (base.css).
+    const sheet = getComputedStyle(this.page);
+    const textLeft = parseFloat(sheet.paddingLeft);
+    const textWidth =
+      this.page.offsetWidth - textLeft - parseFloat(sheet.paddingRight);
     // offsetWidth ignores transforms: it is the full-size page width.
-    const scale = fitScale(
+    const scale = zoomScale(
+      this.zoom,
       this.frame.clientWidth,
       this.page.offsetWidth,
-      PAGE_GUTTER_PX
+      PAGE_GUTTER_PX,
+      textWidth
     );
     root.style.setProperty('--preview-zoom', String(scale));
+    // These can be wider than the pane, and then the page scrolls.
+    root.toggleAttribute(
+      'data-zoomed',
+      this.zoom === 'text' || typeof this.zoom === 'number'
+    );
+    // Text width: the left margin is scrolled out of view.
+    if (this.zoom === 'text') {
+      const win = this.frame.contentWindow!;
+      const { left } = this.page.getBoundingClientRect();
+      win.scrollBy({
+        left: left + textLeft * scale - PAGE_GUTTER_PX,
+        behavior: 'instant',
+      });
+    }
+    if (scale === this.scale) return;
+    this.scale = scale;
+    this.dispatchEvent(new Event('zoom'));
   }
 
   /** The scaled page's layout height, so the margin can give back the space. */

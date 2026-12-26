@@ -59,6 +59,20 @@ export interface LatexFigureOpenDetail {
   name: string;
 }
 
+/**
+ * How big the preview shows the page; the PDF never changes.
+ * 'auto' fits its pane, at most 100%; 'width' fills the pane with the page,
+ * 'text' with the text, leaving the margins out of view; a number is a
+ * scale from 0.25 to 4, 1 being 100%.
+ */
+export type LatexZoom = 'auto' | 'width' | 'text' | number;
+
+/** `latex-zoom`: the zoom now set, and the scale it gives. */
+export interface LatexZoomDetail {
+  zoom: LatexZoom;
+  scale: number;
+}
+
 export interface LatexPrintJob {
   /** Print this source instead of the current one. */
   source?: string;
@@ -75,6 +89,8 @@ interface DocumentFiles {
    * \includegraphics{figures/levels} finds "figures/levels.svg".
    */
   images: Record<string, Blob>;
+  /** The zoom (default: 'auto'), which the author can change too. */
+  zoom: LatexZoom;
   /** Print the document as the preview shows it (Save as PDF). */
   print(job?: LatexPrintJob): Promise<void>;
   /**
@@ -133,6 +149,8 @@ declare global {
     /** The author edited the source; the detail is the new text. */
     'latex-change': CustomEvent<string>;
     'latex-rendered': CustomEvent<LatexRenderedDetail>;
+    /** The zoom changed: keep it to set it again next time. */
+    'latex-zoom': CustomEvent<LatexZoomDetail>;
     'latex-figure-open': CustomEvent<LatexFigureOpenDetail>;
   }
 }

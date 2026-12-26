@@ -57,6 +57,7 @@ preview.addEventListener('latex-rendered', (e) => {
 | `figures`  | workbench, editor  | Figures to offer the author (see below)           |
 | `bibFiles` | workbench, preview | `.bib` sources by name: `{ refs: '@article{…}' }` |
 | `images`   | workbench, preview | PNG, JPEG, PDF or SVG `Blob`s by name             |
+| `zoom`     | workbench, preview | How big the page is shown (see below)             |
 
 Properties can be set before the script has loaded. To change `bibFiles`
 or `images`, set a new object.
@@ -81,6 +82,19 @@ All of them bubble, so you can listen on `<latex-workbench>`.
 | `latex-change`      | The new source, after every edit                                                           |
 | `latex-rendered`    | `source`, `title`, `diagnostics`, `renderDiagnostics`, `figures` used and `missingFigures` |
 | `latex-figure-open` | `name` of the figure the author double-clicked                                             |
+| `latex-zoom`        | `zoom`, as set, and the `scale` it gives (1 is 100%)                                       |
+
+### Zoom
+
+The author zooms from the bar above the preview. `zoom` is what they chose:
+`'auto'` (fits the pane, at most 100%), `'width'` (the page fills the pane),
+`'text'` (the text fills it, margins out of view) or a scale from 0.25 to 4.
+It never changes the PDF. The components don't remember it, but you can:
+
+```js
+paper.zoom = savedZoom ?? 'auto';
+paper.addEventListener('latex-zoom', (e) => save(e.detail.zoom));
+```
 
 ## Supply diagrams and charts
 
