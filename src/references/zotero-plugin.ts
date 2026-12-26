@@ -81,7 +81,10 @@ async function rpc(
     if (code === RPC.pairingRefused) return { ok: false, failure: 'refused' };
     if (code === RPC.pairingBusy) return { ok: false, failure: 'busy' };
     if (code === RPC.forbidden) return { ok: false, failure: 'read-only' };
-    if (code === RPC.invalidParams && /^Unknown tool/.test(String(message)))
+    if (
+      code === RPC.invalidParams &&
+      String(message).startsWith('Unknown tool')
+    )
       return { ok: false, failure: 'outdated' };
     return { ok: false, failure: 'error' };
   }
