@@ -189,6 +189,9 @@ src/
 │                                 #   figures a host supplies, project files (ADR 0033)
 ├── convert/                      # pure: pasted HTML (Word, Google Docs, web) and
 │                                 #   Markdown → LaTeX (ADR 0030)
+├── docx/                         # the Word download (ADR 0038): the render tree →
+│                                 #   WordprocessingML, MathML → OMML (pure, tested),
+│                                 #   and its browser wiring
 ├── share/                        # share for feedback (ADR 0031): the document and
 │                                 #   comments in a link's #fragment, quotes found in
 │                                 #   the source (pure, tested), and its browser wiring
@@ -716,6 +719,8 @@ chosen branch.
   chatbot's answer) arrive as LaTeX; one undo gives the plain text
   (ADR 0030). A document is shared for feedback as a link that holds
   it; the reviewer's comments come back as a link too (ADR 0031).
+  Download also writes the document as a `.docx` for co-authors who use
+  Word, with editable equations and their changes tracked (ADR 0038).
   The same Import button takes a project `.zip` from Overleaf or Prism:
   each project in it becomes a document with its figures and `.bib`
   entries, `\input`/`\include` files merged in, and a report of what
