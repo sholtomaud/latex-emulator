@@ -13,6 +13,8 @@ export interface UiState {
   assistantPinned: boolean;
   /** Its width in CSS pixels, dragged from its left edge. */
   assistantWidth: number;
+  /** Comments and changes show beside the text when there's room (ADR 0035). */
+  reviewMargin: boolean;
   /** An app-level problem the user must act on ('' when none). */
   notice: string;
   /** Edits can't be saved any more (a newer version took the database). */
@@ -26,6 +28,7 @@ export const uiStore = new Store<UiState>({
   assistantOpen: false,
   assistantPinned: true,
   assistantWidth: DEFAULT_WIDTH,
+  reviewMargin: true,
   notice: '',
   readOnly: false,
 });

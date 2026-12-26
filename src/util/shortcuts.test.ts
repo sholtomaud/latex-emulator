@@ -3,6 +3,7 @@ import assert from 'node:assert';
 import {
   isToggleAssistantShortcut,
   isToggleExplorerShortcut,
+  isTrackChangesShortcut,
 } from './shortcuts.ts';
 
 const key = (
@@ -76,4 +77,26 @@ test('Ctrl+Alt+B and ⌘⌥B toggle the assistant (VS Code’s secondary side ba
     isToggleAssistantShortcut(key('n', { ctrlKey: true, altKey: true })),
     false
   );
+});
+
+test('Ctrl/⌘+Shift+E turns Track changes on or off', () => {
+  const on = { ctrlKey: true, shiftKey: true };
+  assert.strictEqual(isTrackChangesShortcut(key('E', on)), true);
+  assert.strictEqual(
+    isTrackChangesShortcut(key('e', { metaKey: true, shiftKey: true })),
+    true
+  );
+  assert.strictEqual(
+    isTrackChangesShortcut(key('e', { ...on, altKey: true })),
+    false
+  );
+  assert.strictEqual(
+    isTrackChangesShortcut(key('e', { ctrlKey: true })),
+    false
+  );
+  assert.strictEqual(
+    isTrackChangesShortcut(key('e', { shiftKey: true })),
+    false
+  );
+  assert.strictEqual(isTrackChangesShortcut(key('b', on)), false);
 });

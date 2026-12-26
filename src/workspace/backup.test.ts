@@ -469,3 +469,75 @@ describe('comments in backups (ADR 0025)', () => {
     assert.deepEqual(newer.comments, []);
   });
 });
+
+describe('tracked changes in backups (ADR 0035)', () => {
+  const record = (updatedAt: number, documentId = 'd1') => ({
+    documentId,
+    source: 'new',
+    tracking: true,
+    changes: [
+      {
+        id: 'c',
+        group: 'c',
+        start: 0,
+        end: 3,
+        old: 'old',
+        author: 'you' as const,
+        at: 1,
+      },
+    ],
+    updatedAt,
+  });
+  const withChanges = () => ({
+    ...snapshot(),
+    changes: [record(30), record(30, 'gone')],
+  });
+
+  test('they come back, and an older backup without them restores', async () => {
+    const r = await readBackup(backupFiles(withChanges(), CREATED));
+    assert.ok(r.ok);
+    assert.deepEqual(r.backup.changes![0], record(30));
+    const manifest = JSON.parse(
+      new TextDecoder().decode(backupFiles(snapshot(), CREATED)[0].bytes)
+    );
+    delete manifest.changes;
+    const files = backupFiles(snapshot(), CREATED);
+    files[0] = {
+      path: 'workspace.json',
+      bytes: new TextEncoder().encode(JSON.stringify(manifest)),
+    };
+    const old = await readBackup(files);
+    assert.ok(old.ok);
+    assert.deepEqual(old.backup.changes, []);
+  });
+
+  test('a malformed record is a damaged backup', async () => {
+    const bad = { ...record(1), source: 7 } as unknown as ReturnType<
+      typeof record
+    >;
+    const r = await readBackup(
+      backupFiles({ ...snapshot(), changes: [bad] }, CREATED)
+    );
+    assert.equal(r.ok, false);
+  });
+
+  test('restore: the newer changes of each known document win', async () => {
+    const r = await readBackup(backupFiles(withChanges(), CREATED));
+    assert.ok(r.ok);
+    const base = {
+      documents: [],
+      versionIds: new Set<string>(),
+      bibFiles: [],
+      images: [],
+      blobShas: new Set<string>(),
+    };
+    const fresh = planRestore(base, r.backup);
+    assert.deepEqual(
+      fresh.changes.map((c) => c.documentId),
+      ['d1']
+    );
+    assert.match(restoreSummary(fresh), /tracked changes in 1 document/);
+    const newer = planRestore({ ...base, changes: [record(40)] }, r.backup);
+    assert.deepEqual(newer.changes, []);
+  });
+});

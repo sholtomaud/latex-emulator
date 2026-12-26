@@ -194,6 +194,9 @@ src/
 │                                 #   the source (pure, tested), and its browser wiring
 ├── comments/                     # comment threads (ADR 0025): anchors that follow
 │                                 #   edits, threads, the controller (pure, tested)
+├── changes/                      # track changes (ADR 0035): the change model, word
+│                                 #   diff, margin stacking, the controller (pure,
+│                                 #   tested), and its browser wiring
 ├── workspace/                    # documents: pure Workspace logic, names, and the
 │                                 #   browser wiring (autosave, import/export)
 ├── components/
@@ -210,6 +213,8 @@ src/
 │   ├── assistant-setup/          # providers, keys and models (a side bar view)
 │   ├── comments-panel/           # the Comments view: threads, reply, resolve,
 │   │                             #   Share for feedback (ADR 0031)
+│   ├── review-margin/            # comments and changes beside the editor (ADR 0035)
+│   ├── change-card/              # one tracked change: Accept, Reject
 │   ├── review-page/              # /review: a shared document, read and commented on
 │   ├── document-explorer/        # the primary side bar (Ctrl/⌘+B): Explorer,
 │   │                             #   Versions, References, Storage, Comments
@@ -839,7 +844,11 @@ chosen branch.
     suggests is looked for in the library and Zotero, and an undefined
     citation's quick fixes offer the closest real references. ✅ Inline
     suggestions (ADR 0036): grey text while typing, Tab accepts, off by
-    default per document. Next: style rules, profiles, audits, Z3.
+    default per document.
+    ✅ Track changes and the review margin (ADR 0035): edits recorded per
+    document, accepted or rejected from cards beside the editor, which
+    also hold the comments; an edit applied from the chat is recorded as
+    the assistant's. Next: style rules, profiles, audits, Z3.
 
 **Rule for every feature above:** the document stays standard LaTeX that
 compiles with pdflatex and the named CTAN packages. Browser conveniences

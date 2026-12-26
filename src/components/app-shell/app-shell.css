@@ -42,6 +42,36 @@
   margin-left: auto;
 }
 
+:host .track-changes {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font: inherit;
+  font-size: 0.875rem;
+  padding: 0.375rem 0.75rem;
+  border: 1px solid var(--boba-border);
+  border-radius: 0.375rem;
+  background: transparent;
+  color: var(--boba-text);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+:host .track-changes:hover {
+  background: var(--boba-border);
+}
+
+:host .track-changes[aria-pressed='true'] {
+  border-color: rgb(13 148 136);
+  background: rgb(13 148 136 / 0.15);
+  font-weight: 600;
+}
+
+:host .track-changes:focus-visible {
+  outline: 2px solid var(--boba-accent);
+  outline-offset: 2px;
+}
+
 :host .toolbar-icon {
   width: 2rem;
   height: 2rem;
@@ -130,7 +160,8 @@
 
 @media (max-width: 768px) {
   :host .brand,
-  :host .doc-name {
+  :host .doc-name,
+  :host .track-changes-text {
     display: none;
   }
 

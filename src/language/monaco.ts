@@ -43,6 +43,7 @@ import {
 import { fixesAt, toMarkers } from './markers.ts';
 import { createPositionMap, selectedLines } from './positions.ts';
 import { plainMarkdown } from './plain-markdown.ts';
+import type { TextEdit as ChangeEdit } from '../changes/changes.ts';
 import { latexCompletionsAt } from './latex-completions.ts';
 import { graphicContextAt } from './graphic-context.ts';
 import { figureReference } from '../embed/figures.ts';
@@ -394,12 +395,17 @@ export interface EditorHooks {
   onAskAboutSelection?: (selection: SelectedText) => void;
   /**
    * The text changed: the edits in the old text's offsets, or `replaced`
-   * when it was set wholesale (another document opened).
+   * when it was set wholesale (another document opened). `version` names
+   * the text: undoing back to it gives the same one.
    */
   onEdits?: (
-    edits: { offset: number; removed: number; inserted: number }[],
-    replaced: boolean
+    edits: ChangeEdit[],
+    how: { replaced: boolean; undoing: boolean; version: number }
   ) => void;
+  /** The layout or the length of the text changed: positions moved. */
+  onLayout?: () => void;
+  /** Scrolled to this many pixels from the top. */
+  onScroll?: (top: number) => void;
   /** "Add Comment" (Ctrl/⌘+Alt+M) on the selection, in offsets. */
   onAddComment?: (range: { start: number; end: number }) => void;
   /** The host's figures, offered in \includegraphics{…}. */
@@ -489,6 +495,21 @@ export interface CommentMark {
   focused: boolean;
 }
 
+/** A tracked change to mark (ADR 0035). */
+export interface ChangeMark {
+  start: number;
+  end: number;
+  /** Deleted text, drawn struck through before `start`. */
+  old: string;
+  /** Shown on hover, as plain text. */
+  hover: string;
+  author: 'you' | 'assistant' | 'reviewer';
+  focused: boolean;
+}
+
+/** The most deleted text drawn in the editor; its card has the rest. */
+const MAX_DELETED = 300;
+
 export interface LatexEditor {
   getValue(): string;
   setValue(value: string): void;
@@ -505,6 +526,19 @@ export interface LatexEditor {
   replace(edit: { start: number; end: number; text: string }): void;
   /** Underline these comment threads. */
   setComments(marks: CommentMark[]): void;
+  /** Mark these tracked changes. */
+  setChanges(marks: ChangeMark[]): void;
+  /** Make these edits as one undo step; false when read-only. */
+  edit(edits: ChangeEdit[]): boolean;
+  /** Names the current text (see EditorHooks.onEdits). */
+  version(): number;
+  /** The selection (or the caret, empty), in offsets. */
+  selection(): { start: number; end: number };
+  /** An offset's line, in pixels from the top of the text. */
+  topOf(offset: number): number;
+  contentHeight(): number;
+  scrollTop(): number;
+  setScrollTop(top: number): void;
   /** Select a range and scroll it into view. */
   reveal(range: { start: number; end: number }): void;
   /** Free Monaco's editor and its text; nothing works after this. */
@@ -585,13 +619,22 @@ export function createLatexEditor(
   editor.onDidChangeModelContent((e) => {
     hooks.onEdits?.(
       e.changes.map((c) => ({
-        offset: c.rangeOffset,
-        removed: c.rangeLength,
-        inserted: c.text.length,
+        start: c.rangeOffset,
+        end: c.rangeOffset + c.rangeLength,
+        text: c.text,
       })),
-      e.isFlush
+      {
+        replaced: e.isFlush,
+        undoing: e.isUndoing || e.isRedoing,
+        version: model.getAlternativeVersionId(),
+      }
     );
     onChange(model.getValue());
+  });
+  editor.onDidLayoutChange(() => hooks.onLayout?.());
+  editor.onDidContentSizeChange(() => hooks.onLayout?.());
+  editor.onDidScrollChange((e) => {
+    if (e.scrollTopChanged) hooks.onScroll?.(e.scrollTop);
   });
   keepKeyList(editor);
   editor.onDidChangeCursorPosition((e) =>
@@ -620,6 +663,12 @@ export function createLatexEditor(
       },
     });
   const commentDecorations = editor.createDecorationsCollection();
+  const changeDecorations = editor.createDecorationsCollection();
+  const rangeOf = (start: number, end: number) => {
+    const a = model.getPositionAt(start);
+    const b = model.getPositionAt(end);
+    return new monaco.Range(a.lineNumber, a.column, b.lineNumber, b.column);
+  };
 
   const selected = (): SelectedText | null => {
     const sel = editor.getSelection();
@@ -698,14 +747,9 @@ export function createLatexEditor(
     focus: () => editor.focus(),
     setReadOnly: (readOnly) => editor.updateOptions({ readOnly }),
     setComments(marks) {
-      const range = (start: number, end: number) => {
-        const a = model.getPositionAt(start);
-        const b = model.getPositionAt(end);
-        return new monaco.Range(a.lineNumber, a.column, b.lineNumber, b.column);
-      };
       commentDecorations.set(
         marks.map((m) => ({
-          range: range(m.start, m.end),
+          range: rangeOf(m.start, m.end),
           options: {
             inlineClassName: m.focused
               ? 'latex-comment latex-comment-focused'
@@ -718,15 +762,72 @@ export function createLatexEditor(
         }))
       );
     },
-    reveal({ start, end }) {
-      const a = model.getPositionAt(start);
-      const b = model.getPositionAt(end);
-      const r = new monaco.Range(
-        a.lineNumber,
-        a.column,
-        b.lineNumber,
-        b.column
+    setChanges(marks) {
+      changeDecorations.set(
+        marks.map((m) => {
+          const who = `latex-change-${m.author}${m.focused ? ' latex-change-focused' : ''}`;
+          // Drawn on one line: ⏎ stands for a deleted line break.
+          const old = m.old.replace(/\n/g, '⏎');
+          return {
+            range: rangeOf(m.start, m.end),
+            options: {
+              description: 'latex-change',
+              showIfCollapsed: true,
+              inlineClassName: `latex-inserted ${who}`,
+              linesDecorationsClassName: `latex-change-gutter ${who}`,
+              hoverMessage: { value: plainMarkdown(m.hover) },
+              stickiness:
+                monaco.editor.TrackedRangeStickiness
+                  .NeverGrowsWhenTypingAtEdges,
+              ...(old
+                ? {
+                    before: {
+                      content:
+                        old.length > MAX_DELETED
+                          ? `${old.slice(0, MAX_DELETED)}…`
+                          : old,
+                      inlineClassName: `latex-deleted ${who}`,
+                      inlineClassNameAffectsLetterSpacing: true,
+                      cursorStops: monaco.editor.InjectedTextCursorStops.None,
+                    },
+                  }
+                : {}),
+            },
+          };
+        })
       );
+    },
+    edit(edits) {
+      if (editor.getOption(monaco.editor.EditorOption.readOnly)) return false;
+      editor.pushUndoStop();
+      const made = editor.executeEdits(
+        'review',
+        edits.map((e) => ({
+          range: rangeOf(e.start, e.end),
+          text: e.text,
+          forceMoveMarkers: true,
+        }))
+      );
+      editor.pushUndoStop();
+      return made;
+    },
+    version: () => model.getAlternativeVersionId(),
+    selection() {
+      const s = editor.getSelection() ?? model.getFullModelRange();
+      return {
+        start: model.getOffsetAt(s.getStartPosition()),
+        end: model.getOffsetAt(s.getEndPosition()),
+      };
+    },
+    topOf(offset) {
+      const p = model.getPositionAt(offset);
+      return editor.getTopForPosition(p.lineNumber, p.column);
+    },
+    contentHeight: () => editor.getContentHeight(),
+    scrollTop: () => editor.getScrollTop(),
+    setScrollTop: (top) => editor.setScrollTop(top),
+    reveal({ start, end }) {
+      const r = rangeOf(start, end);
       editor.setSelection(r);
       editor.revealRangeInCenterIfOutsideViewport(r);
       editor.focus();

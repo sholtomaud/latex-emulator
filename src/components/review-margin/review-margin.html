@@ -1,0 +1,57 @@
+<aside class="margin" aria-label="Review margin">
+  <header class="margin-head">
+    <button type="button" class="margin-button accept-all">Accept all</button>
+    <button type="button" class="margin-button reject-all">Reject all</button>
+    <button
+      type="button"
+      class="margin-button margin-hide"
+      aria-label="Hide the margin"
+      title="Hide the margin (show it again from the Comments view)"
+    >
+      ✕
+    </button>
+  </header>
+  <div class="margin-scroll">
+    <div class="margin-cards">
+      <form class="margin-card margin-draft" aria-label="New comment" hidden>
+        <textarea
+          class="margin-input"
+          rows="3"
+          aria-label="Comment"
+          placeholder="Comment… (Ctrl/⌘ Enter)"
+        ></textarea>
+        <div class="margin-actions">
+          <button type="button" class="margin-button draft-cancel">
+            Cancel
+          </button>
+          <button type="submit" class="margin-button">Comment</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</aside>
+<template class="thread-template">
+  <article class="margin-card margin-thread">
+    <ol class="margin-messages"></ol>
+    <form class="margin-reply">
+      <textarea
+        class="margin-input"
+        rows="1"
+        aria-label="Reply"
+        placeholder="Reply…"
+      ></textarea>
+      <div class="margin-actions">
+        <button type="button" class="margin-button thread-resolve">
+          Resolve
+        </button>
+        <button type="submit" class="margin-button">Reply</button>
+      </div>
+    </form>
+  </article>
+</template>
+<template class="message-template">
+  <li class="margin-message">
+    <span class="message-author"></span>
+    <span class="message-text"></span>
+  </li>
+</template>

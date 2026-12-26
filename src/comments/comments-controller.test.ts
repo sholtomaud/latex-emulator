@@ -172,4 +172,20 @@ describe('CommentsController', () => {
     assert.deepEqual(texts.sort(), ['Cite?', 'Mine']);
     assert.equal(await c.ready('d2'), false);
   });
+
+  test('restored threads are read, not overwritten by the open ones', async () => {
+    const { c, store } = make();
+    await c.openDocument('d1', SRC);
+    c.startComment({ start: 0, end: 6 });
+    await c.addDraft('Old');
+    const [t] = (await store.get('d1'))!;
+    const restored = { ...t, id: 'restored' };
+    c.release('d1');
+    await store.put('d1', [restored]);
+    await c.openDocument('d1', SRC);
+    assert.deepEqual(
+      c.store.getState().threads.map((x) => x.id),
+      ['restored']
+    );
+  });
 });

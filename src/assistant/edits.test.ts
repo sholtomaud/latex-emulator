@@ -119,6 +119,22 @@ describe('EditProposals', () => {
     assert.deepEqual(proposals.pending(), []);
   });
 
+  test('its reason goes with it, for track changes', () => {
+    let note = '';
+    const proposals = new EditProposals({
+      source: () => SRC,
+      replace: (r) => {
+        note = r.note;
+        return true;
+      },
+      settled: () => {},
+    });
+    const e = edit();
+    proposals.add(e);
+    proposals.apply(e);
+    assert.equal(note, 'Shorter.');
+  });
+
   test('a pending edit follows edits made before it', () => {
     const { doc, proposals } = make();
     const first = edit();

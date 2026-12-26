@@ -66,6 +66,8 @@ export class CommentsController {
   });
   private deps: CommentsDeps;
   private timer: ReturnType<typeof setTimeout> | null = null;
+  /** A document whose stored threads are being replaced: don't save it. */
+  private released: string | null = null;
   /** The last openDocument, until its stored threads are in. */
   private opening: Promise<void> = Promise.resolve();
 
@@ -98,6 +100,7 @@ export class CommentsController {
 
   private async load(documentId: string, source: string) {
     await this.flush();
+    this.released = null;
     this.store.setState({
       documentId,
       source,
@@ -242,7 +245,16 @@ export class CommentsController {
     if (this.timer) clearTimeout(this.timer);
     this.timer = null;
     const { documentId, threads } = this.store.getState();
-    if (documentId) await this.deps.store.put(documentId, threads);
+    if (documentId && documentId !== this.released)
+      await this.deps.store.put(documentId, threads);
+  }
+
+  /**
+   * Its stored threads are about to be replaced (a restore): save nothing
+   * over them until the document is opened again.
+   */
+  release(documentId: string) {
+    this.released = documentId;
   }
 
   async forget(documentId: string) {
