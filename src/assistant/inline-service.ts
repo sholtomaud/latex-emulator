@@ -12,6 +12,11 @@ import {
 } from './inline/inline-context.ts';
 import { InlineSuggester } from './inline/inline-suggester.ts';
 import { buildChatRequest } from './providers.ts';
+import type { AiSource } from '../ai-use/provenance.ts';
+import type { TextEdit } from '../changes/changes.ts';
+
+/** The model asked last, which wrote the suggestion on screen. */
+let asked: AiSource | null = null;
 
 export const inlineSuggester = new InlineSuggester({
   setTimer: (fn, ms) => setTimeout(fn, ms),
@@ -20,6 +25,8 @@ export const inlineSuggester = new InlineSuggester({
     const problem = assistant.suggestProblem();
     if (problem) throw new Error(problem);
     const cfg = assistant.suggestConfig();
+    const by: AiSource = { provider: cfg.provider, model: cfg.model };
+    asked = by;
     const request = buildChatRequest(
       cfg,
       INLINE_SYSTEM,
@@ -31,6 +38,7 @@ export const inlineSuggester = new InlineSuggester({
     for await (const piece of streamChat(cfg.provider, request, {
       fetch: (url, init) => fetch(url, init),
       signal,
+      onModel: (model) => (by.model = model),
     })) {
       reply += piece;
       // Leaving the loop cancels the rest of the reply.
@@ -39,6 +47,10 @@ export const inlineSuggester = new InlineSuggester({
     return reply;
   },
 });
+
+/** The model whose suggestion this edit to `source` accepts (ADR 0040). */
+export const acceptedSuggestion = (edit: TextEdit, source: string) =>
+  inlineSuggester.accepts(edit, source) ? asked : null;
 
 /** Follow the switch; a new document, provider or model tries again. */
 let following = '';

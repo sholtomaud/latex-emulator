@@ -1,6 +1,7 @@
 import { Store } from '../core/store.ts';
 import type { Excerpt } from '../assistant/context.ts';
 import type { TextEdit } from '../changes/changes.ts';
+import type { AiSource } from '../ai-use/provenance.ts';
 
 /**
  * What other parts of the app need from the editor without reaching into
@@ -15,7 +16,7 @@ export interface EditorBridgeState {
 export const editorBridge = new Store<EditorBridgeState>({ selection: null });
 
 /**
- * Requests for <latex-editor>: 'insert' (CustomEvent<string>), 'reveal'
+ * Requests for <latex-editor>: 'insert' (CustomEvent<InsertRequest>), 'reveal'
  * (CustomEvent<{ start, end }>: select that range and scroll to it),
  * 'edit' (CustomEvent<EditRequest>: an edit made for someone else) and
  * 'edits' (CustomEvent<TextEdit[]>: track changes' own, made as they are).
@@ -23,10 +24,16 @@ export const editorBridge = new Store<EditorBridgeState>({ selection: null });
  */
 export const editorRequests = new EventTarget();
 
+/** Text of the assistant's, and the model that wrote it (ADR 0040). */
+export interface InsertRequest {
+  text: string;
+  by: AiSource | null;
+}
+
 /** Insert text at the cursor, replacing the selection if there is one. */
-export function requestInsert(text: string): void {
+export function requestInsert(text: string, by: AiSource | null): void {
   editorRequests.dispatchEvent(
-    new CustomEvent<string>('insert', { detail: text })
+    new CustomEvent<InsertRequest>('insert', { detail: { text, by } })
   );
 }
 
@@ -55,6 +62,8 @@ export interface EditRequest {
   end: number;
   text: string;
   author: 'assistant';
+  /** The model that wrote it (ADR 0040). */
+  by: AiSource | null;
   /** Why, shown with the change while tracking (ADR 0035). */
   note?: string;
 }

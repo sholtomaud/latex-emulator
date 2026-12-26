@@ -57,6 +57,20 @@ describe('streamChat', () => {
     assert.equal(seen[0].body, '{}');
   });
 
+  test('tells which model answers, when asked (ADR 0040)', async () => {
+    const models: string[] = [];
+    await collect(
+      streamChat('local', req, {
+        fetch: fakeFetch([
+          'data: {"model":"qwen","choices":[{"delta":{"content":"Hi"}}]}\n\n',
+          'data: {"choices":[]}\n\ndata: {broken\n\ndata: [DONE]\n\n',
+        ]),
+        onModel: (m) => models.push(m),
+      })
+    );
+    assert.deepEqual(models, ['qwen']);
+  });
+
   test('a stream that ends without an end event still returns what came', async () => {
     const parts = await collect(
       streamChat('anthropic', req, {

@@ -108,7 +108,10 @@ export interface EditProposalsDeps {
    * be edited now. The one way an edit reaches the document, so track
    * changes can record it there.
    */
-  replace: (edit: Range & { text: string; note: string }) => boolean;
+  replace: (
+    edit: Range & { text: string; note: string },
+    proposed: ProposedEdit
+  ) => boolean;
   /** An edit was applied or dismissed, or its text is gone. */
   settled: (edit: ProposedEdit) => void;
 }
@@ -162,7 +165,7 @@ export class EditProposals {
     const { start, end, quote, text } = edit;
     if (this.deps.source().slice(start, end) !== quote)
       this.settle(edit, 'gone');
-    else if (this.deps.replace({ start, end, text, note: edit.reason }))
+    else if (this.deps.replace({ start, end, text, note: edit.reason }, edit))
       this.settle(edit, 'applied');
     return edit.status;
   }

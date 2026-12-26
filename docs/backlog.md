@@ -58,6 +58,11 @@ Update it in the same PR that starts, finishes or defers an item.
     manager where there is one, else encrypted); the zotero.org key
     (ADR 0009) could offer Remember through it too.
 
+- **The AI-use record** (#66, ADR 0040): done. Follow-ups: count the
+  questions asked and the reviewer's comments, which put no text in the
+  document; other publishers' wording; changes from agents working through
+  the command layer (#92); and marking the assistant's text in the editor.
+
 - **Track changes and the review margin** (#55, #131, ADR 0035): done.
   Follow-ups: marks on the rendered page (#132), the agent pass that
   proposes tracked changes (#111), changes in project folders and shared

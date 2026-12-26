@@ -72,7 +72,7 @@ const SAVE_DELAY = 500;
 const MAX_HISTORY = 2000;
 
 /** The one edit that turns `a` into `b`. */
-function singleEdit(a: string, b: string): TextEdit {
+export function singleEdit(a: string, b: string): TextEdit {
   const max = Math.min(a.length, b.length);
   let start = 0;
   while (start < max && a[start] === b[start]) start++;
