@@ -63,6 +63,11 @@ Update it in the same PR that starts, finishes or defers an item.
   proposes tracked changes (#111), changes in project folders and shared
   links, and undo for Accept.
 
+- **Notation and number checks** (#83, #61, ADR 0041): twelve lint rules
+  are done. Follow-ups: a notation table to insert (needs a command in the
+  app), units, numbers in the text against the tables, GRIMMER, and the
+  model passes (after #56).
+
 ## Next
 
 In this order (agreed November 2026):

@@ -1,6 +1,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parse } from '../parser/parser.ts';
+import { SAMPLE_DOCUMENT } from '../../store/sample-document.ts';
 import { LINT_RULES, lint } from './lint.ts';
 
 describe('lint', () => {
@@ -39,5 +40,21 @@ describe('lint', () => {
   test('a clean document has no findings', () => {
     const src = "See Figure~\\ref{a}\\ldots{} ``x'' 1--2 \\[y\\] \\label{a}";
     assert.deepEqual(lint(parse(src).root, src), []);
+  });
+
+  test('the starter document has no findings', () => {
+    assert.deepEqual(lint(parse(SAMPLE_DOCUMENT).root, SAMPLE_DOCUMENT), []);
+  });
+
+  test('the notation and number rules run with the rest', () => {
+    const src =
+      '\\[a = b\\label{x}\\] \\ref{x}, 1 of 4 (30\\%), $t(28) = 2.20$, $p = .06$';
+    const codes = lint(parse(src).root, src).map((d) => d.code);
+    for (const code of [
+      'lint/unnumbered-reference',
+      'lint/percentage-of',
+      'lint/test-statistic',
+    ])
+      assert.ok(codes.includes(code), code);
   });
 });
