@@ -17,7 +17,7 @@ export interface CommandSpec {
   /** One-line hover documentation. */
   doc: string;
   /**
-   * Mandatory arguments are keys or names (cite keys, labels, URLs), not
+   * Mandatory arguments are keys or names (cite keys, labels, URLs, files), not
    * text: characters like _ and # are literal there, not errors.
    */
   raw?: boolean;
@@ -505,6 +505,10 @@ for (const name of [
   'pageref',
   'url',
   'doi',
+  'documentclass',
+  'usepackage',
+  'includegraphics',
+  'graphicspath',
 ])
   commands.get(name)!.raw = true;
 
