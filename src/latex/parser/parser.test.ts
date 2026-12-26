@@ -321,6 +321,16 @@ describe('parse: other tokens', () => {
     ]);
   });
 
+  test('file and package names may hold _ (as pdflatex reads them)', () => {
+    for (const source of [
+      '\\includegraphics{my_plot.png}',
+      '\\graphicspath{{my_figs/}}',
+      '\\usepackage{neurips_2026}',
+      '\\documentclass{my_class}',
+    ])
+      assert.deepStrictEqual(codes(source), [], source);
+  });
+
   test('& is allowed inside tabular-like and align environments', () => {
     assert.deepStrictEqual(codes('\\begin{align}a&b\\end{align}'), []);
   });

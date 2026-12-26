@@ -1,0 +1,23 @@
+<dialog class="arxiv" aria-labelledby="arxiv-title">
+  <h2 class="arxiv-title" id="arxiv-title">arXiv package</h2>
+  <p class="arxiv-summary" role="status"></p>
+  <ul class="arxiv-findings" aria-label="Findings"></ul>
+  <h3 class="arxiv-subtitle" id="arxiv-files-title">In the package</h3>
+  <ul class="arxiv-files" aria-labelledby="arxiv-files-title"></ul>
+  <p class="arxiv-unused"></p>
+  <p class="arxiv-note">
+    Checked against arXiv’s published rules, not by arXiv itself. Look through
+    the PDF it makes before you submit.
+  </p>
+  <div class="arxiv-actions">
+    <button type="button" class="arxiv-close">Close</button>
+    <button type="button" class="arxiv-download"></button>
+  </div>
+  <template class="arxiv-finding-template">
+    <li class="arxiv-finding">
+      <span class="arxiv-kind"></span>
+      <span class="arxiv-message"></span>
+      <button type="button" class="arxiv-show">Show</button>
+    </li>
+  </template>
+</dialog>
