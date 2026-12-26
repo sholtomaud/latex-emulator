@@ -76,6 +76,40 @@ export interface ItemDetail extends ItemSummary {
   attachments: { key: string; title: string; contentType: string }[];
 }
 
+/** Something the reader marked in one of an item's attachments. */
+export interface AnnotationDetail {
+  key: string;
+  /** The attachment it is in. */
+  attachment: string;
+  type: string;
+  text: string;
+  comment: string;
+  pageLabel: string;
+  tags: string[];
+}
+
+/** get_annotations' result. */
+export interface ItemAnnotations {
+  annotations: AnnotationDetail[];
+  /** There are more than `limit`. */
+  more: boolean;
+}
+
+/** get_fulltext's result. */
+export interface FullTextResult {
+  attachment: { key: string; title: string; contentType: string };
+  /** The whole text's length, in characters. */
+  length: number;
+  parts: {
+    offset: number;
+    /** Its page in the file, from 1; null when the text has no page breaks. */
+    page: number | null;
+    text: string;
+  }[];
+  /** Where to read on from; null at the end, or for a query. */
+  nextOffset: number | null;
+}
+
 /** Agents' new zettels wait here until the user accepts them (ADR 0024 §3). */
 export const INBOX_TAG = 'zk/inbox';
 

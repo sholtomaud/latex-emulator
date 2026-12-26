@@ -106,6 +106,12 @@ async function regularItem(key: string): Promise<ZoteroItem | null> {
   return item && item.isRegularItem() ? item : null;
 }
 
+/** An attachment kept as a file; null for a linked web page. */
+async function fileAttachment(key: string): Promise<ZoteroItem | null> {
+  const item = await anyItem(key);
+  return item.isFileAttachment() ? item : null;
+}
+
 export const zoteroPort: ZoteroPort = {
   async search(query, limit) {
     const search = new Zotero.Search();
@@ -133,6 +139,21 @@ export const zoteroPort: ZoteroPort = {
     exporter.setTranslator(Zotero.BetterBibTeX ? BETTER_BIBTEX : BIBTEX);
     await exporter.translate();
     return exporter.string;
+  },
+  async annotations(attachmentKey) {
+    const file = await fileAttachment(attachmentKey);
+    return (file?.getAnnotations() ?? []).map((a) => ({
+      key: a.key,
+      type: a.annotationType,
+      text: a.annotationText ?? '',
+      comment: a.annotationComment ?? '',
+      pageLabel: a.annotationPageLabel ?? '',
+      tags: a.getTags().map((t) => t.tag),
+    }));
+  },
+  async fullText(attachmentKey) {
+    const file = await fileAttachment(attachmentKey);
+    return (await file?.attachmentText) ?? '';
   },
   async zettelNotes() {
     const collection = await zettelCollection(false);

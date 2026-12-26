@@ -135,7 +135,15 @@ test('tools/list shows the tools the token’s scopes allow, with schemas', asyn
   assert.deepStrictEqual(
     tools.map((t: { name: string }) => t.name),
     // A read-only token: no zettel_create and friends (write-notes).
-    ['search_items', 'get_item', 'zettel_list', 'zettel_get', 'zettel_search']
+    [
+      'search_items',
+      'get_item',
+      'get_annotations',
+      'get_fulltext',
+      'zettel_list',
+      'zettel_get',
+      'zettel_search',
+    ]
   );
   assert.strictEqual(tools[0].inputSchema.type, 'object');
   assert.deepStrictEqual(tools[0].annotations, { readOnlyHint: true });

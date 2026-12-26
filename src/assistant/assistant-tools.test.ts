@@ -85,6 +85,8 @@ describe('the assistant’s tools (ADR 0025)', () => {
       'comment_resolve',
       'search_items',
       'get_item',
+      'get_annotations',
+      'get_fulltext',
       'zettel_list',
       'zettel_get',
       'zettel_search',

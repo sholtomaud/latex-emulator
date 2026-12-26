@@ -183,7 +183,7 @@ So:
 | `search_items`    | Zotero quick search; each hit with its citation key, title, creators, year, `zotero://` link (and its CSL-JSON with `include_csl`) |
 | `get_item`        | metadata, BibTeX (Better BibTeX's key if installed, else ours, ADR 0008), attachments                                              |
 | `get_annotations` | an item's PDF annotations with page labels                                                                                         |
-| `get_fulltext`    | an attachment's indexed text, by page range                                                                                        |
+| `get_fulltext`    | an attachment's extracted text: a part at a time, or the passages on a `query`, with their pages                                   |
 | `zettel_list`     | zettels by ID prefix (`1a` → the whole branch), in Luhmann order                                                                   |
 | `zettel_get`      | one zettel with its links, sources and neighbours in the sequence                                                                  |
 | `zettel_search`   | full-text search within the Zettelkasten only                                                                                      |
@@ -316,8 +316,18 @@ the app's client, and published as MCP `inputSchema`/`outputSchema`.
      parsing) is unit-tested, and they are on the manual checklist in
      `zotero-plugin/README.md`.
 
-2. **Zettelkasten** (built, plugin 0.3.0: the zettel tools; literature
-   notes, `get_annotations` and `get_fulltext` still to do).
+2. **Zettelkasten** (built, plugin 0.3.0: the zettel tools; 0.4.0:
+   `get_annotations` and `get_fulltext`; literature notes still to do).
+   - `get_fulltext` reads by character offset, not by page range as first
+     planned: a model's context is counted in characters, and a page's
+     length varies. With `query` it returns only the passages with most of
+     its words (rare words count for more), so a claim can be checked
+     against a long paper with a small local model. The text is Zotero's
+     own extraction (`attachmentText`); a passage's page comes from the
+     form feeds in it and is null without them.
+   - The real-Zotero test attaches a PDF and a highlight through a second,
+     test-only plugin (`integration/seed.ts`): Zotero's HTTP server has no
+     way to add an annotation.
    - Zettels are standalone notes in one top-level collection,
      "Zettelkasten" unless renamed in the settings pane, made the first
      time a zettel is written (the maintainer chose standalone notes over

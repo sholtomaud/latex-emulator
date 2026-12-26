@@ -17,6 +17,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
+import { SEED_ID, SEED_PATH, pdf, seedXpi } from './seed.ts';
 import { MCP_PATH, TOKEN_META_KEY, ZOTERO_PORT } from '../src/protocol.ts';
 
 const ZOTERO_DIR = process.env.ZOTERO_DIR;
@@ -163,6 +164,10 @@ before(async () => {
     path.join(tmp, 'zotero/latex-emulator-zotero.xpi'),
     path.join(profile, 'extensions', `${meta.id}.xpi`)
   );
+  fs.writeFileSync(
+    path.join(profile, 'extensions', `${SEED_ID}.xpi`),
+    await seedXpi(meta.zotero)
+  );
   const clients = [
     {
       id: 'agent',
@@ -296,6 +301,8 @@ test('tools/list: a read-only token gets the read tools only', async () => {
   assert.deepStrictEqual(names, [
     'search_items',
     'get_item',
+    'get_annotations',
+    'get_fulltext',
     'zettel_list',
     'zettel_get',
     'zettel_search',
@@ -394,6 +401,67 @@ test('search_items and get_item read the real library', async () => {
 
   const none = await callTool('get_item', { key: 'ZZZZ9999' });
   assert.strictEqual(none.isError, true);
+});
+
+test('get_annotations and get_fulltext read a real PDF', async () => {
+  const { key } = (await callTool('search_items', { query: 'odum' }))
+    .structuredContent.items[0];
+  // Nothing attached yet: no marks, and no text to read.
+  const none = await callTool('get_annotations', { key });
+  assert.deepStrictEqual(none.structuredContent, {
+    annotations: [],
+    more: false,
+  });
+  assert.strictEqual((await callTool('get_fulltext', { key })).isError, true);
+
+  const file = path.join(tmp, 'odum.pdf');
+  fs.writeFileSync(
+    file,
+    pdf([
+      'Energy is the currency of all systems.',
+      'Emergy is the available energy used up to make something.',
+    ])
+  );
+  const seeded = await request(SEED_PATH, {
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      parent: key,
+      path: file,
+      highlight: {
+        text: 'Emergy is the available energy',
+        comment: 'His definition.',
+        pageLabel: '2',
+      },
+    }),
+  });
+  assert.strictEqual(seeded.status, 200, seeded.body);
+  const attachment = seeded.body;
+
+  const marked = await callTool('get_annotations', { key });
+  const [mark] = marked.structuredContent.annotations;
+  assert.deepStrictEqual(
+    { ...mark, key: '' },
+    {
+      key: '',
+      attachment,
+      type: 'highlight',
+      text: 'Emergy is the available energy',
+      comment: 'His definition.',
+      pageLabel: '2',
+      tags: ['definition'],
+    }
+  );
+
+  const whole = (await callTool('get_fulltext', { key })).structuredContent;
+  assert.strictEqual(whole.attachment.key, attachment);
+  assert.match(whole.parts[0].text, /currency of all systems/);
+  assert.match(whole.parts[0].text, /used up to make something/);
+  const found = (await callTool('get_fulltext', { key, query: 'emergy' }))
+    .structuredContent;
+  assert.strictEqual(found.parts.length, 1, JSON.stringify(whole));
+  assert.match(found.parts[0].text, /Emergy is the available energy/);
+  // Zotero separates pages with form feeds, so a passage has its page.
+  assert.strictEqual(found.parts[0].page, 2, JSON.stringify(whole));
 });
 
 test('the app’s simple request works, with CORS for its origin only', async () => {
