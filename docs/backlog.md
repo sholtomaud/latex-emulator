@@ -63,6 +63,12 @@ Update it in the same PR that starts, finishes or defers an item.
   proposes tracked changes (#111), changes in project folders and shared
   links, and undo for Accept.
 
+- **Word round trip** (#52, ADR 0038): the `.docx` download is done. Next:
+  bring a co-author's tracked changes and comments back as changes and
+  comment threads (needs source positions in the render tree, as #132
+  does). Follow-ups: open a set of exports in Word itself, and send the
+  document's own comments along.
+
 ## Next
 
 In this order (agreed November 2026):

@@ -6,7 +6,7 @@ import template from './download-menu.html?raw';
 import style from './download-menu.css?raw';
 
 /**
- * One Download button with the four downloads in a menu (WAI-ARIA menu
+ * One Download button with the downloads in a menu (WAI-ARIA menu
  * button): the toolbar stays minimal, and the choices show when asked for.
  * Ctrl/⌘ P still prints at once (app-shell).
  */
@@ -31,6 +31,8 @@ export class DownloadMenuComponent extends BaseComponent {
       preprint: () => void workspaceActions.preprint(),
       zip: () => void workspaceActions.downloadProject(),
       tex: () => void workspaceActions.download(),
+      word: () =>
+        void import('../../docx/docx-service.ts').then((m) => m.downloadWord()),
     };
 
     this.button.addEventListener('click', () =>
