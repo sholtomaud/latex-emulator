@@ -1,0 +1,54 @@
+<section class="ai-use" aria-label="AI use">
+  <h2 class="ai-title">AI use</h2>
+  <p class="ai-summary"></p>
+  <details class="ai-blocks">
+    <summary>What was recorded</summary>
+    <p class="ai-since"></p>
+    <ol class="ai-list"></ol>
+  </details>
+  <div class="ai-actions">
+    <button
+      type="button"
+      class="ai-button ai-write"
+      title="A statement for the journal or your university, from this record"
+    >
+      Disclosure statement
+    </button>
+    <button
+      type="button"
+      class="ai-button ai-report"
+      title="Each block with its model and what is left of it, as a PDF"
+    >
+      Report (PDF)
+    </button>
+  </div>
+  <div class="ai-statement" hidden>
+    <label class="ai-label"
+      >Disclosure statement
+      <textarea class="ai-text" rows="12"></textarea>
+    </label>
+    <p class="ai-note">
+      Check and edit it before you use it. It says that you reviewed the text,
+      and it knows only about this app’s assistant.
+    </p>
+    <div class="ai-actions">
+      <button type="button" class="ai-button ai-copy">Copy</button>
+      <button
+        type="button"
+        class="ai-button ai-add"
+        title="As a section before the references, replacing the one there"
+      >
+        Add to document
+      </button>
+    </div>
+  </div>
+  <p class="ai-status" role="status"></p>
+  <template class="ai-block-template">
+    <li>
+      <button type="button" class="ai-block" title="Select it in the editor">
+        <span class="ai-quote"></span>
+        <span class="ai-meta"></span>
+      </button>
+    </li>
+  </template>
+</section>

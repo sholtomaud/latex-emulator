@@ -1,6 +1,10 @@
 import { changeRecords, changes } from '../changes/changes-service.ts';
+import { aiUse, aiUseRecords } from '../ai-use/ai-use-service.ts';
+import { report } from '../ai-use/report.ts';
 import { comments, commentRecords } from '../comments/comments-service.ts';
 import { Workspace } from './workspace.ts';
+import type { SavedVersion } from './workspace.ts';
+import { fileNameFor } from './names.ts';
 import { IndexedDbRepository } from '../storage/indexeddb-repository.ts';
 import { MemoryRepository } from '../storage/memory-repository.ts';
 import type { DocumentRepository } from '../storage/types.ts';
@@ -300,6 +304,7 @@ async function snapshot(repo: DocumentRepository): Promise<WorkspaceSnapshot> {
   // Pending typing is saved first, so the backup has the latest anchors.
   await comments.flush();
   await changes.flush();
+  await aiUse.flush();
   return {
     documents,
     versions,
@@ -308,6 +313,7 @@ async function snapshot(repo: DocumentRepository): Promise<WorkspaceSnapshot> {
     blobs,
     comments: await commentRecords.all(),
     changes: await changeRecords.all(),
+    aiUse: await aiUseRecords.all(),
   };
 }
 
@@ -557,6 +563,7 @@ export const storageActions = {
           blobShas: new Set(now.blobs.map((b) => b.sha256)),
           comments: now.comments,
           changes: now.changes,
+          aiUse: now.aiUse,
           untouched: {
             documents: new Set(
               now.documents
@@ -583,9 +590,11 @@ export const storageActions = {
       for (const i of plan.images) await repo.putImage(i.entry, i.blob);
       for (const c of plan.comments) await commentRecords.put(c);
       for (const c of plan.changes) await changeRecords.put(c);
+      for (const r of plan.aiUse) await aiUseRecords.put(r);
       await reload();
       await commentRecords.reload();
       await changeRecords.reload();
+      await aiUseRecords.reload();
       return restoreSummary(plan);
     }),
 };
@@ -606,6 +615,12 @@ async function act(fn: (w: Workspace) => Promise<void> | void): Promise<void> {
   if (!workspace) return;
   await flush();
   await fn(workspace);
+}
+
+/** Keep which text of a new version the assistant wrote (ADR 0040). */
+async function noteAiUse(w: Workspace, saved: SavedVersion): Promise<void> {
+  const text = saved.created && w.exportVersion(saved.id)?.text;
+  if (typeof text === 'string') await aiUse.versionSaved(saved.id, text);
 }
 
 export const workspaceActions = {
@@ -651,6 +666,7 @@ export const workspaceActions = {
       workspaceStore.setState({
         versionStatus: versionSavedMessage(saved, bump),
       });
+      await noteAiUse(w, saved);
       if (saved.created) void folders?.saveVersions();
     }),
   /** Label a version ("submitted"…); an empty label removes it. */
@@ -683,10 +699,45 @@ export const workspaceActions = {
         ? 'patch'
         : 'minor';
       const saved = versionId ? null : await w.saveVersion(bump);
+      if (saved) await noteAiUse(w, saved);
       if (saved?.created) void folders?.saveVersions();
       const id = versionId ?? saved!.id;
       const p = w.preprintOf(id);
       if (p) requestPrint({ source: p.source, title: p.title, stamp: p.stamp });
+    }),
+  /**
+   * Print the AI-use report (ADR 0040) of a version, or of the current text
+   * without one.
+   */
+  aiUseReport: (versionId?: string) =>
+    act((w) => {
+      const { activeId, documents, versions } = workspaceStore.getState();
+      const name = documents.find((d) => d.id === activeId)?.name ?? '';
+      const version = versions.find((v) => v.id === versionId);
+      const state = aiUse.store.getState();
+      const blocks = versionId ? aiUse.versionUse(versionId) : state.blocks;
+      if (!blocks) {
+        workspaceStore.setState({
+          versionStatus: `v${version?.version} has no AI-use record: it was saved before recording began, or in another browser.`,
+        });
+        return;
+      }
+      requestPrint({
+        source: report({
+          name,
+          source: versionId
+            ? (w.exportVersion(versionId)?.text ?? '')
+            : state.source,
+          blocks,
+          version,
+          since: state.since,
+          now: Date.now(),
+        }),
+        title: fileNameFor(
+          `${name}${version ? ` v${version.version}` : ''} AI use`,
+          ''
+        ),
+      });
     }),
   importBib: async (file: File) => {
     if (!library) return;

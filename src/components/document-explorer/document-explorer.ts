@@ -17,6 +17,7 @@ import '../image-panel/image-panel.ts';
 import '../storage-panel/storage-panel.ts';
 import '../assistant-setup/assistant-setup.ts';
 import '../comments-panel/comments-panel.ts';
+import '../ai-use-panel/ai-use-panel.ts';
 import '../zotero-plugin-panel/zotero-plugin-panel.ts';
 import template from './document-explorer.html?raw';
 import style from './document-explorer.css?raw';
@@ -322,6 +323,10 @@ export class DocumentExplorerComponent extends BaseComponent {
     preprint.setAttribute('aria-label', `Preprint v${v.version}`);
     preprint.title = 'Download this version as a preprint PDF';
     preprint.addEventListener('click', () => workspaceActions.preprint(v.id));
+    const aiUse = li.querySelector<HTMLButtonElement>('.version-ai-use')!;
+    aiUse.setAttribute('aria-label', `AI-use report for v${v.version}`);
+    aiUse.title = 'Download this version’s AI-use report as a PDF';
+    aiUse.addEventListener('click', () => workspaceActions.aiUseReport(v.id));
     return li;
   }
 

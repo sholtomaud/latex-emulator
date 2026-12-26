@@ -119,6 +119,9 @@ export type ChatMessage =
       content: string;
       toolCalls?: ToolCall[];
       blocks?: unknown[];
+      /** Who wrote it (ADR 0040); kept, never sent. */
+      provider?: ProviderId;
+      model?: string;
     }
   | {
       role: 'tool';
@@ -374,6 +377,13 @@ export function baseUrlProblem(
   if (u.hostname !== 'localhost' && u.hostname !== '127.0.0.1')
     return 'A local server must be on this computer (localhost or 127.0.0.1).';
   return null;
+}
+
+/** The model a streamed event names: the one that answers (ADR 0040). */
+export function modelNamed(json: unknown): string | null {
+  if (!isRecord(json)) return null;
+  const { model } = isRecord(json.message) ? json.message : json;
+  return typeof model === 'string' && model ? model : null;
 }
 
 /** What one streamed event means: some text, the end, or an error. */

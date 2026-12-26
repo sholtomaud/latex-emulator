@@ -26,6 +26,7 @@ import {
   buildModelsRequest,
 } from './providers.ts';
 import type { ChatMessage, ProviderConfig, ProviderId } from './providers.ts';
+import type { AiSource, Offered } from '../ai-use/provenance.ts';
 
 /** Where conversations are kept, per document. */
 export interface ChatStore {
@@ -46,6 +47,13 @@ export class MemoryChats implements ChatStore {
     this.chats.delete(id);
   }
 }
+
+type ReplyMessage = Extract<ChatMessage, { role: 'assistant' }>;
+const isReply = (m: ChatMessage): m is ReplyMessage => m.role === 'assistant';
+
+/** Who wrote a reply; null for one from before that was recorded. */
+export const writer = (m: ReplyMessage | undefined): AiSource | null =>
+  m?.provider ? { provider: m.provider, model: m.model ?? '' } : null;
 
 export interface AssistantDeps {
   fetch: (url: string, init: RequestInit) => Promise<Response>;
@@ -279,6 +287,27 @@ export class AssistantController {
     this.store.setState({ messages });
   }
 
+  /** The model that proposed an edit of this conversation (ADR 0040). */
+  sourceOf(edit: ProposedEdit): AiSource | null {
+    const { messages } = this.store.getState();
+    const at = messages.findIndex((m) => m.role === 'tool' && m.edit === edit);
+    return writer(messages.slice(0, Math.max(at, 0)).findLast(isReply));
+  }
+
+  /** What the models have written in this conversation, newest first. */
+  offered(): Offered[] {
+    const { messages } = this.store.getState();
+    return messages
+      .flatMap((m): Offered[] =>
+        m.role === 'assistant'
+          ? [{ text: m.content, by: writer(m) }]
+          : m.role === 'tool' && m.edit
+            ? [{ text: m.edit.text, by: this.sourceOf(m.edit) }]
+            : []
+      )
+      .reverse();
+  }
+
   /**
    * An edit was applied, dismissed or lost its text: show it, keep it, and
    * let the model know with the next question. The message is changed in
@@ -372,6 +401,15 @@ export class AssistantController {
       draft: '',
       attachment: null,
     });
+    // Who wrote each reply (ADR 0040): the model named in it, else the one
+    // asked. Set in place: the loop goes on with the same messages.
+    const by = { provider, model: cfg.model };
+    const signed = (h: ChatMessage[]) => {
+      for (const m of h.slice(start.length))
+        if (isReply(m) && !m.provider)
+          Object.assign(m, { provider, model: m.model || cfg.model });
+      return h;
+    };
     const result = await runToolLoop({
       cfg,
       system,
@@ -381,11 +419,13 @@ export class AssistantController {
       signal: abort.signal,
       onUpdate: (h, live) =>
         this.store.setState({
-          messages: live ? [...h, { role: 'assistant', content: live }] : h,
+          messages: live
+            ? [...signed(h), { role: 'assistant', content: live, ...by }]
+            : signed(h),
         }),
     });
     const { toolsRan, error, stopped } = result;
-    let history = result.history;
+    let history = signed(result.history);
     const show = () => this.store.setState({ messages: history });
     this.abort = null;
     if (error && !toolsRan) {

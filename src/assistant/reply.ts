@@ -4,12 +4,14 @@
  * and its signature included), which a tool loop must send back unchanged.
  * Pure: SSE `data:` payloads in, pieces out.
  */
-import { streamEvent } from './providers.ts';
+import { modelNamed, streamEvent } from './providers.ts';
 import type { StreamEvent, ToolCall } from './providers.ts';
 
 export interface Reply {
   text: string;
   toolCalls: ToolCall[];
+  /** The model that answered, as the provider names it (ADR 0040). */
+  model?: string;
   /** Claude only: its content blocks, to send back as they are. */
   blocks?: unknown[];
 }
@@ -39,6 +41,7 @@ interface Partial {
 export class ReplyAssembler {
   private api: 'anthropic' | 'openai';
   private text = '';
+  private model = '';
   /** Claude's blocks by index; tool_use inputs are filled in at the end. */
   private blocks: Record<string, unknown>[] = [];
   private calls: Partial[] = [];
@@ -63,6 +66,7 @@ export class ReplyAssembler {
       return event;
     }
     if (!isRecord(json)) return event;
+    this.model = modelNamed(json) ?? this.model;
     if (this.api === 'anthropic') this.claude(json);
     else this.openai(json);
     return event;
@@ -117,6 +121,7 @@ export class ReplyAssembler {
   }
 
   result(): Reply {
+    const model = this.model ? { model: this.model } : {};
     if (this.api === 'anthropic') {
       // Each tool_use block gets its input, put together from the deltas.
       const blocks = this.blocks.flatMap((b, index) => {
@@ -131,7 +136,7 @@ export class ReplyAssembler {
           name: String(b.name),
           input: b.input as Record<string, unknown>,
         }));
-      return { text: this.text, toolCalls, blocks };
+      return { text: this.text, toolCalls, ...model, blocks };
     }
     return {
       text: this.text,
@@ -142,6 +147,7 @@ export class ReplyAssembler {
         input: parseInput(c.json),
         ...(c.extra ? { extra: c.extra } : {}),
       })),
+      ...model,
     };
   }
 }

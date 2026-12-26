@@ -197,6 +197,9 @@ src/
 ├── changes/                      # track changes (ADR 0035): the change model, word
 │                                 #   diff, margin stacking, the controller (pure,
 │                                 #   tested), and its browser wiring
+├── ai-use/                       # the AI-use record (ADR 0040): blocks the assistant
+│                                 #   wrote and what is left of them, the disclosure
+│                                 #   statement and report (pure, tested), and wiring
 ├── workspace/                    # documents: pure Workspace logic, names, and the
 │                                 #   browser wiring (autosave, import/export)
 ├── components/
@@ -216,6 +219,7 @@ src/
 │   │                             #   Share for feedback (ADR 0031)
 │   ├── review-margin/            # comments and changes beside the editor (ADR 0035)
 │   ├── change-card/              # one tracked change: Accept, Reject
+│   ├── ai-use-panel/             # AI use, in the Versions view (ADR 0040)
 │   ├── review-page/              # /review: a shared document, read and commented on
 │   ├── document-explorer/        # the primary side bar (Ctrl/⌘+B): Explorer,
 │   │                             #   Versions, References, Storage, Comments
@@ -529,7 +533,8 @@ on-screen pages, implement our own lightweight paginator in
   are kept for the session; if the user ticks Remember, they go to one
   vault (`src/storage/vault.ts`): the browser's password manager where it
   has one, else encrypted on this device in their own IndexedDB database.
-  Never `localStorage`, backups or project folders. Share for feedback
+  Never `localStorage`, backups or project folders. The AI-use record
+  (ADR 0040) stays in the browser and its backups. Share for feedback
   (ADR 0031) uploads nothing: the document goes in the link's #fragment,
   which browsers never send to a server, and the reviewer's comments come
   back the same way; whoever has the link can read the document. The plugin checks
@@ -854,7 +859,10 @@ chosen branch.
     ✅ Track changes and the review margin (ADR 0035): edits recorded per
     document, accepted or rejected from cards beside the editor, which
     also hold the comments; an edit applied from the chat is recorded as
-    the assistant's. Next: style rules, profiles, audits, Z3.
+    the assistant's.
+    ✅ The AI-use record (ADR 0040): each accepted block with its model and
+    how much of it survives, a disclosure statement, and a report per
+    version. Next: style rules, profiles, audits, Z3.
 
 **Rule for every feature above:** the document stays standard LaTeX that
 compiles with pdflatex and the named CTAN packages. Browser conveniences

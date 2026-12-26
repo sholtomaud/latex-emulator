@@ -1,0 +1,147 @@
+/* What the assistant wrote in this document (ADR 0040). */
+:host {
+  display: block;
+  border-top: 1px solid var(--boba-border);
+  padding: 0.5rem 0.75rem 0.75rem;
+  font-size: 0.8rem;
+  color: var(--boba-text);
+}
+
+:host .ai-title {
+  margin: 0 0 0.25rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--boba-text-muted);
+}
+
+:host .ai-summary,
+:host .ai-since,
+:host .ai-note {
+  margin: 0 0 0.5rem;
+}
+
+:host .ai-since,
+:host .ai-note,
+:host .ai-meta {
+  font-size: 0.75rem;
+  color: var(--boba-text-muted);
+}
+
+:host .ai-blocks {
+  margin-bottom: 0.5rem;
+}
+
+:host .ai-blocks summary {
+  cursor: pointer;
+}
+
+:host .ai-since {
+  margin-top: 0.25rem;
+}
+
+:host .ai-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 16rem;
+  overflow-y: auto;
+}
+
+:host .ai-block {
+  display: block;
+  width: 100%;
+  padding: 0.25rem 0.375rem;
+  border: none;
+  border-left: 3px solid rgb(124 58 237);
+  margin-bottom: 0.375rem;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+:host .ai-block:disabled {
+  border-left-color: var(--boba-border);
+  cursor: default;
+}
+
+:host .ai-block:hover:enabled {
+  background: var(--boba-border);
+}
+
+:host .ai-quote,
+:host .ai-meta {
+  display: block;
+}
+
+:host .ai-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+:host .ai-button {
+  font: inherit;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--boba-border);
+  border-radius: 0.25rem;
+  background: var(--boba-bg);
+  color: var(--boba-text);
+  cursor: pointer;
+}
+
+:host .ai-button:hover:enabled {
+  background: var(--boba-border);
+}
+
+:host .ai-button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+:host .ai-statement {
+  margin-top: 0.75rem;
+}
+
+:host .ai-statement[hidden] {
+  display: none;
+}
+
+:host .ai-label {
+  display: block;
+  font-weight: 600;
+}
+
+:host .ai-text {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0.25rem 0 0.375rem;
+  padding: 0.375rem;
+  border: 1px solid var(--boba-border);
+  border-radius: 0.25rem;
+  background: var(--boba-bg);
+  color: var(--boba-text);
+  font: inherit;
+  font-weight: 400;
+  resize: vertical;
+}
+
+:host .ai-status {
+  margin: 0.375rem 0 0;
+}
+
+:host .ai-status:empty {
+  display: none;
+}
+
+:host .ai-button:focus-visible,
+:host .ai-block:focus-visible,
+:host .ai-text:focus-visible {
+  outline: 2px solid var(--boba-accent);
+  outline-offset: 1px;
+}
