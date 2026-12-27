@@ -541,3 +541,65 @@ describe('tracked changes in backups (ADR 0035)', () => {
     assert.deepEqual(newer.changes, []);
   });
 });
+
+describe('the AI-use record in backups (ADR 0040)', () => {
+  const record = (updatedAt: number, documentId = 'd1') => ({
+    documentId,
+    source: 'New',
+    since: 1,
+    updatedAt,
+    blocks: [
+      {
+        id: 'a',
+        at: 1,
+        by: { provider: 'local' as const, model: 'm' },
+        via: 'insert' as const,
+        text: 'New',
+        replaced: '',
+        letters: 3,
+        spans: [{ start: 0, end: 3 }],
+      },
+    ],
+    versions: [{ id: 'v', spans: { a: [{ start: 0, end: 3 }] } }],
+  });
+  const base = {
+    documents: [],
+    versionIds: new Set<string>(),
+    bibFiles: [],
+    images: [],
+    blobShas: new Set<string>(),
+  };
+
+  test('the newer record of each known document comes back', async () => {
+    const r = await readBackup(
+      backupFiles(
+        { ...snapshot(), aiUse: [record(30), record(30, 'gone')] },
+        CREATED
+      )
+    );
+    assert.ok(r.ok);
+    const fresh = planRestore(base, r.backup);
+    assert.deepEqual(fresh.aiUse, [record(30)]);
+    assert.match(restoreSummary(fresh), /the AI-use record of 1 document/);
+    const mine = planRestore({ ...base, aiUse: [record(40)] }, r.backup);
+    assert.deepEqual(mine.aiUse, []);
+  });
+
+  test('an older backup has none; a malformed record is damage', async () => {
+    const files = (change: (m: Record<string, unknown>) => void) => {
+      const out = backupFiles(snapshot(), CREATED);
+      const manifest = JSON.parse(new TextDecoder().decode(out[0].bytes));
+      change(manifest);
+      out[0] = {
+        path: 'workspace.json',
+        bytes: new TextEncoder().encode(JSON.stringify(manifest)),
+      };
+      return out;
+    };
+    const old = await readBackup(files((m) => delete m.aiUse));
+    assert.ok(old.ok);
+    assert.deepEqual(old.backup.aiUse, []);
+    const bad = await readBackup(files((m) => (m.aiUse = [{ source: 1 }])));
+    assert.equal(bad.ok, false);
+  });
+});

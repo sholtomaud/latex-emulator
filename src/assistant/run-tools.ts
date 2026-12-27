@@ -106,6 +106,7 @@ export async function runToolLoop(o: LoopOptions): Promise<LoopResult> {
           content: reply.text,
           ...(reply.toolCalls.length ? { toolCalls: reply.toolCalls } : {}),
           ...(reply.blocks ? { blocks: reply.blocks } : {}),
+          ...(reply.model ? { model: reply.model } : {}),
         },
       ];
       live = '';

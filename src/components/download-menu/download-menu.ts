@@ -1,4 +1,6 @@
 import { BaseComponent } from '../../core/base-component.ts';
+import '../arxiv-dialog/arxiv-dialog.ts';
+import type { ArxivDialogComponent } from '../arxiv-dialog/arxiv-dialog.ts';
 import { workspaceActions } from '../../workspace/workspace-service.ts';
 import { requestPrint } from '../../store/print-requests.ts';
 import { menuFocusIndex } from '../../util/menu-keys.ts';
@@ -6,7 +8,7 @@ import template from './download-menu.html?raw';
 import style from './download-menu.css?raw';
 
 /**
- * One Download button with the four downloads in a menu (WAI-ARIA menu
+ * One Download button with the downloads in a menu (WAI-ARIA menu
  * button): the toolbar stays minimal, and the choices show when asked for.
  * Ctrl/⌘ P still prints at once (app-shell).
  */
@@ -30,6 +32,8 @@ export class DownloadMenuComponent extends BaseComponent {
       pdf: () => requestPrint(),
       preprint: () => void workspaceActions.preprint(),
       zip: () => void workspaceActions.downloadProject(),
+      arxiv: () =>
+        void this.querySelector<ArxivDialogComponent>('arxiv-dialog')!.open(),
       tex: () => void workspaceActions.download(),
     };
 

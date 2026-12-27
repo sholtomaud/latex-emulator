@@ -8,6 +8,18 @@ import { straightQuote } from './rules/straight-quote.ts';
 import { duplicateLabel } from './rules/duplicate-label.ts';
 import { displayDollars } from './rules/display-dollars.ts';
 import { missingPackage } from './rules/missing-package.ts';
+import { unnumberedReference } from './rules/unnumbered-reference.ts';
+import { unreferencedEquation } from './rules/unreferenced-equation.ts';
+import { undefinedSymbol } from './rules/undefined-symbol.ts';
+import { symbolNotation } from './rules/symbol-notation.ts';
+import { subscriptFont } from './rules/subscript-font.ts';
+import { symbolRedefined } from './rules/symbol-redefined.ts';
+import { testStatistic } from './rules/test-statistic.ts';
+import { percentageOf } from './rules/percentage-of.ts';
+import { sampleSize } from './rules/sample-size.ts';
+import { grim } from './rules/grim.ts';
+import { tableTotal } from './rules/table-total.ts';
+import { tableDecimals } from './rules/table-decimals.ts';
 
 /** Every lint rule (AGENTS §8), one file each in rules/. */
 export const LINT_RULES: readonly LintRule[] = [
@@ -18,6 +30,18 @@ export const LINT_RULES: readonly LintRule[] = [
   duplicateLabel,
   displayDollars,
   missingPackage,
+  unnumberedReference,
+  unreferencedEquation,
+  undefinedSymbol,
+  symbolNotation,
+  subscriptFont,
+  symbolRedefined,
+  testStatistic,
+  percentageOf,
+  sampleSize,
+  grim,
+  tableTotal,
+  tableDecimals,
 ];
 
 /** Run every rule; findings in source order. */

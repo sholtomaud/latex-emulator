@@ -44,6 +44,15 @@ describe('proseRuns', () => {
     assert.deepEqual(texts('\\multicolumn{2}{c}{Total cost}'), ['Total|cost']);
   });
 
+  test('a \\cmidrule’s trim and range are not prose', () => {
+    assert.deepEqual(
+      texts(
+        '\\begin{tabular}{l}a\\\\\\cmidrule(lr){2-3}\\cmidrule{1-2}b (r) {c}\\end{tabular}'
+      ),
+      ['c', 'a|b|(r)']
+    );
+  });
+
   test('a run ends at a paragraph break; a command’s text arguments are runs of their own', () => {
     assert.deepEqual(texts('a\n\nb \\textbf{c} d'), ['a', 'c', 'b|d']);
   });

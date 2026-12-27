@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test';
 import { editorReady } from '../support/editor.ts';
 
 /**
- * One Download button in the toolbar, with the four downloads in a menu:
+ * One Download button in the toolbar, with the downloads in a menu:
  * the toolbar stays minimal, and the choices appear when asked for.
  */
 
@@ -16,7 +16,7 @@ test.beforeEach(async ({ page }) => {
   await editorReady(page);
 });
 
-test('the toolbar has one Download button; it opens the four downloads', async ({
+test('the toolbar has one Download button; it opens the downloads', async ({
   page,
 }) => {
   const toolbar = page.locator('header.toolbar');
@@ -29,6 +29,7 @@ test('the toolbar has one Download button; it opens the four downloads', async (
     /PDF/,
     /Preprint/,
     /Project/,
+    /arXiv/,
     /\.tex/,
   ]);
   await expect(
@@ -57,7 +58,7 @@ test('keyboard: arrows move, Escape closes and returns to the button', async ({
   await page.keyboard.press('ArrowDown');
   await expect(items.nth(1)).toBeFocused();
   await page.keyboard.press('End');
-  await expect(items.nth(3)).toBeFocused();
+  await expect(items.nth(4)).toBeFocused();
   await page.keyboard.press('ArrowDown');
   await expect(items.nth(0)).toBeFocused();
   await page.keyboard.press('Escape');

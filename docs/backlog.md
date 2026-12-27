@@ -18,6 +18,12 @@ Update it in the same PR that starts, finishes or defers an item.
   Monaco instead of bundling a copy, loading the build from another
   origin (its workers must be same-origin today), and the licensed SDK's
   packaging (#77).
+- **Submission packages** (#51). Done (ADR 0037): the arXiv package with
+  its `.bbl`, and the pre-flight report. Next: a journal class at a time,
+  each with fixtures; submission packs (a journal's limits and required
+  sections as checks); OpenReview; a cover letter from the abstract.
+  Follow-ups: leave comments out of the packed source, and upload a
+  package to arXiv once to confirm it is accepted.
 - **The on-ramp** (roadmap #74, step 2, agreed December 2026), in four
   PRs: ~~import Overleaf and Prism zips~~ (#53, ADR 0028; first because
   Prism deletes its data on shutdown), ~~plain-English errors with
@@ -63,10 +69,21 @@ Update it in the same PR that starts, finishes or defers an item.
   Google Scholar and university library access (#63), primary sources
   where a review is cited, better passage finding for long papers, and
   forgetting a deleted document's hashes.
+
+- **The AI-use record** (#66, ADR 0040): done. Follow-ups: count the
+  questions asked and the reviewer's comments, which put no text in the
+  document; other publishers' wording; changes from agents working through
+  the command layer (#92); and marking the assistant's text in the editor.
+
 - **Track changes and the review margin** (#55, #131, ADR 0035): done.
   Follow-ups: marks on the rendered page (#132), the agent pass that
   proposes tracked changes (#111), changes in project folders and shared
   links, and undo for Accept.
+
+- **Notation and number checks** (#83, #61, ADR 0041): twelve lint rules
+  are done. Follow-ups: a notation table to insert (needs a command in the
+  app), units, numbers in the text against the tables, GRIMMER, and the
+  model passes (after #56).
 
 ## Next
 

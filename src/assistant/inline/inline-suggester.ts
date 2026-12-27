@@ -7,6 +7,7 @@
 import { Store } from '../../core/store.ts';
 import { cleanSuggestion, inlineContextAt } from './inline-context.ts';
 import type { InlineContext } from './inline-context.ts';
+import type { TextEdit } from '../../changes/changes.ts';
 
 export interface InlineDeps {
   /** The model's reply; throws with a readable message. */
@@ -54,6 +55,21 @@ export class InlineSuggester {
   /** The author dismissed the suggestion: don't bring it back. */
   dismiss() {
     this.last = null;
+  }
+
+  /**
+   * This edit to `source` accepts the suggestion, or its next words. The
+   * author typing the same letters does not: those come one at a time.
+   */
+  accepts({ start, end, text }: TextEdit, source: string): boolean {
+    const { last } = this;
+    if (!last || start !== end || text.length < 2) return false;
+    const before = source.slice(0, start);
+    return (
+      source.slice(start) === last.after &&
+      before.startsWith(last.before) &&
+      (last.before + last.text).startsWith(before + text)
+    );
   }
 
   /** What to show after the cursor, or null. */
