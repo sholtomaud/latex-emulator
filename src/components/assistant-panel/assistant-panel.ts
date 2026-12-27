@@ -16,7 +16,9 @@ import { changedPart } from '../../assistant/edits.ts';
 import type { EditStatus, ProposedEdit } from '../../assistant/edits.ts';
 import { citeNote } from '../../assistant/cite-notes.ts';
 import { renameCiteKey } from '../../references/cite-check.ts';
+import { writer } from '../../assistant/assistant-controller.ts';
 import type { AssistantState } from '../../assistant/assistant-controller.ts';
+import type { AiSource } from '../../ai-use/provenance.ts';
 import { PROVIDER_IDS, PROVIDERS } from '../../assistant/providers.ts';
 import type { ProviderId } from '../../assistant/providers.ts';
 import { splitFences } from '../../assistant/fences.ts';
@@ -389,7 +391,9 @@ export class AssistantPanelComponent extends BaseComponent {
       text: string,
       role: 'user' | 'assistant',
       /** Still arriving: a key may be half written. */
-      live: boolean
+      live: boolean,
+      /** Which model wrote it (ADR 0040). */
+      by: () => AiSource | null
     ) => {
       body.replaceChildren();
       for (const seg of splitFences(text)) {
@@ -411,7 +415,7 @@ export class AssistantPanelComponent extends BaseComponent {
         else {
           showInsert(insert);
           insert.addEventListener('click', () => {
-            requestInsert(seg.text);
+            requestInsert(seg.text, by());
             // Works it cites that only Zotero has join the library.
             void citeChecker.ensure(seg.text);
           });
@@ -502,7 +506,11 @@ export class AssistantPanelComponent extends BaseComponent {
               body,
               shown,
               m.role === 'user' ? 'user' : 'assistant',
-              live
+              live,
+              () => {
+                const now = assistant.store.getState().messages[i];
+                return now?.role === 'assistant' ? writer(now) : null;
+              }
             );
         }
       });

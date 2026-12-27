@@ -6,6 +6,7 @@ import { SseParser } from './sse.ts';
 import {
   PROVIDERS,
   errorMessage,
+  modelNamed,
   parseModels,
   streamEvent,
 } from './providers.ts';
@@ -18,6 +19,8 @@ type Fetch = (url: string, init: RequestInit) => Promise<Response>;
 export interface ClientOptions {
   fetch: Fetch;
   signal?: AbortSignal;
+  /** Told the model that answers, when the reply names it (streamChat). */
+  onModel?: (model: string) => void;
 }
 
 async function send(req: HttpRequest, { fetch, signal }: ClientOptions) {
@@ -41,6 +44,14 @@ async function send(req: HttpRequest, { fetch, signal }: ClientOptions) {
   return res;
 }
 
+const named = (data: string) => {
+  try {
+    return modelNamed(JSON.parse(data));
+  } catch {
+    return null;
+  }
+};
+
 /** The reply's text, piece by piece, until the provider says it is done. */
 export async function* streamChat(
   provider: ProviderId,
@@ -56,6 +67,10 @@ export async function* streamChat(
       const payloads = done ? sse.flush() : sse.push(value);
       for (const data of payloads) {
         const event = streamEvent(provider, data);
+        if (options.onModel && data.startsWith('{')) {
+          const model = named(data);
+          if (model) options.onModel(model);
+        }
         if (event.error) throw new Error(event.error);
         if (event.text) yield event.text;
         if (event.done) return;

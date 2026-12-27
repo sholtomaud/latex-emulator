@@ -142,6 +142,31 @@ describe('InlineSuggester', () => {
     assert.equal(await suggest(P), null);
   });
 
+  test('accepting it, whole or its next words, is told from typing (ADR 0040)', async () => {
+    const { s, pass, suggest } = make(() => 'energy into heat.');
+    s.setOn(true);
+    const edit = (start: number, text: string) => ({ start, end: start, text });
+    assert.equal(s.accepts(edit(P.length, 'energy into heat.'), P), false);
+    const r = suggest(P);
+    pass();
+    await r;
+    assert.equal(s.accepts(edit(P.length, 'energy into heat.'), P), true);
+    assert.equal(s.accepts(edit(P.length, 'energy'), P), true);
+    // After typing along.
+    assert.equal(
+      s.accepts(edit(P.length + 2, 'ergy into heat.'), `${P}en`),
+      true
+    );
+    // A letter typed, other words, elsewhere, or over something.
+    assert.equal(s.accepts(edit(P.length, 'e'), P), false);
+    assert.equal(s.accepts(edit(P.length, 'other'), P), false);
+    assert.equal(s.accepts(edit(0, 'energy'), P), false);
+    assert.equal(
+      s.accepts({ start: P.length - 1, end: P.length, text: 'energy' }, P),
+      false
+    );
+  });
+
   test('nowhere to suggest: no request', async () => {
     const { s, asked, timers, suggest } = make(() => 'heat.');
     s.setOn(true);
