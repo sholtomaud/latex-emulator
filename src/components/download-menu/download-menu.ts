@@ -35,6 +35,8 @@ export class DownloadMenuComponent extends BaseComponent {
       arxiv: () =>
         void this.querySelector<ArxivDialogComponent>('arxiv-dialog')!.open(),
       tex: () => void workspaceActions.download(),
+      word: () =>
+        void import('../../docx/docx-service.ts').then((m) => m.downloadWord()),
     };
 
     this.button.addEventListener('click', () =>

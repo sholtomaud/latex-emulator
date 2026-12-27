@@ -31,6 +31,7 @@ test('the toolbar has one Download button; it opens the downloads', async ({
     /Project/,
     /arXiv/,
     /\.tex/,
+    /Word/,
   ]);
   await expect(
     menu(page).getByRole('menuitem', { name: 'Download PDF' })
@@ -58,7 +59,7 @@ test('keyboard: arrows move, Escape closes and returns to the button', async ({
   await page.keyboard.press('ArrowDown');
   await expect(items.nth(1)).toBeFocused();
   await page.keyboard.press('End');
-  await expect(items.nth(4)).toBeFocused();
+  await expect(items.nth(5)).toBeFocused();
   await page.keyboard.press('ArrowDown');
   await expect(items.nth(0)).toBeFocused();
   await page.keyboard.press('Escape');
