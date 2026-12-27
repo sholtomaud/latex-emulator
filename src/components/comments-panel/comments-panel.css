@@ -24,11 +24,14 @@
   line-height: 1.4;
 }
 
-:host .share {
+:host .share,
+:host .cite-check {
   margin-bottom: 0.5rem;
 }
 
-:host .share-status {
+:host .share-status,
+:host .cite-check-status,
+:host .cite-check-note {
   margin: 0.25rem 0;
   color: var(--boba-text-muted);
   font-size: 0.75rem;
@@ -60,6 +63,7 @@
 
 :host .changes[hidden],
 :host .share-status:empty,
+:host .cite-check-status:empty,
 :host .share-link[hidden],
 :host .comments-empty[hidden],
 :host .comment-draft[hidden],

@@ -59,6 +59,10 @@ Update it in the same PR that starts, finishes or defers an item.
     manager where there is one, else encrypted); the zotero.org key
     (ADR 0009) could offer Remember through it too.
 
+- **Citation checker** (#57, ADR 0039): done. Follow-ups: sources through
+  Google Scholar and university library access (#63), primary sources
+  where a review is cited, better passage finding for long papers, and
+  forgetting a deleted document's hashes.
 - **Track changes and the review margin** (#55, #131, ADR 0035): done.
   Follow-ups: marks on the rendered page (#132), the agent pass that
   proposes tracked changes (#111), changes in project folders and shared
