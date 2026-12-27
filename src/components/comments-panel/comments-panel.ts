@@ -7,6 +7,8 @@ import { requestReveal } from '../../store/editor-bridge.ts';
 import { shareStore } from '../../store/share-store.ts';
 import type { ShareState } from '../../store/share-store.ts';
 import { createShareLink } from '../../share/share-service.ts';
+import { citationChecks } from '../../assistant/citation-check-service.ts';
+import type { CitationCheckState } from '../../assistant/review/citation-checks.ts';
 import { changes } from '../../changes/changes-service.ts';
 import type { ChangesState } from '../../changes/changes-controller.ts';
 import { groupChanges } from '../../changes/changes.ts';
@@ -57,13 +59,28 @@ export class CommentsPanelComponent extends BaseComponent {
     shareStore.addEventListener('change', ((e: CustomEvent<ShareState>) =>
       showShare(e.detail)) as EventListener);
 
+    // Citations against their sources (ADR 0039).
+    const check = $<HTMLButtonElement>('.cite-check-button');
+    check.addEventListener('click', () => {
+      if (citationChecks.store.getState().running) citationChecks.stop();
+      else void citationChecks.run();
+    });
+    const showCheck = ({ running, status }: CitationCheckState) => {
+      check.textContent = running ? 'Stop checking' : 'Check citations';
+      $('.cite-check-status').textContent = status;
+    };
+    showCheck(citationChecks.store.getState());
+    citationChecks.store.addEventListener('change', ((
+      e: CustomEvent<CitationCheckState>
+    ) => showCheck(e.detail)) as EventListener);
+
     // Tracked changes, for when the margin is hidden (ADR 0035).
-    const check = $<HTMLInputElement>('.margin-check');
-    check.addEventListener('change', () =>
-      uiStore.setState({ reviewMargin: check.checked })
+    const margin = $<HTMLInputElement>('.margin-check');
+    margin.addEventListener('change', () =>
+      uiStore.setState({ reviewMargin: margin.checked })
     );
     const showSwitch = ({ reviewMargin }: UiState) => {
-      check.checked = reviewMargin;
+      margin.checked = reviewMargin;
     };
     showSwitch(uiStore.getState());
     uiStore.addEventListener('change', ((e: CustomEvent<UiState>) =>
