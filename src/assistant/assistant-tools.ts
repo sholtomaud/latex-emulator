@@ -44,10 +44,12 @@ export interface ToolResult {
   edit?: ProposedEdit;
 }
 
-/** The plugin tools the assistant gets: search, read, and the Zettelkasten. */
+/** The plugin tools the assistant gets: search, read (sources too), and the Zettelkasten. */
 const ZOTERO_TOOLS = new Set([
   'search_items',
   'get_item',
+  'get_annotations',
+  'get_fulltext',
   'zettel_list',
   'zettel_get',
   'zettel_search',

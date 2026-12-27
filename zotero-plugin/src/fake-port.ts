@@ -1,14 +1,19 @@
-import type { PortItem, PortNote, ZoteroPort } from './port.ts';
+import type { PortAnnotation, PortItem, PortNote, ZoteroPort } from './port.ts';
 
 /**
  * An in-memory Zotero for tests: items by key, search by title words, and
  * the Zettelkasten collection's notes (`notes`; `outside` are notes that
- * exist but aren't in the collection).
+ * exist but aren't in the collection). `files` holds what is in the
+ * attachments, by attachment key.
  */
 export function fakePort(
   items: PortItem[],
   notes: PortNote[] = [],
-  outside: PortNote[] = []
+  outside: PortNote[] = [],
+  files: {
+    annotations?: Record<string, PortAnnotation[]>;
+    texts?: Record<string, string>;
+  } = {}
 ): ZoteroPort & { calls: string[]; notes: PortNote[] } {
   const calls: string[] = [];
   let next = 1;
@@ -72,6 +77,14 @@ export function fakePort(
     async getItem(key) {
       calls.push(`get ${key}`);
       return items.find((i) => i.key === key) ?? null;
+    },
+    async annotations(key) {
+      calls.push(`annotations ${key}`);
+      return files.annotations?.[key] ?? [];
+    },
+    async fullText(key) {
+      calls.push(`text ${key}`);
+      return files.texts?.[key] ?? '';
     },
     async bibtex(key) {
       calls.push(`bibtex ${key}`);

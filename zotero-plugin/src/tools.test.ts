@@ -11,6 +11,8 @@ test('the item tools and the zettel tools, published with schemas; read-only hin
     [
       'search_items',
       'get_item',
+      'get_annotations',
+      'get_fulltext',
       'zettel_list',
       'zettel_get',
       'zettel_search',
@@ -30,7 +32,7 @@ test('the item tools and the zettel tools, published with schemas; read-only hin
 });
 
 test('a client sees only the tools its scopes allow', () => {
-  assert.strictEqual(toolsFor(['read']).length, 5);
+  assert.strictEqual(toolsFor(['read']).length, 7);
   assert.strictEqual(toolsFor(['write-notes']).length, 5);
   assert.strictEqual(toolsFor(['write-items']).length, 0);
 });

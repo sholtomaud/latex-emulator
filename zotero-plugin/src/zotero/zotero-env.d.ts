@@ -28,6 +28,16 @@ interface ZoteroItem {
   getField(name: string): string;
   getAttachments(): number[];
   attachmentContentType: string;
+  /** A PDF, EPUB or snapshot kept as a file (not a link to a web page). */
+  isFileAttachment(): boolean;
+  /** The extracted text: Zotero's cached copy, else extracted now. */
+  attachmentText: Promise<string>;
+  /** A file attachment's annotations, in reading order, not the trash's. */
+  getAnnotations(): ZoteroItem[];
+  annotationType: string;
+  annotationText: string | null;
+  annotationComment: string | null;
+  annotationPageLabel: string | null;
   toJSON(): Record<string, unknown>;
 }
 

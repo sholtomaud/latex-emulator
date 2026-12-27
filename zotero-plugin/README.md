@@ -9,8 +9,9 @@ to the LaTeX Emulator and to AI agents such as Claude Code. The design is in
 - **0.2.0:** the app's Zotero search and citation typeahead go through
   the plugin (`search_items` with `include_csl`).
 - **0.3.0:** the Zettelkasten tools (below).
-- **Later:** PDF annotations, full text and literature notes; preprint
-  versions.
+- **0.4.0:** what a source says: `get_annotations` and `get_fulltext`
+  (below).
+- **Later:** literature notes; preprint versions.
 
 ## Install
 
@@ -49,6 +50,18 @@ write zettels; otherwise its token can only read.
 
 The endpoint speaks MCP's streamable HTTP with JSON responses only: no
 SSE, no sessions. `GET` answers 405, as the spec allows.
+
+## Reading a source
+
+Both need only the `read` scope.
+
+| Tool              | Does                                                                                                                                                                                          |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `get_annotations` | what you marked in an item's PDF, EPUB or snapshot: the text, your comment, the page label and tags                                                                                           |
+| `get_fulltext`    | the text Zotero extracts from the attachment: a part at a time (`offset`, `max_chars`), or with `query` the passages with most of its words. `page` counts the file's pages, not printed ones |
+
+A scan without text, or a file that isn't on this computer, has no text
+to read, and the tool says so.
 
 ## The Zettelkasten
 
@@ -109,6 +122,7 @@ New zettels are tagged `zk/inbox`. Removing that tag, in Zotero or with
 | `src/protocol.ts`             | constants and types shared with the app                        | unit                                             |
 | `src/server.ts`               | HTTP → JSON-RPC: Host, Origin, tokens, pairing, MCP            | unit (`server.test.ts`)                          |
 | `src/tools.ts`, `validate.ts` | the tools and their argument schemas                           | unit, against `fake-port.ts`                     |
+| `src/source-tools.ts`         | annotations and full text                                      | unit, and `npm run test:zotero`                  |
 | `src/zettel-tools.ts`         | the Zettelkasten tools                                         | unit, and `npm run test:zotero`                  |
 | `src/luhmann.ts`              | Luhmann IDs: parse, order, siblings, children                  | unit                                             |
 | `src/zettel-note.ts`          | a zettel's note HTML: ID, title, body                          | unit                                             |
