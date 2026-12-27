@@ -181,7 +181,8 @@ src/
 │                                 #   streaming, keys, pane sizing, the tool loop
 │                                 #   (pure, tested), and its browser wiring;
 │                                 #   edits.ts: proposed edits (ADR 0034);
-│                                 #   review/: the reviewing agent (ADR 0025);
+│                                 #   review/: the reviewing agent (ADR 0025) and the
+│                                 #   citation checker (ADR 0039);
 │                                 #   inline/: suggestions while typing (ADR 0036)
 ├── embed/                        # the embeddable components' entry (npm run build:embed
 │                                 #   → dist-embed/) and their pure helpers (ADR 0032);
@@ -530,7 +531,11 @@ on-screen pages, implement our own lightweight paginator in
   its neighbours and comment threads; inline suggestions (ADR 0036), only
   for a document they allowed it to read and switched on ("Suggest as I
   type"), to the same provider: after a pause in typing, up to 3,000
-  characters before the cursor and 800 after it; and our Zotero plugin on `127.0.0.1:23119`, only
+  characters before the cursor and 800 after it; the citation checker
+  (ADR 0039), only when the author clicks "Check citations": each cited
+  DOI to api.crossref.org, for retraction notices, and, for a document
+  they allowed it to read, each citing sentence with its source's
+  abstract, annotations and closest passages to the same provider; and our Zotero plugin on `127.0.0.1:23119`, only
   after the user opens its section, clicks Connect or searches Zotero
   (the References search or the opt-in typeahead, with a connection
   made), carrying the pairing request, the plugin's token and the search
@@ -872,6 +877,9 @@ chosen branch.
     citation's quick fixes offer the closest real references. ✅ Inline
     suggestions (ADR 0036): grey text while typing, Tab accepts, off by
     default per document.
+    ✅ The citation checker (ADR 0039): retraction notices from Crossref,
+    and each citing sentence checked against its source's text,
+    annotations and abstract in Zotero; findings are comments.
     ✅ Track changes and the review margin (ADR 0035): edits recorded per
     document, accepted or rejected from cards beside the editor, which
     also hold the comments; an edit applied from the chat is recorded as

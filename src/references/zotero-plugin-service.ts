@@ -125,7 +125,7 @@ export const zoteroPluginActions = {
       return {
         ok: false,
         message:
-          'Zotero isn’t connected. Ask the author to connect it: References → Zotero plugin → Connect.',
+          'Zotero isn’t connected. To connect it: References → Zotero plugin → Connect.',
       };
     return callPluginTool(fetch, token, name, args);
   },

@@ -13,6 +13,17 @@
       hidden
     />
   </div>
+  <div class="cite-check" aria-label="Citation check" role="group">
+    <button type="button" class="comment-button cite-check-button">
+      Check citations
+    </button>
+    <p class="cite-check-note">
+      Looks for retractions (Crossref gets the DOIs), then asks the assistant’s
+      model whether each source supports your sentence. The model gets the
+      sentence and passages of the source from your Zotero.
+    </p>
+    <p class="cite-check-status" role="status"></p>
+  </div>
   <label class="margin-switch">
     <input type="checkbox" class="margin-check" />
     Show beside the text
@@ -20,8 +31,12 @@
   <section class="changes" aria-label="Tracked changes" hidden>
     <h3 class="changes-title"></h3>
     <div class="comment-actions">
-      <button type="button" class="comment-button accept-all">Accept all</button>
-      <button type="button" class="comment-button reject-all">Reject all</button>
+      <button type="button" class="comment-button accept-all">
+        Accept all
+      </button>
+      <button type="button" class="comment-button reject-all">
+        Reject all
+      </button>
     </div>
     <div class="change-cards"></div>
   </section>
