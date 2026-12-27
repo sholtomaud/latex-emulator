@@ -282,3 +282,20 @@ describe('ReplyAssembler: OpenAI-compatible', () => {
     ]);
   });
 });
+
+test('the model that answered is kept, as each API names it (ADR 0040)', () => {
+  const claude = new ReplyAssembler('anthropic');
+  feedAll(claude, [
+    { type: 'message_start', message: { model: 'claude-opus-5-5' } },
+    { type: 'message_stop' },
+  ]);
+  assert.equal(claude.result().model, 'claude-opus-5-5');
+  const router = new ReplyAssembler('openai');
+  feedAll(router, [
+    { model: 'openai/gpt-x', choices: [{ delta: { content: 'Hi' } }] },
+    { model: '', choices: [] },
+    '[DONE]',
+  ]);
+  assert.equal(router.result().model, 'openai/gpt-x');
+  assert.equal('model' in new ReplyAssembler('openai').result(), false);
+});

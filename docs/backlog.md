@@ -18,6 +18,12 @@ Update it in the same PR that starts, finishes or defers an item.
   Monaco instead of bundling a copy, loading the build from another
   origin (its workers must be same-origin today), and the licensed SDK's
   packaging (#77).
+- **Submission packages** (#51). Done (ADR 0037): the arXiv package with
+  its `.bbl`, and the pre-flight report. Next: a journal class at a time,
+  each with fixtures; submission packs (a journal's limits and required
+  sections as checks); OpenReview; a cover letter from the abstract.
+  Follow-ups: leave comments out of the packed source, and upload a
+  package to arXiv once to confirm it is accepted.
 - **The on-ramp** (roadmap #74, step 2, agreed December 2026), in four
   PRs: ~~import Overleaf and Prism zips~~ (#53, ADR 0028; first because
   Prism deletes its data on shutdown), ~~plain-English errors with
@@ -49,7 +55,8 @@ Update it in the same PR that starts, finishes or defers an item.
   it and connect, and a CI job running it in a real Zotero 10. Phase 2's
   zettel tools are done (plugin 0.3.0). The assistant calls them,
   and the reviewing agent makes zettels from a document's citations
-  (ADR 0025). Next, phase 2's rest: `get_annotations`, `get_fulltext`, `literature_note_create`.
+  (ADR 0025). `get_annotations` and `get_fulltext` are done (plugin
+  0.4.0). Next, phase 2's rest: `literature_note_create`.
   Follow-ups:
   - a scheduled CI run against Zotero's latest release, so a new Zotero
     that breaks the plugin is noticed before users update;
@@ -57,6 +64,11 @@ Update it in the same PR that starts, finishes or defers an item.
   - ~~one way of keeping secrets~~ (done: one vault, the password
     manager where there is one, else encrypted); the zotero.org key
     (ADR 0009) could offer Remember through it too.
+
+- **The AI-use record** (#66, ADR 0040): done. Follow-ups: count the
+  questions asked and the reviewer's comments, which put no text in the
+  document; other publishers' wording; changes from agents working through
+  the command layer (#92); and marking the assistant's text in the editor.
 
 - **Track changes and the review margin** (#55, #131, ADR 0035): done.
   Follow-ups: marks on the rendered page (#132), the agent pass that
@@ -68,6 +80,11 @@ Update it in the same PR that starts, finishes or defers an item.
   comment threads (needs source positions in the render tree, as #132
   does). Follow-ups: open a set of exports in Word itself, and send the
   document's own comments along.
+
+- **Notation and number checks** (#83, #61, ADR 0041): twelve lint rules
+  are done. Follow-ups: a notation table to insert (needs a command in the
+  app), units, numbers in the text against the tables, GRIMMER, and the
+  model passes (after #56).
 
 ## Next
 
@@ -94,8 +111,8 @@ In this order (agreed November 2026):
    for agents' notes) and, later, preprint versions. Four phases:
    - ~~skeleton, pairing and read tools, and a CI job with a real
      Zotero~~ (done);
-   - ~~Zettelkasten tools~~ (done, plugin 0.3.0; literature notes,
-     annotations and full text still to do);
+   - ~~Zettelkasten tools~~ (done, plugin 0.3.0; annotations and full
+     text, 0.4.0; literature notes still to do);
    - ~~Zotero search and typeahead through the plugin~~ (done, plugin
      0.2.0); a document's references as a collection;
    - preprint versions with linked project files.

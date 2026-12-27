@@ -1,4 +1,6 @@
 import { BaseComponent } from '../../core/base-component.ts';
+import '../arxiv-dialog/arxiv-dialog.ts';
+import type { ArxivDialogComponent } from '../arxiv-dialog/arxiv-dialog.ts';
 import { workspaceActions } from '../../workspace/workspace-service.ts';
 import { requestPrint } from '../../store/print-requests.ts';
 import { menuFocusIndex } from '../../util/menu-keys.ts';
@@ -30,6 +32,8 @@ export class DownloadMenuComponent extends BaseComponent {
       pdf: () => requestPrint(),
       preprint: () => void workspaceActions.preprint(),
       zip: () => void workspaceActions.downloadProject(),
+      arxiv: () =>
+        void this.querySelector<ArxivDialogComponent>('arxiv-dialog')!.open(),
       tex: () => void workspaceActions.download(),
       word: () =>
         void import('../../docx/docx-service.ts').then((m) => m.downloadWord()),

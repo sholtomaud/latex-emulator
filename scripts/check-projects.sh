@@ -5,6 +5,10 @@
 # pdflatex, then bibtex when the document has a \bibliography, then pdflatex
 # twice. A folder fails on a LaTeX or BibTeX error, a missing file, or an
 # undefined citation or reference. Needs TeX Live (ADR 0015, phase A).
+#
+# An arXiv package (arxiv-<name>/, ADR 0037) brings its .bbl, so bibtex isn't
+# run on it, as arXiv wouldn't. The .bbl must be the one real bibtex writes
+# for <name>/, byte for byte.
 set -eu
 DIR="$1"
 failed=0
@@ -21,7 +25,9 @@ for project in "$DIR"/*/; do
     failed=1
     continue
   fi
-  if grep -q '\\bibdata' "$project/$name.aux"; then
+  if [ -f "$project/$name.bbl" ]; then
+    : # arXiv uses the package's own .bbl
+  elif grep -q '\\bibdata' "$project/$name.aux"; then
     if ! (cd "$project" && bibtex "$name" >/dev/null); then
       echo "✗ $name: bibtex failed"
       cat "$project/$name.blg"
@@ -41,5 +47,17 @@ for project in "$DIR"/*/; do
     continue
   fi
   echo "✓ $name"
+done
+# After the loop: bibtex has now written every project's own .bbl.
+for bbl in "$DIR"/arxiv-*/*.bbl; do
+  [ -f "$bbl" ] || continue
+  name=$(basename "$bbl" .bbl)
+  real="$DIR/${name#arxiv-}/${name#arxiv-}.bbl"
+  if cmp "$bbl" "$real"; then
+    echo "✓ $name.bbl is what bibtex writes"
+  else
+    echo "✗ $name.bbl differs from bibtex's"
+    failed=1
+  fi
 done
 exit $failed

@@ -200,11 +200,17 @@ src/
 ├── changes/                      # track changes (ADR 0035): the change model, word
 │                                 #   diff, margin stacking, the controller (pure,
 │                                 #   tested), and its browser wiring
+├── ai-use/                       # the AI-use record (ADR 0040): blocks the assistant
+│                                 #   wrote and what is left of them, the disclosure
+│                                 #   statement and report (pure, tested), and wiring
 ├── workspace/                    # documents: pure Workspace logic, names, and the
 │                                 #   browser wiring (autosave, import/export)
+├── submission/                   # the arXiv package and its pre-flight report
+│                                 #   (pure, tested), and its browser wiring (ADR 0037)
 ├── components/
 │   ├── app-shell/                # layout: editor | preview split, toolbar
 │   ├── download-menu/            # the toolbar's one Download button + menu (ADR 0022)
+│   ├── arxiv-dialog/             # the arXiv pre-flight report (ADR 0037)
 │   ├── latex-editor/             # Monaco host element
 │   ├── latex-preview/            # the app's preview: PreviewFrame fed by the stores
 │   ├── latex-document/           # embeddable preview + print, files set by the host (ADR 0032)
@@ -219,6 +225,7 @@ src/
 │   │                             #   Share for feedback (ADR 0031)
 │   ├── review-margin/            # comments and changes beside the editor (ADR 0035)
 │   ├── change-card/              # one tracked change: Accept, Reject
+│   ├── ai-use-panel/             # AI use, in the Versions view (ADR 0040)
 │   ├── review-page/              # /review: a shared document, read and commented on
 │   ├── document-explorer/        # the primary side bar (Ctrl/⌘+B): Explorer,
 │   │                             #   Versions, References, Storage, Comments
@@ -468,7 +475,11 @@ on-screen pages, implement our own lightweight paginator in
   verbatim, keys and arguments that aren't text. Done (ADR 0026): a tie
   before `\ref`/`\cite`, `"` used as a quote, `...` instead of `\ldots`,
   a hyphen in a number range, `$$` display math, duplicate labels; and
-  a command from a package the preamble doesn't load (ADR 0029). The
+  a command from a package the preamble doesn't load (ADR 0029). Checks on
+  notation and numbers (ADR 0041): references to unnumbered equations,
+  labelled equations nothing refers to, symbols the text never introduces,
+  one symbol written two ways or given two meanings, p-values, percentages,
+  table totals and decimals, sample sizes, and impossible means. The
   parser's own errors explain themselves in plain English and carry
   one-click fixes (ADR 0029: braces, maths delimiters, special
   characters, environments, misspelt names, maths commands in text). Still
@@ -532,7 +543,8 @@ on-screen pages, implement our own lightweight paginator in
   are kept for the session; if the user ticks Remember, they go to one
   vault (`src/storage/vault.ts`): the browser's password manager where it
   has one, else encrypted on this device in their own IndexedDB database.
-  Never `localStorage`, backups or project folders. Share for feedback
+  Never `localStorage`, backups or project folders. The AI-use record
+  (ADR 0040) stays in the browser and its backups. Share for feedback
   (ADR 0031) uploads nothing: the document goes in the link's #fragment,
   which browsers never send to a server, and the reviewer's comments come
   back the same way; whoever has the link can read the document. The plugin checks
@@ -667,7 +679,8 @@ run `npx playwright install --with-deps chromium`.
 - **LaTeX projects:** installs TeX Live and runs `npm run check:projects`:
   the starter document and every fixture, exported as the app's project
   folder, compile with pdflatex + bibtex with no undefined citations or
-  references (ADR 0015).
+  references (ADR 0015). Their arXiv packages compile without bibtex, and
+  each `.bbl` is byte for byte bibtex's (ADR 0037).
 - **Zotero:** downloads a pinned Zotero for Linux and runs
   `npm run test:zotero` under Xvfb: the freshly built plugin in a clean
   profile, driven over HTTP (ADR 0024). On failure it uploads Zotero's log.
@@ -725,6 +738,8 @@ chosen branch.
   each project in it becomes a document with its figures and `.bib`
   entries, `\input`/`\include` files merged in, and a report of what
   the emulator doesn't support (ADR 0028).
+  The Download menu's arXiv package holds the `.tex`, its `.bbl` and the
+  figures used, after a report of what arXiv would refuse (ADR 0037).
   In Chromium, a document's project folder can be saved to and opened from
   a folder on disk with the File System Access API (ADR 0015 phase B); a
   change made in the folder is never overwritten without asking. Saved
@@ -832,7 +847,8 @@ chosen branch.
     environments in `\begin{`/`\end{`, and labels in `\ref{`
     (`src/language/latex-completions.ts`, #128).
     ✅ Project zip export with a CI check that the sample compiles in real
-    pdflatex (ADR 0015, phase A). ✅ Offline-first PWA: service worker,
+    pdflatex (ADR 0015, phase A). ✅ The arXiv package and its pre-flight
+    report (ADR 0037, the first part of #51). ✅ Offline-first PWA: service worker,
     update prompt, installable manifest (ADR 0021).
 14. The writing assistant (ADR 0023). ✅ Step 1: a chat pane (pinned or
     floating, resizable, Ctrl/⌘+Alt+B), Assistant setup, and Claude,
@@ -859,7 +875,10 @@ chosen branch.
     ✅ Track changes and the review margin (ADR 0035): edits recorded per
     document, accepted or rejected from cards beside the editor, which
     also hold the comments; an edit applied from the chat is recorded as
-    the assistant's. Next: style rules, profiles, audits, Z3.
+    the assistant's.
+    ✅ The AI-use record (ADR 0040): each accepted block with its model and
+    how much of it survives, a disclosure statement, and a report per
+    version. Next: style rules, profiles, audits, Z3.
 
 **Rule for every feature above:** the document stays standard LaTeX that
 compiles with pdflatex and the named CTAN packages. Browser conveniences

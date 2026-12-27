@@ -4,6 +4,7 @@ export type DownloadName =
   | 'Download PDF'
   | 'Download Preprint'
   | 'Download project (.zip)'
+  | 'Download arXiv package (.zip)'
   | 'Download .tex';
 
 /** Choose a download from the toolbar's Download menu. */

@@ -34,11 +34,31 @@ export interface PortNote {
   related: string[];
 }
 
+/** What the reader marked in an attachment: a highlight, a note, … */
+export interface PortAnnotation {
+  key: string;
+  /** Zotero's type: highlight, underline, note, text, image or ink. */
+  type: string;
+  /** The marked text; empty for notes, images and ink. */
+  text: string;
+  /** The reader's own words. */
+  comment: string;
+  pageLabel: string;
+  tags: string[];
+}
+
 export interface ZoteroPort {
   /** Regular items (not notes or attachments) in the user's library. */
   search(query: string, limit: number): Promise<PortItem[]>;
   getItem(key: string): Promise<PortItem | null>;
   bibtex(key: string): Promise<string>;
+  /** An attachment's annotations, in reading order. */
+  annotations(attachmentKey: string): Promise<PortAnnotation[]>;
+  /**
+   * An attachment's text as Zotero extracts it for its own search, empty
+   * when there is none (a scan, a file not on this computer).
+   */
+  fullText(attachmentKey: string): Promise<string>;
   /** Standalone notes in the Zettelkasten collection, not in the trash. */
   zettelNotes(): Promise<PortNote[]>;
   /** A new standalone note in the collection (made if missing); its key. */

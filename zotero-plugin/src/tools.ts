@@ -4,6 +4,7 @@ import { validate } from './validate.ts';
 import type { Schema } from './validate.ts';
 import { ToolError, itemSummary } from './tool-base.ts';
 import type { Tool } from './tool-base.ts';
+import { SOURCE_TOOLS } from './source-tools.ts';
 import { ZETTEL_TOOLS } from './zettel-tools.ts';
 
 export { ToolError } from './tool-base.ts';
@@ -76,6 +77,7 @@ export const TOOLS: Tool[] = [
       return { item: detail };
     },
   },
+  ...SOURCE_TOOLS,
   ...ZETTEL_TOOLS,
 ];
 

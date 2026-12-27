@@ -59,7 +59,12 @@ export const toolDeps: AssistantToolDeps = {
 /** The edits the chat proposes, until the author decides (ADR 0034). */
 export const proposals = new EditProposals({
   source: () => documentStore.getState().source,
-  replace: (edit) => requestEdit({ ...edit, author: 'assistant' }),
+  replace: (edit, proposed) =>
+    requestEdit({
+      ...edit,
+      author: 'assistant',
+      by: assistant.sourceOf(proposed),
+    }),
   settled: (edit) => {
     assistant.editSettled(edit);
     // Works it cites that only Zotero has join the library.

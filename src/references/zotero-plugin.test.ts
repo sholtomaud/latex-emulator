@@ -392,3 +392,16 @@ test('callPluginTool: the tool’s result, its error text, or what to do', async
   const r2 = await callPluginTool(down.fetch, 'tok', 'zettel_list', {});
   assert.match(!r2.ok ? r2.message : '', /^Zotero didn’t answer/);
 });
+
+test('a tool an older plugin doesn’t have: update the plugin', async () => {
+  const old = async () => ({
+    status: 200,
+    json: async () => ({
+      jsonrpc: '2.0',
+      id: 1,
+      error: { code: -32602, message: 'Unknown tool get_fulltext.' },
+    }),
+  });
+  const r = await callPluginTool(old, 'tok', 'get_fulltext', {});
+  assert.match(r.ok ? '' : r.message, /Update the LaTeX Emulator plugin/);
+});

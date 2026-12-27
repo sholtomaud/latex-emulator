@@ -9,12 +9,18 @@
  * files become the document's Images at their base names, as importing them
  * in the app does. The folders come from the same buildProject() the app
  * uses, so this checks the app's layout, not a copy of it.
+ *
+ * Each is also written as its arXiv package (ADR 0037), in arxiv-<folder>/,
+ * with buildArxivPackage(). They all compile, so a pre-flight that finds a
+ * blocking problem in one is wrong, and fails here.
  */
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { existsSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { buildProject } from '../src/workspace/project.ts';
 import type { ProjectInput } from '../src/workspace/project.ts';
+import { buildArxivPackage } from '../src/submission/arxiv-package.ts';
+import { preflight } from '../src/submission/preflight.ts';
 import { SAMPLE_DOCUMENT } from '../src/store/sample-document.ts';
 import { SAMPLE_REFERENCES } from '../src/store/sample-references.ts';
 
@@ -53,18 +59,41 @@ for (const name of readdirSync('fixtures').sort()) {
   });
 }
 
-let missing = 0;
+const bstStyles = Object.fromEntries(
+  readdirSync('src/assets/bst')
+    .filter((f) => f.endsWith('.bst'))
+    .map((f) => [
+      f.slice(0, -4),
+      readFileSync(join('src/assets/bst', f), 'utf8'),
+    ])
+);
+
+function write(path: string, bytes: Uint8Array) {
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, bytes);
+}
+
+let problems = 0;
 for (const input of inputs) {
   const project = buildProject(input);
   for (const name of project.missingBibs) {
     console.error(`${project.folder}: ${name}.bib is not in its library`);
-    missing++;
+    problems++;
   }
-  for (const f of project.files) {
-    const path = join(out, f.path);
-    mkdirSync(dirname(path), { recursive: true });
-    writeFileSync(path, f.bytes);
-  }
+  for (const f of project.files) write(join(out, f.path), f.bytes);
   console.log(`${project.folder}: ${project.files.length} files`);
+
+  const arxiv = { ...input, name: `arxiv ${input.name}`, bstStyles };
+  const { files, bibliography } = buildArxivPackage(arxiv);
+  for (const f of files)
+    write(join(out, `arxiv-${project.folder}`, f.path), f.bytes);
+  console.log(
+    `arxiv-${project.folder}: ${files.length} files, bibliography: ${bibliography}`
+  );
+  for (const f of preflight(arxiv))
+    if (f.severity === 'error') {
+      console.error(`arxiv-${project.folder}: ${f.code}: ${f.message}`);
+      problems++;
+    }
 }
-if (missing) process.exit(1);
+if (problems) process.exit(1);

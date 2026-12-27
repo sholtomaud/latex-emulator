@@ -91,7 +91,12 @@ describe('AssistantController', () => {
     const s = c.store.getState();
     assert.deepEqual(s.messages, [
       { role: 'user', content: 'How do I italicise?' },
-      { role: 'assistant', content: 'Use \\emph.' },
+      {
+        role: 'assistant',
+        content: 'Use \\emph.',
+        provider: 'local',
+        model: '',
+      },
     ]);
     assert.equal(s.streaming, false);
     assert.equal(s.error, '');
@@ -279,6 +284,8 @@ describe('AssistantController', () => {
     assert.deepEqual(s.messages.at(-1), {
       role: 'assistant',
       content: 'part\n\n[Stopped.]',
+      provider: 'local',
+      model: '',
     });
   });
 
@@ -458,5 +465,59 @@ describe('proposed edits and citations in the conversation (ADR 0034)', () => {
     await c.openDocument('d1', 'A');
     await c.send('Q', '');
     assert.deepEqual(checked, ['\\cite{a_b}']);
+  });
+});
+
+describe('who wrote what (ADR 0040)', () => {
+  test('each reply is kept with its provider and model, and none is sent', async () => {
+    const { c, sent, chats } = make([['One'], ['Two']]);
+    localSetup(c);
+    c.setModel('local', 'qwen');
+    await c.openDocument('d1', 'Thesis');
+    await c.send('Hi', '');
+    c.setModel('local', 'llama');
+    await c.send('Again', '');
+    const by = (model: string) => ({ provider: 'local', model });
+    assert.deepEqual(c.offered(), [
+      { text: 'Two', by: by('llama') },
+      { text: 'One', by: by('qwen') },
+    ]);
+    assert.deepEqual((await chats.get('d1'))![1], {
+      role: 'assistant',
+      content: 'One',
+      ...by('qwen'),
+    });
+    assert.deepEqual((sent[1].body!.messages as unknown[])[2], {
+      role: 'assistant',
+      content: 'One',
+    });
+  });
+
+  test('a proposed edit is by the model whose reply called the tool', async () => {
+    const { c, chats } = make();
+    const edit: ProposedEdit = {
+      start: 0,
+      end: 1,
+      quote: 'a',
+      text: 'b',
+      reason: '',
+      status: 'pending',
+    };
+    const reply = { role: 'assistant' as const, content: '' };
+    await chats.put('d1', [
+      { role: 'user', content: 'x' },
+      { ...reply, provider: 'gemini', model: 'g' },
+      { role: 'tool', callId: '1', name: 'document_edit', content: '', edit },
+      reply,
+    ]);
+    await c.openDocument('d1', 'Thesis');
+    assert.deepEqual(c.sourceOf(edit), { provider: 'gemini', model: 'g' });
+    // Not in this conversation, or from before models were kept.
+    assert.equal(c.sourceOf({ ...edit }), null);
+    assert.deepEqual(c.offered(), [
+      { text: '', by: null },
+      { text: 'b', by: { provider: 'gemini', model: 'g' } },
+      { text: '', by: { provider: 'gemini', model: 'g' } },
+    ]);
   });
 });

@@ -35,7 +35,7 @@ export const TOOL_GUIDE = `You have tools; use them rather than telling the auth
 - The document: document_read and document_edit (only where the author allowed it). To change the text, call document_edit once for each change, quoting only the words that change and enough around them to find them; the author sees each edit and applies or dismisses it, so don't repeat it in a code block. If you may not read the document, give the replacement in a code block instead.
 - References: references_search finds what the author can already cite. Use it, then search_items in Zotero, before you cite anything.
 - Comments: comments_list, comment_add (on an exact quote), comment_reply, comment_resolve (only threads you opened).
-- Zotero: search_items and get_item for references; zettel_list, zettel_search and zettel_get to see the Zettelkasten; zettel_create, zettel_update, zettel_link and zettel_tag to change it.
+- Zotero: search_items and get_item for references; get_annotations and get_fulltext (with a query) for what a source says; zettel_list, zettel_search and zettel_get to see the Zettelkasten; zettel_create, zettel_update, zettel_link and zettel_tag to change it.
 - A zettel holds one claim of the author's own, not a source's: a declarative title, a short body in the author's words, linked to the sources it draws on (find them with search_items, by citation key or title). Search the Zettelkasten first so you don't repeat a zettel. New zettels are tagged zk/inbox for the author to accept.`;
 
 /** The system prompt: the tool guide if tools are on, the document if allowed. */
