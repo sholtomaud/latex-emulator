@@ -26,6 +26,19 @@ async function openApp(page: Page, width = 1280, height = 800) {
   await page.evaluate(() => document.fonts.ready);
 }
 
+/**
+ * Opening a side bar resizes the editor, and Monaco shows its vertical
+ * scrollbar for about 500ms afterwards. Wait for it to hide, so the
+ * snapshot doesn't depend on how fast the machine takes it.
+ */
+async function scrollbarHidden(page: Page) {
+  await expect(
+    page
+      .locator('latex-editor .monaco-scrollable-element > .scrollbar.vertical')
+      .first()
+  ).toHaveClass(/\binvisible\b/);
+}
+
 test.describe('visual', () => {
   // The storage status quotes the browser's usage, which changes run to
   // run: pin what navigator.storage says so snapshots stay exact.
@@ -53,16 +66,7 @@ test.describe('visual', () => {
       page.getByRole('navigation', { name: 'Documents' })
     ).toBeVisible();
     await page.mouse.move(0, 0); // no hover state
-    // Opening the explorer resizes the editor, and Monaco shows its
-    // vertical scrollbar for about 500ms afterwards. Wait for it to hide, so
-    // the snapshot doesn't depend on how fast the machine takes it.
-    await expect(
-      page
-        .locator(
-          'latex-editor .monaco-scrollable-element > .scrollbar.vertical'
-        )
-        .first()
-    ).toHaveClass(/\binvisible\b/);
+    await scrollbarHidden(page);
     await expect(page).toHaveScreenshot('app-shell-explorer.png');
   });
 
@@ -73,6 +77,7 @@ test.describe('visual', () => {
       page.getByRole('complementary', { name: 'Assistant' })
     ).toBeVisible();
     await page.mouse.move(0, 0); // no hover state
+    await scrollbarHidden(page);
     await expect(page).toHaveScreenshot('app-shell-assistant.png');
   });
 
