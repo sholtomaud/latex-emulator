@@ -18,6 +18,12 @@ Update it in the same PR that starts, finishes or defers an item.
   Monaco instead of bundling a copy, loading the build from another
   origin (its workers must be same-origin today), and the licensed SDK's
   packaging (#77).
+- **Submission packages** (#51). Done (ADR 0037): the arXiv package with
+  its `.bbl`, and the pre-flight report. Next: a journal class at a time,
+  each with fixtures; submission packs (a journal's limits and required
+  sections as checks); OpenReview; a cover letter from the abstract.
+  Follow-ups: leave comments out of the packed source, and upload a
+  package to arXiv once to confirm it is accepted.
 - **The on-ramp** (roadmap #74, step 2, agreed December 2026), in four
   PRs: ~~import Overleaf and Prism zips~~ (#53, ADR 0028; first because
   Prism deletes its data on shutdown), ~~plain-English errors with

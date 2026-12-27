@@ -61,6 +61,19 @@
       role="menuitem"
       tabindex="-1"
       class="download-item"
+      data-action="arxiv"
+      aria-label="Download arXiv package (.zip)"
+    >
+      <span class="item-name">arXiv package (.zip)</span>
+      <span class="item-help"
+        >Checks what arXiv would refuse, then packs it with its .bbl</span
+      >
+    </button>
+    <button
+      type="button"
+      role="menuitem"
+      tabindex="-1"
+      class="download-item"
       data-action="tex"
       aria-label="Download .tex"
     >
@@ -68,4 +81,5 @@
       <span class="item-help">Just this document's source</span>
     </button>
   </div>
+  <arxiv-dialog></arxiv-dialog>
 </div>
