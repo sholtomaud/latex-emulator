@@ -1,0 +1,38 @@
+<section class="agents" aria-label="Agents">
+  <h2 class="agents-title">Agents</h2>
+  <p class="agents-intro">
+    An AI agent outside this app can work on the open document, if you let it.
+    Each agent has its own permission for each document.
+  </p>
+  <ul class="agents-list"></ul>
+  <p class="agents-note"></p>
+  <details class="agents-log">
+    <summary class="agents-log-title"></summary>
+    <ol class="agents-calls"></ol>
+    <button type="button" class="agents-clear">Clear the log</button>
+  </details>
+  <template class="agent-template">
+    <li class="agent">
+      <label class="agent-choice">
+        <span class="agent-name"></span>
+        <select class="agent-access">
+          <option value="none">No access</option>
+          <option value="read">Read</option>
+          <option value="propose">Read, comment and propose edits</option>
+          <option value="edit">Read and edit, also in Zotero</option>
+        </select>
+      </label>
+    </li>
+  </template>
+  <template class="call-template">
+    <li class="call">
+      <p class="call-line">
+        <span class="call-command"></span>
+        <span class="call-who"></span>
+      </p>
+      <p class="call-intent"></p>
+      <p class="call-args"></p>
+      <p class="call-outcome"></p>
+    </li>
+  </template>
+</section>

@@ -25,6 +25,7 @@ export interface PreparedEdit extends Range {
 
 /** How long the typeset document is, measured in the preview. */
 export interface Layout {
+  /** Lines of text, mathematics left out. */
   lines: number;
   /** From its height: the browser decides the real pages when printing. */
   estimated_pages: number;

@@ -5,8 +5,9 @@ Open work on the assistant, its tools, our Zotero plugin, the embeddable compone
 ## In progress
 
 - **The command layer** (#92, ADR 0053), in three PRs. Done: the commands,
-  with the assistant's tools moved onto them. Next: permissions for each
-  agent, the call log and WebMCP; then the local MCP bridge. Follow-ups:
+  with the assistant's tools moved onto them; permissions for each agent,
+  the call log and WebMCP (ADR 0054). Next: the local MCP bridge.
+  Follow-ups: an origin trial token for WebMCP on the published site;
   the app's own buttons calling the commands, and a named author for an
   agent's comments and tracked changes.
 

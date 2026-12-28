@@ -20,6 +20,8 @@ export const DECLARATION =
 
 export function sourceName(by: AiSource | null): string {
   if (!by) return 'a model that was not recorded';
+  if (by.provider === 'agent')
+    return by.model ? `the AI agent ${by.model}` : 'an AI agent';
   if (by.provider === 'local') {
     // llama.cpp names a model by its file: leave the folders out.
     const file = by.model.replace(/^.*[\\/]/, '').replace(/\.gguf$/i, '');
@@ -96,14 +98,16 @@ const CAME: Record<Via, string> = {
 /** How a block came in, and how much of it is left in `source`. */
 export function blockLine(b: AiBlock, source: string): string {
   const share = remaining(b, source);
-  if (share === null) return `${CAME[b.via]}; added no words`;
+  const came =
+    b.by?.provider === 'agent' ? 'An edit an agent made' : CAME[b.via];
+  if (share === null) return `${came}; added no words`;
   const left =
     share === 1
       ? 'all still there'
       : share === 0
         ? 'none left'
         : `${Math.min(99, Math.max(1, Math.round(share * 100)))}% still there`;
-  return `${CAME[b.via]}; ${wordCount(countWords(b.text))}, ${left}`;
+  return `${came}; ${wordCount(countWords(b.text))}, ${left}`;
 }
 
 const list = (items: string[], and: string, comma = ', ') =>

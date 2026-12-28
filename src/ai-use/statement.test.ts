@@ -58,6 +58,17 @@ describe('what is said about a source', () => {
       'Gemini (Google)'
     );
     assert.equal(sourceName(null), 'a model that was not recorded');
+    // An agent from outside says only its own name (ADR 0054).
+    const agent = (model: string) => ({ provider: 'agent' as const, model });
+    assert.equal(sourceName(agent('Claude Code')), 'the AI agent Claude Code');
+    assert.equal(sourceName(agent('')), 'an AI agent');
+    assert.match(
+      blockLine(
+        block('One two', { by: agent('Claude Code'), via: 'edit' }),
+        SOURCE
+      ),
+      /^An edit an agent made; 2 words, all still there$/
+    );
   });
 });
 

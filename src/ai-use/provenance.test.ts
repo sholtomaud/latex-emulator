@@ -230,6 +230,11 @@ describe('records from storage or a backup', () => {
   };
   test('a good one comes back as it was', () => {
     assert.deepEqual(parseAiUseRecord(record), record);
+    const byAgent = {
+      ...record,
+      blocks: [{ ...block, by: { provider: 'agent', model: 'Claude Code' } }],
+    };
+    assert.deepEqual(parseAiUseRecord(byAgent), byAgent);
     assert.deepEqual(
       parseAiUseRecord({ ...record, blocks: [{ ...block, by: null }] })!
         .blocks[0].by,

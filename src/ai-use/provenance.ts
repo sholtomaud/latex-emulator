@@ -13,7 +13,8 @@ import type { ProviderId } from '../assistant/providers.ts';
 
 /** The model that wrote something. */
 export interface AiSource {
-  provider: ProviderId;
+  /** 'agent': an outside agent (ADR 0054), which says only its own name. */
+  provider: ProviderId | 'agent';
   /** '' when a local server didn't say. */
   model: string;
 }
@@ -327,13 +328,17 @@ function parseBlock(v: unknown, length: number): AiBlock | null {
   if (!VIAS.includes(via as Via)) return null;
   const known =
     isObj(by) &&
-    PROVIDER_IDS.includes(by.provider as ProviderId) &&
+    (by.provider === 'agent' ||
+      PROVIDER_IDS.includes(by.provider as ProviderId)) &&
     typeof by.model === 'string';
   return {
     id,
     at,
     by: known
-      ? { provider: by.provider as ProviderId, model: by.model as string }
+      ? {
+          provider: by.provider as AiSource['provider'],
+          model: by.model as string,
+        }
       : null,
     via: via as Via,
     text,
