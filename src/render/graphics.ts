@@ -18,6 +18,8 @@ export interface GraphicsBox {
   /** Clockwise quarter turns are counter-clockwise in TeX: 0, 90, 180, 270. */
   rotate: 0 | 90 | 180 | 270;
   draft: boolean;
+  /** What the image shows, for people who can't see it: alt={…}. */
+  alt?: string;
   /** Keys we ignore (unsupported), as written. */
   problems: string[];
 }
@@ -47,6 +49,7 @@ export function graphicsBox(
 ): GraphicsBox {
   const problems: string[] = [];
   let draft = false;
+  let alt: string | undefined;
   const keepAspect = options.some(([k]) => k === 'keepaspectratio');
   const nat = { ...natural };
   for (const [key, value] of options) {
@@ -98,6 +101,8 @@ export function graphicsBox(
       if (turn % 180 !== 0) box = { width: box.height, height: box.width };
     } else if (key === 'draft') draft = value !== 'false';
     else if (key === 'final') draft = false;
+    // graphicx.sty has had it since 2021; pdflatex ignores it.
+    else if (key === 'alt') alt = plainAlt(value ?? '');
     else if (
       key !== 'keepaspectratio' &&
       key !== 'natwidth' &&
@@ -106,5 +111,19 @@ export function graphicsBox(
       problems.push(UNSUPPORTED.has(key) ? key : raw);
   }
   apply();
-  return { width: box.width, height: box.height, rotate, draft, problems };
+  return {
+    width: box.width,
+    height: box.height,
+    rotate,
+    draft,
+    ...(alt === undefined ? {} : { alt }),
+    problems,
+  };
 }
+
+/** Alternative text is plain: only escapes and spacing are undone. */
+const plainAlt = (s: string) =>
+  s
+    .replace(/\\([%&#$_{}])/g, '$1')
+    .replace(/~|\s+/g, ' ')
+    .trim();

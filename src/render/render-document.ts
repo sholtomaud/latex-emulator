@@ -1117,10 +1117,18 @@ class Renderer {
       );
     const pt = (n: number) => `${Number(n.toFixed(3))}pt`;
     const size = (w: number, h: number) => `width: ${pt(w)}; height: ${pt(h)}`;
+    // The alt attribute is the name (hosts open figures by it); what the
+    // image shows takes its place in src/accessible/ (ADR 0046).
+    const alt: Record<string, string> =
+      box.alt === undefined ? {} : { 'data-alt': box.alt };
     const placeholder = (label: string) =>
       h(
         'span',
-        { class: 'graphic placeholder', style: size(box.width, box.height) },
+        {
+          class: 'graphic placeholder',
+          style: size(box.width, box.height),
+          ...alt,
+        },
         [label]
       );
     if (!image || name === null) {
@@ -1169,6 +1177,7 @@ class Renderer {
       class: 'graphic',
       src: image.url,
       alt: name,
+      ...alt,
       style: turned ? size(box.height, box.width) : size(box.width, box.height),
     });
     return box.rotate

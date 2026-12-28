@@ -1,4 +1,6 @@
 import { BaseComponent } from '../../core/base-component.ts';
+import '../access-dialog/access-dialog.ts';
+import type { AccessDialogComponent } from '../access-dialog/access-dialog.ts';
 import '../arxiv-dialog/arxiv-dialog.ts';
 import type { ArxivDialogComponent } from '../arxiv-dialog/arxiv-dialog.ts';
 import '../revision-dialog/revision-dialog.ts';
@@ -36,6 +38,8 @@ export class DownloadMenuComponent extends BaseComponent {
       zip: () => void workspaceActions.downloadProject(),
       arxiv: () =>
         void this.querySelector<ArxivDialogComponent>('arxiv-dialog')!.open(),
+      html: () =>
+        void this.querySelector<AccessDialogComponent>('access-dialog')!.open(),
       revision: () =>
         void this.querySelector<RevisionDialogComponent>(
           'revision-dialog'

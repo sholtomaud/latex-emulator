@@ -29,7 +29,19 @@ const ALLOWED_TAGS = new Set([
   'td',
   'img',
 ]);
-const ALLOWED_ATTRS = new Set(['class', 'data-env', 'colspan', 'alt']);
+const ALLOWED_ATTRS = new Set([
+  'class',
+  'data-env',
+  'colspan',
+  'alt',
+  // What assistive technology is told (src/accessible, ADR 0046).
+  'role',
+  'aria-level',
+  'aria-label',
+  'aria-hidden',
+  'data-label',
+  'data-name',
+]);
 /**
  * The only inline styles the renderer generates: p{…} widths, image boxes,
  * listings' unit widths, margins and rule settings, and algorithms' glyph
@@ -88,6 +100,7 @@ const MATH_ATTRS = new Set([
   'minsize',
   'maxsize',
   'columnalign',
+  'data-label',
 ]);
 
 /**

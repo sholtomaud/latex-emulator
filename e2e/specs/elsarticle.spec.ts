@@ -38,9 +38,10 @@ test.describe('elsarticle', () => {
     await expect(doc.locator('.els-keywords')).toHaveText(
       'Keywords:  emergy, estuary'
     );
-    await expect(doc.getByRole('heading', { level: 2 })).toHaveText(
-      '1.Introduction'
-    );
+    await expect(doc.getByRole('heading', { level: 2 })).toHaveText([
+      'Abstract',
+      '1.Introduction',
+    ]);
     await expect(doc.locator('section.footnotes p')).toHaveText([
       '∗Corresponding author',
       'Email address: ada@example.org (Ada Lovelace)',
