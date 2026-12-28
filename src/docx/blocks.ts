@@ -82,8 +82,11 @@ export const run = (content: string, props: RunProps = {}) =>
 export const TAB = x('w:tab');
 export const BREAK = x('w:br');
 
-/** Text as w:t; a soft hyphen and a line's end have their own elements. */
-export function text(s: string): string {
+/**
+ * Text as w:t; a soft hyphen and a line's end have their own elements.
+ * `src` is the source it came from, never written to a file (ADR 0045).
+ */
+export function text(s: string, src?: string): string {
   return s
     .split(/([\u00ad\n\t])/)
     .map((part) =>
@@ -95,7 +98,7 @@ export function text(s: string): string {
             ? BREAK
             : part === '\t'
               ? TAB
-              : x('w:t', { 'xml:space': 'preserve' }, escapeXml(part))
+              : x('w:t', { 'xml:space': 'preserve', src }, escapeXml(part))
     )
     .join('');
 }

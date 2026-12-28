@@ -36,6 +36,35 @@ describe('CommentsController', () => {
     assert.deepEqual(await store.get('d1'), [t]);
   });
 
+  test('threads from a Word file, with replies; not twice', async () => {
+    const { c } = make();
+    await c.openDocument('d1', SRC);
+    const items = [
+      {
+        anchor: { start: 0, end: 6 },
+        resolved: true,
+        messages: [
+          { name: 'Jane', at: 5, text: ' Why? ' },
+          { name: '', at: null, text: 'Because.' },
+        ],
+      },
+      { anchor: { start: 0, end: 6 }, resolved: false, messages: [] },
+    ];
+    assert.equal(await c.addThreads(items), 1);
+    const [t] = c.store.getState().threads;
+    assert.deepEqual(t.anchor, { start: 0, end: 6, quote: 'Energy' });
+    assert.equal(t.status, 'resolved');
+    assert.equal(t.openedBy, 'reviewer');
+    assert.deepEqual(t.messages[0], {
+      author: 'reviewer',
+      name: 'Jane',
+      text: 'Why?',
+      at: 5,
+    });
+    assert.equal(t.messages[1].text, 'Because.');
+    assert.equal(await c.addThreads(items), 0);
+  });
+
   test('an empty selection or an empty comment makes nothing', async () => {
     const { c } = make();
     await c.openDocument('d1', SRC);

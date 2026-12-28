@@ -6,6 +6,7 @@
 import type { ArticleGeometry } from '../latex/classes/article.ts';
 import { FONTS, TAB, fonts, paraXml, paragraph, run, text } from './blocks.ts';
 import type { Align } from './blocks.ts';
+import { EXPORT_PROPERTY } from './reader.ts';
 import {
   BULLETS,
   BULLET_LABELS,
@@ -447,6 +448,29 @@ export function coreXml(title: string, now: Date): string {
   );
 }
 
+/** The file's own properties: which export it is (ADR 0045). */
+export const customXml = (exportId: string): string =>
+  XML_HEADER +
+  x(
+    'Properties',
+    {
+      xmlns:
+        'http://schemas.openxmlformats.org/officeDocument/2006/custom-properties',
+      'xmlns:vt':
+        'http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes',
+    },
+    x(
+      'property',
+      {
+        // The format id every custom property has.
+        fmtid: '{D5CDD505-2E9C-101B-9397-08002B2CF9AE}',
+        pid: 2,
+        name: EXPORT_PROPERTY,
+      },
+      x('vt:lpwstr', {}, escapeXml(exportId))
+    )
+  );
+
 export function contentTypesXml(parts: string[], images: string[]): string {
   const TYPES: Record<string, string> = {
     'word/document.xml': `${WORD_TYPE}.document.main+xml`,
@@ -458,6 +482,8 @@ export function contentTypesXml(parts: string[], images: string[]): string {
     'word/footer2.xml': `${WORD_TYPE}.footer+xml`,
     'docProps/core.xml':
       'application/vnd.openxmlformats-package.core-properties+xml',
+    'docProps/custom.xml':
+      'application/vnd.openxmlformats-officedocument.custom-properties+xml',
   };
   const byExtension = (Extension: string, ContentType: string) =>
     x('Default', { Extension, ContentType });

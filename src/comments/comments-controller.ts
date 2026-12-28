@@ -189,6 +189,42 @@ export class CommentsController {
     return added.length;
   }
 
+  /**
+   * Threads from a co-author's Word file (ADR 0045), with their replies.
+   * One that is here already, from the same file, isn't added again.
+   * Returns how many were.
+   */
+  async addThreads(
+    items: {
+      anchor: Range;
+      resolved: boolean;
+      messages: { name: string; at: number | null; text: string }[];
+    }[]
+  ): Promise<number> {
+    const { source, threads } = this.store.getState();
+    const now = this.deps.now();
+    const keyOf = (m: { name?: string; text: string }) =>
+      `${m.name ?? ''}\n${m.text.trim()}`;
+    const known = new Set(threads.map((t) => keyOf(t.messages[0])));
+    const added = items
+      .filter((i) => i.messages.length && !known.has(keyOf(i.messages[0])))
+      .map(({ anchor, resolved, messages }): Thread => ({
+        id: this.deps.newId(),
+        anchor: { ...anchor, quote: source.slice(anchor.start, anchor.end) },
+        openedBy: 'reviewer',
+        status: resolved ? 'resolved' : 'open',
+        messages: messages.map((m) => ({
+          author: 'reviewer',
+          ...(m.name ? { name: m.name } : {}),
+          text: m.text.trim(),
+          at: m.at ?? now,
+        })),
+        updatedAt: now,
+      }));
+    if (added.length) await this.commit(sortThreads([...threads, ...added]));
+    return added.length;
+  }
+
   async reply(id: string, author: Author, text: string) {
     await this.update(id, (t) => addMessage(t, author, text, this.deps.now()));
   }

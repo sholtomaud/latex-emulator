@@ -26,6 +26,8 @@ export interface Change {
   /** The text that was there; empty for an insertion. */
   old: string;
   author: Author;
+  /** A reviewer's name. */
+  name?: string;
   at: number;
   /** Why, in the assistant's words. */
   note?: string;
@@ -34,6 +36,7 @@ export interface Change {
 /** Whose edit it is. */
 export interface By {
   author: Author;
+  name?: string;
   at: number;
   newId: () => string;
   /** One suggestion's edits share a group; typed changes each have their own. */
@@ -80,7 +83,9 @@ export const baseText = (source: string, changes: Change[]) =>
   before(source, changes, 0, source.length);
 
 const same = (c: Change, by: By) =>
-  c.author === by.author && (by.group === undefined || c.group === by.group);
+  c.author === by.author &&
+  c.name === by.name &&
+  (by.group === undefined || c.group === by.group);
 
 /** The edit reaches into the change, not just up to its edge. */
 const reachesInto = (c: Change, e: TextEdit) =>
@@ -139,6 +144,7 @@ function track(
         end: end + delta,
         old,
         author: by.author,
+        ...(by.name ? { name: by.name } : {}),
         at: by.at,
         ...(by.note ? { note: by.note } : {}),
       };
@@ -225,6 +231,7 @@ export interface ChangeGroup {
   id: string;
   changes: Change[];
   author: Author;
+  name?: string;
   at: number;
   note?: string;
 }
@@ -240,6 +247,7 @@ export function groupChanges(changes: Change[]): ChangeGroup[] {
         id: c.group,
         changes: [c],
         author: c.author,
+        ...(c.name ? { name: c.name } : {}),
         at: c.at,
         ...(c.note ? { note: c.note } : {}),
       });
@@ -270,7 +278,7 @@ const isNum = (v: unknown): v is number =>
 
 function parseChange(v: unknown, from: number, length: number): Change | null {
   if (!isObj(v)) return null;
-  const { id, group, start, end, old, author, at, note } = v;
+  const { id, group, start, end, old, author, name, at, note } = v;
   if (typeof id !== 'string' || typeof group !== 'string') return null;
   if (!Number.isInteger(start) || !Number.isInteger(end)) return null;
   const [a, b] = [start as number, end as number];
@@ -279,6 +287,7 @@ function parseChange(v: unknown, from: number, length: number): Change | null {
   if (author !== 'you' && author !== 'assistant' && author !== 'reviewer')
     return null;
   if (note !== undefined && typeof note !== 'string') return null;
+  if (name !== undefined && typeof name !== 'string') return null;
   return {
     id,
     group,
@@ -286,6 +295,7 @@ function parseChange(v: unknown, from: number, length: number): Change | null {
     end: b,
     old,
     author,
+    ...(name === undefined ? {} : { name }),
     at,
     ...(note === undefined ? {} : { note }),
   };
