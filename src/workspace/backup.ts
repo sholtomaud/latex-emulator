@@ -15,6 +15,8 @@ import { parseChangeRecord } from '../changes/changes.ts';
 import type { ChangeRecord } from '../changes/changes.ts';
 import { parseAiUseRecord } from '../ai-use/provenance.ts';
 import type { AiUseRecord } from '../ai-use/provenance.ts';
+import { parsePaper } from '../career/submissions.ts';
+import type { PaperRecord } from '../career/submissions.ts';
 import { parseProvenance } from '../provenance/record.ts';
 import type { ProvenanceRecord } from '../provenance/record.ts';
 import type { Thread } from '../comments/threads.ts';
@@ -55,6 +57,7 @@ export interface WorkspaceSnapshot {
   aiUse?: AiUseRecord[];
   /** Timestamps and deposits; absent before them (ADR 0060). */
   provenance?: ProvenanceRecord[];
+  papers?: PaperRecord[];
 }
 
 export interface Backup extends Omit<WorkspaceSnapshot, 'blobs'> {
@@ -73,6 +76,7 @@ export interface CurrentWorkspace {
   changes?: ChangeRecord[];
   aiUse?: AiUseRecord[];
   provenance?: ProvenanceRecord[];
+  papers?: PaperRecord[];
   /**
    * Starter items nobody has edited (the sample document and references.bib
    * a fresh browser creates). They give way to the backup's copies.
@@ -95,6 +99,7 @@ export interface RestorePlan {
   changes: ChangeRecord[];
   aiUse: AiUseRecord[];
   provenance: ProvenanceRecord[];
+  papers: PaperRecord[];
   /** Items left alone because this browser's copy is the same or newer. */
   unchanged: number;
 }
@@ -124,6 +129,7 @@ export function backupFiles(
     changes: s.changes ?? [],
     aiUse: s.aiUse ?? [],
     provenance: s.provenance ?? [],
+    papers: s.papers ?? [],
   };
   const files: ZipFile[] = [
     {
@@ -302,6 +308,15 @@ export async function readBackup(files: ZipFile[]): Promise<Result> {
             if (!record) throw new Damaged();
             return record;
           });
+    // And where each paper is.
+    const papers: PaperRecord[] =
+      m.papers === undefined
+        ? []
+        : list(m.papers).map((r) => {
+            const record = parsePaper(r);
+            if (!record) throw new Damaged();
+            return record;
+          });
 
     // A version's hash is what its preprint stamp prints: it must be right.
     for (const v of versions)
@@ -348,6 +363,7 @@ export async function readBackup(files: ZipFile[]): Promise<Result> {
         changes,
         aiUse,
         provenance,
+        papers,
       },
     };
   } catch (e) {
@@ -454,6 +470,9 @@ export function planRestore(current: CurrentWorkspace, b: Backup): RestorePlan {
   const provenance = (b.provenance ?? []).filter(
     (r) => known.has(r.documentId) && newer(mineProvenance.get(r.documentId), r)
   );
+  // A paper needn't have a document here.
+  const minePapers = new Map((current.papers ?? []).map((r) => [r.id, r]));
+  const papers = (b.papers ?? []).filter((r) => newer(minePapers.get(r.id), r));
   return {
     remove,
     documents,
@@ -464,6 +483,7 @@ export function planRestore(current: CurrentWorkspace, b: Backup): RestorePlan {
     changes,
     aiUse,
     provenance,
+    papers,
     unchanged,
   };
 }
@@ -485,6 +505,8 @@ export function restoreSummary(plan: RestorePlan): string {
       `the AI-use record of ${count(plan.aiUse.length, 'document')}`,
     plan.provenance.length &&
       `the timestamps and deposits of ${count(plan.provenance.length, 'document')}`,
+    plan.papers.length &&
+      `where ${count(plan.papers.length, 'paper is', 'papers are')}`,
   ].filter((p): p is string => Boolean(p));
   if (!parts.length)
     return `Nothing to restore: everything in the backup is already here (${count(plan.unchanged, 'item')}).`;

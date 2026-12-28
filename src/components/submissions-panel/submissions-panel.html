@@ -1,0 +1,25 @@
+<section class="subs" aria-labelledby="subs-title">
+  <div class="subs-head">
+    <h2 class="subs-title" id="subs-title">Submissions</h2>
+    <button type="button" class="subs-add">Add a paper from elsewhere</button>
+  </div>
+  <p class="subs-note">
+    Where each paper is, and what is due. Kept in this browser and its backups.
+  </p>
+  <div class="subs-groups"></div>
+</section>
+<submission-dialog></submission-dialog>
+<template class="subs-group-template">
+  <details class="subs-group">
+    <summary></summary>
+    <ul></ul>
+  </details>
+</template>
+<template class="subs-paper-template">
+  <li class="subs-paper">
+    <button type="button" class="subs-open"></button>
+    <span class="subs-state"></span>
+    <span class="subs-due"></span>
+    <span class="subs-since"></span>
+  </li>
+</template>

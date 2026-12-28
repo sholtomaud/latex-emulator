@@ -1,3 +1,4 @@
+import { newPaper } from '../career/submissions.ts';
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -650,5 +651,34 @@ describe('timestamps and deposits in a backup (ADR 0060)', () => {
     const old = await again(undefined);
     assert.ok(old.ok);
     assert.deepEqual(old.backup.provenance, []);
+  });
+});
+
+describe('where each paper is, in backups (ADR 0062)', () => {
+  const paper = (updatedAt: number, id = 'd') => ({
+    ...newPaper(id, 'Light'),
+    updatedAt,
+  });
+  const base = { documents: [], versionIds: new Set<string>(), bibFiles: [] };
+  test('it comes back, even for a paper with no document', async () => {
+    const files = backupFiles(
+      { ...snapshot(), papers: [paper(30), paper(30, 'elsewhere')] },
+      CREATED
+    );
+    const r = await readBackup(files);
+    assert.ok(r.ok);
+    const now = { ...base, images: [], blobShas: new Set<string>() };
+    const plan = planRestore({ ...now, papers: [paper(40)] }, r.backup);
+    assert.deepEqual(plan.papers, [paper(30, 'elsewhere')]);
+    assert.match(restoreSummary(plan), /where 1 paper is/);
+    const manifest = JSON.parse(new TextDecoder().decode(files[0].bytes));
+    const bytes = new TextEncoder().encode(
+      JSON.stringify({ ...manifest, papers: [{}] })
+    );
+    const bad = await readBackup([
+      { path: 'workspace.json', bytes },
+      ...files.slice(1),
+    ]);
+    assert.equal(bad.ok, false);
   });
 });
