@@ -263,12 +263,12 @@ cmd(
 cmd(
   'email',
   'o m',
-  'llncs: an e-mail address in \\institute. acmart: the last author’s.'
+  'llncs: an e-mail address in \\institute. acmart and revtex: the last author’s.'
 );
 cmd(
   'affiliation',
   'o m',
-  'acmart: where the authors before it work: \\institution, \\city, \\country…'
+  'Where the authors before it work. acmart: \\institution, \\city, \\country…'
 );
 cmd('additionalaffiliation', 'm', 'acmart: another affiliation, as a note.');
 cmd(['institution', 'position'], 'm', 'acmart: in an \\affiliation.');
@@ -293,7 +293,12 @@ cmd(
   'acmart: a concept from dl.acm.org/ccs, \\ccsdesc[500]{General~Specific}. 500 is bold and 300 italic.',
   'preamble'
 );
-cmd('received', 'o m', 'acmart: when the paper was received.', 'preamble');
+cmd(
+  'received',
+  'o m',
+  'acmart and revtex: when the paper was received.',
+  'preamble'
+);
 cmd(
   'acmConference',
   'o m m m',
@@ -352,6 +357,54 @@ env(
   'acmart: text for some copies of the paper.'
 );
 
+// revtex4-2.cls (ADR 0078)
+cmd('noaffiliation', '', 'revtex: the authors before it have no affiliation.');
+cmd(
+  'collaboration',
+  'm',
+  'revtex: the collaboration the authors before it belong to.'
+);
+cmd(
+  'altaffiliation',
+  'o m',
+  'revtex: another affiliation, as a note: \\altaffiliation[Also at ]{…}.'
+);
+cmd('homepage', 'o m', 'revtex: the last author’s web page, as a note.');
+cmd(
+  ['firstname', 'surname'],
+  'm',
+  'revtex: which part of an author’s name this is.'
+);
+cmd(
+  'preprint',
+  'm',
+  'revtex: a preprint number, at the top of the first page.'
+);
+cmd('pacs', 'm', 'revtex: PACS numbers, printed with the option showpacs.');
+cmd(
+  ['revised', 'accepted', 'published'],
+  'o m',
+  'revtex: when that happened, printed with the \\date.'
+);
+cmd('squeezetable', '', 'revtex: the table after it is in \\scriptsize.');
+cmd('onlinecite', 'o o m', 'revtex: the citation’s numbers without brackets.');
+cmd('textcite', 'o o m', 'revtex: a citation in the text, as \\citet.');
+cmd(
+  ['bibnamefont', 'bibfnamefont', 'citenamefont', 'enquote', 'translation'],
+  'm',
+  'APS’s bibliographies: a part of an entry.'
+);
+cmd('BibitemShut', 'm', 'APS’s bibliographies: how an entry ends.');
+cmd('BibitemOpen', '', 'APS’s bibliographies: an entry starts.');
+cmd('selectlanguage', 'm', 'babel: the language of the text after it.');
+env(
+  ['acknowledgments', 'acknowledgements'],
+  '',
+  'revtex: the acknowledgments, under a heading (none in a Letter).'
+);
+env('ruledtabular', '', 'revtex: a tabular as wide as the column, with rules.');
+env('widetext', '', 'revtex: text as wide as the page, for long equations.');
+
 // Theorems: llncs defines these; elsewhere \newtheorem does
 cmd(
   'newtheorem',
@@ -376,8 +429,8 @@ env(
 cmd('chapter', 's o m', 'report: starts a numbered chapter on a new page.');
 cmd(
   'appendix',
-  'o',
-  'Letters the chapters or sections after it: Appendix A, B… IEEEtran: the paper’s only appendix, \\appendix[Title].'
+  's o',
+  'Letters the chapters or sections after it: Appendix A, B… IEEEtran: the paper’s only appendix, \\appendix[Title]. revtex: \\appendix* when there is only one.'
 );
 cmd('appendices', '', 'IEEEtran: each \\section after it is an appendix.');
 cmd(
@@ -773,6 +826,8 @@ export const CITE_COMMANDS: ReadonlySet<string> = new Set([
   'citeyear',
   'citeyearpar',
   'citenum',
+  'onlinecite',
+  'textcite',
 ]);
 
 for (const name of [

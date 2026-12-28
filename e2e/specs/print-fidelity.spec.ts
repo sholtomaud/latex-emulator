@@ -117,6 +117,8 @@ interface FixtureSpec {
   displayLines?: string[];
   /** Where the second column starts (pt), in two-column text. */
   secondColumn?: number;
+  /** Where both columns end and start again (pt): REVTeX's references. */
+  columnsAgain?: number;
   /** Equation numbers, checked against the .eqno elements in order. */
   eqnos?: string[];
   /**
@@ -743,6 +745,143 @@ const FIXTURES: FixtureSpec[] = [
     starts: { '(1)': 'one', '(2)': 'one' },
   },
   {
+    name: 'revtex-article',
+    ready: { selector: '.revtex-authors', text: 'Ada Lovelace' },
+    bibFiles: ['refs.bib'],
+    checked: [
+      'Energy flows of',
+      'Ada Lovelace',
+      'Department of Tides',
+      'Institute of Engines',
+      '(Dated: 28',
+      'We measured the energy',
+      'Introduction',
+      'Estuaries collect',
+      'Later paragraphs',
+      'Study site',
+      'The bay',
+      'The estuary is small',
+      'The two ends',
+      'Instruments',
+      'Two meters',
+      'Limits.',
+      'Results',
+      'The balance of a day',
+      'Each of the terms',
+      'TABLE I.',
+      'Source',
+      'River',
+      'Acknowledgments',
+      'We thank the harbour',
+      'Appendix A:',
+      'The meter is described',
+    ],
+    centred: [
+      'Energy flows of',
+      'Ada Lovelace',
+      'Department of Tides',
+      'Institute of Engines',
+      '(Dated: 28',
+      'Introduction',
+      'Study site',
+      'The bay',
+      'Instruments',
+      'Results',
+      'TABLE I.',
+      'Acknowledgments',
+      'Appendix A:',
+    ],
+    reads: {
+      Introduction: 'INTRODUCTION',
+      'Study site': 'STUDY SITE',
+      Results: 'RESULTS',
+      Acknowledgments: 'ACKNOWLEDGMENTS',
+    },
+    headings: [
+      'I. INTRODUCTION',
+      'II. STUDY SITE',
+      'A. The bay',
+      'Instruments',
+      'III. RESULTS',
+      'ACKNOWLEDGMENTS',
+      'Appendix A: The meter',
+    ],
+    body: [170, 620],
+    displayLines: [
+      'E = T + R + S.',
+      '(1)',
+      'Source',
+      'Flow',
+      'Tide',
+      '12.5',
+      'River',
+      '8.1',
+      '∗ ada@example.org',
+    ],
+    eqnos: ['(1)'],
+    secondColumn: 300,
+    columnsAgain: 560,
+  },
+  {
+    name: 'revtex-letter',
+    ready: { selector: '.revtex-authors', text: 'Ada Lovelace' },
+    checked: [
+      'Energy flows of',
+      'Ada Lovelace',
+      'Department of Tides',
+      'Grace Hopper',
+      '(Dated: 28',
+      'We measured the energy',
+      'Estuaries collect',
+      'Later paragraphs',
+      'Study site.',
+      'Results',
+      'The second column',
+      'We thank the harbour',
+    ],
+    centred: [
+      'Energy flows of',
+      'Ada Lovelace',
+      'Department of Tides',
+      'Grace Hopper',
+      '(Dated: 28',
+      'Results',
+    ],
+    reads: {
+      Results: 'RESULTS',
+    },
+    headings: ['RESULTS'],
+    body: [190, 280],
+    secondColumn: 300,
+  },
+  {
+    name: 'revtex-preprint',
+    ready: { selector: '.revtex-authors', text: 'Ada Lovelace' },
+    checked: [
+      'Energy flows of',
+      'Ada Lovelace and',
+      'Department of Tides',
+      '(Dated: 28',
+      'Abstract',
+      'We measured the energy',
+      'Introduction',
+      'Estuaries collect',
+      'the growth of plants',
+    ],
+    centred: [
+      'Energy flows of',
+      'Ada Lovelace and',
+      'Department of Tides',
+      '(Dated: 28',
+      'Abstract',
+    ],
+    reads: {
+      Introduction: 'INTRODUCTION',
+    },
+    headings: ['I. INTRODUCTION'],
+    body: [250, 600],
+  },
+  {
     name: 'twocolumn-basic',
     ready: { selector: '.date', text: '28 December 2026' },
     checked: [
@@ -941,6 +1080,8 @@ for (const fixture of FIXTURES) {
       const code = (fixture.codeLines ?? []).map((c) => c.start);
       const column = (l: RefLine) =>
         Number(l.xMin >= (fixture.secondColumn ?? Infinity));
+      const part = (l: RefLine) =>
+        Number(l.yMin >= (fixture.columnsAgain ?? Infinity));
       for (const l of reference.pages[0].lines.filter(
         (x) => !display.has(x.text) && !code.some((c) => x.text.startsWith(c))
       )) {
@@ -955,7 +1096,10 @@ for (const fixture of FIXTURES) {
       }
       // One column after the other, as the text runs.
       if (fixture.secondColumn !== undefined)
-        merged.sort((a, b) => column(a) - column(b) || a.yMin - b.yMin);
+        merged.sort(
+          (a, b) =>
+            part(a) - part(b) || column(a) - column(b) || a.yMin - b.yMin
+        );
       const inAlgorithm = (l: RefLine) =>
         (fixture.algBodies ?? []).some(([a, b]) => l.yMin > a && l.yMin < b);
       const expected = merged

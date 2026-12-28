@@ -7,6 +7,7 @@ import { elsOptions } from './elsarticle.ts';
 import { ieeeLayout } from './ieeetran.ts';
 import { llncsLayout } from './llncs.ts';
 import { Alph } from './numerals.ts';
+import { revtexLayout } from './revtex.ts';
 
 /**
  * What a document class decides, as data (ADR 0073): the page, how headings,
@@ -20,6 +21,10 @@ export interface ClassLayout {
   geometry: ArticleGeometry;
   /** natbib's options when the class loads it itself. */
   natbib: string[] | null;
+  /** The style the class chooses for \bibliography without one. */
+  bibliographyStyle?: string;
+  /** Equations in an appendix are numbered with its letter: (A1). */
+  appendixEquations?: boolean;
   /** report: \chapter is the first level, and other counters are within it. */
   chapters: boolean;
   /** \maketitle and the abstract have pages of their own. */
@@ -30,7 +35,7 @@ export interface ClassLayout {
    */
   sectionNumber(counters: number[], appendix: boolean): string;
   /** The number as the heading prints it (\@seccntformat), when it differs. */
-  headingNumber?(counters: number[]): string;
+  headingNumber?(counters: number[], appendix?: boolean): string;
   /** How many levels are numbered (secnumdepth), and in the contents. */
   numberedLevels: number;
   /** Headings set in the line of the text after them. */
@@ -124,6 +129,8 @@ export function classLayout(cls: DocumentClass | undefined): ClassLayout {
       return { ...ARTICLE, ...ieeeLayout(options) };
     case 'acmart':
       return { ...ARTICLE, ...acmLayout(options) };
+    case 'revtex4-2':
+      return { ...ARTICLE, ...revtexLayout(options) };
     case 'report':
       return {
         ...ARTICLE,

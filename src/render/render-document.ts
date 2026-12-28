@@ -58,6 +58,8 @@ import { authorMark, ieeeHeads, ieeeTitle } from './classes/ieeetran.ts';
 import { elsFrontmatter, elsOptions } from '../latex/classes/elsarticle.ts';
 import type { ElsOptions } from '../latex/classes/elsarticle.ts';
 import { splitAt } from '../latex/classes/llncs.ts';
+import { revtexOptions } from '../latex/classes/revtex.ts';
+import { revtexHeads, revtexTitle } from './classes/revtex.ts';
 import { newTheorems } from '../latex/theorems.ts';
 import type { TheoremDef } from '../latex/theorems.ts';
 import { llncsHeads, llncsTitle } from './classes/llncs.ts';
@@ -327,6 +329,19 @@ const IGNORED = new Set([
   'showLCCN',
   'showCODEN',
   'Description',
+  // What revtex4-2's \\maketitle prints (revtexFront).
+  'noaffiliation',
+  'collaboration',
+  'altaffiliation',
+  'homepage',
+  'preprint',
+  'pacs',
+  'revised',
+  'accepted',
+  'published',
+  'squeezetable',
+  'selectlanguage',
+  'BibitemOpen',
 ]);
 
 const LIST_TAGS: Record<string, string> = {
@@ -391,7 +406,7 @@ export function renderDocument(
     structure.documentClass?.options ?? []
   );
   const natbib = classNatbib(layout, parsed.root.children);
-  const scan = scanCitations(structure.body);
+  const scan = scanCitations(structure.body, structure.documentClass);
   const docEnv = parsed.root.children.find(
     (n) => n.kind === 'environment' && n.name === 'document'
   );
@@ -445,6 +460,7 @@ export function renderDocument(
     bibliography,
     mode: natbib ? 'natbib' : 'classic',
     natbib: punctuation,
+    noteKeys: scan.noteKeys ?? new Map(),
   };
   const today = options.today ?? new Date();
   // Two passes, like LaTeX and its .aux file: the first learns where every
@@ -462,6 +478,10 @@ export function renderDocument(
   const acm =
     structure.documentClass?.name === 'acmart'
       ? acmOptions(structure.documentClass.options)
+      : null;
+  const revtex =
+    structure.documentClass?.name === 'revtex4-2'
+      ? revtexOptions(structure.documentClass.options)
       : null;
   const theorems = newTheorems(
     parsed.root.children,
@@ -547,6 +567,7 @@ export function renderDocument(
           ),
         }
       : {}),
+    ...(revtex ? { pageText: revtexHeads(parsed.root.children, revtex) } : {}),
     ...(acm ? { pageText: acmHeads(parsed.root.children, acm, today) } : {}),
     ...(layout.titleGap ? { titleGap: layout.titleGap } : {}),
     ...(structure.documentClass?.name === 'llncs' &&
@@ -623,6 +644,8 @@ interface Citations {
   bibliography: Bibliography;
   mode: CitationMode;
   natbib: NatbibOptions;
+  /** \\footnotes the class sets in the bibliography, by their keys. */
+  noteKeys: ReadonlyMap<Node, string>;
 }
 
 class Renderer {
@@ -641,6 +664,8 @@ class Renderer {
   sections: number[] = [];
   /** After \appendix, whose first level has letters. */
   appendix = false;
+  /** revtex's \\appendix*: its heading has no letter. */
+  onlyAppendix = false;
   /** \numberwithin's, and the class's: what each counter starts again in. */
   within = new Map<string, string>();
   /** The captions of each kind, for \listoffigures. */
@@ -918,6 +943,7 @@ class Renderer {
           flush();
           this.appendix = true;
           this.sections = [];
+          this.onlyAppendix = c.star;
           // IEEEtran's \appendix is a heading: there is only one.
           if (this.layout.css?.startsWith('ieee') && c.name === 'appendix') {
             this.sections = [1];
@@ -951,6 +977,11 @@ class Renderer {
             break;
           }
           blocks.push(this.renderTitle(c, ctx));
+          // revtex's \abstract is in it.
+          if (this.layout.css?.startsWith('revtex')) {
+            after = 'heading';
+            break;
+          }
           // Its page ends with it.
           if (this.layout.titlepage)
             blocks.push(h('div', { class: 'pagebreak' }));
@@ -958,7 +989,7 @@ class Renderer {
           break;
         case 'keywords':
           // \\maketitle prints them.
-          if (this.layout.css?.startsWith('acm')) break;
+          if (/^(acm|revtex)/.test(this.layout.css ?? '')) break;
           flush();
           blocks.push(
             h('p', { class: 'keywords' }, [
@@ -1072,6 +1103,13 @@ class Renderer {
   /** Step a counter, and print it as its \the… does: 1, or 2.1 within 2. */
   step(counter: string): string {
     const n = ++this.counters[counter];
+    if (
+      counter === 'equation' &&
+      this.appendix &&
+      this.layout.appendixEquations &&
+      this.sections[0]
+    )
+      return `${this.layout.sectionNumber([this.sections[0]], true)}${this.onlyAppendix ? '.' : ''}${n}`;
     const label = this.sectionLabel(this.within.get(counter) ?? '');
     return this.within.has(counter) && label ? `${label}.${n}` : String(n);
   }
@@ -1081,6 +1119,8 @@ class Renderer {
     for (const [counter, within] of this.within)
       if (within === name) this.counters[counter] = 0;
     if (name === 'chapter') this.counters.footnote = 0;
+    if (name === 'section' && this.appendix && this.layout.appendixEquations)
+      this.counters.equation = 0;
     this.resetTheorems(name);
   }
 
@@ -1116,6 +1156,12 @@ class Renderer {
         `Appendix ${number}`,
         ...(title.length ? [h('br'), ...title] : []),
       ]);
+    // revtex: Appendix A: The title, or Appendix: The title.
+    if (level === 1 && this.appendix && this.layout.css?.startsWith('revtex'))
+      return h(tag, { class: `${c.name} appendix` }, [
+        this.onlyAppendix ? 'Appendix' : `Appendix ${number}`,
+        ...(title.length ? [': ', ...title] : []),
+      ]);
     if (c.name === 'chapter' && this.layout.chapters)
       // \@makechapterhead: "Chapter 1" on a line of its own.
       return h(tag, { class: 'chapter' }, [
@@ -1149,7 +1195,7 @@ class Renderer {
     this.currentRef = number;
     // tocdepth is 3 in every class here.
     if (level <= 3) this.tocOut.push({ level, number, title });
-    return this.layout.headingNumber?.(this.sections) ?? number;
+    return this.layout.headingNumber?.(this.sections, this.appendix) ?? number;
   }
 
   renderTitle(c: CommandNode, ctx: Context): HElement {
@@ -1169,6 +1215,18 @@ class Renderer {
         author ?? [],
         this.layout.css.includes('conference'),
         inline
+      );
+      this.footnotes.push(...notes);
+      return header;
+    }
+    if (this.layout.css?.startsWith('revtex')) {
+      const { header, notes } = revtexTitle(
+        this.root,
+        revtexOptions(this.structure.documentClass?.options ?? []),
+        {
+          inline,
+          blocks: (nodes) => this.renderBlocks(nodes, ctx, 'par'),
+        }
       );
       this.footnotes.push(...notes);
       return header;
@@ -1320,8 +1378,8 @@ class Renderer {
               ...this.renderBlocks(env.children, ctx, 'heading'),
             ];
       case 'abstract':
-        // acmart's \\maketitle prints it.
-        if (this.layout.css?.startsWith('acm')) return [];
+        // \\maketitle prints it.
+        if (/^(acm|revtex)/.test(this.layout.css ?? '')) return [];
         if (this.layout.css === 'llncs')
           return [
             h('div', { class: 'abstract' }, [
@@ -1356,6 +1414,19 @@ class Renderer {
             this.layout.titlepage
           ),
         ];
+      // revtex: a section of its own, except in a Letter.
+      case 'acknowledgments':
+      case 'acknowledgements':
+        return [
+          ...(this.layout.css?.includes('letters')
+            ? []
+            : this.topHeading('Acknowledgments')),
+          ...this.renderBlocks(env.children, ctx, 'heading'),
+        ];
+      case 'ruledtabular':
+        return [h('div', { class: 'ruled' }, body())];
+      case 'widetext':
+        return body();
       case 'IEEEkeywords':
         return [this.ieeeAbstract(env, 'Index Terms', ctx)];
       case 'IEEEbiography':
@@ -1543,8 +1614,12 @@ class Renderer {
       mode === 'natbib' && !natbib.numbers
         ? 'thebibliography vmode authoryear'
         : `thebibliography vmode labels-${Math.min(Math.max(widest.trim().length, 1), 6)}`;
+    const { refname } = this.layout.names;
     return [
-      ...this.topHeading(this.layout.names.refname),
+      // revtex has a rule, thicker in the middle.
+      ...(refname
+        ? this.topHeading(refname)
+        : [h('div', { class: 'bib-rule' })]),
       h('ul', { class: cls }, lis),
     ];
   }
@@ -1562,14 +1637,20 @@ class Renderer {
   }
 
   /** A citation command, built as LaTeX by the natbib formatter and rendered. */
-  renderCitation(c: CommandNode, ctx: Context): HChild[] {
+  renderCitation(
+    c: CommandNode,
+    ctx: Context,
+    keys: string[] | null = null
+  ): HChild[] {
     const { mode, natbib, bibliography } = this.citations;
     const result = formatCitation(
       {
-        command: c.name,
+        command: keys ? 'cite' : c.name,
         star: c.star,
-        notes: c.args.filter((a) => a.optional).map((a) => toLatex(a.children)),
-        keys: citeKeys(c),
+        notes: keys
+          ? []
+          : c.args.filter((a) => a.optional).map((a) => toLatex(a.children)),
+        keys: keys ?? citeKeys(c),
       },
       bibliography.labels,
       mode,
@@ -2452,7 +2533,7 @@ class Renderer {
           ]),
         ];
       case 'email':
-        if (this.layout.css?.startsWith('acm')) return [];
+        if (/^(acm|revtex)/.test(this.layout.css ?? '')) return [];
         return [h('span', { class: 'tt' }, arg())];
       case 'qed':
         return [h('span', { class: 'qed' }, ['□'])];
@@ -2465,7 +2546,17 @@ class Renderer {
       case 'lstdefinestyle':
         this.listingsCommand(c);
         return [];
+      case 'enquote':
+        return ['“', ...arg(), '”'];
+      case 'translation':
+        return ['[', ...arg(), ']'];
+      case 'BibitemShut':
+        return keyText(lastMandatory(c)?.children ?? []) === 'NoStop'
+          ? ['.']
+          : [];
       case 'footnote': {
+        const key = this.citations.noteKeys.get(c);
+        if (key) return this.renderCitation(c, ctx, [key]);
         const custom = c.args.find((a) => a.optional);
         const number = custom
           ? plainText(custom.children).trim()

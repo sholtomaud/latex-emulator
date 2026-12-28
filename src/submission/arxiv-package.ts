@@ -115,11 +115,13 @@ export function buildVenuePackage(
 
 /** What bibtex would write for the document, or null when it can't be run. */
 function runBibliography(input: ArxivInput): string | null {
-  const scan = scanCitations(analyzeDocument(parse(input.source).root).body);
+  const { body, documentClass } = analyzeDocument(parse(input.source).root);
+  const scan = scanCitations(body, documentClass);
   const bst = input.bstStyles[styleName(scan) ?? ''];
   const sources = bibliographyFiles(input.source)
     .map((name) => input.bibFiles[name])
     .filter((source) => source !== undefined);
   if (!bst || !sources.length) return null;
+  if (scan.classBib) sources.push(scan.classBib);
   return runBibtex({ bst, bib: sources.join('\n'), citations: scan.keys }).bbl;
 }

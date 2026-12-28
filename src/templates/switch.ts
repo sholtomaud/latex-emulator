@@ -3,7 +3,7 @@ import type { CommandNode, EnvironmentNode } from '../latex/ast/nodes.ts';
 import { keyText } from '../latex/ast/to-latex.ts';
 import { classLayout } from '../latex/classes/layout.ts';
 import { parse } from '../latex/parser/parser.ts';
-import { walk } from '../render/bibliography.ts';
+import { scanCitations, walk } from '../render/bibliography.ts';
 import type { Finding, Severity } from '../submission/finding.ts';
 import { CLASS_FORMATS } from './formats/index.ts';
 import { Editor, list, mandatory, optional } from './formats/front.ts';
@@ -24,6 +24,7 @@ export type Format =
   | 'llncs'
   | 'IEEEtran'
   | 'acmart'
+  | 'revtex4-2'
   | 'iclr2027_conference'
   | 'neurips_2026'
   | 'tmlr';
@@ -107,7 +108,10 @@ export function switchFormat(source: string, target: Format): Switched {
 
   // Citations: author–year or numbered, whichever way the class says it.
   const natbib = packages.find((p) => list(mandatory(p)).includes('natbib'));
-  const byClass = classLayout({ name: className, options }).natbib;
+  const { natbib: byClass, bibliographyStyle: ownStyle } = classLayout({
+    name: className,
+    options,
+  });
   const authorYear = byClass
     ? byClass.includes('authoryear')
     : !!natbib &&
@@ -122,7 +126,7 @@ export function switchFormat(source: string, target: Format): Switched {
   const dropped = options.filter(
     (o) =>
       !kept.includes(o) &&
-      !/^(preprint|authoryear|numbers?|nonatbib|final|review|runningheads|journal|conference|manuscript|acmsmall|acmlarge|acmtog|sigconf|sigplan|anonymous|nonacm)$/.test(
+      !/^(preprint|authoryear|numbers?|nonatbib|final|review|runningheads|journal|conference|manuscript|acmsmall|acmlarge|acmtog|sigconf|sigplan|anonymous|nonacm|aps|pr[a-z]+|rmp|physrev|reprint|(two|one)column|(superscript|grouped|unsorted|runin)address|show(pacs|keys)|(no)?(longbibliography|footinbib)|ams(math|symb|fonts))$/.test(
         o
       )
   );
@@ -202,6 +206,16 @@ export function switchFormat(source: string, target: Format): Switched {
       `The bibliography style ${old} became ${style}.`
     );
   });
+
+  // A style the class chose for the document must now be named.
+  const listed = doc.children.find(
+    (n) => n.kind === 'command' && n.name === 'bibliography'
+  );
+  if (ownStyle && listed && !scanCitations(doc.children).style)
+    edit.insert(
+      listed.range.start,
+      `\\bibliographystyle{${to.bibliographyStyle(ownStyle, authorYear, true)}}\n`
+    );
 
   if (from !== to) titlePage();
   return { edits: edit.done(), notes };

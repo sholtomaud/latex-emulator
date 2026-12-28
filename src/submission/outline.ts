@@ -80,7 +80,7 @@ export function outline(source: string): Outline {
       start(1, 'References', n.range);
       continue;
     }
-    if (n.kind === 'environment' && n.name === 'acks') {
+    if (n.kind === 'environment' && /^(acks|acknowledge?ments)$/.test(n.name)) {
       start(1, 'Acknowledgments', n.range);
       open[0].nodes.push(...n.children);
       continue;

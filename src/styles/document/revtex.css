@@ -1,0 +1,328 @@
+/*
+ * revtex4-2.cls (the American Physical Society's journals, ADR 0078). Skips
+ * are REVTeX 4.2f's; for the ones TeX works out for itself, what pdflatex
+ * prints is measured. 1cm is 28.45274pt.
+ */
+
+.latex-document.revtex {
+  --cm: calc(28.45274 * var(--pt));
+  --displayskip: calc(10 * var(--pt));
+  --tabcolsep: calc(2 * var(--pt));
+  /* \small is cmr9 in a journal's 10pt, and cmr10 in a manuscript. */
+  --small-family: 'LM Roman 9';
+}
+
+.latex-document.revtex.manuscript {
+  --small-family: 'LM Roman 10';
+}
+
+.latex-document.revtex
+  :is(
+    .abstract,
+    .revtex-affiliation,
+    .revtex-dates,
+    h2,
+    h3,
+    h4,
+    .float.table,
+    .caption,
+    ul.thebibliography,
+    section.footnotes
+  ) {
+  font-family: var(--small-family), serif;
+}
+
+/* ------------------------------------------------------------ title page */
+
+/* Centred lines start where their own widths put them. */
+.latex-document.revtex > header.maketitle .fm-line {
+  position: relative;
+  /* Those are drawn higher (see article.ts, risen). */
+  top: calc(0.7 * var(--pt));
+  text-rendering: geometricPrecision;
+}
+
+.latex-document.revtex.preprint > header.maketitle .revtex-authors {
+  word-spacing: 0.1em;
+}
+
+.latex-document.revtex > header.maketitle {
+  /* \topskip to the next line, from the depth of the abstract's last. */
+  --title-before: 0pt;
+  --title-after: calc(19.5 * var(--pt) + 0.194 * var(--fs-small));
+  /* From the first line's \baselineskip to \topskip. */
+  --title-up: calc(-1 * var(--lh) - 0.9 * var(--pt));
+}
+
+.latex-document.revtex.twocolumn > header.maketitle {
+  --title-up: calc(-10.2 * var(--pt));
+}
+
+.latex-document.revtex:not(.twocolumn) > header.maketitle + * {
+  --prev-after: calc(17.4 * var(--pt));
+}
+
+.latex-document.revtex:not(.twocolumn) > header.maketitle + :is(h2, h3, h4) {
+  --before: calc(22.1 * var(--pt));
+}
+
+.latex-document.revtex.twocolumn.letters > header.maketitle {
+  --title-after: calc(20 * var(--pt) + 0.194 * var(--fs-small));
+}
+
+/* The first line of the page: its baseline is \topskip down. */
+.latex-document .revtex-title {
+  --bfs: var(--fs-large);
+  --blh: var(--lh-large);
+  margin-top: calc(var(--b) - var(--blh) - var(--title-up));
+  font-family: 'LM Roman 12', serif;
+  font-weight: bold;
+}
+
+.latex-document.revtex header sup {
+  line-height: 0;
+}
+
+/* \frontmatter@authorformat: \parskip 11.5pt, and \baselineskip 1pt more. */
+.latex-document .revtex-authors {
+  --blh: calc(var(--lh) + 1 * var(--pt));
+  --before: calc(11.5 * var(--pt));
+  /* Lines are set to finite glue: spaces are wider the shorter the line. */
+  word-spacing: 0.18em;
+}
+
+.latex-document .revtex-affiliation {
+  --bfs: var(--fs-small);
+  --blh: var(--lh-small);
+  font-style: italic;
+  word-spacing: 0.16em;
+}
+
+.latex-document .revtex-affiliation sup {
+  font-style: normal;
+}
+
+/* superscriptaddress: \addvspace{3.5pt} before the first. */
+.latex-document .revtex-authors + .revtex-affiliation:has(> sup:first-child) {
+  --before: calc(3.5 * var(--pt));
+}
+
+.latex-document .revtex-collaboration {
+  --blh: var(--lh);
+}
+
+.latex-document .revtex-dates {
+  --bfs: var(--fs-small);
+  --blh: var(--lh-small);
+}
+
+.latex-document.revtex.preprint .revtex-affiliation {
+  --bfs: var(--fs);
+  --blh: calc(var(--lh) + 1 * var(--pt));
+  word-spacing: 0.06em;
+}
+
+.latex-document.revtex.tight .revtex-affiliation {
+  --before: calc(11.5 * var(--pt));
+}
+
+/* Straight after the authors. */
+.latex-document.revtex .revtex-authors + .abstract {
+  --before: calc(9.7 * var(--pt));
+}
+
+/* 400pt wide, in \small. */
+.latex-document.revtex .abstract {
+  --fs: var(--fs-small);
+  --before: calc(6.5 * var(--pt));
+  --parindent: 1em;
+  width: calc(400 * var(--pt));
+  margin-left: auto;
+  margin-right: auto;
+  font-size: var(--fs);
+  /* Lines this wide are filled without hyphens (\pretolerance). */
+  text-align: justify;
+}
+
+.latex-document.revtex .abstract > * {
+  --lh: var(--lh-small);
+}
+
+.latex-document.revtex.letters:not(.manuscript) .abstract {
+  --before: calc(7 * var(--pt));
+}
+
+.latex-document.revtex.preprint .abstract {
+  --before: 0pt;
+  width: auto;
+}
+
+.latex-document.revtex.preprint .abstract-title {
+  --bfs: var(--fs-large);
+  --blh: var(--lh);
+  --before: calc(4.8 * var(--pt));
+  font-weight: normal;
+}
+
+/* ------------------------------------------------------------ headings */
+
+/* 0.8cm above and .5cm below, in \small. */
+.latex-document.revtex :is(h2, h3, h4) {
+  --bfs: var(--fs-small);
+  --blh: var(--lh-small);
+  --before: calc(0.8 * var(--cm));
+  text-align: center;
+}
+
+.latex-document.revtex.preprint :is(h2, h3, h4) {
+  text-align: left;
+}
+
+.latex-document.revtex h2:not(.appendix) {
+  text-transform: uppercase;
+}
+
+.latex-document.revtex h2 math {
+  text-transform: none;
+}
+
+.latex-document.revtex h4 {
+  font-weight: normal;
+  font-style: italic;
+}
+
+.latex-document.revtex :is(h2, h3, h4) + * {
+  --prev-after: calc(0.5 * var(--cm));
+}
+
+/* \quad, in cmbx9 and cmti9. */
+.latex-document.revtex .secnum {
+  margin-right: 1.183em;
+}
+
+.latex-document.revtex :is(h4, p) .secnum {
+  margin-right: 1.048em;
+}
+
+.latex-document.revtex p.runin {
+  text-indent: var(--parindent);
+}
+
+.latex-document.revtex p.runin:not(:has(> .subparagraph)) {
+  --before: 0pt;
+}
+
+.latex-document.revtex .runin-heading.paragraph {
+  font-weight: normal;
+  font-style: italic;
+}
+
+/* ------------------------------------------------------------ lists */
+
+/* \descriptionlabel puts a colon after each. */
+.latex-document.revtex ul.description > li > p > .item-label::after {
+  content: ':';
+}
+
+/* ------------------------------------------------------------ floats */
+
+.latex-document.revtex .float.table {
+  --fs: var(--fs-small);
+  --lh: var(--lh-small);
+  font-size: var(--fs);
+}
+
+.latex-document.revtex .caption {
+  --bfs: var(--fs-small);
+  --blh: var(--lh-small);
+}
+
+.latex-document.revtex .float:not(.H) {
+  --before: calc(var(--intextsep) + 0.194em + 0.8 * var(--pt));
+}
+
+.latex-document.revtex .float.table:not(.H) + * {
+  --prev-after: calc(var(--intextsep) - 2.9 * var(--pt));
+}
+
+.latex-document.revtex .float.table:not(.H) + :is(h2, h3, h4, p.runin) {
+  --prev-after: calc(var(--intextsep) - 2.9 * var(--pt) + var(--before));
+}
+
+/* With an \hline, rows are 2.35pt taller. */
+.latex-document.revtex .tabular:has(tr.hline) {
+  --lh: calc(var(--lh-small) + 2.35 * var(--pt));
+}
+
+.latex-document.revtex .float .caption + .tabular {
+  --before: calc(3.2 * var(--pt) + 0.194em);
+}
+
+/* A box as wide as the column, between two double rules. */
+.latex-document .ruled {
+  display: flow-root;
+}
+
+.latex-document .ruled > .tabular {
+  --before: calc(3.86 * var(--pt));
+}
+
+.latex-document .ruled > .tabular::before,
+.latex-document .ruled > .tabular::after {
+  content: '';
+  display: block;
+  height: var(--doublerulesep);
+  border: solid currentColor;
+  border-width: var(--arrayrulewidth) 0;
+}
+
+.latex-document .ruled > .tabular::before {
+  margin-bottom: var(--doublerulesep);
+}
+
+.latex-document .ruled > .tabular::after {
+  margin-top: var(--doublerulesep);
+}
+
+.latex-document .ruled > .tabular table {
+  width: 100%;
+}
+
+/* ------------------------------------------------------------ back matter */
+
+/* \bib@device: a rule 245.5pt long, thicker towards its middle. */
+.latex-document .bib-rule {
+  --before: calc(26 * var(--pt));
+  margin: var(--before) auto 0;
+  width: calc(245.5 * var(--pt));
+  max-width: 100%;
+  height: calc(1 * var(--pt));
+  background:
+    linear-gradient(currentColor, currentColor) center / 50% calc(1 * var(--pt))
+      no-repeat,
+    linear-gradient(currentColor, currentColor) center / 100%
+      calc(0.5 * var(--pt)) no-repeat;
+}
+
+/* \onecolumngrid: under both columns, which end together. */
+.latex-document.revtex.twocolumn:not(.letters) > .bib-rule {
+  column-span: all;
+}
+
+.latex-document.revtex.letters .bib-rule {
+  width: calc(72 * var(--pt));
+}
+
+.latex-document.revtex ul.thebibliography {
+  --fs: var(--fs-small);
+  --lh: var(--lh-small);
+  --itemsep: 0pt;
+  --parsep: 0pt;
+  --prev-after: calc(19 * var(--pt));
+  font-size: var(--fs);
+}
+
+.latex-document.revtex section.footnotes {
+  --fs: var(--fs-small);
+  --lh: var(--lh-small);
+}

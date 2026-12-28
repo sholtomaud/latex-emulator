@@ -12,6 +12,7 @@ against byte for byte. Do not edit these files: change the emulator instead.
 | `elsarticle-num.bst`, `elsarticle-num-names.bst`, `elsarticle-harv.bst` | elsarticle bundle, © 2007–2020 Elsevier Ltd                            | LaTeX Project Public License (LPPL) 1.2 or later                                              |
 | `IEEEtran.bst`                                                          | IEEEtran bundle 1.14, © 2003–2015 Michael Shell                        | LaTeX Project Public License (LPPL) 1.3                                                       |
 | `ACM-Reference-Format.bst`                                              | acmart bundle, by Nelson H. F. Beebe, Boris Veytsman and Gerald Murray | Public domain (see the file's header)                                                         |
+| `apsrev4-2.bst`                                                         | REVTeX 4.2 bundle, American Physical Society                           | LaTeX Project Public License (LPPL)                                                           |
 | `splncs04.bst`                                                          | llncs bundle, © 1994–2007 Patrick W. Daly, by Maurizio Patrignani      | LaTeX Project Public License (LPPL)                                                           |
 
 Each file's own header is its licence notice and is kept intact.

@@ -28,8 +28,16 @@ import baseCss from '../styles/document/base.css?raw';
 import ieeeCss from '../styles/document/ieee.css?raw';
 import llncsCss from '../styles/document/llncs.css?raw';
 import reportCss from '../styles/document/report.css?raw';
+import revtexCss from '../styles/document/revtex.css?raw';
 
-const documentCss = [baseCss, reportCss, llncsCss, ieeeCss, acmCss].join('\n');
+const documentCss = [
+  baseCss,
+  reportCss,
+  llncsCss,
+  ieeeCss,
+  acmCss,
+  revtexCss,
+].join('\n');
 
 /** Space kept around the page in the preview, in CSS px. */
 const PAGE_GUTTER_PX = 24;

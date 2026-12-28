@@ -39,6 +39,7 @@ describe('runBibtex matches real bibtex (fixtures/bibtex/expected)', () => {
     'splncs04',
     'IEEEtran',
     'ACM-Reference-Format',
+    'apsrev4-2',
   ]) {
     test(`${style}.bst`, () => {
       const { bbl } = runBibtex({

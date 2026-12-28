@@ -27,6 +27,7 @@ export const FORMATS: { id: Format; name: string; pack?: string }[] = [
   { id: 'llncs', name: 'Springer LNCS (llncs)', pack: 'lncs' },
   { id: 'IEEEtran', name: 'IEEE journal (IEEEtran)', pack: 'ieee' },
   { id: 'acmart', name: 'ACM journal (acmart)', pack: 'acm' },
+  { id: 'revtex4-2', name: 'Physical Review (revtex4-2)', pack: 'aps' },
   { id: 'iclr2027_conference', name: 'ICLR 2027', pack: 'iclr-2027' },
   { id: 'neurips_2026', name: 'NeurIPS 2026', pack: 'neurips-2026' },
   { id: 'tmlr', name: 'TMLR', pack: 'tmlr' },
@@ -314,6 +315,41 @@ ${SECTIONS}
 \end{document}
 `;
 
+const aps = (
+  journal: string,
+  sections: string
+) => String.raw`\documentclass[aps,${journal},reprint,superscriptaddress]{revtex4-2}
+
+\usepackage{graphicx}
+\usepackage{amsmath}
+
+\begin{document}
+
+\title{[Title]}
+
+\author{[Name]}
+\email[Contact author: ]{[e-mail]}
+\affiliation{[Department, University, City, Country]}
+
+\date{\today}
+
+\begin{abstract}
+[What you asked, what you did, what you found, and what it means.]
+\end{abstract}
+
+\maketitle
+
+${sections}
+\begin{acknowledgments}
+[Who helped, and who paid.]
+\end{acknowledgments}
+
+% To cite, add references in the References view, then uncomment this:
+% \bibliography{references}
+
+\end{document}
+`;
+
 const venue = (
   style: string,
   after: string
@@ -494,6 +530,32 @@ after the references.]
 \acmDOI{10.1145/0000000.0000000}`
     ),
     pack: 'acm',
+  },
+  {
+    id: 'aps-article',
+    name: 'Physical Review article',
+    group: 'Conferences and journals',
+    description: 'revtex4-2, as Physical Review B sets it.',
+    source: aps('prb', SECTIONS),
+    pack: 'aps',
+  },
+  {
+    id: 'aps-letter',
+    name: 'Physical Review Letters',
+    group: 'Conferences and journals',
+    description: 'revtex4-2 for a Letter: no section headings, 3750 words.',
+    source: aps(
+      'prl',
+      String.raw`[Say what the problem is, and why it matters to physicists in other fields.]
+
+\emph{[Methods.]}---[What you did.]
+
+\emph{[Results.]}---[What you found.]
+
+\emph{[Conclusions.]}---[What it means.]
+`
+    ),
+    pack: 'aps',
   },
   ...GRANTS,
   ...TENDERS,
