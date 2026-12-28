@@ -17,7 +17,7 @@ export interface CiteEntry {
 }
 
 /** BibTeX text → readable text: accents applied, braces and commands dropped. */
-function plain(value: string): string {
+export function plain(value: string): string {
   return (
     value
       .replace(

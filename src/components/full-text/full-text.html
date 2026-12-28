@@ -1,0 +1,70 @@
+<details class="full">
+  <summary>Read the full text</summary>
+  <p class="full-note">
+    Opens the papers of your library through your university’s subscriptions, or
+    finds a free copy.
+  </p>
+  <details class="full-settings">
+    <summary>Your university library</summary>
+    <form class="full-form" aria-label="Your university library">
+      <label
+        >Link resolver address
+        <input
+          name="resolver"
+          type="text"
+          inputmode="url"
+          placeholder="https://…/openurl?institution=…"
+          autocomplete="off"
+          spellcheck="false"
+      /></label>
+      <label
+        >EZproxy address
+        <input
+          name="proxy"
+          type="text"
+          inputmode="url"
+          placeholder="https://login.ezproxy.…/login?url="
+          autocomplete="off"
+          spellcheck="false"
+      /></label>
+      <label
+        >Email address, for Unpaywall
+        <input
+          name="email"
+          type="text"
+          inputmode="email"
+          placeholder="Optional"
+          autocomplete="email"
+          spellcheck="false"
+      /></label>
+      <button type="submit" class="full-button">Save</button>
+      <p class="full-status" role="status"></p>
+    </form>
+    <p class="full-note">
+      Your library’s website lists the first two, or ask a librarian for its
+      “OpenURL base URL”. They stay in this browser. Unpaywall asks who is using
+      it: with your address, free copies are looked up there; without, at
+      OpenAlex.
+    </p>
+    <p class="full-note">
+      Google Scholar shows your library’s copies too, once you choose it under
+      Settings → Library links there. To bring references from Scholar, export
+      them as BibTeX and use Import .bib above.
+    </p>
+  </details>
+  <input
+    class="full-filter"
+    type="text"
+    aria-label="Filter your library"
+    placeholder="Author, title, year or key…"
+    autocomplete="off"
+  />
+  <ul class="full-works" aria-label="Works in your library"></ul>
+  <p class="full-note full-rest"></p>
+  <template class="full-item-template">
+    <li class="full-item">
+      <span class="full-title"></span>
+      <span class="full-meta"></span>
+    </li>
+  </template>
+</details>

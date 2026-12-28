@@ -4,7 +4,8 @@ import {
   libraryKey,
   targetFile,
 } from '../../literature/literature-service.ts';
-import { paperLink, shortNames } from '../../literature/paper.ts';
+import { workOf } from '../../literature/access/links.ts';
+import { paperLink, shortNames, webUrl } from '../../literature/paper.ts';
 import type { Paper } from '../../literature/paper.ts';
 import { radar } from '../../literature/radar/radar-service.ts';
 import type {
@@ -17,6 +18,7 @@ import { framing } from '../../literature/radar/replication.ts';
 import type { Material, Repeat } from '../../literature/radar/replication.ts';
 import { bibStore } from '../../store/bib-store.ts';
 import { requestInsert } from '../../store/editor-bridge.ts';
+import { accessLinks } from '../access-links/access-links.ts';
 import template from './related-work.html?raw';
 import style from './related-work.css?raw';
 
@@ -94,6 +96,7 @@ export class RelatedWorkComponent extends BaseComponent {
     const li = this.clone<HTMLLIElement>('.radar-item-template');
     const { paper } = f;
     this.papers.set(li, paper);
+    li.append(accessLinks(workOf(paper), webUrl(paper.openAccess)));
     // The same overlap is news to one author and the point for another.
     li.querySelector('.radar-badge')!.textContent =
       f.relation !== 'same'
