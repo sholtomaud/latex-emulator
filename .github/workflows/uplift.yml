@@ -1,0 +1,39 @@
+name: Agent-readiness audit
+
+# agentic-uplift audits how safely coding agents can work on this repository
+# (ADR 0042). It only reads; the report is the run's artifact.
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+  actions: read
+
+concurrency:
+  group: uplift
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    name: Audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      # No release is tagged yet, so this is a commit on its main (15 December 2026).
+      - uses: sholtomaud/agentic-uplift@b6e3331f7765c3322263be744707af3447b9b7f2
+        with:
+          deploy-pages: 'false'
+          out-dir: _site
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: agentic-uplift-report
+          path: _site
+          retention-days: 7

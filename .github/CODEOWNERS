@@ -1,0 +1,13 @@
+# What decides whether the tests can be trusted needs the maintainer's review
+# (ADR 0042). This only asks for the review; blocking a merge without it takes
+# a branch ruleset on main.
+.github/ @sholtomaud
+.github/workflows/ @sholtomaud
+proof-lock.json @sholtomaud
+.githooks/ @sholtomaud
+.npmrc @sholtomaud
+playwright.config.ts @sholtomaud
+scripts/playwright-docker.sh @sholtomaud
+scripts/make-reference.sh @sholtomaud
+e2e/visual/__screenshots__/ @sholtomaud
+fixtures/ @sholtomaud
