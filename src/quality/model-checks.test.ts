@@ -415,3 +415,61 @@ describe('ModelChecks readings', () => {
     assert.match(t.asked[1][0].content, /it is stable/);
   });
 });
+
+describe('ModelChecks on the whole text', () => {
+  const whole: ModelCheck = {
+    ...clarity,
+    id: 'whole',
+    name: 'Whole',
+    tasks: () => [
+      { start: 0, text: '', message: 'outline', key: 'outline', whole: true },
+    ],
+  };
+
+  test('a quote may be anywhere in the body, and the first place counts', async () => {
+    let found: ModelFinding[] = [
+      { quote: 'that', problem: 'Which?', replacement: 'which' },
+      { quote: 'document', problem: 'Not in the body.' },
+    ];
+    const check = { ...whole };
+    const t = await make({ checks: [check], reply: () => answer(...found) });
+    const before = t.source();
+    await t.checks.run();
+    // It never edits: the author decides about the whole.
+    assert.equal(t.source(), before);
+    assert.deepEqual(t.threads(), [
+      ['that', 'Whole: Which?\n\nPerhaps: which', 'open'],
+    ]);
+    const { start } = t.comments.store.getState().threads[0].anchor;
+    assert.equal(start, before.indexOf('that'));
+    assert.match(t.asked[1].at(-1)!.content, /“document”: the quote is not in/);
+
+    // Raised again, it stays the one comment; no longer raised, it goes.
+    check.tasks = () => [{ ...whole.tasks({} as never)[0], key: 'b' }];
+    found = found.slice(0, 1);
+    await t.checks.run();
+    assert.deepEqual(
+      t.threads().map(([, , status]) => status),
+      ['open']
+    );
+    check.tasks = () => [{ ...whole.tasks({} as never)[0], key: 'c' }];
+    found = [];
+    await t.checks.run();
+    assert.equal(t.threads()[0][2], 'resolved');
+  });
+
+  test('a check with long tasks may give more findings', async () => {
+    const t = await make({
+      checks: [{ ...whole, maxFindings: 4 }],
+      reply: () =>
+        answer(
+          ...['model', 'system', 'shows', 'second'].map((quote) => ({
+            quote,
+            problem: 'x',
+          }))
+        ),
+    });
+    await t.checks.run();
+    assert.equal(t.threads().length, 4);
+  });
+});

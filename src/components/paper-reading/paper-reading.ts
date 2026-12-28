@@ -5,6 +5,7 @@ import {
   CLAIM_SUPPORT,
   claimList,
 } from '../../quality/checks/claims.ts';
+import { reverseOutline } from '../../quality/checks/flow.ts';
 import { modelChecks } from '../../quality/quality-service.ts';
 import { documentStore } from '../../store/document-store.ts';
 import { requestReveal } from '../../store/editor-bridge.ts';
@@ -14,8 +15,8 @@ import style from './paper-reading.css?raw';
 
 /**
  * What the model checks read in the document (ADR 0063), in the Comments
- * view: every claim, with its kind and what it rests on. Only what is still
- * in the text is shown.
+ * view: every claim, with its kind and what it rests on, and the reverse
+ * outline. Only what is still in the text is shown.
  */
 export class PaperReadingComponent extends BaseComponent {
   static tagName = 'paper-reading';
@@ -28,6 +29,8 @@ export class PaperReadingComponent extends BaseComponent {
     const $ = <T extends Element>(s: string) => this.querySelector<T>(s)!;
     const section = $<HTMLElement>('.reading');
     const claims = $<HTMLDetailsElement>('.claims');
+    const outline = $<HTMLDetailsElement>('.outline');
+    const outlineTpl = $<HTMLTemplateElement>('.outline-template');
     const itemTpl = $<HTMLTemplateElement>('.item-template');
     const only = $<HTMLInputElement>('.unsupported-only');
 
@@ -66,9 +69,36 @@ export class PaperReadingComponent extends BaseComponent {
       );
     };
 
+    const showOutline = () => {
+      const { readings } = modelChecks.store.getState();
+      const parts = reverseOutline(documentStore.getState().source, readings);
+      outline.hidden = !parts.length;
+      $('.outline-parts').replaceChildren(
+        ...parts.map(({ title, lines }) => {
+          const part = outlineTpl.content.firstElementChild!.cloneNode(
+            true
+          ) as HTMLElement;
+          part.querySelector('.outline-title')!.textContent = title;
+          part
+            .querySelector('.reading-list')!
+            .replaceChildren(
+              ...lines.map((l) =>
+                item(
+                  l.point,
+                  l.defines.length ? `Defines ${l.defines.join(', ')}` : '',
+                  { start: l.start, end: l.end }
+                )
+              )
+            );
+          return part;
+        })
+      );
+    };
+
     const show = () => {
       showClaims();
-      section.hidden = claims.hidden;
+      showOutline();
+      section.hidden = claims.hidden && outline.hidden;
     };
     show();
     only.addEventListener('change', show);
