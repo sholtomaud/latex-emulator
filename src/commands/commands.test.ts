@@ -485,6 +485,65 @@ describe('comments and references', () => {
     );
   });
 
+  test('recall_papers gives passages with the key to cite and the page', async () => {
+    const asked: unknown[] = [];
+    const host = await fakeHost(SRC, {
+      recall: async (query, limit) => {
+        asked.push([query, limit]);
+        const paper = {
+          key: 'light_2001',
+          title: 'Light',
+          authors: 'Lee',
+          year: '2001',
+        };
+        return query === 'plants'
+          ? [
+              { ...paper, basis: 'text', text: 'Plants need it.', page: 4 },
+              { ...paper, basis: 'abstract', text: 'On light.', page: null },
+            ]
+          : [];
+      },
+    });
+    const cite = {
+      key: 'light_2001',
+      title: 'Light',
+      authors: 'Lee',
+      year: '2001',
+    };
+    // The papers are the library's: it doesn't take the document.
+    assert.deepEqual(
+      await value(
+        call(host, 'recall_papers', { query: ' plants ' }, { document: 'none' })
+      ),
+      {
+        passages: [
+          { ...cite, from: 'full text', page: 4, text: 'Plants need it.' },
+          { ...cite, from: 'abstract', text: 'On light.' },
+        ],
+      }
+    );
+    assert.match(
+      await value<string>(
+        call(host, 'recall_papers', { query: 'rocks', limit: 3 })
+      ),
+      /^No passage .*Ask your papers/
+    );
+    assert.deepEqual(asked, [
+      ['plants', 8],
+      ['rocks', 3],
+    ]);
+    await refused(
+      call(host, 'recall_papers', { query: ' ' }),
+      'invalid-arguments',
+      /question or claim/
+    );
+    await refused(
+      call(host, 'recall_papers', { query: 'x' }, { library: 'none' }),
+      'not-allowed',
+      /./
+    );
+  });
+
   test('verify_doi looks and adds nothing; add_reference adds', async () => {
     const host = await fakeHost(SRC);
     const before = host.bib;

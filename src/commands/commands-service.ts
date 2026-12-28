@@ -8,6 +8,7 @@ import type { AiSource } from '../ai-use/provenance.ts';
 import { changes } from '../changes/changes-service.ts';
 import { comments } from '../comments/comments-service.ts';
 import { analyze } from '../latex/analyze.ts';
+import { paperIndex } from '../literature/recall/recall-service.ts';
 import { lookupReference } from '../references/lookup.ts';
 import { zoteroPluginActions } from '../references/zotero-plugin-service.ts';
 import { loadBstStyles } from '../render/bst-styles.ts';
@@ -92,6 +93,7 @@ export const appHost: CommandHost = {
     return file;
   },
   zotero: (name, args) => zoteroPluginActions.callTool(name, args),
+  recall: (query, limit) => paperIndex.recall(query, limit),
   suggest(edit, by) {
     if (uiStore.getState().readOnly) return null;
     const { start, end, text } = edit;

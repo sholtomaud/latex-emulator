@@ -5,6 +5,7 @@
 import type { CommentsController } from '../comments/comments-controller.ts';
 import type { Diagnostic } from '../latex/diagnostics.ts';
 import type { Range } from '../latex/source.ts';
+import type { Recalled } from '../literature/recall/recall.ts';
 import type { CiteChecker } from '../references/cite-check.ts';
 import type { LookupResult } from '../references/lookup.ts';
 import type { HElement } from '../render/hnode.ts';
@@ -67,6 +68,8 @@ export interface CommandHost extends DocumentHost {
   /** Add an entry to the document's .bib file; that file's name. */
   addEntry(key: string, text: string): Promise<string>;
   zotero: ZoteroCall;
+  /** Passages of the author's indexed papers (ADR 0057), best first. */
+  recall(query: string, limit: number): Promise<Recalled[]>;
   /**
    * For the reviewer (ADR 0025 §3): the paragraph under review, where it
    * is now (null once it has changed). New comments must quote it.
