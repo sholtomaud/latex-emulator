@@ -1,0 +1,11 @@
+# The model checks
+
+- **To:** the provider the user chose: Anthropic, OpenRouter, Gemini or a
+  server on localhost.
+- **When:** only when the author clicks "Check the writing", and only for a
+  document they allowed the assistant to read.
+- **Sends:** one passage at a time, never the whole document at once. An
+  answer that fails a check is sent back once with the reason. A passage
+  already checked isn't sent again until it changes.
+  - Clarity: each paragraph.
+- **Why it is allowed:** ADR 0050.

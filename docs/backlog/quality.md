@@ -4,6 +4,9 @@ Open work on lint rules, spelling, the language worker, the editor, the reviewin
 
 ## In progress
 
+- **The quality pipeline** (#56, ADR 0050): done. Follow-ups: ignoring one
+  finding for good, checking one section at a time, and the model checks
+  #58, #59, #60 and #111 bring.
 - **Citation checker** (#57, ADR 0039): done. Follow-ups: sources through
   Google Scholar and university library access (#63), primary sources
   where a review is cited, better passage finding for long papers, and
@@ -45,3 +48,13 @@ Open work on lint rules, spelling, the language worker, the editor, the reviewin
   still blocks after that (AGENTS §2).
 - Monaco grammar: don't highlight the inside of `lstlisting`/`verbatim` as
   LaTeX.
+
+## For AGENTS.md
+
+- §5: add `src/quality/` (the quality pipeline, ADR 0050: readiness per
+  section, checked fixes, model checks; pure and tested, and its browser
+  wiring), `src/latex/sections.ts` and `quality-panel/` (Readiness, in the
+  Comments view).
+- §8: a fix that a lint rule offers alone may be applied without asking
+  (ADR 0050), so a rule with doubts about its fix offers it with another
+  or not at all.

@@ -28,8 +28,8 @@ export function startLanguageService(): void {
     console.warn('The language worker could not start; lint is off.', error);
     return;
   }
-  const started = new LanguageClient(worker, (source, diagnostics) =>
-    diagnosticsStore.setState({ language: { source, diagnostics } })
+  const started = new LanguageClient(worker, (source, diagnostics, sections) =>
+    diagnosticsStore.setState({ language: { source, diagnostics, sections } })
   );
   client = started;
   worker.addEventListener('error', (error) => {

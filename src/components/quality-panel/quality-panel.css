@@ -1,0 +1,149 @@
+/* How ready each section is, and what holds it back (ADR 0050). */
+:host {
+  display: block;
+  margin-bottom: 0.75rem;
+}
+
+:host .quality-title {
+  margin: 0 0 0.25rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+:host .quality-empty,
+:host .quality-status,
+:host .quality-note,
+:host .more {
+  margin: 0.25rem 0;
+  color: var(--boba-text-muted);
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+:host .quality-status:empty,
+:host .quality-empty[hidden],
+:host .quality-button[hidden],
+:host .more[hidden] {
+  display: none;
+}
+
+:host .quality-section {
+  border-top: 1px solid var(--boba-border);
+}
+
+:host .quality-section summary {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  column-gap: 0.375rem;
+  padding: 0.375rem 0;
+  cursor: pointer;
+  list-style: none;
+}
+
+:host .quality-section summary::-webkit-details-marker {
+  display: none;
+}
+
+:host .section-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:host .section-light {
+  font-size: 0.75rem;
+}
+
+:host .section-count {
+  grid-column: 2 / -1;
+  color: var(--boba-text-muted);
+  font-size: 0.7rem;
+}
+
+/* Shape as well as colour: a disc, a half disc, a square. */
+:host .light {
+  width: 0.625rem;
+  height: 0.625rem;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 2px solid rgb(22 163 74);
+  background: rgb(22 163 74);
+}
+
+:host .nearly .light {
+  border-color: rgb(217 119 6);
+  background: linear-gradient(90deg, rgb(217 119 6) 50%, transparent 50%);
+}
+
+:host .not-ready .light {
+  border-color: rgb(220 38 38);
+  border-radius: 0;
+  background: rgb(220 38 38);
+}
+
+:host .findings {
+  margin: 0 0 0.375rem;
+  padding: 0;
+  list-style: none;
+}
+
+:host .finding {
+  display: flex;
+  align-items: start;
+  gap: 0.375rem;
+  padding: 0.25rem 0 0.25rem 1rem;
+}
+
+:host .finding-reveal {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+:host .finding-kind {
+  font-weight: 600;
+}
+
+:host .finding-evidence {
+  display: block;
+  overflow: hidden;
+  color: var(--boba-text-muted);
+  font-size: 0.75rem;
+  font-style: italic;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:host .quality-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin-top: 0.375rem;
+}
+
+:host .quality-button {
+  font: inherit;
+  font-size: 0.75rem;
+  padding: 0.125rem 0.5rem;
+  border: 1px solid var(--boba-border);
+  border-radius: 0.25rem;
+  background: var(--boba-bg);
+  color: var(--boba-text);
+  cursor: pointer;
+}
+
+:host .quality-button:focus-visible,
+:host .finding-reveal:focus-visible,
+:host summary:focus-visible {
+  outline: 2px solid var(--boba-accent);
+  outline-offset: 1px;
+}

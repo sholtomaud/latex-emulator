@@ -109,6 +109,35 @@ describe('LanguageClient', () => {
     assert.equal(w.sent.length, 1);
   });
 
+  test('repairs and tries are answered by id, whatever else is in between', async () => {
+    const w = fakeWorker();
+    const client = new LanguageClient(w.worker, () => {});
+    const repaired = client.repair('a...');
+    const tried = client.tryEdits('ab', [{ start: 1, end: 2, text: '...' }]);
+    client.analyze('new text');
+    w.answer(2);
+    w.answer(1);
+    w.answer(0);
+    assert.deepEqual(await repaired, {
+      edits: [{ start: 1, end: 4, text: '\\ldots' }],
+      fixed: 1,
+      refused: 0,
+    });
+    assert.deepEqual(
+      (await tried)?.map((d) => d.code),
+      ['lint/ellipsis']
+    );
+  });
+
+  test('without a worker, a question is answered with null', async () => {
+    const w = fakeWorker();
+    const client = new LanguageClient(w.worker, () => {});
+    const waiting = client.repair('a...');
+    client.dispose();
+    assert.equal(await waiting, null);
+    assert.equal(await client.tryEdits('a', []), null);
+  });
+
   test('after dispose nothing more is sent', () => {
     const w = fakeWorker();
     const client = new LanguageClient(w.worker, () => {});
