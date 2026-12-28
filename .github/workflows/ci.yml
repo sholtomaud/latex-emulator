@@ -38,6 +38,7 @@ jobs:
     runs-on: ubuntu-latest
     # The folders "Download project (.zip)" makes must compile in real
     # pdflatex (ADR 0015). Only src/ TypeScript runs, so no npm ci.
+    # cm-super: acmart without its own fonts needs scalable ones.
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -51,7 +52,7 @@ jobs:
             texlive-latex-base texlive-latex-recommended texlive-latex-extra \
             texlive-fonts-recommended texlive-bibtex-extra texlive-science \
             texlive-publishers \
-            lmodern
+            lmodern cm-super
       - run: npm run check:projects
 
   zotero:
