@@ -14,7 +14,17 @@ Open work on the .bib library, lookups, Zotero search. How these files work: [ba
 
 - **Related-work radar** (#76, ADR 0058): done.
 
+- **Library access** (#63, ADR 0059). Done: links through the university's
+  link resolver and proxy, free copies, Google Scholar. Next: searching a
+  library's own catalogue (Primo, EBSCO, WorldCat), one vendor at a time;
+  each needs a library willing to share its endpoint and key, and a check
+  that it answers a web page. The addresses could come from an institution's
+  policy file (#68).
+
 ## Deferred follow-ups
+
+- Library access: try a real resolver and EZproxy, and check in a real
+  browser that Unpaywall answers a web page.
 
 - Related work: check DataCite's search in a real browser; compare with the
   author's own zettels; look in the feeds of #80 first.
@@ -36,5 +46,8 @@ Open work on the .bib library, lookups, Zotero search. How these files work: [ba
   screening, pure and tested, and its browser wiring) and
   `src/components/literature-search/` (Find papers, in References), and
   `src/components/paper-recall/` (Ask your papers) and
-  `src/components/related-work/` (Related work, ADR 0058).
+  `src/components/related-work/` (Related work, ADR 0058),
+  `src/components/full-text/` and `src/components/access-links/` (ADR 0059).
+- §14, step 7: ✅ Full text through the university library, free copies and
+  Google Scholar links (ADR 0059).
 - §14, step 6: ✅ Find papers by asking a question (ADR 0057).

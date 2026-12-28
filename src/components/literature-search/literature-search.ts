@@ -8,12 +8,15 @@ import {
   setOpenAlexKey,
   targetFile,
 } from '../../literature/literature-service.ts';
-import { paperLink, shortNames } from '../../literature/paper.ts';
+import { paperLink, shortNames, webUrl } from '../../literature/paper.ts';
 import type { Paper } from '../../literature/paper.ts';
 import { bibStore } from '../../store/bib-store.ts';
 import { readPref, writePref } from '../../util/browser-prefs.ts';
 import '../paper-recall/paper-recall.ts';
+import '../full-text/full-text.ts';
 import '../related-work/related-work.ts';
+import { accessLinks } from '../access-links/access-links.ts';
+import { workOf } from '../../literature/access/links.ts';
 import template from './literature-search.html?raw';
 import style from './literature-search.css?raw';
 
@@ -138,6 +141,7 @@ export class LiteratureSearchComponent extends BaseComponent {
     abstract.hidden = !paper.abstract;
     abstract.querySelector('p')!.textContent = paper.abstract;
     this.papers.set(li, paper);
+    li.append(accessLinks(workOf(paper), webUrl(paper.openAccess)));
     li.querySelector('.lit-add')!.addEventListener(
       'click',
       () => void paperFinder.add(paper)

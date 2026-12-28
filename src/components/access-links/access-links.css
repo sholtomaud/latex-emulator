@@ -1,0 +1,45 @@
+/* Ways to a work's full text (ADR 0059). */
+:host {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 0.75rem;
+}
+
+:host .access {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.125rem 0.625rem;
+}
+
+:host a,
+:host .access-find {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: var(--boba-text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+:host .access-find:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+:host a:focus-visible,
+:host .access-find:focus-visible {
+  outline: 2px solid var(--boba-accent);
+  outline-offset: 1px;
+}
+
+:host .access-status {
+  color: var(--boba-text-muted);
+}
+
+:host .access-status:empty,
+:host a[hidden],
+:host .access-find[hidden] {
+  display: none;
+}
