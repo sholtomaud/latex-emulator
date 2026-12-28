@@ -1,0 +1,22 @@
+<dialog class="access" aria-labelledby="access-title">
+  <h2 class="access-title" id="access-title">Accessible web page</h2>
+  <p class="access-summary" role="status"></p>
+  <ul class="access-findings" aria-label="Findings"></ul>
+  <p class="access-note">
+    The web page has real headings, tables and equations a screen reader can
+    explore, and fits any screen. A tagged PDF from Chrome or Edge can only
+    describe each equation in words. This checks what software can; it doesn’t
+    certify either file.
+  </p>
+  <div class="access-actions">
+    <button type="button" class="access-close">Close</button>
+    <button type="button" class="access-download">Download web page</button>
+  </div>
+  <template class="access-finding-template">
+    <li class="access-finding">
+      <span class="access-kind"></span>
+      <span class="access-message"></span>
+      <button type="button" class="access-show">Show</button>
+    </li>
+  </template>
+</dialog>

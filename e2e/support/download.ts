@@ -5,7 +5,8 @@ export type DownloadName =
   | 'Download Preprint'
   | 'Download project (.zip)'
   | 'Download arXiv package (.zip)'
-  | 'Download .tex';
+  | 'Download .tex'
+  | 'Accessible web page (.html)';
 
 /** Choose a download from the toolbar's Download menu. */
 export async function chooseDownload(page: Page, name: DownloadName) {

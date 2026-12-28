@@ -19,6 +19,7 @@ import { stepZoom, wheelZoom, zoomKey, zoomScale } from './zoom.ts';
 import type { Zoom } from './zoom.ts';
 import { loadBstStyles } from './bst-styles.ts';
 import { loadLstLanguages, usesListings } from './lst-languages.ts';
+import { describe } from '../accessible/semantics.ts';
 import documentCss from '../styles/document/base.css?raw';
 
 /** Space kept around the page in the preview, in CSS px. */
@@ -166,9 +167,29 @@ export class PreviewFrame extends EventTarget {
 
     this.page.addEventListener('dblclick', (e) => {
       const img = (e.target as Element).closest('img.graphic');
-      const name = img?.getAttribute('alt');
+      const name = img?.getAttribute('data-name');
       if (name) this.onFigureOpen?.(name);
     });
+
+    // The PDF's tags have no MathML: there a formula is a figure that says
+    // what it is (ADR 0046). On screen, screen readers read the MathML.
+    const label = (on: boolean) => {
+      for (const el of doc.querySelectorAll<HTMLElement>('[data-label]')) {
+        if (on) {
+          el.setAttribute('role', 'img');
+          el.setAttribute('aria-label', el.dataset.label!);
+        } else {
+          el.removeAttribute('role');
+          el.removeAttribute('aria-label');
+        }
+      }
+    };
+    this.frame.contentWindow?.addEventListener('beforeprint', () =>
+      label(true)
+    );
+    this.frame.contentWindow?.addEventListener('afterprint', () =>
+      label(false)
+    );
 
     // Cmd/Ctrl+P while the preview has focus prints the document too.
     this.frame.contentWindow?.addEventListener('keydown', (e) => {
@@ -338,7 +359,7 @@ export class PreviewFrame extends EventTarget {
     this.title = result.title || 'document';
     this.marks.start(src);
     this.page.replaceChildren(
-      toDom(result.tree, this.page.ownerDocument, this.marks.drawn)
+      toDom(describe(result.tree), this.page.ownerDocument, this.marks.drawn)
     );
     if (this.marking) this.marks.show(this.page);
     this.onRendered(src, result);
@@ -364,7 +385,10 @@ export class PreviewFrame extends EventTarget {
       tree: this.document(text, true).tree,
     });
     this.page?.replaceChildren(
-      toDom(diffTrees(side(earlier), side(source)), this.page.ownerDocument)
+      toDom(
+        describe(diffTrees(side(earlier), side(source))),
+        this.page.ownerDocument
+      )
     );
   }
 

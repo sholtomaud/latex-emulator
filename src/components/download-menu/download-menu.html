@@ -5,7 +5,7 @@
     aria-haspopup="menu"
     aria-expanded="false"
     aria-controls="download-menu"
-    title="Download the PDF, a preprint, the project, the source or a Word file"
+    title="Download the PDF, a preprint, the project, the source, a Word file or a web page"
   >
     Download
     <span class="download-caret" aria-hidden="true">▾</span>
@@ -105,7 +105,21 @@
       <span class="item-name">Word (.docx)</span>
       <span class="item-help">For co-authors, with their changes tracked</span>
     </button>
+    <button
+      type="button"
+      role="menuitem"
+      tabindex="-1"
+      class="download-item"
+      data-action="html"
+      aria-label="Accessible web page (.html)"
+    >
+      <span class="item-name">Accessible web page (.html)…</span>
+      <span class="item-help"
+        >Checks what a screen reader would miss, then saves one file</span
+      >
+    </button>
   </div>
+  <access-dialog></access-dialog>
   <arxiv-dialog></arxiv-dialog>
   <revision-dialog></revision-dialog>
 </div>
