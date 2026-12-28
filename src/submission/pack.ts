@@ -1,0 +1,98 @@
+import type { Severity } from './finding.ts';
+
+/**
+ * A submission pack (ADR 0047): one venue's author guidelines as data.
+ * check-pack.ts turns it into a report. A pack says where its rules come
+ * from and when they were read, because venues change them. Pure.
+ */
+export interface SubmissionPack {
+  id: string;
+  /** As the report names it: "Ready for ICLR 2027". */
+  name: string;
+  group: PackGroup;
+  /** The venue's own page with these rules, shown with the report. */
+  url: string;
+  /** When that page was read: "December 2026". */
+  read: string;
+  /** How this venue takes a submission, in a sentence or two. */
+  upload: string;
+  class?: { name: string; severity: Severity; message: string };
+  style?: StyleRule;
+  abstract?: {
+    maxWords?: number;
+    /** How bad a longer one is. */
+    over: Severity;
+    why: string;
+  };
+  keywords?: { max: number };
+  highlights?: { min: number; max: number; maxCharacters: number };
+  sections: SectionRule[];
+  pages?: PageRule;
+  figures?: { minDpi: number };
+  /** Reviewed without the authors' names. */
+  anonymous?: boolean;
+  /** Editors here expect a letter. */
+  coverLetter: boolean;
+}
+
+export type PackGroup = 'Journals' | 'Conferences';
+
+/** A style file the venue supplies, which this app can't lay out. */
+export interface StyleRule {
+  /** Any year's: /^icml20\d\d$/. */
+  family: RegExp;
+  /** This one's: "icml2027". */
+  package: string;
+  /** Options or commands that print the authors' names. */
+  reveals?: string[];
+}
+
+export interface SectionRule {
+  /** As the venue calls it. */
+  name: string;
+  /** Titles that count as it. */
+  match: RegExp;
+  /** An environment that does as well (NeurIPS's ack). */
+  env?: string;
+  missing: Severity;
+  /** What it is for, in a sentence. */
+  why: string;
+  /** LaTeX to start it with. Without one, the report only says it's missing. */
+  text?: string;
+  maxWords?: number;
+  maxCharacters?: number;
+}
+
+export interface PageRule {
+  max: number;
+  /** Titles of \section's that don't count, besides the references. */
+  free?: RegExp;
+  /**
+   * The venue's own page, when its style file sets one: the pages are then
+   * an estimate. Without it, the app's PDF is what is submitted.
+   */
+  layout?: PageLayout;
+}
+
+/** Lengths in inches and TeX points. */
+export interface PageLayout {
+  columns: 1 | 2;
+  columnWidth: number;
+  textHeight: number;
+  fontSize: 10 | 11 | 12;
+  leading: number;
+  /**
+   * How wide the venue's typeface runs beside Computer Modern, which the app
+   * measures with.
+   */
+  fontWidth: number;
+}
+
+/** How long the document is, laid out in pages (measure.ts). */
+export interface Measured {
+  pages: number;
+  /** Footnotes are collected at the end (ADR 0003): their length in pages. */
+  footnotes: number;
+  /** Each \section, the front matter first (title ''), and where it ends. */
+  sections: { title: string; end: number }[];
+}

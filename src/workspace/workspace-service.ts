@@ -626,6 +626,9 @@ async function noteAiUse(w: Workspace, saved: SavedVersion): Promise<void> {
 export const workspaceActions = {
   open: (id: string) => act((w) => w.open(id)),
   create: () => act((w) => w.create()),
+  /** Open a new document that starts with this text (a cover letter). */
+  createFrom: (name: string, source: string) =>
+    act((w) => w.create(name, source)),
   rename: (id: string, name: string) => act((w) => w.rename(id, name)),
   delete: (id: string) =>
     act(async (w) => {

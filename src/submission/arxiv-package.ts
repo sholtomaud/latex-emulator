@@ -87,6 +87,32 @@ export function buildArxivPackage(input: ArxivInput): ArxivPackage {
   };
 }
 
+/**
+ * The same package for another venue (ADR 0047), without arXiv's
+ * 00README.json; Elsevier wants the highlights as an editable file whose
+ * name includes "Highlights".
+ */
+export function buildVenuePackage(
+  input: ArxivInput,
+  venue: string,
+  highlights: string[] = []
+): ArxivPackage {
+  const pack = buildArxivPackage(input);
+  const files = pack.files.filter((f) => f.path !== '00README.json');
+  if (highlights.length)
+    files.push({
+      path: 'Highlights.txt',
+      bytes: new TextEncoder().encode(
+        `${highlights.map((h) => `• ${h}`).join('\n')}\n`
+      ),
+    });
+  return {
+    ...pack,
+    fileName: pack.fileName.replace(/arxiv\.zip$/, `${venue}.zip`),
+    files,
+  };
+}
+
 /** What bibtex would write for the document, or null when it can't be run. */
 function runBibliography(input: ArxivInput): string | null {
   const scan = scanCitations(analyzeDocument(parse(input.source).root).body);

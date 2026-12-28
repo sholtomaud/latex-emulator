@@ -9,6 +9,11 @@ import { styleName, scanCitations, walk } from '../render/bibliography.ts';
 import { renderDocument } from '../render/render-document.ts';
 import { buildArxivPackage } from './arxiv-package.ts';
 import type { ArxivInput } from './arxiv-package.ts';
+import { bySeverity, number } from './finding.ts';
+import type { Finding } from './finding.ts';
+
+export { summary } from './finding.ts';
+export type { Finding } from './finding.ts';
 
 /**
  * The pre-flight report (ADR 0037): what arXiv would refuse or fail to
@@ -22,14 +27,6 @@ import type { ArxivInput } from './arxiv-package.ts';
  *   [sizes]    https://info.arxiv.org/help/sizes.html
  *   [prep]     https://info.arxiv.org/help/prep.html
  */
-
-export interface Finding {
-  severity: 'error' | 'warning' | 'info';
-  code: string;
-  message: string;
-  /** Where in the source, when it is about a place in it. */
-  range?: Range;
-}
 
 /** [submit]: a-z A-Z 0-9 _ + - . , = (and / between folders). */
 const FILE_NAME = /^[\w+\-.,=/]+$/;
@@ -92,8 +89,6 @@ const PACKAGES = new Set(
   wasysym wrapfig xcolor xparse xspace xurl`.split(/\s+/)
 );
 
-const ORDER = { error: 0, warning: 1, info: 2 };
-const number = (n: number) => n.toLocaleString('en-US');
 const argument = (c: CommandNode) =>
   keyText(c.args.find((a) => !a.optional)?.children ?? []).trim();
 
@@ -296,7 +291,7 @@ export function preflight(input: ArxivInput): Finding[] {
       `arXiv publishes the source, so anyone can read its ${comments === 1 ? 'comment' : `${comments} comments`}.`
     );
 
-  return found.sort((a, b) => ORDER[a.severity] - ORDER[b.severity]);
+  return bySeverity(found);
 }
 
 /** The abstract as it would be pasted into arXiv's form. */
@@ -327,18 +322,19 @@ function severityOf(
       : null;
 }
 
-const count = (n: number, one: string, many: string) =>
-  `${n} ${n === 1 ? one : many}`;
+/**
+ * The findings that hold wherever a document is compiled with pdflatex, for
+ * the other venues' reports (ADR 0047). What is only arXiv's is left out.
+ */
+const ANYWHERE = new Set([
+  'arxiv/no-documentclass',
+  'arxiv/no-bibliography-style',
+  'arxiv/other-files',
+  'arxiv/biblatex',
+  'arxiv/unreadable-image',
+]);
 
-/** The report's one-line verdict. */
-export function summary(findings: readonly Finding[]): string {
-  const of = (s: Finding['severity']) =>
-    findings.filter((f) => f.severity === s).length;
-  const errors = of('error');
-  const warnings = of('warning');
-  const things = count(warnings, 'thing', 'things');
-  if (errors)
-    return `${count(errors, 'problem', 'problems')} to fix before you submit${warnings ? `, and ${things} to check` : ''}.`;
-  if (warnings) return `No blocking problems. ${things} to check first.`;
-  return 'Ready for arXiv: no problems found.';
-}
+export const compileProblems = (input: ArxivInput): Finding[] =>
+  preflight(input)
+    .filter((f) => !f.code.startsWith('arxiv/') || ANYWHERE.has(f.code))
+    .map((f) => ({ ...f, code: f.code.replace('arxiv/', 'pack/') }));
