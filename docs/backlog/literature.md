@@ -6,15 +6,19 @@ Open work on the .bib library, lookups, Zotero search. How these files work: [ba
 
 - **Finding papers** (#108, ADR 0057). Done: a question in your own words,
   OpenAlex, Crossref and Semantic Scholar searched, ranked by its words or
-  screened by the chosen model, and Add to the `.bib` library. Next: the
-  index on this device; Add to Zotero as well, through the plugin's
-  `addItem` (#106).
+  screened by the chosen model, and Add to the `.bib` library. The
+  index on this device ("Ask your papers"), by words, and by meaning with a
+  local embedding server. Next: Add to Zotero as well, through the plugin's
+  `addItem` (#106); offer `recall_papers` to the assistant and the reviewer
+  once the command layer (#92) has landed.
 
 ## Deferred follow-ups
 
 - Finding papers: OpenAlex and Semantic Scholar have only been mocked (the
   development sandbox can't reach them). Check in a real browser that both
   let a web page read their answers. A remembered OpenAlex key (the vault).
+- The index: try it with a real `llama-server --embedding` (mocked so far),
+  and move the search into a worker if large libraries make it slow.
 
 - Zotero (ADR 0009): collections, more than 25 results, two-way sync; still
   to verify by hand: the live doi.org lookup. Zotero on this computer was
@@ -25,5 +29,6 @@ Open work on the .bib library, lookups, Zotero search. How these files work: [ba
 
 - §5: `src/literature/` (finding papers, ADR 0057: the indexes, ranking and
   screening, pure and tested, and its browser wiring) and
-  `src/components/literature-search/` (Find papers, in References).
+  `src/components/literature-search/` (Find papers, in References), and
+  `src/components/paper-recall/` (Ask your papers).
 - §14, step 6: ✅ Find papers by asking a question (ADR 0057).

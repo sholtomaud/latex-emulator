@@ -1,0 +1,53 @@
+<details class="recall">
+  <summary>Ask your papers</summary>
+  <p class="recall-note">
+    Finds passages in the papers of your library. Indexing reads their text from
+    your Zotero (connect the Zotero plugin below), else their abstracts. The
+    index stays on this computer.
+  </p>
+  <div class="recall-actions">
+    <button type="button" class="recall-button recall-build">
+      Index my papers
+    </button>
+    <button type="button" class="recall-button recall-stop" hidden>Stop</button>
+  </div>
+  <p class="recall-status" role="status"></p>
+  <form class="recall-form" aria-label="Ask your papers">
+    <input
+      class="recall-query"
+      type="text"
+      aria-label="Question for your papers"
+      placeholder="What did I read about…?"
+      autocomplete="off"
+      required
+    />
+    <button type="submit" class="recall-button primary">Ask</button>
+  </form>
+  <p class="recall-none" role="status"></p>
+  <ol class="recall-hits" aria-label="Passages"></ol>
+  <details class="recall-options">
+    <summary>Find by meaning (optional)</summary>
+    <form class="recall-server-form">
+      <input
+        class="recall-server"
+        type="url"
+        aria-label="Embedding server"
+        placeholder="http://localhost:8081/v1"
+        autocomplete="off"
+        spellcheck="false"
+      />
+    </form>
+    <p class="recall-note recall-server-note">
+      With an embedding server on this computer
+      (<code>llama-server --embedding --port 8081</code>), passages are also
+      found by meaning, not only by their words. Index again after setting it.
+    </p>
+  </details>
+  <template class="recall-hit-template">
+    <li class="recall-hit">
+      <span class="recall-source"></span>
+      <blockquote class="recall-text"></blockquote>
+      <code class="recall-cite"></code>
+    </li>
+  </template>
+</details>

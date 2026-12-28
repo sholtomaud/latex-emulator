@@ -16,6 +16,7 @@ import { PaperFinder } from './finder.ts';
 import { libraryKeyOf } from './paper.ts';
 import type { Paper } from './paper.ts';
 import { paperToCsl } from './paper-entry.ts';
+import { paperIndex } from './recall/recall-service.ts';
 
 /** Where a found paper goes: the document's first .bib in the library. */
 export const targetFile = (): string =>
@@ -70,5 +71,13 @@ export const paperFinder = new PaperFinder({
   keys: () => (openAlexKey ? { openAlexKey } : {}),
   model: modelName,
   ask: askModel,
-  add: addPaper,
+  add: async (paper) => {
+    const problem = await addPaper(paper);
+    // Its abstract joins the index at once; its text when it is indexed.
+    if (!problem)
+      void paperIndex
+        .remember(libraryKey(paper), paper.abstract)
+        .catch(() => {});
+    return problem;
+  },
 });

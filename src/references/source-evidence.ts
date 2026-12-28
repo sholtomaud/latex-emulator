@@ -114,7 +114,7 @@ export class SourceReader {
   }
 
   private async lookUp(work: Work): Promise<Known | null> {
-    const item = await this.find(work);
+    const item = await this.itemOf(work);
     if (!item) return null;
     const got = await this.call('get_item', { key: item });
     const fields = got.ok
@@ -138,7 +138,7 @@ export class SourceReader {
   }
 
   /** The work's Zotero item: the same key or the same title, nothing looser. */
-  private async find(work: Work): Promise<string | null> {
+  async itemOf(work: Work): Promise<string | null> {
     const queries = [work.title, `${work.authors.split(' ')[0]} ${work.year}`]
       .map((q) => q.trim().slice(0, 200))
       .filter(Boolean);

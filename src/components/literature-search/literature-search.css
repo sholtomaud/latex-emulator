@@ -1,6 +1,9 @@
 /* Find papers, in References (ADR 0057). */
 :host {
   display: block;
+}
+
+:host .lit {
   padding: 0 0.75rem;
   font-size: 0.8rem;
 }
