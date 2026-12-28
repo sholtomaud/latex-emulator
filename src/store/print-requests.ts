@@ -4,6 +4,8 @@ import type { PreprintStamp } from '../workspace/workspace.ts';
 export interface PrintJob {
   /** Print this source instead of the current one (e.g. a saved version). */
   source?: string;
+  /** An earlier source: mark what changed since it (ADR 0044). */
+  compare?: string;
   /** PDF file name (Chromium uses the document title). */
   title?: string;
   /** Preprint footer stamp. */

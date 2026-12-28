@@ -1,0 +1,78 @@
+<dialog class="revision" aria-labelledby="revision-title">
+  <header class="revision-head">
+    <h2 class="revision-title" id="revision-title">Revision</h2>
+    <button type="button" class="revision-close">Close</button>
+  </header>
+
+  <section aria-labelledby="revision-compare-title">
+    <h3 class="revision-subtitle" id="revision-compare-title">Marked-up PDF</h3>
+    <div class="revision-compare">
+      <label
+        >From
+        <select class="revision-from"></select
+      ></label>
+      <label
+        >To
+        <select class="revision-to"></select
+      ></label>
+      <button type="button" class="revision-print primary">
+        Download marked-up PDF
+      </button>
+    </div>
+    <p class="revision-summary" role="status"></p>
+  </section>
+
+  <section aria-labelledby="revision-letter-title">
+    <h3 class="revision-subtitle" id="revision-letter-title">
+      Response to reviewers
+    </h3>
+    <form class="revision-add">
+      <textarea
+        class="revision-report"
+        rows="4"
+        aria-label="Reviewers’ report"
+        placeholder="Paste the decision letter or a report. Each numbered comment becomes a point to answer."
+      ></textarea>
+      <div class="revision-actions">
+        <button type="button" class="revision-threads" hidden>
+          Add comments from shared links
+        </button>
+        <button type="submit">Add points</button>
+      </div>
+    </form>
+    <p class="revision-problem" role="alert" hidden></p>
+    <ol class="revision-points" aria-label="Reviewers’ points"></ol>
+    <div class="revision-actions revision-letter" hidden>
+      <span class="revision-left"></span>
+      <button type="button" class="letter-tex">Letter (.tex)</button>
+      <button type="button" class="letter-pdf primary">Letter PDF</button>
+    </div>
+  </section>
+
+  <template class="point-template">
+    <li class="revision-point">
+      <div class="point-head">
+        <span class="point-reviewer"></span>
+        <button type="button" class="point-remove">Remove</button>
+      </div>
+      <p class="point-text"></p>
+      <textarea class="point-reply" rows="3"></textarea>
+      <details class="point-changes">
+        <summary class="point-summary"></summary>
+        <ul class="point-list"></ul>
+      </details>
+      <div class="revision-actions">
+        <button type="button" class="point-draft">Draft reply</button>
+      </div>
+    </li>
+  </template>
+  <template class="change-template">
+    <li>
+      <label class="point-change">
+        <input type="checkbox" />
+        <span class="change-where"></span>
+        <span class="change-what"></span>
+      </label>
+    </li>
+  </template>
+</dialog>

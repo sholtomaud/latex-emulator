@@ -41,6 +41,8 @@ export interface PreviewInputs {
 export interface PreviewPrintJob {
   /** Print this source instead of the current one (e.g. a saved version). */
   source?: string;
+  /** An earlier source: mark what changed since it (ADR 0044). */
+  compare?: string;
   /** PDF file name (Chromium uses the document title). */
   title?: string;
   /** Preprint footer stamp. */
@@ -322,13 +324,7 @@ export class PreviewFrame extends EventTarget {
       });
       return;
     }
-    const result = renderDocument(src, {
-      bibFiles: inputs.bibFiles,
-      bstStyles: this.bstStyles ?? {},
-      images: inputs.images,
-      lstLanguages: this.lstLanguages ?? {},
-      sources: this.marking,
-    });
+    const result = this.document(src, this.marking);
     this.geometry = result.geometry;
     const css =
       geometryCss(result.geometry) +
@@ -349,6 +345,29 @@ export class PreviewFrame extends EventTarget {
     this.dispatchEvent(new Event('rendered'));
   }
 
+  private document(source: string, sources: boolean): RenderResult {
+    const { bibFiles, images } = this.inputs();
+    return renderDocument(source, {
+      bibFiles,
+      bstStyles: this.bstStyles ?? {},
+      images,
+      lstLanguages: this.lstLanguages ?? {},
+      sources,
+    });
+  }
+
+  /** Mark on the page what changed from `earlier` to `source` (ADR 0044). */
+  private async markUp(earlier: string, source: string) {
+    const { diffTrees } = await import('../revision/tree-diff.ts');
+    const side = (text: string) => ({
+      source: text,
+      tree: this.document(text, true).tree,
+    });
+    this.page?.replaceChildren(
+      toDom(diffTrees(side(earlier), side(source)), this.page.ownerDocument)
+    );
+  }
+
   /**
    * Print only the document; Chromium names the PDF after the iframe's title.
    * A job can print another source (a saved version) with a preprint stamp;
@@ -361,6 +380,10 @@ export class PreviewFrame extends EventTarget {
     await this.loadFor(job.source ?? this.inputs().source);
     const other = job.source !== undefined;
     if (other) this.render(job.source!);
+    if (job.compare !== undefined) {
+      await this.loadFor(job.compare);
+      await this.markUp(job.compare, job.source ?? this.inputs().source);
+    }
     if (job.stamp && this.geometry && this.preprintStyle)
       this.preprintStyle.textContent = preprintCss(job.stamp, this.geometry);
     doc.title = job.title ?? this.title;
@@ -378,7 +401,7 @@ export class PreviewFrame extends EventTarget {
       win.print(); // blocks until the print dialog closes
     } finally {
       if (this.preprintStyle) this.preprintStyle.textContent = '';
-      if (other) this.render();
+      if (other || job.compare !== undefined) this.render();
     }
   }
 }

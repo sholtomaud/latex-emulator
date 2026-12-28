@@ -8,6 +8,9 @@ Open work on the preview and PDF, track changes, comments, Word files. How these
   Marks for both on the rendered page (#132, ADR 0043): done.
   Follow-ups: the agent pass that proposes tracked changes (#111), changes in project folders and shared
   links, and undo for Accept.
+- **Revision pack** (#54, ADR 0044): done. A PDF with the changes since a
+  version marked, and a response letter. Workspace backups don't hold the
+  letter's points and replies yet.
 - **Word round trip** (#52, ADR 0038): the `.docx` download is done. Next:
   bring a co-author's tracked changes and comments back as changes and
   comment threads (needs source positions in the render tree, as #132
@@ -55,3 +58,5 @@ Open work on the preview and PDF, track changes, comments, Word files. How these
 - §10: in an e2e test, find and measure text in the editor in one step
   (`selectWord()` in `e2e/support/editor.ts`): Monaco may redraw a line
   between two.
+- §5: `src/revision/` is the marked-up PDF and the response letter (ADR 0044);
+  `src/convert/symbols.ts` escapes prose for LaTeX.

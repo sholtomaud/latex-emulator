@@ -48,6 +48,20 @@
       role="menuitem"
       tabindex="-1"
       class="download-item"
+      data-action="revision"
+      aria-label="Revision: marked-up PDF and response letter"
+    >
+      <span class="item-name">Revision…</span>
+      <span class="item-help"
+        >A PDF of what changed between versions, and the response to
+        reviewers</span
+      >
+    </button>
+    <button
+      type="button"
+      role="menuitem"
+      tabindex="-1"
+      class="download-item"
       data-action="zip"
       aria-label="Download project (.zip)"
     >
@@ -89,10 +103,9 @@
       aria-label="Download Word (.docx)"
     >
       <span class="item-name">Word (.docx)</span>
-      <span class="item-help"
-        >For co-authors, with their changes tracked</span
-      >
+      <span class="item-help">For co-authors, with their changes tracked</span>
     </button>
   </div>
   <arxiv-dialog></arxiv-dialog>
+  <revision-dialog></revision-dialog>
 </div>
