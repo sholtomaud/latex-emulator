@@ -28,6 +28,8 @@ const PRINTS: Record<string, string> = {
   textellipsis: '…',
   textendash: '–',
   textemdash: '—',
+  ackname: 'Acknowledgments',
+  discintname: 'Disclosure of Interests',
   ss: 'ß',
   ae: 'æ',
   AE: 'Æ',

@@ -63,6 +63,28 @@ export const FONT_FACES: FontFace[] = [
     style: 'italic',
     tie: 414,
   },
+  // cmr9: what TeX sets 9pt text in, wider than cmr10.
+  {
+    file: 'lmroman9-regular',
+    family: 'LM Roman 9',
+    weight: 400,
+    style: 'normal',
+    tie: 343,
+  },
+  {
+    file: 'lmroman9-italic',
+    family: 'LM Roman 9',
+    weight: 400,
+    style: 'italic',
+    tie: 367,
+  },
+  {
+    file: 'lmroman9-bold',
+    family: 'LM Roman 9',
+    weight: 700,
+    style: 'normal',
+    tie: 394,
+  },
   {
     file: 'lmroman12-regular',
     family: 'LM Roman 12',
@@ -182,6 +204,8 @@ export function geometryCss(g: ArticleGeometry): string {
     (g.baselineskip - g.fontSize) / 2 + FONT_ASCENT * g.fontSize;
 
   const vars = [
+    // One TeX point, for lengths in the classes' own style sheets.
+    `  --pt: ${pt(1)};`,
     `  --paper-width: ${pt(g.paperWidth)};`,
     `  --paper-height: ${pt(g.paperHeight)};`,
     `  --text-left: ${pt(g.textLeft)};`,
@@ -283,7 +307,7 @@ export interface PreprintStampInput {
 export const PREPRINT_FONTS = ["8pt 'LM Mono 10'", "72pt 'LM Roman 17'"];
 
 /** A CSS string literal; quotes, backslashes and newlines escaped. */
-const cssString = (s: string) =>
+export const cssString = (s: string) =>
   `"${s.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, '\\A ')}"`;
 
 /**

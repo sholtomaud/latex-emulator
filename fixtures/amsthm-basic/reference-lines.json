@@ -1,0 +1,1018 @@
+{
+  "pages": [
+    {
+      "width": 595.28,
+      "height": 841.89,
+      "lines": [
+        {
+          "text": "1",
+          "xMin": 133.77,
+          "yMin": 124.81,
+          "xMax": 141.84,
+          "yMax": 137.55,
+          "words": [
+            {
+              "text": "1",
+              "xMin": 133.77,
+              "xMax": 141.84,
+              "yMin": 124.81,
+              "yMax": 137.55
+            }
+          ]
+        },
+        {
+          "text": "Balance",
+          "xMin": 157.98,
+          "yMin": 124.81,
+          "xMax": 213.13,
+          "yMax": 137.55,
+          "words": [
+            {
+              "text": "Balance",
+              "xMin": 157.98,
+              "xMax": 213.13,
+              "yMin": 124.81,
+              "yMax": 137.55
+            }
+          ]
+        },
+        {
+          "text": "Every system here is closed, and we measure it for one whole year.",
+          "xMin": 133.77,
+          "yMin": 149.67,
+          "xMax": 424.9,
+          "yMax": 158.52,
+          "words": [
+            {
+              "text": "Every",
+              "xMin": 133.77,
+              "xMax": 159.12,
+              "yMin": 149.67,
+              "yMax": 158.52
+            },
+            {
+              "text": "system",
+              "xMin": 162.44,
+              "xMax": 192.16,
+              "yMin": 149.67,
+              "yMax": 158.52
+            },
+            {
+              "text": "here",
+              "xMin": 195.48,
+              "xMax": 213.77,
+              "yMin": 149.67,
+              "yMax": 158.52
+            },
+            {
+              "text": "is",
+              "xMin": 217.09,
+              "xMax": 223.79,
+              "yMin": 149.67,
+              "yMax": 158.52
+            },
+            {
+              "text": "closed,",
+              "xMin": 227.12,
+              "xMax": 255.95,
+              "yMin": 149.67,
+              "yMax": 158.52
+            },
+            {
+              "text": "and",
+              "xMin": 259.27,
+              "xMax": 275.32,
+              "yMin": 149.67,
+              "yMax": 158.52
+            },
+            {
+              "text": "we",
+              "xMin": 278.64,
+              "xMax": 289.99,
+              "yMin": 149.67,
+              "yMax": 158.52
+            },
+            {
+              "text": "measure",
+              "xMin": 293.31,
+              "xMax": 328.81,
+              "yMin": 149.67,
+              "yMax": 158.52
+            },
+            {
+              "text": "it",
+              "xMin": 332.13,
+              "xMax": 338.77,
+              "yMin": 149.67,
+              "yMax": 158.52
+            },
+            {
+              "text": "for",
+              "xMin": 342.1,
+              "xMax": 354.03,
+              "yMin": 149.67,
+              "yMax": 158.52
+            },
+            {
+              "text": "one",
+              "xMin": 357.35,
+              "xMax": 372.29,
+              "yMin": 149.67,
+              "yMax": 158.52
+            },
+            {
+              "text": "whole",
+              "xMin": 375.61,
+              "xMax": 400.51,
+              "yMin": 149.67,
+              "yMax": 158.52
+            },
+            {
+              "text": "year.",
+              "xMin": 403.84,
+              "xMax": 424.9,
+              "yMin": 149.67,
+              "yMax": 158.52
+            }
+          ]
+        },
+        {
+          "text": "Definition 1. A flow is steady when it is the same on every day of the year.",
+          "xMin": 133.77,
+          "yMin": 169.6,
+          "xMax": 470.06,
+          "yMax": 178.44,
+          "words": [
+            {
+              "text": "Definition",
+              "xMin": 133.77,
+              "xMax": 183.45,
+              "yMin": 169.6,
+              "yMax": 178.44
+            },
+            {
+              "text": "1.",
+              "xMin": 187.26,
+              "xMax": 196.17,
+              "yMin": 169.6,
+              "yMax": 178.44
+            },
+            {
+              "text": "A",
+              "xMin": 201.16,
+              "xMax": 208.63,
+              "yMin": 169.6,
+              "yMax": 178.44
+            },
+            {
+              "text": "flow",
+              "xMin": 211.95,
+              "xMax": 229.39,
+              "yMin": 169.6,
+              "yMax": 178.44
+            },
+            {
+              "text": "is",
+              "xMin": 232.71,
+              "xMax": 239.41,
+              "yMin": 169.6,
+              "yMax": 178.44
+            },
+            {
+              "text": "steady",
+              "xMin": 242.73,
+              "xMax": 269.21,
+              "yMin": 169.6,
+              "yMax": 178.44
+            },
+            {
+              "text": "when",
+              "xMin": 273.41,
+              "xMax": 296.1,
+              "yMin": 169.6,
+              "yMax": 178.44
+            },
+            {
+              "text": "it",
+              "xMin": 299.42,
+              "xMax": 306.06,
+              "yMin": 169.6,
+              "yMax": 178.44
+            },
+            {
+              "text": "is",
+              "xMin": 309.39,
+              "xMax": 316.08,
+              "yMin": 169.6,
+              "yMax": 178.44
+            },
+            {
+              "text": "the",
+              "xMin": 319.4,
+              "xMax": 333.24,
+              "yMin": 169.6,
+              "yMax": 178.44
+            },
+            {
+              "text": "same",
+              "xMin": 336.56,
+              "xMax": 358.2,
+              "yMin": 169.6,
+              "yMax": 178.44
+            },
+            {
+              "text": "on",
+              "xMin": 361.52,
+              "xMax": 372.04,
+              "yMin": 169.6,
+              "yMax": 178.44
+            },
+            {
+              "text": "every",
+              "xMin": 375.36,
+              "xMax": 398.35,
+              "yMin": 169.6,
+              "yMax": 178.44
+            },
+            {
+              "text": "day",
+              "xMin": 401.68,
+              "xMax": 417.18,
+              "yMin": 169.6,
+              "yMax": 178.44
+            },
+            {
+              "text": "of",
+              "xMin": 420.49,
+              "xMax": 428.52,
+              "yMin": 169.6,
+              "yMax": 178.44
+            },
+            {
+              "text": "the",
+              "xMin": 431.84,
+              "xMax": 445.67,
+              "yMin": 169.6,
+              "yMax": 178.44
+            },
+            {
+              "text": "year.",
+              "xMin": 449,
+              "xMax": 470.06,
+              "yMin": 169.6,
+              "yMax": 178.44
+            }
+          ]
+        },
+        {
+          "text": "Theorem 1.1 (Balance). The energy that enters a system over a year is the",
+          "xMin": 133.77,
+          "yMin": 189.52,
+          "xMax": 477.48,
+          "yMax": 198.37,
+          "words": [
+            {
+              "text": "Theorem",
+              "xMin": 133.77,
+              "xMax": 178.6,
+              "yMin": 189.52,
+              "yMax": 198.37
+            },
+            {
+              "text": "1.1",
+              "xMin": 183.09,
+              "xMax": 197.73,
+              "yMin": 189.52,
+              "yMax": 198.37
+            },
+            {
+              "text": "(Balance).",
+              "xMin": 202.22,
+              "xMax": 247.33,
+              "yMin": 189.52,
+              "yMax": 198.37
+            },
+            {
+              "text": "The",
+              "xMin": 252.66,
+              "xMax": 269.46,
+              "yMin": 189.52,
+              "yMax": 198.37
+            },
+            {
+              "text": "energy",
+              "xMin": 273.56,
+              "xMax": 301.44,
+              "yMin": 189.52,
+              "yMax": 198.37
+            },
+            {
+              "text": "that",
+              "xMin": 305.54,
+              "xMax": 322.34,
+              "yMin": 189.52,
+              "yMax": 198.37
+            },
+            {
+              "text": "enters",
+              "xMin": 326.44,
+              "xMax": 352.79,
+              "yMin": 189.52,
+              "yMax": 198.37
+            },
+            {
+              "text": "a",
+              "xMin": 356.89,
+              "xMax": 361.99,
+              "yMin": 189.52,
+              "yMax": 198.37
+            },
+            {
+              "text": "system",
+              "xMin": 366.09,
+              "xMax": 395.12,
+              "yMin": 189.52,
+              "yMax": 198.37
+            },
+            {
+              "text": "over",
+              "xMin": 399.21,
+              "xMax": 417.67,
+              "yMin": 189.52,
+              "yMax": 198.37
+            },
+            {
+              "text": "a",
+              "xMin": 421.77,
+              "xMax": 426.87,
+              "yMin": 189.52,
+              "yMax": 198.37
+            },
+            {
+              "text": "year",
+              "xMin": 430.96,
+              "xMax": 449.17,
+              "yMin": 189.52,
+              "yMax": 198.37
+            },
+            {
+              "text": "is",
+              "xMin": 453.27,
+              "xMax": 460.4,
+              "yMin": 189.52,
+              "yMax": 198.37
+            },
+            {
+              "text": "the",
+              "xMin": 464.49,
+              "xMax": 477.48,
+              "yMin": 189.52,
+              "yMax": 198.37
+            }
+          ]
+        },
+        {
+          "text": "energy that leaves it and the energy stored in it.",
+          "xMin": 133.77,
+          "yMin": 201.48,
+          "xMax": 341.9,
+          "yMax": 210.32,
+          "words": [
+            {
+              "text": "energy",
+              "xMin": 133.77,
+              "xMax": 161.65,
+              "yMin": 201.48,
+              "yMax": 210.32
+            },
+            {
+              "text": "that",
+              "xMin": 165.21,
+              "xMax": 182.02,
+              "yMin": 201.48,
+              "yMax": 210.32
+            },
+            {
+              "text": "leaves",
+              "xMin": 185.57,
+              "xMax": 210.53,
+              "yMin": 201.48,
+              "yMax": 210.32
+            },
+            {
+              "text": "it",
+              "xMin": 214.09,
+              "xMax": 220.46,
+              "yMin": 201.48,
+              "yMax": 210.32
+            },
+            {
+              "text": "and",
+              "xMin": 224.03,
+              "xMax": 239.81,
+              "yMin": 201.48,
+              "yMax": 210.32
+            },
+            {
+              "text": "the",
+              "xMin": 243.38,
+              "xMax": 256.36,
+              "yMin": 201.48,
+              "yMax": 210.32
+            },
+            {
+              "text": "energy",
+              "xMin": 259.92,
+              "xMax": 287.8,
+              "yMin": 201.48,
+              "yMax": 210.32
+            },
+            {
+              "text": "stored",
+              "xMin": 291.36,
+              "xMax": 316.7,
+              "yMin": 201.48,
+              "yMax": 210.32
+            },
+            {
+              "text": "in",
+              "xMin": 320.27,
+              "xMax": 328.92,
+              "yMin": 201.48,
+              "yMax": 210.32
+            },
+            {
+              "text": "it.",
+              "xMin": 332.48,
+              "xMax": 341.9,
+              "yMin": 201.48,
+              "yMax": 210.32
+            }
+          ]
+        },
+        {
+          "text": "Proof. Energy is conserved, so what enters the system must be in it or have left",
+          "xMin": 133.77,
+          "yMin": 221.4,
+          "xMax": 477.48,
+          "yMax": 230.25,
+          "words": [
+            {
+              "text": "Proof.",
+              "xMin": 133.77,
+              "xMax": 160.01,
+              "yMin": 221.4,
+              "yMax": 230.25
+            },
+            {
+              "text": "Energy",
+              "xMin": 164.98,
+              "xMax": 195.87,
+              "yMin": 221.4,
+              "yMax": 230.25
+            },
+            {
+              "text": "is",
+              "xMin": 198.79,
+              "xMax": 205.48,
+              "yMin": 221.4,
+              "yMax": 230.25
+            },
+            {
+              "text": "conserved,",
+              "xMin": 208.4,
+              "xMax": 253.32,
+              "yMin": 221.4,
+              "yMax": 230.25
+            },
+            {
+              "text": "so",
+              "xMin": 256.32,
+              "xMax": 265.23,
+              "yMin": 221.4,
+              "yMax": 230.25
+            },
+            {
+              "text": "what",
+              "xMin": 268.14,
+              "xMax": 289.73,
+              "yMin": 221.4,
+              "yMax": 230.25
+            },
+            {
+              "text": "enters",
+              "xMin": 292.65,
+              "xMax": 318.47,
+              "yMin": 221.4,
+              "yMax": 230.25
+            },
+            {
+              "text": "the",
+              "xMin": 321.39,
+              "xMax": 335.22,
+              "yMin": 221.4,
+              "yMax": 230.25
+            },
+            {
+              "text": "system",
+              "xMin": 338.14,
+              "xMax": 367.86,
+              "yMin": 221.4,
+              "yMax": 230.25
+            },
+            {
+              "text": "must",
+              "xMin": 370.78,
+              "xMax": 392.14,
+              "yMin": 221.4,
+              "yMax": 230.25
+            },
+            {
+              "text": "be",
+              "xMin": 395.06,
+              "xMax": 405.3,
+              "yMin": 221.4,
+              "yMax": 230.25
+            },
+            {
+              "text": "in",
+              "xMin": 408.22,
+              "xMax": 416.53,
+              "yMin": 221.4,
+              "yMax": 230.25
+            },
+            {
+              "text": "it",
+              "xMin": 419.43,
+              "xMax": 426.08,
+              "yMin": 221.4,
+              "yMax": 230.25
+            },
+            {
+              "text": "or",
+              "xMin": 429,
+              "xMax": 437.88,
+              "yMin": 221.4,
+              "yMax": 230.25
+            },
+            {
+              "text": "have",
+              "xMin": 440.8,
+              "xMax": 460.44,
+              "yMin": 221.4,
+              "yMax": 230.25
+            },
+            {
+              "text": "left",
+              "xMin": 463.36,
+              "xMax": 477.48,
+              "yMin": 221.4,
+              "yMax": 230.25
+            }
+          ]
+        },
+        {
+          "text": "it.",
+          "xMin": 133.77,
+          "yMin": 233.36,
+          "xMax": 143.18,
+          "yMax": 242.2,
+          "words": [
+            {
+              "text": "it.",
+              "xMin": 133.77,
+              "xMax": 143.18,
+              "yMin": 233.36,
+              "yMax": 242.2
+            }
+          ]
+        },
+        {
+          "text": "Lemma 1.2. A steady flow stores nothing.",
+          "xMin": 133.77,
+          "yMin": 253.28,
+          "xMax": 323.12,
+          "yMax": 262.13,
+          "words": [
+            {
+              "text": "Lemma",
+              "xMin": 133.77,
+              "xMax": 170.57,
+              "yMin": 253.28,
+              "yMax": 262.13
+            },
+            {
+              "text": "1.2.",
+              "xMin": 174.39,
+              "xMax": 192.21,
+              "yMin": 253.28,
+              "yMax": 262.13
+            },
+            {
+              "text": "A",
+              "xMin": 197.2,
+              "xMax": 204.6,
+              "yMin": 253.28,
+              "yMax": 262.13
+            },
+            {
+              "text": "steady",
+              "xMin": 208.17,
+              "xMax": 234.65,
+              "yMin": 253.28,
+              "yMax": 262.13
+            },
+            {
+              "text": "flow",
+              "xMin": 238.21,
+              "xMax": 255.77,
+              "yMin": 253.28,
+              "yMax": 262.13
+            },
+            {
+              "text": "stores",
+              "xMin": 259.34,
+              "xMax": 284.16,
+              "yMin": 253.28,
+              "yMax": 262.13
+            },
+            {
+              "text": "nothing.",
+              "xMin": 287.73,
+              "xMax": 323.12,
+              "yMin": 253.28,
+              "yMax": 262.13
+            }
+          ]
+        },
+        {
+          "text": "Proof of the lemma. This follows from Theorem 1.1, since the store does not",
+          "xMin": 133.77,
+          "yMin": 273.21,
+          "xMax": 477.48,
+          "yMax": 282.06,
+          "words": [
+            {
+              "text": "Proof",
+              "xMin": 133.77,
+              "xMax": 156.95,
+              "yMin": 273.21,
+              "yMax": 282.06
+            },
+            {
+              "text": "of",
+              "xMin": 160.52,
+              "xMax": 168.66,
+              "yMin": 273.21,
+              "yMax": 282.06
+            },
+            {
+              "text": "the",
+              "xMin": 172.22,
+              "xMax": 185.2,
+              "yMin": 273.21,
+              "yMax": 282.06
+            },
+            {
+              "text": "lemma.",
+              "xMin": 188.77,
+              "xMax": 220.34,
+              "yMin": 273.21,
+              "yMax": 282.06
+            },
+            {
+              "text": "This",
+              "xMin": 225.32,
+              "xMax": 244.75,
+              "yMin": 273.21,
+              "yMax": 282.06
+            },
+            {
+              "text": "follows",
+              "xMin": 249.08,
+              "xMax": 278.47,
+              "yMin": 273.21,
+              "yMax": 282.06
+            },
+            {
+              "text": "from",
+              "xMin": 282.81,
+              "xMax": 303.04,
+              "yMin": 273.21,
+              "yMax": 282.06
+            },
+            {
+              "text": "Theorem",
+              "xMin": 307.37,
+              "xMax": 346.14,
+              "yMin": 273.21,
+              "yMax": 282.06
+            },
+            {
+              "text": "1.1,",
+              "xMin": 350.47,
+              "xMax": 365.97,
+              "yMin": 273.21,
+              "yMax": 282.06
+            },
+            {
+              "text": "since",
+              "xMin": 370.56,
+              "xMax": 391.65,
+              "yMin": 273.21,
+              "yMax": 282.06
+            },
+            {
+              "text": "the",
+              "xMin": 395.99,
+              "xMax": 409.82,
+              "yMin": 273.21,
+              "yMax": 282.06
+            },
+            {
+              "text": "store",
+              "xMin": 414.16,
+              "xMax": 435.27,
+              "yMin": 273.21,
+              "yMax": 282.06
+            },
+            {
+              "text": "does",
+              "xMin": 439.6,
+              "xMax": 458.76,
+              "yMin": 273.21,
+              "yMax": 282.06
+            },
+            {
+              "text": "not",
+              "xMin": 463.09,
+              "xMax": 477.48,
+              "yMin": 273.21,
+              "yMax": 282.06
+            }
+          ]
+        },
+        {
+          "text": "change.",
+          "xMin": 133.77,
+          "yMin": 285.16,
+          "xMax": 166.14,
+          "yMax": 294.01,
+          "words": [
+            {
+              "text": "change.",
+              "xMin": 133.77,
+              "xMax": 166.14,
+              "yMin": 285.16,
+              "yMax": 294.01
+            }
+          ]
+        },
+        {
+          "text": "Remark. Nothing here depends on what the energy is, or on how it is measured.",
+          "xMin": 133.77,
+          "yMin": 305.09,
+          "xMax": 477.48,
+          "yMax": 313.94,
+          "words": [
+            {
+              "text": "Remark.",
+              "xMin": 133.77,
+              "xMax": 170.19,
+              "yMin": 305.09,
+              "yMax": 313.94
+            },
+            {
+              "text": "Nothing",
+              "xMin": 174.68,
+              "xMax": 209.83,
+              "yMin": 305.09,
+              "yMax": 313.94
+            },
+            {
+              "text": "here",
+              "xMin": 212.61,
+              "xMax": 230.9,
+              "yMin": 305.09,
+              "yMax": 313.94
+            },
+            {
+              "text": "depends",
+              "xMin": 233.68,
+              "xMax": 268.88,
+              "yMin": 305.09,
+              "yMax": 313.94
+            },
+            {
+              "text": "on",
+              "xMin": 271.66,
+              "xMax": 282.18,
+              "yMin": 305.09,
+              "yMax": 313.94
+            },
+            {
+              "text": "what",
+              "xMin": 284.96,
+              "xMax": 306.54,
+              "yMin": 305.09,
+              "yMax": 313.94
+            },
+            {
+              "text": "the",
+              "xMin": 309.32,
+              "xMax": 323.16,
+              "yMin": 305.09,
+              "yMax": 313.94
+            },
+            {
+              "text": "energy",
+              "xMin": 325.94,
+              "xMax": 354.47,
+              "yMin": 305.09,
+              "yMax": 313.94
+            },
+            {
+              "text": "is,",
+              "xMin": 357.25,
+              "xMax": 366.72,
+              "yMin": 305.09,
+              "yMax": 313.94
+            },
+            {
+              "text": "or",
+              "xMin": 369.6,
+              "xMax": 378.48,
+              "yMin": 305.09,
+              "yMax": 313.94
+            },
+            {
+              "text": "on",
+              "xMin": 381.26,
+              "xMax": 391.78,
+              "yMin": 305.09,
+              "yMax": 313.94
+            },
+            {
+              "text": "how",
+              "xMin": 394.56,
+              "xMax": 412,
+              "yMin": 305.09,
+              "yMax": 313.94
+            },
+            {
+              "text": "it",
+              "xMin": 414.78,
+              "xMax": 421.42,
+              "yMin": 305.09,
+              "yMax": 313.94
+            },
+            {
+              "text": "is",
+              "xMin": 424.2,
+              "xMax": 430.9,
+              "yMin": 305.09,
+              "yMax": 313.94
+            },
+            {
+              "text": "measured.",
+              "xMin": 433.68,
+              "xMax": 477.48,
+              "yMin": 305.09,
+              "yMax": 313.94
+            }
+          ]
+        },
+        {
+          "text": "The text after a theorem is a paragraph like any other, with its own indent.",
+          "xMin": 148.71,
+          "yMin": 321.03,
+          "xMax": 477.48,
+          "yMax": 329.88,
+          "words": [
+            {
+              "text": "The",
+              "xMin": 148.71,
+              "xMax": 165.87,
+              "yMin": 321.03,
+              "yMax": 329.88
+            },
+            {
+              "text": "text",
+              "xMin": 169.01,
+              "xMax": 186.44,
+              "yMin": 321.03,
+              "yMax": 329.88
+            },
+            {
+              "text": "after",
+              "xMin": 189.59,
+              "xMax": 209.82,
+              "yMin": 321.03,
+              "yMax": 329.88
+            },
+            {
+              "text": "a",
+              "xMin": 212.96,
+              "xMax": 217.94,
+              "yMin": 321.03,
+              "yMax": 329.88
+            },
+            {
+              "text": "theorem",
+              "xMin": 221.09,
+              "xMax": 256.54,
+              "yMin": 321.03,
+              "yMax": 329.88
+            },
+            {
+              "text": "is",
+              "xMin": 259.68,
+              "xMax": 266.37,
+              "yMin": 321.03,
+              "yMax": 329.88
+            },
+            {
+              "text": "a",
+              "xMin": 269.52,
+              "xMax": 274.5,
+              "yMin": 321.03,
+              "yMax": 329.88
+            },
+            {
+              "text": "paragraph",
+              "xMin": 277.64,
+              "xMax": 321.98,
+              "yMin": 321.03,
+              "yMax": 329.88
+            },
+            {
+              "text": "like",
+              "xMin": 325.11,
+              "xMax": 340.06,
+              "yMin": 321.03,
+              "yMax": 329.88
+            },
+            {
+              "text": "any",
+              "xMin": 343.2,
+              "xMax": 358.7,
+              "yMin": 321.03,
+              "yMax": 329.88
+            },
+            {
+              "text": "other,",
+              "xMin": 361.84,
+              "xMax": 387.33,
+              "yMin": 321.03,
+              "yMax": 329.88
+            },
+            {
+              "text": "with",
+              "xMin": 390.51,
+              "xMax": 409.88,
+              "yMin": 321.03,
+              "yMax": 329.88
+            },
+            {
+              "text": "its",
+              "xMin": 413.03,
+              "xMax": 423.6,
+              "yMin": 321.03,
+              "yMax": 329.88
+            },
+            {
+              "text": "own",
+              "xMin": 426.74,
+              "xMax": 444.17,
+              "yMin": 321.03,
+              "yMax": 329.88
+            },
+            {
+              "text": "indent.",
+              "xMin": 447.32,
+              "xMax": 477.48,
+              "yMin": 321.03,
+              "yMax": 329.88
+            }
+          ]
+        },
+        {
+          "text": "1",
+          "xMin": 303.13,
+          "yMin": 695.72,
+          "xMax": 308.11,
+          "yMax": 704.57,
+          "words": [
+            {
+              "text": "1",
+              "xMin": 303.13,
+              "xMax": 308.11,
+              "yMin": 695.72,
+              "yMax": 704.57
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

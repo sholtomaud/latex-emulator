@@ -370,6 +370,66 @@ const FIXTURES: FixtureSpec[] = [
     body: [240, 640],
   },
   {
+    name: 'llncs-basic',
+    ready: { selector: '.thebibliography', text: 'Emergy-based' },
+    bibFiles: ['refs.bib'],
+    checked: [
+      'Energy Flows',
+      'Ada Lovelace',
+      'Department of Systems',
+      'Marine Science',
+      'Abstract.',
+      'and compare them',
+      'Keywords:',
+      'Introduction',
+      'Estuaries',
+      'the method of Odum',
+      'Later paragraphs',
+      'Study Site',
+      'The estuary is',
+      'Sampling.',
+      'the mouth of',
+      'the open water',
+      'They were kept',
+      'Table 1.',
+      'Source',
+      'Tide',
+      'River',
+      'Theorem 1',
+      'the energy that leaves',
+      'Proof.',
+    ],
+    centred: [
+      'Energy Flows',
+      'Ada Lovelace',
+      'Department of Systems',
+      'Marine Science',
+      'Table 1.',
+    ],
+    headings: ['Introduction', 'Study Site'],
+    body: [225, 660],
+    displayLines: ['Source Flow', 'Tide', '12.5', 'River', '8.1'],
+  },
+  {
+    name: 'amsthm-basic',
+    ready: { selector: '.theorem', text: 'steady' },
+    checked: [
+      'Balance',
+      'Every system',
+      'Definition 1.',
+      'Theorem 1.1',
+      'energy that leaves',
+      'Proof.',
+      'Lemma 1.2.',
+      'Proof of the lemma.',
+      'Remark.',
+      'The text after',
+    ],
+    centred: [],
+    headings: ['Balance'],
+    body: [120, 660],
+  },
+  {
     name: 'geometry-basic',
     ready: { selector: '.date', text: '28 December 2026' },
     checked: [
@@ -452,8 +512,16 @@ for (const fixture of FIXTURES) {
         // Listing lines are code (codeLines); elsarticle's addresses and
         // the title-page notes sit outside the checked body range.
         for (const para of document.querySelectorAll(
-          'article p:not(.lst-line, .els-addresses p, .footnotes p)'
+          'article p:not(.lst-line, .els-addresses p, .footnotes p, header.maketitle p)'
         )) {
+          // Only page 1 is compared (a fixture's \\newpage ends it).
+          const newPage = document.querySelector('.pagebreak');
+          if (
+            newPage &&
+            newPage.compareDocumentPosition(para) &
+              Node.DOCUMENT_POSITION_FOLLOWING
+          )
+            continue;
           const walker = document.createTreeWalker(para, NodeFilter.SHOW_TEXT, {
             // Labels aren't text; inline math is one box (its fraction
             // denominators are not new lines).
@@ -463,6 +531,7 @@ for (const fixture of FIXTURES) {
                 : NodeFilter.FILTER_ACCEPT,
           });
           let lastTop: number | null = null;
+          let lastRight = 0;
           let line = '';
           const lines: string[] = [];
           for (let n = walker.nextNode(); n; n = walker.nextNode()) {
@@ -478,8 +547,12 @@ for (const fixture of FIXTURES) {
                 lines.push(line);
                 line = '';
               }
+              // A run-in heading's margin stands for a space.
+              else if (i === 0 && line && rect.left > lastRight + 2)
+                line += ' ';
               line += text[i];
               lastTop = rect.top;
+              lastRight = rect.right;
             }
           }
           lines.push(line);
@@ -493,7 +566,7 @@ for (const fixture of FIXTURES) {
 
       const norm = (w: string) => w.replace(/[^\p{L}\p{N}]/gu, '');
       const isLabelOrNumber = (w: string) =>
-        /^(\d+(\.\d+)*\.?|\[\d+\]|\x88|•)$/.test(w);
+        /^(\d+(\.\d+)*\.?|\[\d+\]|\x88|•|–)$/.test(w);
       const headings = new Set(fixture.headings);
       const [top, bottom] = fixture.body;
       // poppler splits a line at font changes: merge fragments on one baseline.
@@ -568,18 +641,28 @@ for (const fixture of FIXTURES) {
               const range = document.createRange();
               range.setStart(n, i);
               range.setEnd(n, i + 1);
-              const rect = range.getClientRects()[0];
-              const fs = parseFloat(
-                getComputedStyle(n.parentElement!).fontSize
-              );
-              // Inline content box = ascent + descent = 1em (font metric overrides).
+              const { left } = range.getClientRects()[0];
+              // The baseline exactly: an empty inline-block stands on it. (A
+              // glyph's rect is rounded to whole pixels, up to 1pt off.) It
+              // must stay on the word's line, not end the one before.
+              const word = document.createElement('span');
+              word.style.whiteSpace = 'nowrap';
+              const end = n.textContent!.slice(i).search(/\s/);
+              range.setEnd(n, end < 0 ? n.textContent!.length : i + end);
+              range.surroundContents(word);
+              const probe = document.createElement('span');
+              probe.style.cssText = 'display:inline-block;width:0;height:0';
+              word.prepend(probe);
+              const { bottom } = probe.getBoundingClientRect();
+              probe.remove();
+              word.replaceWith(...word.childNodes);
               found = {
-                x: ((rect.left - pageBox.left) / zoom) * PX_TO_PT,
-                baseline:
-                  ((rect.top - pageBox.top) / zoom + 0.806 * fs) * PX_TO_PT,
+                x: ((left - pageBox.left) / zoom) * PX_TO_PT,
+                baseline: ((bottom - pageBox.top) / zoom) * PX_TO_PT,
               };
               break;
             }
+            document.querySelector('article')!.normalize();
             out[needle] = found;
           }
           return out;

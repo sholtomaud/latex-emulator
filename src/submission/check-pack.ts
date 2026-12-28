@@ -87,8 +87,12 @@ export function checkPack(pack: SubmissionPack, input: PackInput): Finding[] {
     const { max } = pack.keywords;
     const n = front.keywords?.length ?? 0;
     if (!n)
-      add('warning', 'keywords', `There are no keywords. Give up to ${max}.`);
-    else if (n > max)
+      add(
+        'warning',
+        'keywords',
+        `There are no keywords. Give ${max ? `up to ${max}` : 'a few'}.`
+      );
+    else if (max && n > max)
       add(
         'warning',
         'keywords',

@@ -11,7 +11,7 @@ import {
   UKRI,
 } from './grants.ts';
 import { ICLR, ICML, NEURIPS, TMLR } from './openreview.ts';
-
+import { LNCS } from './springer.ts';
 import { TENDER } from './tender.ts';
 
 /** Every submission pack (ADR 0047), in the order they are offered. */
@@ -21,6 +21,7 @@ export const PACKS: readonly SubmissionPack[] = [
   ICLR,
   NEURIPS,
   TMLR,
+  LNCS,
   NIH_R01,
   NIH_R21,
   NIH_BIOSKETCH,

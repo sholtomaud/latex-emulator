@@ -1,0 +1,74 @@
+\documentclass[runningheads]{llncs}
+\raggedbottom
+\begin{document}
+\title{Energy Flows in a Small Estuary}
+\titlerunning{Energy Flows in an Estuary}
+\author{Ada Lovelace\inst{1}\orcidID{0000-0001-2345-6789} \and
+Howard T. Odum\inst{1,2} \and Rachel Carson\inst{2}}
+\authorrunning{A. Lovelace et al.}
+\institute{Department of Systems Ecology, University of Florida, Gainesville, USA \and
+Marine Science Institute, Port Aransas, USA}
+\maketitle
+\begin{abstract}
+We measure the energy flows of a small estuary over one year and compare
+them with a simple model of the tide and the river.
+\keywords{Emergy \and Estuary \and Systems ecology}
+\end{abstract}
+
+\section{Introduction}
+Estuaries collect energy from the tide, the river and the sun. This paper
+follows the method of Odum \cite{odum_systems_1983} and later work
+\cite{brown_emergy_1997,odum_systems_1983}.
+
+Later paragraphs are indented by fifteen points, as they are in the class that
+this one is built on. The text block is narrower than that of the article class.
+
+\subsection{Study Site}
+The estuary is small enough to be sampled in a day, which is a help.
+
+\subsubsection{Sampling.} We took samples at three places:
+\begin{itemize}
+\item the mouth of the river,
+\item the open water.
+\end{itemize}
+They were kept cool and measured on the next day.
+
+\begin{table}
+\caption{Flows measured in the estuary.}\label{tab:flows}
+\centering
+\begin{tabular}{lr}
+\hline
+Source & Flow \\
+\hline
+Tide & 12.5 \\
+River & 8.1 \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{theorem}[Balance]\label{thm:balance}
+The energy that enters a closed system over a year is the energy that leaves it
+and the energy stored in it.
+\end{theorem}
+\begin{proof}
+Energy is conserved, so Theorem~\ref{thm:balance} follows. \qed
+\end{proof}
+
+\newpage
+\section{Results}
+The model reproduces the seasonal pattern of the measured flows. Table~\ref{tab:flows}
+lists them, and the following equation gives the balance on which the model rests
+\begin{equation}
+E = P + R
+\end{equation}
+Here the first term is production and the second is respiration.
+
+\paragraph{Instruments.} Each sample was measured twice with the same meter.
+
+\begin{credits}
+\subsubsection{\ackname} This study was funded by nobody.
+\end{credits}
+
+\bibliographystyle{splncs04}
+\bibliography{refs}
+\end{document}

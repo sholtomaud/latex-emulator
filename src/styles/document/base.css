@@ -60,6 +60,11 @@ body {
 
 .latex-document {
   display: flow-root;
+  /*
+   * Table rules, dot leaders and frames are drawn as backgrounds, which a
+   * print dialog leaves out unless "Background graphics" is ticked.
+   */
+  print-color-adjust: exact;
   margin-top: var(--first-line-offset);
   font-family: var(--rm-family), 'LM Roman 10', serif;
   font-size: var(--fs);
@@ -96,10 +101,20 @@ body {
 /*
  * The first box's baseline sits \topskip below the top, whatever its size
  * (when its height fits in \topskip, as a \section's does): remove the
- * difference between the heading's line height and the body's.
+ * difference between the heading's line height and the body's. Where its
+ * capitals would touch the top of the page's text (10pt and 12pt documents),
+ * the browser's rounding puts them over it, and printing clips them there:
+ * --clearance is the pixel that takes.
  */
+.latex-document > :is(h2, h3, h4) {
+  --clearance: max(
+    0px,
+    0.694 * var(--bfs) + 1px - var(--first-line-offset) - var(--lh)
+  );
+}
+
 .latex-document > :is(h2, h3, h4):first-child {
-  margin-top: calc(var(--lh) - var(--blh) + var(--b));
+  margin-top: calc(var(--lh) - var(--blh) + var(--b) + var(--clearance));
 }
 
 /* Text blocks: one rule implements the baseline model. */
@@ -117,7 +132,8 @@ body {
   .latex-document .caption,
   .latex-document .alg-line,
   .latex-document .els-title,
-  .latex-document .els-authors
+  .latex-document .els-authors,
+  .latex-document .fm-line
 ) {
   --bfs: var(--fs);
   --blh: var(--lh);
@@ -445,6 +461,16 @@ body {
 .latex-document .pagebreak:first-child,
 .latex-document .pagebreak + .pagebreak {
   break-after: auto;
+}
+
+/* Nor does it keep a heading's space there: see the first heading, above. */
+@media print {
+  .latex-document > .pagebreak + :is(h2, h3, h4) {
+    margin-top: calc(
+      var(--lh) - var(--blh) + var(--b) + var(--clearance) +
+        var(--first-line-offset)
+    );
+  }
 }
 
 /* ------------------------------------------------------------ fonts */
@@ -1759,4 +1785,85 @@ body {
 
 .latex-document .els-email {
   text-indent: 0;
+}
+
+/* ------------------------------------------------------------ theorems */
+
+/*
+ * latex.ltx \@begintheorem: a \trivlist whose label is the heading, with
+ * \labelsep before the text.
+ */
+.latex-document .theorem {
+  --before: calc(var(--topsep) + var(--partopsep));
+  display: flow-root;
+  margin-top: max(var(--before), var(--prev-after));
+}
+
+.latex-document .theorem + * {
+  --prev-after: calc(var(--topsep) + var(--partopsep));
+}
+
+/* A float's \intextsep is a plain skip: the theorem's \topsep adds to it. */
+.latex-document .float + .theorem {
+  --prev-after: calc(
+    var(--intextsep) - 0.194em + var(--topsep) + var(--partopsep)
+  );
+}
+
+.latex-document .theorem > p:first-child {
+  text-indent: 0;
+}
+
+.latex-document .theorem-head {
+  margin-right: var(--labelsep);
+}
+
+.latex-document .theorem-head.bf {
+  font-weight: bold;
+}
+
+.latex-document .theorem-head.it {
+  font-style: italic;
+}
+
+/*
+ * amsthm.sty sets \@topsep itself, to \topsep without \partopsep, or half
+ * of it for remarks. A proof is a plain \trivlist with a \topsep of 6pt.
+ */
+.latex-document .plain-skip {
+  --before: var(--topsep);
+}
+
+.latex-document .plain-skip + * {
+  --prev-after: var(--topsep);
+}
+
+.latex-document .remark-skip {
+  --before: calc(0.5 * var(--topsep));
+}
+
+.latex-document .remark-skip + * {
+  --prev-after: calc(0.5 * var(--topsep));
+}
+
+.latex-document .proof-skip {
+  --before: calc(6 * var(--pt) + var(--partopsep));
+}
+
+.latex-document .proof-skip + * {
+  --prev-after: calc(6 * var(--pt) + var(--partopsep));
+}
+
+/* The note, and the number, are upright medium (\thm@notefont, \@upn). */
+.latex-document .theorem-note.rm {
+  font-weight: normal;
+  font-style: normal;
+}
+
+/* \qed: at the right margin, on a line of its own if it doesn't fit. */
+.latex-document .qed {
+  float: right;
+  height: 0;
+  font-family: 'Latin Modern Math', math;
+  font-style: normal;
 }

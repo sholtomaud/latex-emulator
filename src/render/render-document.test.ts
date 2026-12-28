@@ -138,7 +138,7 @@ Text.
         '<p class="noindent">First.</p><p>Second.</p>' +
         '<h3 class="subsection">Aside</h3><p class="noindent">Text.</p>' +
         '<h4 class="subsubsection"><span class="secnum">1.0.1</span>Deep</h4>' +
-        '<p class="runin"><span class="runin-heading">Run</span>in.</p>' +
+        '<p class="runin"><span class="runin-heading paragraph">Run</span>in.</p>' +
         '<h2 class="section"><span class="secnum">2</span>Next</h2>'
     );
   });

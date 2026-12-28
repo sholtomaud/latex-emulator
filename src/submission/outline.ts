@@ -41,7 +41,10 @@ const mandatory = (c: CommandNode) =>
   c.args.find((a) => !a.optional)?.children ?? [];
 
 export function outline(source: string): Outline {
-  const { body } = analyzeDocument(parse(source).root);
+  // llncs's credits environment only makes its sections small.
+  const body = analyzeDocument(parse(source).root).body.flatMap((n) =>
+    n.kind === 'environment' && n.name === 'credits' ? n.children : [n]
+  );
   const before: Node[] = [];
   const sections: DocSection[] = [];
   let open: DocSection[] = [];
@@ -105,7 +108,13 @@ const NOT_NAME = new Set([
   'tnoteref',
   'footnote',
   'textsuperscript',
+  'inst',
+  'orcidID',
+  'fnmsep',
 ]);
+
+/** llncs writes them in the abstract. */
+const isKeywords = (n: Node) => n.kind === 'command' && n.name === 'keywords';
 
 export function frontMatter(source: string): FrontMatter {
   const { root } = parse(source);
@@ -125,7 +134,10 @@ export function frontMatter(source: string): FrontMatter {
     );
   const environment = (e: EnvironmentNode) => {
     if (e.name === 'abstract')
-      out.abstract ??= { text: textOf(e.children), range: e.range };
+      out.abstract ??= {
+        text: textOf(e.children.filter((n) => !isKeywords(n))),
+        range: e.range,
+      };
     else if (e.name === 'keyword')
       out.keywords ??= split(e.children, 'sep').map(textOf).filter(Boolean);
     else if (e.name === 'highlights') out.highlights ??= items(e.children);
@@ -143,7 +155,9 @@ export function frontMatter(source: string): FrontMatter {
         const name = named(split(author, '\\')[0]).split(',')[0].trim();
         if (name) out.authors.push(name);
       }
-    } else if (n.name === 'journal') out.journal = textOf(mandatory(n));
+    } else if (n.name === 'keywords')
+      out.keywords ??= split(mandatory(n), 'and').map(textOf).filter(Boolean);
+    else if (n.name === 'journal') out.journal = textOf(mandatory(n));
   });
   const { before, sections } = outline(source);
   out.highlights ??= sectionItems(sections);
