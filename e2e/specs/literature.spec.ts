@@ -87,7 +87,7 @@ async function mock(page: Page) {
   return { asked, model };
 }
 
-const finder = (page: Page) => page.locator('literature-search');
+const finder = (page: Page) => page.locator('literature-search > details.lit');
 
 async function open(page: Page) {
   await page.goto('/');
@@ -165,4 +165,112 @@ test('with a model: it words the search, screens, and gives its reasons', async 
   await panel.getByRole('button', { name: 'Show 1 more' }).click();
   await expect(items).toHaveCount(2);
   await expect(items.last()).toContainText('Rocks, plants and light');
+});
+
+test('papers are indexed on this device and asked: an added abstract, then full text from Zotero', async ({
+  page,
+}) => {
+  await mock(page);
+  const embedded: string[] = [];
+  await page.route('http://localhost:8081/v1/embeddings', (route) => {
+    const { input } = route.request().postDataJSON() as { input: string[] };
+    embedded.push(...input);
+    return route.fulfill({
+      headers: cors,
+      json: {
+        model: 'tiny',
+        data: input.map((t, index) => ({
+          index,
+          embedding: /photosynthesis|chlorophyll/i.test(t) ? [1, 0] : [0, 1],
+        })),
+      },
+    });
+  });
+  await page.route('http://127.0.0.1:23119/latex-emulator/mcp', (route) => {
+    const { id, method, params } = route.request().postDataJSON();
+    const tools: Record<string, unknown> = {
+      search_items: {
+        items:
+          params.arguments?.query === 'Light and growth'
+            ? [{ key: 'LIGHT234', title: 'Light and growth', citationKey: '' }]
+            : [],
+      },
+      get_fulltext: {
+        parts: [
+          {
+            offset: 0,
+            page: 1,
+            text: 'Methods.\fChlorophyll absorbs red light.',
+          },
+        ],
+        nextOffset: null,
+      },
+    };
+    const result =
+      method === 'pair/request'
+        ? { token: 'T'.repeat(43) }
+        : method === 'initialize'
+          ? { serverInfo: { version: '0.4.0' }, _meta: {} }
+          : { structuredContent: tools[params.name] };
+    return route.fulfill({
+      headers: cors,
+      json: { jsonrpc: '2.0', id, result },
+    });
+  });
+  await open(page);
+  await finder(page).getByLabel('Research question').fill(QUESTION);
+  await finder(page).getByRole('button', { name: 'Find papers' }).click();
+  await finder(page)
+    .getByRole('button', { name: /Add “Light and growth”/ })
+    .click();
+  await expect(finder(page)).toContainText('In your library');
+
+  const recall = page.locator('paper-recall');
+  await recall.getByText('Ask your papers', { exact: true }).click();
+  await expect(recall.getByRole('status').first()).toHaveText(
+    '1 paper indexed: 1 with its abstract only.'
+  );
+  const question = recall.getByLabel('Question for your papers');
+  const ask = async (q: string) => {
+    await question.fill(q);
+    await question.press('Enter');
+  };
+  const passages = recall.getByRole('list', { name: 'Passages' });
+  await ask('what do plants need');
+  await expect(passages.getByRole('listitem')).toHaveText(
+    /Light 2001 · Light and growth · abstract\s*Plants need light\.\s*\\citep\{light_light_2001\}/
+  );
+  await ask('photosynthesis');
+  await expect(recall).toContainText('No passage found.');
+
+  // Its text, with Zotero connected, and by meaning.
+  await page.getByText('Zotero plugin', { exact: true }).click();
+  const plugin = page.getByRole('region', { name: 'Zotero plugin' });
+  await plugin.getByRole('button', { name: 'Connect' }).click();
+  await expect(plugin).toContainText('Connected to Zotero');
+  await recall.getByText('Find by meaning (optional)').click();
+  const server = recall.getByLabel('Embedding server');
+  await server.fill('https://example.com/v1');
+  await server.press('Tab');
+  expect(
+    await server.evaluate((el: HTMLInputElement) => el.validity.valid)
+  ).toBe(false);
+  await server.fill('http://localhost:8081/v1/');
+  await server.press('Tab');
+  await recall.getByRole('button', { name: 'Index my papers' }).click();
+  await expect(recall.getByRole('status').first()).toContainText(
+    'with its full text'
+  );
+  await ask('photosynthesis');
+  await expect(passages.getByRole('listitem').first()).toContainText(
+    'page 2 of the file'
+  );
+  await expect(passages).toContainText('Chlorophyll absorbs red light.');
+
+  // Kept over a reload.
+  await page.reload();
+  await editorReady(page);
+  await recall.getByText('Ask your papers', { exact: true }).click();
+  await ask('chlorophyll');
+  await expect(passages).toContainText('Chlorophyll absorbs red light.');
 });

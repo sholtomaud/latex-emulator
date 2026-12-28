@@ -41,7 +41,37 @@ backend, so whatever is searched must answer a web page directly.
   `https://api.semanticscholar.org`.
 - A retracted work (OpenAlex's flag) is marked and put last.
 
+## The index on this device
+
+"Ask your papers" finds passages again in the works of the library, for the
+author now and for the assistant later (`src/literature/recall/`).
+
+- **What is indexed:** each library entry's full text, read from Zotero
+  through the paired plugin (`get_fulltext`, up to 600,000 characters), else
+  its abstract from Zotero or the `.bib`. A paper added from the search
+  keeps the abstract the search had, at no request. The rest is read when
+  the author clicks "Index my papers"; a later run reads only what is new.
+- **How it finds:** by words (BM25) always. By meaning too if the author
+  sets an embedding server, which must be on this computer
+  (`localServer` refuses any other address), such as
+  `llama-server --embedding`. The two rankings are joined as above. Vectors
+  carry the name of the model that made them and are compared with no other.
+- **Not a model in the browser:** it would be a second runtime dependency
+  and a large download (AGENTS.md §2).
+- **Where it is kept:** its own IndexedDB database,
+  `latex-emulator-literature`. Backups leave it out, since it can be made
+  again. A record whose entry has left the library, or is now another work,
+  is never recalled, and the next run deletes it.
+- **For the assistant:** `recall-tool.ts` has the tool, `recall_papers`. It
+  is offered once the command layer (#92) has landed. Its passages would
+  then go to the chat's provider, so that step needs its own note in
+  `docs/outbound/`.
+
 ## Consequences
+
+- A question reads the whole index from IndexedDB. That suits a library of
+  hundreds of papers; one of thousands with full texts would need an
+  inverted index or a worker.
 
 - Checked live: Crossref's request, answer and CORS headers. **Not checked
   live:** OpenAlex and Semantic Scholar, which the development sandbox can't
