@@ -9,6 +9,9 @@ Open work on the checks that need a model to read the paper: claims, flow, argum
   provider, which cloud sessions can't do.
 - **Narrative and flow checker** (#60, ADR 0063): done, with the reverse
   outline. Follow-up: copying or printing the outline.
+- **Argument checker** (#59, ADR 0063): the argument's structure is done.
+  Waiting on SM: whether to add Z3 (contradictions between statements) and
+  whether Lean (formal proofs) is wanted at all.
 
 ## For AGENTS.md
 
@@ -16,4 +19,4 @@ Open work on the checks that need a model to read the paper: claims, flow, argum
   ADR 0063); add `paper-reading/` (as the model reads it, in the Comments
   view).
 - §14: step 14: ✅ the claim checker, and the flow checker with its
-  reverse outline (ADR 0063).
+  reverse outline, and the argument checker (ADR 0063).

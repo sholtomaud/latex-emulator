@@ -79,6 +79,7 @@
   display: block;
   color: var(--boba-text-muted);
   font-size: 0.75rem;
+  white-space: pre-line;
 }
 
 :host .unsupported .reading-about {

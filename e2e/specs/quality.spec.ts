@@ -94,7 +94,12 @@ test('Check the writing: a verified edit is suggested, a bad one is sent back', 
                   : 'the system is \\emph{',
             },
           ];
-    return { claims: [], points: [{ n: 1, point: 'It works.' }], findings };
+    return {
+      claims: [],
+      steps: [],
+      points: [{ n: 1, point: 'It works.' }],
+      findings,
+    };
   });
   await start(page);
   const check = panel(page).getByRole('button', { name: 'Check the writing' });
@@ -109,11 +114,11 @@ test('Check the writing: a verified edit is suggested, a bad one is sent back', 
   await openView(page, 'Comments');
   await check.click();
   await expect(panel(page)).toContainText(
-    'Checked 9 passages: 1 suggested change, 0 comments.'
+    'Checked 11 passages: 1 suggested change, 0 comments.'
   );
   // Each paragraph for clarity (one of them twice), its numbers and claims,
-  // each section for its flow, and the whole for its story.
-  expect(asked).toHaveLength(10);
+  // each section for its flow and argument, and the whole for its story.
+  expect(asked).toHaveLength(12);
   expect(JSON.stringify(asked)).toContain('causes a new problem');
   expect(await value(page)).toContain('shows that the system is stable');
   const results = section(page, 'Results');
