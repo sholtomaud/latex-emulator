@@ -1,0 +1,86 @@
+/*
+ * Comments and tracked changes on the page (ADR 0043). For the screen only,
+ * and nothing here takes up space, so the text breaks where the PDF's does.
+ */
+.page-carets {
+  display: none;
+}
+
+@media screen {
+  ::highlight(comment) {
+    background-color: rgb(253 230 138 / 0.6);
+  }
+
+  ::highlight(comment-focused) {
+    background-color: rgb(251 191 36 / 0.75);
+  }
+
+  ::highlight(inserted) {
+    color: rgb(15 118 110);
+    text-decoration: underline 1.5px;
+  }
+
+  ::highlight(inserted-focused) {
+    color: rgb(15 118 110);
+    background-color: rgb(153 246 228 / 0.7);
+    text-decoration: underline 1.5px;
+  }
+
+  .latex-document [data-mark^='comment'] {
+    background-color: rgb(253 230 138 / 0.6);
+  }
+
+  .latex-document [data-mark='comment-focused'] {
+    background-color: rgb(251 191 36 / 0.75);
+  }
+
+  .latex-document [data-mark^='inserted'] {
+    box-shadow: 0 1.5px 0 rgb(15 118 110);
+    color: rgb(15 118 110);
+  }
+
+  .latex-document [data-mark='inserted-focused'] {
+    background-color: rgb(153 246 228 / 0.7);
+  }
+
+  .page-carets {
+    display: block;
+  }
+
+  /* A deletion (or a change to markup): a caret where it was. */
+  .page-caret {
+    position: absolute;
+    width: 9px;
+    margin-left: -4.5px;
+    cursor: pointer;
+  }
+
+  .page-caret::before {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 calc(50% - 0.75px);
+    border-left: 1.5px solid rgb(185 28 28);
+  }
+
+  .page-caret::after {
+    content: '';
+    position: absolute;
+    left: calc(50% - 4px);
+    top: 100%;
+    border: 4px solid transparent;
+    border-top: 0;
+    border-bottom: 5px solid rgb(185 28 28);
+  }
+
+  .page-caret[data-mark^='inserted']::before {
+    border-color: rgb(15 118 110);
+  }
+
+  .page-caret[data-mark^='inserted']::after {
+    border-bottom-color: rgb(15 118 110);
+  }
+
+  .page-caret[data-mark$='-focused'] {
+    background: rgb(254 202 202 / 0.8);
+  }
+}

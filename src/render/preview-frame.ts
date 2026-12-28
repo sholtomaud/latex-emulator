@@ -12,6 +12,8 @@ import type { ArticleGeometry } from '../latex/classes/article.ts';
 import type { PreviewImageInfo } from '../images/header.ts';
 import type { LstLanguage } from '../latex/listings/language-types.ts';
 import type { PreprintStamp } from '../workspace/workspace.ts';
+import { PageMarks } from './page-marks.ts';
+import type { PageMark } from './page-marks.ts';
 import { FONT_URLS } from './fonts.ts';
 import { stepZoom, wheelZoom, zoomKey, zoomScale } from './zoom.ts';
 import type { Zoom } from './zoom.ts';
@@ -50,7 +52,8 @@ export interface PreviewPrintJob {
  * document and its own stylesheets (no app chrome, no Tailwind). Printing
  * that iframe produces the PDF (AGENTS.md §4, decision 4). It reads its
  * inputs from the host on each render and reports each result. Fires
- * `zoom` when `zoom` or the `scale` it gives changes.
+ * `zoom` when `zoom` or the `scale` it gives changes, `layout` when the
+ * page's height does, and `rendered` when the page is drawn again.
  */
 export class PreviewFrame extends EventTarget {
   frame: HTMLIFrameElement;
@@ -67,6 +70,9 @@ export class PreviewFrame extends EventTarget {
   lstLanguages: Record<string, LstLanguage> | null = null;
   /** An image was double-clicked: its name (embedding hosts, #123). */
   onFigureOpen: ((name: string) => void) | null = null;
+  /** Marks on the page: comments and tracked changes (ADR 0043). */
+  marks = new PageMarks();
+  private marking = false;
   private inputs: () => PreviewInputs;
   private onRendered: (source: string, result: RenderResult) => void;
   /** Counts renders asked for, so a late chunk load can't redo an old one. */
@@ -148,7 +154,8 @@ export class PreviewFrame extends EventTarget {
       fonts,
       this.geometryStyle,
       base,
-      this.preprintStyle
+      this.preprintStyle,
+      this.marks.style(doc)
     );
 
     this.page = doc.createElement('div');
@@ -186,6 +193,20 @@ export class PreviewFrame extends EventTarget {
       },
       { passive: false }
     );
+  }
+
+  /**
+   * Mark these places of `source` on the page, or null for no marks. They
+   * show once the page is `source`'s, and never print.
+   */
+  setMarks(source: string, marks: PageMark[] | null) {
+    this.marks.set(source, marks ?? []);
+    const was = this.marking;
+    this.marking = marks !== null;
+    if (!this.page) return;
+    // The page knows its sources only when it was drawn to be marked.
+    if (this.marking && !was) this.render();
+    else this.marks.show(this.page);
   }
 
   /** Zoom to the next level up (1) or down (-1). */
@@ -270,6 +291,7 @@ export class PreviewFrame extends EventTarget {
       '--page-height',
       `${this.page.offsetHeight}px`
     );
+    this.dispatchEvent(new Event('layout'));
   }
 
   async ensureStyles() {
@@ -305,6 +327,7 @@ export class PreviewFrame extends EventTarget {
       bstStyles: this.bstStyles ?? {},
       images: inputs.images,
       lstLanguages: this.lstLanguages ?? {},
+      sources: this.marking,
     });
     this.geometry = result.geometry;
     const css =
@@ -317,8 +340,13 @@ export class PreviewFrame extends EventTarget {
       queueMicrotask(() => this.fitToPane());
     }
     this.title = result.title || 'document';
-    this.page.replaceChildren(toDom(result.tree, this.page.ownerDocument));
+    this.marks.start(src);
+    this.page.replaceChildren(
+      toDom(result.tree, this.page.ownerDocument, this.marks.drawn)
+    );
+    if (this.marking) this.marks.show(this.page);
     this.onRendered(src, result);
+    this.dispatchEvent(new Event('rendered'));
   }
 
   /**

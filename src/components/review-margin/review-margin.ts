@@ -5,14 +5,15 @@ import { stackCards } from '../../changes/margin.ts';
 import { comments } from '../../comments/comments-service.ts';
 import { authorLabel } from '../../comments/threads.ts';
 import type { Thread } from '../../comments/threads.ts';
-import type { LatexEditor } from '../../language/monaco.ts';
+import { isShown } from '../../comments/margin-view.ts';
 import { requestReveal } from '../../store/editor-bridge.ts';
+import { pageMarks } from '../../store/page-marks.ts';
 import { uiStore } from '../../store/ui-store.ts';
 import { showChangeCards } from '../change-card/change-card.ts';
 import template from './review-margin.html?raw';
 import style from './review-margin.css?raw';
 
-/** The editor's pane must be this wide for text and margin both to fit. */
+/** The pane must be this wide for text and margin both to fit. */
 const MIN_PANE_PX = 520;
 const GAP_PX = 6;
 
@@ -20,15 +21,26 @@ const GAP_PX = 6;
 const isSend = (e: KeyboardEvent) =>
   e.key === 'Enter' && (e.ctrlKey || e.metaKey);
 
+/** What the cards are level with: the editor, or the rendered page. */
+export interface MarginText {
+  /** A source offset's distance from the top of the text, in pixels. */
+  topOf(offset: number): number;
+  contentHeight(): number;
+  scrollTop(): number;
+  setScrollTop(top: number): void;
+}
+
 /**
- * The margin beside the editor (ADR 0035): open comments and tracked
- * changes as cards level with their text, scrolling with it. Shown when
- * there is something to show, room for it, and the user hasn't hidden it;
- * the Comments view covers the rest.
+ * The margin beside the editor (ADR 0035), or beside the page while that
+ * shows marks (ADR 0043): open comments and tracked changes as cards level
+ * with their text, scrolling with it. Shown when there is something to
+ * show, room for it, and the user hasn't hidden it; the Comments view
+ * covers the rest.
  */
 export class ReviewMarginComponent extends BaseComponent {
   static tagName = 'review-margin';
-  editor: LatexEditor | null = null;
+  text: MarginText | null = null;
+  besidePage = false;
   pane: HTMLElement | null = null;
   scroller!: HTMLElement;
   list!: HTMLElement;
@@ -69,19 +81,21 @@ export class ReviewMarginComponent extends BaseComponent {
     });
     // Scrolling over the margin scrolls the text with it.
     this.scroller.addEventListener('scroll', () =>
-      this.editor?.setScrollTop(this.scroller.scrollTop)
+      this.text?.setScrollTop(this.scroller.scrollTop)
     );
   }
 
-  /** The editor whose text the cards sit beside, and the pane they share. */
-  attach(editor: LatexEditor, pane: HTMLElement) {
-    this.editor = editor;
+  /** The text the cards sit beside, and the pane they share. */
+  attach(text: MarginText, pane: HTMLElement, besidePage = false) {
+    this.text = text;
     this.pane = pane;
+    this.besidePage = besidePage;
     const update = () => this.update();
     comments.store.addEventListener('change', update);
     changes.store.addEventListener('change', update);
     uiStore.addEventListener('change', update);
-    // Deferred a frame: showing the margin resizes the editor beside it.
+    pageMarks.addEventListener('change', update);
+    // Deferred a frame: showing the margin resizes the text beside it.
     new ResizeObserver(() => requestAnimationFrame(update)).observe(pane);
     // A card that grows (a reply box dragged taller) moves those below.
     this.sizes.observe(this.draft);
@@ -91,22 +105,28 @@ export class ReviewMarginComponent extends BaseComponent {
   sizes = new ResizeObserver(() => this.relayout());
 
   /** Wanted, with room for it: whether or not there is anything to show. */
-  canShow(): boolean {
+  fits(): boolean {
     return (
       uiStore.getState().reviewMargin &&
       (this.pane?.clientWidth ?? 0) >= MIN_PANE_PX
     );
   }
 
+  /** The cards have a place, here or beside the page. */
+  canShow(): boolean {
+    return pageMarks.getState().beside || this.fits();
+  }
+
   update() {
     const c = comments.store.getState();
     const s = changes.store.getState();
-    const threads = c.threads.filter(
-      (t) => t.status === 'open' && !comments.isLost(t)
-    );
+    const threads = c.threads.filter(isShown);
     const groups = groupChanges(s.changes);
-    const show =
-      this.canShow() && (threads.length > 0 || groups.length > 0 || !!c.draft);
+    const { on, beside } = pageMarks.getState();
+    const here = this.fits() && (this.besidePage ? on : !beside);
+    if (this.besidePage && here !== beside)
+      pageMarks.setState({ beside: here });
+    const show = here && (threads.length > 0 || groups.length > 0 || !!c.draft);
     this.hidden = !show;
     if (!show) return;
 
@@ -210,13 +230,13 @@ export class ReviewMarginComponent extends BaseComponent {
   }
 
   place() {
-    const { editor } = this;
-    if (!editor || this.hidden) return;
+    const { text } = this;
+    if (!text || this.hidden) return;
     const cards = [...this.list.children]
       .filter((el): el is HTMLElement => !(el as HTMLElement).hidden)
       .sort((a, b) => Number(a.dataset.at) - Number(b.dataset.at));
     const sizes = cards.map((el) => ({
-      top: editor.topOf(Number(el.dataset.at)),
+      top: text.topOf(Number(el.dataset.at)),
       height: el.offsetHeight,
     }));
     const inUse = cards.findIndex((el) =>
@@ -226,17 +246,17 @@ export class ReviewMarginComponent extends BaseComponent {
     cards.forEach((el, i) => (el.style.top = `${tops[i]}px`));
     const bottom = cards.length ? tops.at(-1)! + sizes.at(-1)!.height : 0;
     this.list.style.height = `${Math.max(
-      editor.contentHeight(),
+      text.contentHeight(),
       bottom + GAP_PX
     )}px`;
-    this.scrolledTo(editor.scrollTop());
+    this.scrolledTo(text.scrollTop());
   }
 
-  /** The editor scrolled: follow, unless reading cards below its end. */
+  /** The text scrolled: follow, unless reading cards below its end. */
   scrolledTo(top: number) {
-    const { editor, scroller } = this;
-    if (!editor || this.hidden) return;
-    const max = Math.max(0, editor.contentHeight() - this.clientHeight);
+    const { text, scroller } = this;
+    if (!text || this.hidden) return;
+    const max = Math.max(0, text.contentHeight() - this.clientHeight);
     if (top >= max - 1 && scroller.scrollTop > top) return;
     if (scroller.scrollTop !== top) scroller.scrollTop = top;
   }
