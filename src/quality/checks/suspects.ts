@@ -26,7 +26,7 @@ export function blockAt(source: string, at: number): Range {
 
 /** Other passages sent along with one, and how much of each. */
 const MAX_CONTEXT = 5;
-const MAX_LENGTH = 1500;
+const MAX_LENGTH = 3000;
 
 export const clip = (text: string) =>
   text.length > MAX_LENGTH ? `${text.slice(0, MAX_LENGTH)}…` : text;
@@ -34,26 +34,33 @@ export const clip = (text: string) =>
 const tag = (name: string, text: string) => `<${name}>\n${text}\n</${name}>`;
 
 /**
- * A task for each block with findings of these codes: the block, what the
- * rules said, and the other blocks that `related` picks out for a finding.
+ * A task for each block with findings of these codes, or at one of `also`:
+ * the block, what the rules said, and the other blocks that `related` picks
+ * out for it.
  */
-export function suspectTasks(
+export function passageTasks(
   source: string,
   diagnostics: Diagnostic[],
   codes: ReadonlySet<string>,
-  related: (d: Diagnostic) => number[]
+  related: (block: Range, found: Diagnostic[]) => number[],
+  also: number[] = []
 ): ModelTask[] {
   const blocks = new Map<number, { range: Range; found: Diagnostic[] }>();
-  for (const d of diagnostics) {
-    if (!codes.has(d.code)) continue;
-    const range = blockAt(source, d.range.start);
-    const block = blocks.get(range.start);
-    if (block) block.found.push(d);
-    else blocks.set(range.start, { range, found: [d] });
-  }
-  return [...blocks.values()].map(({ range, found }) => {
+  const block = (at: number) => {
+    const range = blockAt(source, at);
+    const known = blocks.get(range.start) ?? { range, found: [] };
+    blocks.set(range.start, known);
+    return known;
+  };
+  for (const d of diagnostics)
+    if (codes.has(d.code)) block(d.range.start).found.push(d);
+  also.forEach(block);
+  const ordered = [...blocks.values()].sort(
+    (a, b) => a.range.start - b.range.start
+  );
+  return ordered.map(({ range, found }) => {
     const others = new Map<number, Range>();
-    for (const at of found.flatMap(related)) {
+    for (const at of related(range, found)) {
       const other = blockAt(source, at);
       if (other.start !== range.start && others.size < MAX_CONTEXT)
         others.set(other.start, other);
@@ -68,7 +75,7 @@ export function suspectTasks(
             (d) =>
               `- “${source.slice(d.range.start, d.range.end)}”: ${d.message}`
           )
-          .join('\n')
+          .join('\n') || 'Nothing.'
       ),
       ...[...others.values()].map((o) =>
         tag('elsewhere', clip(source.slice(o.start, o.end)))

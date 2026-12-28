@@ -24,7 +24,7 @@ export interface TableCell {
 /** A row's cells by column; one spanned by \multicolumn has none. */
 export type TableRow = (TableCell | undefined)[];
 
-const TABLES = new Set(['tabular', 'tabular*', 'tabularx', 'longtable']);
+export const TABLES = new Set(['tabular', 'tabular*', 'tabularx', 'longtable']);
 
 /** Rules between rows, which are parsed as part of the next row's first cell. */
 const RULES = new Set([
@@ -64,8 +64,13 @@ function cell(nodes: Node[]): TableCell {
   };
 }
 
-function rows(table: EnvironmentNode): TableRow[] {
-  return alignmentRows(table.children)
+const cache = new WeakMap<EnvironmentNode, TableRow[]>();
+
+/** A table's rows that have something in them, read once. */
+export function tableRows(table: EnvironmentNode): TableRow[] {
+  const known = cache.get(table);
+  if (known) return known;
+  const rows = alignmentRows(table.children)
     .map(({ cells }) => {
       const row: TableRow = [];
       for (const nodes of cells) {
@@ -85,13 +90,15 @@ function rows(table: EnvironmentNode): TableRow[] {
       return row;
     })
     .filter((row) => row.some((c) => c?.text));
+  cache.set(table, rows);
+  return rows;
 }
 
 /** Every table's rows that have something in them. */
 export function tables(root: RootNode): TableRow[][] {
   const out: TableRow[][] = [];
   walkAll(root, (n) => {
-    if (n.kind === 'environment' && TABLES.has(n.name)) out.push(rows(n));
+    if (n.kind === 'environment' && TABLES.has(n.name)) out.push(tableRows(n));
   });
   return out;
 }

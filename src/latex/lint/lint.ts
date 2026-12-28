@@ -22,6 +22,8 @@ import { testStatistic } from './rules/test-statistic.ts';
 import { percentageOf } from './rules/percentage-of.ts';
 import { sampleSize } from './rules/sample-size.ts';
 import { grim } from './rules/grim.ts';
+import { grimmer } from './rules/grimmer.ts';
+import { tableMismatch } from './rules/table-mismatch.ts';
 import { tableTotal } from './rules/table-total.ts';
 import { tableDecimals } from './rules/table-decimals.ts';
 
@@ -48,6 +50,8 @@ export const LINT_RULES: readonly LintRule[] = [
   percentageOf,
   sampleSize,
   grim,
+  grimmer,
+  tableMismatch,
   tableTotal,
   tableDecimals,
 ];

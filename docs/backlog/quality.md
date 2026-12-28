@@ -14,8 +14,9 @@ Open work on lint rules, spelling, the language worker, the editor, the reviewin
 - **Notation checks** (#83, ADRs 0041 and 0051): done, with units, the
   notation table and the model's part. Follow-ups: Greek symbols in
   `lint/symbol-unit`, and siunitx once the emulator supports it.
-- **Number checks** (#61, ADR 0041): six lint rules are done. Next: numbers
-  in the text against the tables, GRIMMER, and the model pass.
+- **Number checks** (#61, ADRs 0041 and 0052): done, with GRIMMER, numbers
+  quoted from tables, and the model's part. Follow-up: recomputing results
+  from data files needs Python in the browser (#94).
 
 ## Next
 
@@ -58,6 +59,7 @@ Open work on lint rules, spelling, the language worker, the editor, the reviewin
   Comments view).
 - §8: add the unit rules (ADR 0051): a space before a unit, one way to
   write it, upright, and one quantity for one symbol.
+- §8: add GRIMMER and numbers quoted from tables (ADR 0052).
 - §8: a fix that a lint rule offers alone may be applied without asking
   (ADR 0050), so a rule with doubts about its fix offers it with another
   or not at all.

@@ -23,6 +23,7 @@ import { requestEdits, requestReveal } from '../store/editor-bridge.ts';
 import { languageClient } from '../workers/language-service.ts';
 import { clarity } from './checks/clarity.ts';
 import { notation } from './checks/notation.ts';
+import { numbers } from './checks/numbers.ts';
 import { ModelChecks } from './model-checks.ts';
 import type { ModelCheck } from './model-checks.ts';
 import { notationTable } from './notation-table.ts';
@@ -31,7 +32,7 @@ import { readiness } from './readiness.ts';
 import type { SectionReadiness } from './readiness.ts';
 
 /** Every model check, in the order they run. */
-const MODEL_CHECKS: readonly ModelCheck[] = [notation, clarity];
+const MODEL_CHECKS: readonly ModelCheck[] = [numbers, notation, clarity];
 
 export interface QualityState {
   /** null until the document has been analysed (or without a worker). */

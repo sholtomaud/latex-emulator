@@ -82,17 +82,19 @@ test('Check the writing: a verified edit is suggested, a bad one is sent back', 
     asked.push(body);
     const [, first] = body.messages;
     const retry = body.messages.length > 2;
-    const findings = !first.content.includes(VAGUE)
-      ? []
-      : [
-          {
-            quote: 'this is stable',
-            problem: '“This” could be the model or the system.',
-            replacement: retry
-              ? 'the system is stable'
-              : 'the system is \\emph{',
-          },
-        ];
+    // Only the clarity check finds something in it.
+    const findings =
+      !first.content.startsWith('<paragraph>') || !first.content.includes(VAGUE)
+        ? []
+        : [
+            {
+              quote: 'this is stable',
+              problem: '“This” could be the model or the system.',
+              replacement: retry
+                ? 'the system is stable'
+                : 'the system is \\emph{',
+            },
+          ];
     const content = JSON.stringify({ findings });
     await route.fulfill({
       headers: {
@@ -124,9 +126,10 @@ test('Check the writing: a verified edit is suggested, a bad one is sent back', 
   await openView(page, 'Comments');
   await check.click();
   await expect(panel(page)).toContainText(
-    'Checked 2 passages: 1 suggested change, 0 comments.'
+    'Checked 4 passages: 1 suggested change, 0 comments.'
   );
-  expect(asked).toHaveLength(3);
+  // Each paragraph for clarity (one of them twice) and for its numbers.
+  expect(asked).toHaveLength(5);
   expect(JSON.stringify(asked)).toContain('causes a new problem');
   expect(await value(page)).toContain('shows that the system is stable');
   const results = section(page, 'Results');

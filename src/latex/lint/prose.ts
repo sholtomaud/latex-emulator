@@ -76,7 +76,12 @@ export function withoutRuleRanges(nodes: Node[]): Node[] {
   });
 }
 
+const cache = new WeakMap<RootNode, ProseRun[]>();
+
+/** Every run, read once however many rules ask. */
 export function proseRuns(root: RootNode): ProseRun[] {
+  const known = cache.get(root);
+  if (known) return known;
   const runs: ProseRun[] = [];
   const walk = (nodes: Node[]) => {
     let run: ProseRun = [];
@@ -114,5 +119,6 @@ export function proseRuns(root: RootNode): ProseRun[] {
     end();
   };
   walk(root.children);
+  cache.set(root, runs);
   return runs;
 }

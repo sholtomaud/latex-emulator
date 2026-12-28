@@ -19,7 +19,9 @@ export const symbolUnit: LintRule = {
     const first = new Map<string, { dimension: string; shown: string }>();
     const out: Diagnostic[] = [];
     for (const { flat, start, unit } of quantities(root)) {
-      const symbol = SYMBOL.exec(flat.text.slice(0, start))?.[1];
+      const symbol = SYMBOL.exec(
+        flat.text.slice(Math.max(0, start - 20), start)
+      )?.[1];
       if (!symbol) continue;
       const shown = flat.text.slice(unit.start, unit.end);
       const seen = first.get(symbol);
