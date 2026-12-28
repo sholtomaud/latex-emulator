@@ -40,6 +40,8 @@ const WRITER_TOKEN = 'integration-writer-token-0123456789abcd';
 let zotero: ChildProcess | undefined;
 let tmp = '';
 let log = '';
+const STUCK_MS = 30_000;
+const LOG_TAIL = 8000;
 
 interface Reply {
   status: number;
@@ -88,6 +90,14 @@ function request(
       }
     );
     req.on('error', reject);
+    // A stuck Zotero must fail the test, not hold the job for hours.
+    req.setTimeout(STUCK_MS, () =>
+      req.destroy(
+        new Error(
+          `No answer from Zotero in ${STUCK_MS / 1000} s to ${pathname} ${init.body ?? ''}\n--- Zotero log (tail) ---\n${log.slice(-LOG_TAIL)}`
+        )
+      )
+    );
     if (init.body) req.write(init.body);
     req.end();
   });
@@ -141,7 +151,7 @@ async function waitFor(
     await new Promise((r) => setTimeout(r, 500));
   }
   throw new Error(
-    `Timed out waiting for ${what}.\n--- Zotero log (tail) ---\n${log.slice(-4000)}`
+    `Timed out waiting for ${what}.\n--- Zotero log (tail) ---\n${log.slice(-LOG_TAIL)}`
   );
 }
 
