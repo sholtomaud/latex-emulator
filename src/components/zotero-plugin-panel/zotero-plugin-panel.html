@@ -24,4 +24,20 @@
     <button type="button" class="zp-connect">Connect</button>
     <button type="button" class="zp-disconnect" hidden>Disconnect</button>
   </div>
+  <div class="zp-suggested" role="group" aria-label="Suggested changes" hidden>
+    <h3 class="zp-suggested-title">Suggested changes</h3>
+    <p class="zp-problem" role="alert"></p>
+    <ul class="zp-suggestions"></ul>
+  </div>
+  <template class="zp-suggestion">
+    <li>
+      <p class="zp-item"></p>
+      <ul class="zp-changes"></ul>
+      <p class="zp-reason"></p>
+      <div class="zp-actions">
+        <button type="button" class="zp-accept">Accept</button>
+        <button type="button" class="zp-reject">Reject</button>
+      </div>
+    </li>
+  </template>
 </section>

@@ -9,9 +9,11 @@ import {
   PAIR_METHOD,
   PROTOCOL_VERSIONS,
   RPC,
+  SCOPES,
   TOKEN_META_KEY,
   ZOTERO_VERSION_META_KEY,
 } from '../../zotero-plugin/src/protocol.ts';
+import type { Scope } from '../../zotero-plugin/src/protocol.ts';
 import { parseZoteroItems } from './zotero.ts';
 import type { ZoteroSearch } from './zotero.ts';
 
@@ -28,10 +30,12 @@ export type PluginFailure =
   | 'refused'
   | 'busy'
   | 'unpaired'
-  /** The connection may read, not write (paired before ADR 0025). */
+  /** The connection may not do that (paired before it was asked for). */
   | 'read-only'
   /** The installed plugin is older than the tool asked for. */
   | 'outdated'
+  /** It didn't accept the request's parameters. */
+  | 'invalid'
   | 'error';
 
 type Outcome<T> = ({ ok: true } & T) | { ok: false; failure: PluginFailure };
@@ -86,6 +90,8 @@ async function rpc(
       String(message).startsWith('Unknown tool')
     )
       return { ok: false, failure: 'outdated' };
+    if (code === RPC.methodNotFound) return { ok: false, failure: 'outdated' };
+    if (code === RPC.invalidParams) return { ok: false, failure: 'invalid' };
     return { ok: false, failure: 'error' };
   }
   if (!body || typeof body.result !== 'object' || !body.result)
@@ -98,12 +104,13 @@ export async function pairWithZotero(
   fetch: FetchLike,
   code: string
 ): Promise<Outcome<{ token: string }>> {
-  const r = await rpc(fetch, PAIR_METHOD, {
-    name: 'LaTeX Emulator',
-    code,
-    // The assistant writes zettels (ADR 0025); Zotero's dialog says so.
-    scopes: ['read', 'write-notes'],
-  });
+  const ask = (scopes: Scope[]) =>
+    rpc(fetch, PAIR_METHOD, { name: 'LaTeX Emulator', code, scopes });
+  // The assistant writes zettels and adds to the library (ADR 0025, ADR
+  // 0024 §8); Zotero's dialog says so.
+  let r = await ask([...SCOPES]);
+  // Before 0.5.0 the plugin refuses a scope it doesn't know, asking no one.
+  if (!r.ok && r.failure === 'invalid') r = await ask(['read', 'write-notes']);
   if (!r.ok) return r;
   const token = r.result.token;
   return typeof token === 'string'
@@ -144,9 +151,10 @@ const FAILURES: Record<PluginFailure, string> = {
   unpaired:
     'This connection was removed in Zotero. Connect again to make a new one.',
   'read-only':
-    'Zotero lets this site read only. To let the assistant write zettels: References → Zotero plugin → Disconnect, then Connect, and allow it in Zotero.',
+    'This connection to Zotero doesn’t allow that. To allow it: References → Zotero plugin → Disconnect, then Connect, and allow it in Zotero.',
   outdated:
     'Update the LaTeX Emulator plugin in Zotero (Tools → Plugins → ⚙ → Check for Updates): this one can’t do that yet.',
+  invalid: 'Something went wrong talking to the plugin. Try again.',
   error: 'Something went wrong talking to the plugin. Try again.',
 };
 
@@ -214,16 +222,27 @@ export async function searchViaPlugin(
   return { ok: true, hits: parseZoteroItems(csl) };
 }
 
+export type PluginResult =
+  { ok: true; result: unknown } | { ok: false; message: string };
+
 /** Call one of the plugin's tools (ADR 0025): its result, or why not. */
-export async function callPluginTool(
+export const callPluginTool = (
   fetch: FetchLike,
   token: string,
   name: string,
   args: Record<string, unknown>
-): Promise<{ ok: true; result: unknown } | { ok: false; message: string }> {
-  const r = await rpc(fetch, 'tools/call', {
-    name,
-    arguments: args,
+): Promise<PluginResult> =>
+  callPlugin(fetch, token, 'tools/call', { name, arguments: args });
+
+/** Call one of the plugin's methods, for what the user clicked. */
+export async function callPlugin(
+  fetch: FetchLike,
+  token: string,
+  method: string,
+  params: Record<string, unknown>
+): Promise<PluginResult> {
+  const r = await rpc(fetch, method, {
+    ...params,
     _meta: { [TOKEN_META_KEY]: token },
   });
   if (!r.ok) return { ok: false, message: FAILURES[r.failure] };

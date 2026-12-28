@@ -25,7 +25,16 @@ export const ZOTERO_VERSION_META_KEY = 'latex-emulator/zotero-version';
 /** Our own JSON-RPC method (not MCP's): ask the user to pair a client. */
 export const PAIR_METHOD = 'pair/request';
 
-export const SCOPES = ['read', 'write-notes', 'write-items'] as const;
+/**
+ * `suggest` lets a client put a change to the library in front of the user;
+ * `write-items` adds tags, collection members and items.
+ */
+export const SCOPES = [
+  'read',
+  'write-notes',
+  'suggest',
+  'write-items',
+] as const;
 export type Scope = (typeof SCOPES)[number];
 
 export interface PairParams {
@@ -40,6 +49,40 @@ export interface PairResult {
   token: string;
   scopes: Scope[];
 }
+
+/**
+ * Our own methods for the app alone, never listed as tools: they stand for
+ * a click by the user, so an agent must not see them.
+ */
+export const SUGGESTIONS_METHOD = 'suggestions/list';
+export const DECIDE_METHOD = 'suggestions/decide';
+export const ADD_ITEM_METHOD = 'items/add';
+
+/** On every item and note an agent adds. */
+export const AGENT_TAG = 'added-by-ai';
+
+interface SuggestionBase {
+  id: string;
+  /** The client that made it. */
+  by: string;
+  at: number;
+  reason: string;
+  /** The item to change, or to keep. */
+  key: string;
+  title: string;
+}
+
+/** A change an agent suggests, waiting for the user. */
+export type Suggestion =
+  | (SuggestionBase & {
+      kind: 'fix';
+      changes: { field: string; from: string; to: string }[];
+    })
+  | (SuggestionBase & {
+      kind: 'merge';
+      /** Moved to the trash if accepted. */
+      duplicates: { key: string; title: string }[];
+    });
 
 /** JSON-RPC error codes: the standard ones and ours (-32000 to -32099). */
 export const RPC = {

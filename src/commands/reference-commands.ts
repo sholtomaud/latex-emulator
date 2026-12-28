@@ -143,7 +143,12 @@ export const ZOTERO_COMMANDS: Command[] = PLUGIN_TOOLS.map((t) => ({
   title: t.title,
   description: `Zotero: ${t.description}`,
   on: 'library',
-  access: t.annotations.readOnlyHint ? 'read' : 'edit',
+  access: t.annotations.readOnlyHint
+    ? 'read'
+    : // Waits for the author, like a proposed edit.
+      t.scope === 'suggest'
+      ? 'propose'
+      : 'edit',
   input: t.inputSchema,
   async run(host, args) {
     const r = await host.zotero(t.name, args);

@@ -94,6 +94,9 @@ async function plugin(page: Page, readOnly = false) {
           _meta: { 'latex-emulator/zotero-version': '10.0.8' },
         },
       });
+    // As this version answers what came later.
+    if (body.method !== 'tools/call')
+      return reply({ error: { code: -32601, message: 'Unknown method.' } });
     calls.push(body.params);
     if (readOnly)
       return reply({
@@ -248,7 +251,9 @@ test('a connection made before the assistant could write says how to allow it', 
   await setUp(page);
   await connectZotero(page);
   await ask(page, 'Make a zettel.');
-  await expect(log(page)).toContainText('✗ Zotero lets this site read only.');
+  await expect(log(page)).toContainText(
+    '✗ This connection to Zotero doesn’t allow that.'
+  );
 });
 
 test('tools can be turned off for a model that has none', async ({ page }) => {

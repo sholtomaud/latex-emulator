@@ -139,7 +139,7 @@ test('Connect pairs with a code shown here and in Zotero; nothing is sent before
   expect(pair.params).toEqual({
     name: 'LaTeX Emulator',
     code: shown,
-    scopes: ['read', 'write-notes'],
+    scopes: ['read', 'write-notes', 'suggest', 'write-items'],
   });
   // A CORS simple request: text/plain, and no Authorization header.
   expect(pair.headers['content-type']).toMatch(/^text\/plain/);
@@ -200,6 +200,61 @@ for (const mode of ['password manager', 'no password manager'] as const)
     await openPanel(page);
     await expect(panel(page)).toContainText('Not connected.');
   });
+
+test('the user accepts or rejects what an agent suggests for the library', async ({
+  page,
+}) => {
+  const base = { by: 'Claude Code', at: 1, key: 'ABCD2345' };
+  let waiting: { id: string }[] = [
+    {
+      ...base,
+      id: 'a',
+      kind: 'fix',
+      title: 'Environmental Accounting',
+      reason: 'The title page.',
+      changes: [
+        { field: 'date', from: '1995', to: '1996' },
+        { field: 'DOI', from: '', to: '10.1234/x' },
+      ],
+    } as { id: string },
+    {
+      ...base,
+      id: 'b',
+      kind: 'merge',
+      title: 'A Prosperous Way Down',
+      reason: 'The same book.',
+      duplicates: [{ key: 'COPY2345', title: 'Prosperous way down' }],
+    } as { id: string },
+  ];
+  const calls = await fakePlugin(page, (c) => {
+    if (c.method === 'suggestions/decide') {
+      if (c.params.id === 'b')
+        return {
+          result: {
+            isError: true,
+            content: [{ type: 'text', text: 'No item COPY2345.' }],
+          },
+        };
+      waiting = waiting.filter((s) => s.id !== c.params.id);
+    } else if (c.method !== 'suggestions/list') return working(c);
+    return { result: { structuredContent: { suggestions: waiting } } };
+  });
+  await openPanel(page);
+  await panel(page).getByRole('button', { name: 'Connect' }).click();
+  const list = panel(page).getByRole('group', { name: 'Suggested changes' });
+  await expect(list).toContainText('date: 1995 1996');
+  await expect(list).toContainText('DOI: 10.1234/x');
+  await expect(list).toContainText('The title page. (Claude Code)');
+  await expect(list).toContainText('Merge in “Prosperous way down”');
+  await list.getByRole('button', { name: 'Accept' }).first().click();
+  await expect(list).not.toContainText('The title page.');
+  expect(calls.at(-1)!.params).toMatchObject({ id: 'a', accept: true });
+  await list.getByRole('button', { name: 'Reject' }).click();
+  await expect(list.getByRole('alert')).toHaveText('No item COPY2345.');
+  expect(calls.at(-1)!.params).toMatchObject({ id: 'b', accept: false });
+  // Still there, and can be tried again.
+  await expect(list.getByRole('button', { name: 'Reject' })).toBeEnabled();
+});
 
 test('failures say what to do', async ({ page }) => {
   await fakePlugin(page, () => 'abort');

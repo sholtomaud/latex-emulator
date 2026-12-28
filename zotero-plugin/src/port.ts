@@ -3,6 +3,8 @@
  * with Zotero's JavaScript API; tests use `fake-port.ts`. Keeping Zotero
  * behind this keeps the core pure and unit-tested (ADR 0024 §7).
  */
+import type { Suggestion } from './protocol.ts';
+
 export interface PortCreator {
   creatorType: string;
   firstName?: string;
@@ -47,6 +49,12 @@ export interface PortAnnotation {
   tags: string[];
 }
 
+export interface PortCollection {
+  key: string;
+  name: string;
+  parent: string | null;
+}
+
 export interface ZoteroPort {
   /** Regular items (not notes or attachments) in the user's library. */
   search(query: string, limit: number): Promise<PortItem[]>;
@@ -67,4 +75,35 @@ export interface ZoteroPort {
   /** Add or remove a Related link, on both items (it is symmetric). */
   relate(a: string, b: string, related: boolean): Promise<void>;
   setTags(key: string, add: string[], remove: string[]): Promise<void>;
+
+  // The library itself (ADR 0024 §8).
+  findByDoi(doi: string): Promise<PortItem | null>;
+  /** Whether items of this one's type have the field. */
+  hasField(key: string, field: string): Promise<boolean>;
+  setFields(key: string, fields: Record<string, string>): Promise<void>;
+  /** Fold `others` into `key` as Zotero's own Merge does: they are trashed. */
+  merge(key: string, others: string[]): Promise<void>;
+  /** Add tags to a regular item. */
+  tagItem(key: string, tags: string[]): Promise<void>;
+  /** A note under a regular item; its key. */
+  addChildNote(parent: string, html: string, tags: string[]): Promise<string>;
+  /** An annotation, with the attachment and the item it is in. */
+  annotation(
+    key: string
+  ): Promise<
+    (PortAnnotation & { attachment: string; item: string | null }) | null
+  >;
+  collections(): Promise<PortCollection[]>;
+  /** A new top-level collection; its key. */
+  createCollection(name: string): Promise<string>;
+  addToCollection(collection: string, items: string[]): Promise<void>;
+  /** A new item from a CSL-JSON record; its key. */
+  addFromCsl(csl: Record<string, unknown>, tags: string[]): Promise<string>;
+  /**
+   * What Zotero's "Add Item by Identifier" does, with a DOI, ISBN, arXiv ID
+   * or PMID; the new item's key, or null if nothing was found.
+   */
+  addByIdentifier(identifier: string, tags: string[]): Promise<string | null>;
+  suggestions(): Suggestion[];
+  saveSuggestions(list: Suggestion[]): void;
 }

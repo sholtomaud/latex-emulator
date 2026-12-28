@@ -26,7 +26,12 @@ import { parseZettel, retitle, zettelHtml } from './zettel-note.ts';
 import type { ZettelText } from './zettel-note.ts';
 import type { Schema } from './validate.ts';
 import type { Tool } from './tool-base.ts';
-import { ToolError, itemSummary } from './tool-base.ts';
+import {
+  ITEM_KEY as KEY,
+  ToolError,
+  itemSummary,
+  serial,
+} from './tool-base.ts';
 
 interface Zettel extends ZettelText {
   note: PortNote;
@@ -38,11 +43,6 @@ const ID: Schema = {
   minLength: 1,
   maxLength: 40,
   description: 'A Luhmann ID, such as 1a2.',
-};
-const KEY: Schema = {
-  type: 'string',
-  pattern: '^[A-Z0-9]{8}$',
-  description: 'A Zotero item key, as returned by search_items.',
 };
 const TAGS: Schema = {
   type: 'array',
@@ -113,14 +113,6 @@ async function detail(port: ZoteroPort, all: Zettel[], z: Zettel) {
     next: at < all.length - 1 ? ref(all[at + 1]) : null,
   };
   return result;
-}
-
-// Writes one at a time, so two creates can't pick the same ID.
-let queue: Promise<unknown> = Promise.resolve();
-function serial<T>(work: () => Promise<T>): Promise<T> {
-  const run = queue.then(work, work);
-  queue = run.catch(() => undefined);
-  return run;
 }
 
 /** `zettel` or `item`, exactly one: the other end of a link. */

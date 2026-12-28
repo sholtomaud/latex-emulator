@@ -82,6 +82,20 @@ async function zotero(page: Page) {
     if (body.method === 'pair/request') return reply({ token: 'T'.repeat(43) });
     if (body.method === 'initialize')
       return reply({ serverInfo: { version: '0.3.0' }, _meta: {} });
+    // As this version answers what came later.
+    if (body.method !== 'tools/call')
+      return route.fulfill({
+        contentType: 'application/json',
+        headers: {
+          'Access-Control-Allow-Origin':
+            route.request().headers().origin ?? '*',
+        },
+        body: JSON.stringify({
+          jsonrpc: '2.0',
+          id: body.id,
+          error: { code: -32601, message: 'Unknown method.' },
+        }),
+      });
     const { query } = body.params.arguments;
     queries.push(query);
     return reply({

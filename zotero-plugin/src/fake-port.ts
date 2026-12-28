@@ -1,4 +1,11 @@
-import type { PortAnnotation, PortItem, PortNote, ZoteroPort } from './port.ts';
+import type { Suggestion } from './protocol.ts';
+import type {
+  PortAnnotation,
+  PortCollection,
+  PortItem,
+  PortNote,
+  ZoteroPort,
+} from './port.ts';
 
 /**
  * An in-memory Zotero for tests: items by key, search by title words, and
@@ -14,7 +21,38 @@ export function fakePort(
     annotations?: Record<string, PortAnnotation[]>;
     texts?: Record<string, string>;
   } = {}
-): ZoteroPort & { calls: string[]; notes: PortNote[] } {
+): ZoteroPort & {
+  calls: string[];
+  notes: PortNote[];
+  childNotes: { parent: string; html: string; tags: string[] }[];
+  shelves: (PortCollection & { items: string[] })[];
+} {
+  const childNotes: { parent: string; html: string; tags: string[] }[] = [];
+  const shelves: (PortCollection & { items: string[] })[] = [];
+  let waiting: Suggestion[] = [];
+  const item = (key: string) => {
+    const found = items.find((i) => i.key === key);
+    if (!found) throw new Error(`no item ${key}`);
+    return found;
+  };
+  const added = (
+    title: string,
+    fields: Record<string, string>,
+    tags: string[]
+  ) => {
+    const key = `ITEM${String(next++).padStart(4, '0')}`;
+    items.push({
+      key,
+      itemType: 'journalArticle',
+      fields: { title, ...fields },
+      creators: [],
+      tags: [...tags],
+      citationKey: null,
+      csl: { type: 'article-journal', title },
+      attachments: [],
+    });
+    return key;
+  };
   const calls: string[] = [];
   let next = 1;
   const any = (key: string) =>
@@ -24,6 +62,73 @@ export function fakePort(
   return {
     calls,
     notes,
+    childNotes,
+    shelves,
+    async findByDoi(doi) {
+      return (
+        items.find((i) => i.fields.DOI?.toLowerCase() === doi.toLowerCase()) ??
+        null
+      );
+    },
+    async hasField(_key, field) {
+      return ['title', 'date', 'DOI', 'publisher'].includes(field);
+    },
+    async setFields(key, fields) {
+      Object.assign(item(key).fields, fields);
+    },
+    async merge(key, others) {
+      calls.push(`merge ${key} ${others.join(',')}`);
+      for (const other of others) items.splice(items.indexOf(item(other)), 1);
+    },
+    async tagItem(key, tags) {
+      const it = item(key);
+      it.tags = [...new Set([...it.tags, ...tags])];
+    },
+    async addChildNote(parent, html, tags) {
+      childNotes.push({ parent, html, tags });
+      return `NOTE${String(next++).padStart(4, '0')}`;
+    },
+    async annotation(key) {
+      for (const [attachment, marks] of Object.entries(files.annotations ?? {}))
+        for (const mark of marks)
+          if (mark.key === key)
+            return {
+              ...mark,
+              attachment,
+              item:
+                items.find((i) =>
+                  i.attachments.some((a) => a.key === attachment)
+                )?.key ?? null,
+            };
+      return null;
+    },
+    async collections() {
+      return shelves.map(({ key, name, parent }) => ({ key, name, parent }));
+    },
+    async createCollection(name) {
+      const key = `COLL${String(next++).padStart(4, '0')}`;
+      shelves.push({ key, name, parent: null, items: [] });
+      return key;
+    },
+    async addToCollection(collection, keys) {
+      shelves.find((s) => s.key === collection)!.items.push(...keys);
+    },
+    async addFromCsl(csl, tags) {
+      return added(
+        String(csl.title),
+        csl.DOI ? { DOI: String(csl.DOI) } : {},
+        tags
+      );
+    },
+    async addByIdentifier(identifier, tags) {
+      return /nothing/.test(identifier)
+        ? null
+        : added(`Found by ${identifier}`, { DOI: identifier }, tags);
+    },
+    suggestions: () => structuredClone(waiting),
+    saveSuggestions: (list) => {
+      waiting = structuredClone(list);
+    },
     async zettelNotes() {
       calls.push('zettelNotes');
       return notes.map((n) => ({ ...n, related: [...n.related] }));

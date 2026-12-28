@@ -18,7 +18,14 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { SEED_ID, SEED_PATH, pdf, seedXpi } from './seed.ts';
-import { MCP_PATH, TOKEN_META_KEY, ZOTERO_PORT } from '../src/protocol.ts';
+import {
+  ADD_ITEM_METHOD,
+  DECIDE_METHOD,
+  MCP_PATH,
+  SUGGESTIONS_METHOD,
+  TOKEN_META_KEY,
+  ZOTERO_PORT,
+} from '../src/protocol.ts';
 
 const ZOTERO_DIR = process.env.ZOTERO_DIR;
 const root = path.resolve(import.meta.dirname, '../..');
@@ -33,6 +40,8 @@ const WRITER_TOKEN = 'integration-writer-token-0123456789abcd';
 let zotero: ChildProcess | undefined;
 let tmp = '';
 let log = '';
+const STUCK_MS = 30_000;
+const LOG_TAIL = 8000;
 
 interface Reply {
   status: number;
@@ -81,6 +90,20 @@ function request(
       }
     );
     req.on('error', reject);
+    // A stuck Zotero must fail the test, not hold the job for hours.
+    req.setTimeout(STUCK_MS, () => {
+      fs.writeSync(
+        1,
+        `STUCK ${pathname} ${init.body ?? ''}\n${log.slice(-60000)}\nENDSTUCK\n`
+      );
+      zotero?.kill('SIGKILL');
+      process.exit(1);
+      req.destroy(
+        new Error(
+          `No answer from Zotero in ${STUCK_MS / 1000} s to ${pathname} ${init.body ?? ''}\n--- Zotero log (tail) ---\n${log.slice(-LOG_TAIL)}`
+        )
+      );
+    });
     if (init.body) req.write(init.body);
     req.end();
   });
@@ -134,7 +157,7 @@ async function waitFor(
     await new Promise((r) => setTimeout(r, 500));
   }
   throw new Error(
-    `Timed out waiting for ${what}.\n--- Zotero log (tail) ---\n${log.slice(-4000)}`
+    `Timed out waiting for ${what}.\n--- Zotero log (tail) ---\n${log.slice(-LOG_TAIL)}`
   );
 }
 
@@ -182,7 +205,7 @@ before(async () => {
       name: 'Integration writer',
       origin: null,
       token: WRITER_TOKEN,
-      scopes: ['read', 'write-notes'],
+      scopes: ['read', 'write-notes', 'suggest', 'write-items'],
       createdAt: 3,
     },
     {
@@ -190,7 +213,7 @@ before(async () => {
       name: 'LaTeX Emulator',
       origin: APP,
       token: APP_TOKEN,
-      scopes: ['read'],
+      scopes: ['read', 'write-notes', 'suggest', 'write-items'],
       createdAt: 2,
     },
   ];
@@ -306,6 +329,7 @@ test('tools/list: a read-only token gets the read tools only', async () => {
     'zettel_list',
     'zettel_get',
     'zettel_search',
+    'collections_list',
   ]);
 });
 
@@ -463,6 +487,129 @@ test('get_annotations and get_fulltext read a real PDF', async () => {
   // Zotero separates pages with form feeds, so a passage has its page.
   assert.strictEqual(found.parts[0].page, 2, JSON.stringify(whole));
 });
+
+/** One of the app's own methods, as a click there sends it. */
+const click = async (method: string, params: Record<string, unknown> = {}) => {
+  const res = await request(MCP_PATH, {
+    headers: { 'content-type': 'text/plain', origin: APP },
+    body: rpcBody(method, {
+      ...params,
+      _meta: { [TOKEN_META_KEY]: APP_TOKEN },
+    }),
+  });
+  assert.strictEqual(res.status, 200, res.body);
+  const { result } = JSON.parse(res.body);
+  assert.ok(result && !result.isError, res.body);
+  return result.structuredContent;
+};
+
+for (let n = 0; n < 2; n++)
+  test(`agents tidy a real library, and the user decides ${n}`, async () => {
+    // The user adds two copies of one work from the app, in a new collection.
+    const csl = {
+      type: 'article-journal',
+      title: `Energy, ecology${n}x, and economics`,
+      author: [{ family: 'Odum', given: 'Howard T.' }],
+      issued: { 'date-parts': [[1973]] },
+      'container-title': 'Ambio',
+    };
+    const first = await click(ADD_ITEM_METHOD, {
+      csl: { ...csl, DOI: `10.1234/ambio.1973.${n}` },
+      tags: ['radar'],
+      collection: `To read ${n}`,
+    });
+    assert.strictEqual(first.existed, false);
+    assert.deepStrictEqual(
+      await click(ADD_ITEM_METHOD, {
+        csl: { ...csl, DOI: `https://doi.org/10.1234/AMBIO.1973.${n}` },
+      }),
+      { key: first.key, existed: true }
+    );
+    const copy = await click(ADD_ITEM_METHOD, { csl });
+    assert.strictEqual(copy.existed, false);
+    const item = async (key: string) =>
+      (await callTool('get_item', { key })).structuredContent.item;
+    const added = await item(first.key);
+    assert.strictEqual(added.itemType, 'journalArticle');
+    assert.strictEqual(added.fields.publicationTitle, 'Ambio');
+    assert.deepStrictEqual(added.creators, ['Odum, Howard T.']);
+    assert.deepStrictEqual(added.tags, ['radar']);
+
+    const tool = async (name: string, args: Record<string, unknown>) => {
+      const r = await write(name, args);
+      assert.ok(!r.isError && r.structuredContent, JSON.stringify(r));
+      return r.structuredContent;
+    };
+    // An identifier it has already: no lookup, so no network.
+    const again = await tool('item_add', {
+      identifier: `10.1234/ambio.1973.${n}`,
+    });
+    assert.strictEqual(again.existed, true);
+    assert.strictEqual(again.item.key, first.key);
+
+    await tool('item_tag', { keys: [copy.key], tags: ['energy'] });
+    const { collection } = await tool('collection_add', {
+      collection: `To read ${n}`,
+      keys: [copy.key],
+    });
+    const { collections } = (await callTool('collections_list', {}))
+      .structuredContent;
+    assert.deepStrictEqual(
+      collections.filter((c: { name: string }) => c.name === `To read ${n}`),
+      [{ key: collection, name: `To read ${n}`, parent: null }]
+    );
+    const note = await tool('note_add', { key: copy.key, text: 'Read this.' });
+    assert.match(note.note, /^[A-Z0-9]{8}$/);
+
+    // A reply to the highlight the seeded PDF has.
+    const odum = (await callTool('search_items', { query: 'accounting' }))
+      .structuredContent.items[0].key;
+    const [mark] = (await callTool('get_annotations', { key: odum }))
+      .structuredContent.annotations;
+    const reply = await tool('note_add', {
+      annotation: mark.key,
+      text: 'Compare his 1973 paper.',
+    });
+    assert.strictEqual(reply.item, odum);
+
+    // Suggestions wait for the user.
+    const wrong = await write('suggest_fix', {
+      key: first.key,
+      changes: [{ field: 'ISBN', value: '1' }],
+      reason: 'x',
+    });
+    assert.match(wrong.content[0].text, /has no field ISBN/);
+    await tool('suggest_fix', {
+      key: first.key,
+      changes: [{ field: 'volume', value: '2' }],
+      reason: 'The journal’s site.',
+    });
+    await tool('suggest_merge', {
+      keep: first.key,
+      duplicates: [copy.key],
+      reason: 'The same paper.',
+    });
+    assert.strictEqual((await item(first.key)).fields.volume, undefined);
+    const { suggestions } = await click(SUGGESTIONS_METHOD);
+    assert.deepStrictEqual(
+      suggestions.map((s: { kind: string; by: string }) => [s.kind, s.by]),
+      [
+        ['fix', 'Integration writer'],
+        ['merge', 'Integration writer'],
+      ]
+    );
+    for (const { id } of suggestions)
+      await click(DECIDE_METHOD, { id, accept: true });
+    const merged = await item(first.key);
+    assert.strictEqual(merged.fields.volume, '2');
+    assert.deepStrictEqual(merged.tags.sort(), ['energy', 'radar']);
+    const left = (await callTool('search_items', { query: `ecology${n}x` }))
+      .structuredContent.items;
+    assert.deepStrictEqual(
+      left.map((i: { key: string }) => i.key),
+      [first.key]
+    );
+  });
 
 test('the app’s simple request works, with CORS for its origin only', async () => {
   const res = await request(MCP_PATH, {

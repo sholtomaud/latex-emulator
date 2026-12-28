@@ -45,7 +45,13 @@ Open work on the assistant, its tools, our Zotero plugin, the embeddable compone
   and the reviewing agent makes zettels from a document's citations
   (ADR 0025). `get_annotations` and `get_fulltext` are done (plugin
   0.4.0). Next, phase 2's rest: `literature_note_create`.
+  Agents can work on the library itself (#106, ADR 0024 §8, plugin 0.5.0):
+  suggest fixes and merges, add notes, tags, collections and items.
+  `zoteroPluginActions.addItem` adds a work from the app (for #76).
   Follow-ups:
+  - fixes to an item's authors and type; group libraries;
+  - Zotero 11 is out (December 2026) and `plugin.json` allows 10 only: test
+    with 11 and widen the range;
   - a scheduled CI run against Zotero's latest release, so a new Zotero
     that breaks the plugin is noticed before users update;
   - test older Zotero versions before widening `plugin.json`'s range;
@@ -105,5 +111,8 @@ Open work on the assistant, its tools, our Zotero plugin, the embeddable compone
   Node program the author downloads, and the app's side of it (tested
   together over HTTP)." And under `scripts/`: "`scripts/build-bridge.ts`:
   the bridge into <out>/bridge/".
+- §9: "Agents change nothing already in the user's Zotero: they suggest, and
+  the user accepts in the app. What they add is tagged `added-by-ai`
+  (ADR 0024 §8)."
 - §14, step 14: "✅ The command layer, agents' permissions, WebMCP and the
   local MCP bridge (ADRs 0053 to 0055)."

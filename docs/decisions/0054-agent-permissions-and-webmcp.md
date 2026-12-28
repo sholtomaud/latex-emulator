@@ -16,7 +16,7 @@ written to steer an AI agent.
 - **Per agent and per document:** no access (the start), read, propose, or
   edit. They are set under Assistant setup → Agents and nowhere else. No
   command changes them, so nothing in a document can.
-- **Zotero** follows the document's permission: read with read or propose,
+- **Zotero** follows the document's permission: read with read, suggest changes with propose (ADR 0024 §8),
   write with edit. With no document open an agent can do nothing.
 - A permission is checked when a call starts and again when it changes the
   document. If the author has opened another document or taken the

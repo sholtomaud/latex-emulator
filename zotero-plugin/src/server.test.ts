@@ -143,6 +143,7 @@ test('tools/list shows the tools the token’s scopes allow, with schemas', asyn
       'zettel_list',
       'zettel_get',
       'zettel_search',
+      'collections_list',
     ]
   );
   assert.strictEqual(tools[0].inputSchema.type, 'object');
@@ -344,6 +345,61 @@ test('an unsupported MCP-Protocol-Version header is 400', async () => {
     agent(rpc('ping'), { 'mcp-protocol-version': '2025-06-18' })
   );
   assert.strictEqual(ok.status, 200);
+});
+
+test('what the user clicks in the app: never an outside agent’s to do', async () => {
+  const port = fakePort([ODUM]);
+  const { server, clients } = setup({ port });
+  const all = ['read', 'write-notes', 'suggest', 'write-items'] as const;
+  clients.push(
+    { ...AGENT, id: 'a', token: 'agent-with-everything', scopes: [...all] },
+    { ...APP_CLIENT, id: 'b', token: 'app-with-everything', scopes: [...all] }
+  );
+  const everything = { authorization: 'Bearer agent-with-everything' };
+  const made = await server.handle(
+    agent(
+      rpc('tools/call', {
+        name: 'suggest_fix',
+        arguments: {
+          key: ODUM.key,
+          changes: [{ field: 'publisher', value: 'John Wiley' }],
+          reason: 'The title page.',
+        },
+      }),
+      everything
+    )
+  );
+  const id = json(made.body).result.structuredContent.suggestion;
+  for (const [method, params] of [
+    ['suggestions/list', {}],
+    ['suggestions/decide', { id, accept: true }],
+    ['items/add', { csl: { title: 'T' } }],
+  ] as const) {
+    const no = await server.handle(agent(rpc(method, params), everything));
+    assert.strictEqual(json(no.body).error.code, RPC.forbidden, method);
+    // Nor an app connected before these were asked for.
+    const old = await server.handle(app(method, params));
+    assert.strictEqual(json(old.body).error.code, RPC.forbidden, method);
+  }
+  assert.strictEqual(port.suggestions()[0].by, 'Claude Code');
+
+  const call = async (method: string, params = {}) =>
+    json((await server.handle(app(method, params, 'app-with-everything'))).body)
+      .result;
+  const list = await call('suggestions/list');
+  assert.strictEqual(list.structuredContent.suggestions[0].id, id);
+  const done = await call('suggestions/decide', { id, accept: true });
+  assert.deepStrictEqual(done.structuredContent, { suggestions: [] });
+  assert.strictEqual(
+    (await port.getItem(ODUM.key))!.fields.publisher,
+    'John Wiley'
+  );
+  const again = await call('suggestions/decide', { id, accept: true });
+  assert.strictEqual(again.isError, true);
+  assert.match(again.content[0].text, /no longer waiting/);
+  const item = await call('items/add', { csl: { title: 'New' } });
+  assert.strictEqual(item.structuredContent.existed, false);
+  ODUM.fields.publisher = 'Wiley';
 });
 
 test('pairing: the user is asked, with the origin, name, code and scopes; a token comes back', async () => {

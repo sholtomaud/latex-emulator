@@ -6,7 +6,7 @@
  */
 import { isId } from './luhmann.ts';
 
-const escape = (s: string) =>
+export const escape = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 const NAMED: Record<string, string> = {
@@ -44,16 +44,20 @@ export function htmlToText(html: string): string {
     .trim();
 }
 
-/** A new zettel's note: the ID and title as a heading, then the body. */
-export function zettelHtml(id: string, title: string, body: string): string {
-  const paragraphs = body
+/** Plain text as a note's paragraphs, a blank line between them. */
+export const paragraphs = (text: string): string[] =>
+  text
     .trim()
     .split(/\n\s*\n/)
     .filter((p) => p.trim())
     .map((p) => `<p>${escape(p.trim()).replace(/\n/g, '<br>')}</p>`);
-  return [`<h1>${escape(`${id} ${title.trim()}`)}</h1>`, ...paragraphs].join(
-    '\n'
-  );
+
+/** A new zettel's note: the ID and title as a heading, then the body. */
+export function zettelHtml(id: string, title: string, body: string): string {
+  return [
+    `<h1>${escape(`${id} ${title.trim()}`)}</h1>`,
+    ...paragraphs(body),
+  ].join('\n');
 }
 
 export interface ZettelText {
