@@ -1,3 +1,6 @@
+import type { Range } from '../latex/source.ts';
+import type { Run } from './sources.ts';
+
 /**
  * A minimal, pure description of the DOM the renderer wants. Keeping the
  * renderer DOM-free lets it run (and be unit-tested) under Node; `to-dom.ts`
@@ -7,6 +10,10 @@ export interface HElement {
   tag: string;
   attrs: Record<string, string>;
   children: HChild[];
+  /** The source this drew, as a whole (ADR 0043; only when asked for). */
+  range?: Range;
+  /** For '#text', text with its source: the runs that map it (sources.ts). */
+  runs?: Run[];
 }
 
 export type HChild = HElement | string;
@@ -31,6 +38,7 @@ const escape = (s: string) =>
 /** HTML serialisation, for tests and debugging only (never fed to innerHTML). */
 export function serialize(node: HChild): string {
   if (typeof node === 'string') return escape(node);
+  if (node.tag === '#text') return node.children.map(serialize).join('');
   const attrs = Object.entries(node.attrs)
     .map(([k, v]) => ` ${k}="${escape(v)}"`)
     .join('');

@@ -1,4 +1,5 @@
-import type { HChild } from './hnode.ts';
+import type { HChild, HElement } from './hnode.ts';
+import { TEXT } from './sources.ts';
 
 /** Elements the renderer may produce. Anything else is dropped (defence in depth). */
 const ALLOWED_TAGS = new Set([
@@ -91,15 +92,32 @@ const MATH_ATTRS = new Set([
 
 /**
  * Build real DOM from the renderer's tree using only createElement,
- * setAttribute and text nodes, never innerHTML (AGENTS.md §9).
+ * setAttribute and text nodes, never innerHTML (AGENTS.md §9). `drawn` hears
+ * of each node made from one that knows its source (ADR 0043).
  */
-export function toDom(node: HChild, doc: Document): Node {
+export function toDom(
+  node: HChild,
+  doc: Document,
+  drawn?: (from: HElement, node: Node) => void
+): Node {
+  const made = build(node, doc, drawn);
+  if (typeof node !== 'string' && (node.range || node.runs))
+    drawn?.(node, made);
+  return made;
+}
+
+function build(
+  node: HChild,
+  doc: Document,
+  drawn?: (from: HElement, node: Node) => void
+): Node {
   if (typeof node === 'string') return doc.createTextNode(node);
+  if (node.tag === TEXT) return doc.createTextNode(node.children.join(''));
   if (MATH_TAGS.has(node.tag)) {
     const el = doc.createElementNS(MATHML, node.tag);
     for (const [name, value] of Object.entries(node.attrs))
       if (MATH_ATTRS.has(name)) el.setAttribute(name, value);
-    for (const child of node.children) el.appendChild(toDom(child, doc));
+    for (const child of node.children) el.appendChild(toDom(child, doc, drawn));
     return el;
   }
   if (!ALLOWED_TAGS.has(node.tag)) return doc.createTextNode('');
@@ -111,6 +129,6 @@ export function toDom(node: HChild, doc: Document): Node {
       (name === 'src' && node.tag === 'img' && SAFE_SRC.test(value))
     )
       el.setAttribute(name, value);
-  for (const child of node.children) el.appendChild(toDom(child, doc));
+  for (const child of node.children) el.appendChild(toDom(child, doc, drawn));
   return el;
 }

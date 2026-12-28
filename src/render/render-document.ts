@@ -48,12 +48,20 @@ import type { LstSettings } from '../latex/listings/options.ts';
 import type { LstLanguage } from '../latex/listings/language-types.ts';
 import { fontClasses, inlineListing, listingLines } from './listings.ts';
 import { parseLength } from './lengths.ts';
-import type { VerbNode, VerbatimNode } from '../latex/ast/nodes.ts';
+import type { TextNode, VerbNode, VerbatimNode } from '../latex/ast/nodes.ts';
 import { elsFrontmatter, elsOptions } from '../latex/classes/elsarticle.ts';
 import type { ElsOptions } from '../latex/classes/elsarticle.ts';
 import { algorithmicLines } from '../latex/algorithmic/lines.ts';
 import type { AlgPart } from '../latex/algorithmic/lines.ts';
 import { boxExtent, textWidth } from './extent.ts';
+import {
+  claim,
+  joinText,
+  mappedText,
+  replaceIn,
+  textOf,
+  typesetSource,
+} from './sources.ts';
 
 export interface RenderOptions {
   /** Date used for \today (defaults to now). */
@@ -72,6 +80,8 @@ export interface RenderOptions {
    * loaded lazily by the preview for documents that use listings.
    */
   lstLanguages?: Record<string, LstLanguage>;
+  /** Record which source each piece of the page came from (ADR 0043). */
+  sources?: boolean;
 }
 
 export interface RenderResult {
@@ -392,6 +402,8 @@ export function renderDocument(
   renderer.listingsPreamble(parsed.root.children);
   renderer.algNoend = algNoend;
   renderer.elsarticle = els;
+  renderer.sources = options.sources ?? false;
+  renderer.source = src;
   const blocks = renderer.renderBlocks(structure.body, renderer.rootContext());
   if (renderer.footnotes.length)
     blocks.push(h('section', { class: 'footnotes' }, renderer.footnotes));
@@ -499,6 +511,10 @@ class Renderer {
   /** listings' settings so far (\lstset), and its named styles. */
   lst: LstSettings = DEFAULT_LST;
   lstStyles = new Map<string, string>();
+  /** Record sources: off while rendering LaTeX the document doesn't hold. */
+  sources = false;
+  /** The document's source (set while recording sources). */
+  source = '';
   /** The line number after the last listing (firstnumber=last). */
   lstNextLine = 1;
 
@@ -527,6 +543,22 @@ class Renderer {
       return;
     }
     this.labelsOut.set(key, this.currentRef);
+  }
+
+  /** `range` drew `nodes`, where they have no closer source. */
+  from(range: Range, nodes: HChild[]): HChild[] {
+    return this.sources ? claim(nodes, range) : nodes;
+  }
+
+  /** Render LaTeX made for the document: its ranges are another text's. */
+  generated<T>(render: () => T): T {
+    const outer = this.sources;
+    this.sources = false;
+    try {
+      return render();
+    } finally {
+      this.sources = outer;
+    }
   }
 
   rootContext(): Context {
@@ -662,7 +694,7 @@ class Renderer {
           blocks.push(
             n.env === 'lstlisting'
               ? this.renderListing(n, ctx)
-              : h('pre', { class: 'verbatim' }, [n.value])
+              : h('pre', { class: 'verbatim' }, [this.verbatim(n)])
           );
           after = 'block';
           continue;
@@ -729,7 +761,9 @@ class Renderer {
             // Nodes from the generated .bbl have ranges in another source:
             // keep render diagnostics from them out of the editor.
             const count = this.diagnostics.length;
-            blocks.push(...this.renderBibliography(env, ctx));
+            blocks.push(
+              ...this.generated(() => this.renderBibliography(env, ctx))
+            );
             this.diagnostics.length = count;
           }
           after = 'block';
@@ -754,6 +788,28 @@ class Renderer {
     }
     flush();
     return blocks;
+  }
+
+  /** Where a verbatim environment's text starts: it runs up to \end. */
+  bodyStart(n: VerbatimNode): number {
+    const close = `\\end{${n.env}}`;
+    const { start, end } = n.range;
+    const closed = this.source.slice(start, end).endsWith(close);
+    return end - (closed ? close.length : 0) - n.value.length;
+  }
+
+  /** Verbatim text, character for character from its source. */
+  verbatim(n: VerbatimNode): HChild {
+    if (!this.sources || !n.value) return n.value;
+    const start = this.bodyStart(n);
+    return mappedText(n.value, [
+      {
+        at: 0,
+        length: n.value.length,
+        start,
+        end: start + n.value.length,
+      },
+    ]);
   }
 
   renderSection(c: CommandNode, ctx: Context): HElement {
@@ -965,7 +1021,9 @@ class Renderer {
       this.warn(c.range, 'ref/undefined-citation', message, 'warning', 'ref');
       if (fixes) this.diagnostics[this.diagnostics.length - 1].fixes = fixes;
     }
-    return this.renderInline(parse(result.latex).root.children, ctx);
+    return this.generated(() =>
+      this.renderInline(parse(result.latex).root.children, ctx)
+    );
   }
 
   /**
@@ -1278,10 +1336,23 @@ class Renderer {
     const first = s.firstnumber === 'auto' ? 1 : s.firstnumber;
     const { lines, next } = listingLines(n.value, s, lang, first);
     this.lstNextLine = next;
+    if (this.sources) {
+      let start = this.bodyStart(n);
+      n.value.split('\n').forEach((line, i) => {
+        if (lines[i] && line)
+          lines[i].range = { start, end: start + line.length };
+        start += line.length + 1;
+      });
+    }
     let caption: HElement | null = null;
     if (s.caption !== undefined || s.title !== undefined) {
       const text = tidy(
-        this.renderInline(parse(s.caption ?? s.title ?? '').root.children, ctx)
+        this.generated(() =>
+          this.renderInline(
+            parse(s.caption ?? s.title ?? '').root.children,
+            ctx
+          )
+        )
       );
       const cls = `caption lst-caption${s.captionpos === 'b' ? ' below' : ''}`;
       if (s.caption !== undefined) {
@@ -1407,9 +1478,11 @@ class Renderer {
         // \\algorithmiccomment: \\hfill\\(\\triangleright\\) #1.
         children.push(
           h('span', { class: 'alg-comment' }, [
-            ...this.renderInline(
-              parse('\\(\\triangleright\\)').root.children,
-              ctx
+            ...this.generated(() =>
+              this.renderInline(
+                parse('\\(\\triangleright\\)').root.children,
+                ctx
+              )
             ),
             ' ',
             ...tidy(this.renderInline(l.comment, ctx)),
@@ -1611,29 +1684,31 @@ class Renderer {
       const n = nodes[i];
       switch (n.kind) {
         case 'text':
-          out.push(typesetText(n.value, { typewriter: ctx.typewriter }));
+          out.push(this.text(n, ctx));
           break;
         case 'space':
         case 'parbreak':
-          out.push(' ');
+          out.push(...this.from(n.range, [' ']));
           break;
         case 'comment':
           break;
         case 'special':
-          out.push(n.char === '~' ? ' ' : n.char);
+          out.push(...this.from(n.range, [n.char === '~' ? ' ' : n.char]));
           break;
         case 'verb':
           out.push(
-            n.name === 'lstinline'
-              ? this.renderLstinline(n)
-              : h('code', { class: 'verb' }, [n.value])
+            ...this.from(n.range, [
+              n.name === 'lstinline'
+                ? this.renderLstinline(n)
+                : h('code', { class: 'verb' }, [n.value]),
+            ])
           );
           break;
         case 'verbatim':
-          out.push(h('code', { class: 'verb' }, [n.value]));
+          out.push(h('code', { class: 'verb' }, [this.verbatim(n)]));
           break;
         case 'math':
-          out.push(this.inlineMath(n));
+          out.push(...this.from(n.range, [this.inlineMath(n)]));
           break;
         case 'group':
           out.push(...this.renderInline(n.children, ctx));
@@ -1653,11 +1728,21 @@ class Renderer {
             );
             return out;
           }
-          out.push(...this.renderCommand(n, ctx));
+          out.push(...this.from(n.range, this.renderCommand(n, ctx)));
         }
       }
     }
     return out;
+  }
+
+  text(n: TextNode, ctx: Context): HChild {
+    const options = { typewriter: ctx.typewriter };
+    if (!this.sources) return typesetText(n.value, options);
+    // The parser joins text around something it dropped (a stray brace).
+    if (n.value.length !== n.range.end - n.range.start)
+      return this.from(n.range, [typesetText(n.value, options)])[0];
+    const { text, runs } = typesetSource(n.value, n.range.start, options);
+    return mappedText(text, runs);
   }
 
   renderArg(arg: ArgNode | undefined, ctx: Context): HChild[] {
@@ -1888,7 +1973,15 @@ class Renderer {
                 ? ' last'
                 : ''
             : '';
-        return h('div', { class: `math-cell c${j + 1}${position}` }, [r.math]);
+        const range = {
+          start: cell[0]?.range.start ?? 0,
+          end: cell.at(-1)?.range.end ?? 0,
+        };
+        return h(
+          'div',
+          { class: `math-cell c${j + 1}${position}` },
+          this.from(range, [r.math])
+        );
       });
       const children: HChild[] = [...cells];
       if (tag !== undefined) {
@@ -2008,33 +2101,25 @@ function tidy(
   const merged: HChild[] = [];
   for (const c of children) {
     const prev = merged.at(-1);
-    if (typeof c === 'string' && typeof prev === 'string')
-      merged[merged.length - 1] = prev + c;
-    else if (c !== '') merged.push(c);
+    if (prev !== undefined && textOf(c) !== null && textOf(prev) !== null)
+      merged[merged.length - 1] = joinText(prev, c);
+    else if (textOf(c) !== '') merged.push(c);
   }
+  const isText = (c: HChild | undefined): c is HChild =>
+    c !== undefined && textOf(c) !== null;
   const out = merged.map((c) =>
-    typeof c === 'string' ? c.replace(/[ \t\r\n]+/g, ' ') : c
+    isText(c) ? replaceIn(c, /[ \t\r\n]+/g, ' ') : c
   );
-  if (trimStart && typeof out[0] === 'string')
-    out[0] = (out[0] as string).replace(/^ +/, '');
-  if (trimEnd && typeof out.at(-1) === 'string')
-    out[out.length - 1] = (out.at(-1) as string).replace(/ +$/, '');
+  const trimStartOf = (i: number) => (out[i] = replaceIn(out[i], /^ +/, ''));
+  const trimEndOf = (i: number) => (out[i] = replaceIn(out[i], / +$/, ''));
+  if (trimStart && isText(out[0])) trimStartOf(0);
+  if (trimEnd && isText(out.at(-1))) trimEndOf(out.length - 1);
   // Collapse spaces across element boundaries: "a <br> b" → "a<br>b" is CSS's job,
   // but a space before a <br> is never wanted.
+  const isBreak = (c: HChild) => typeof c !== 'string' && c.tag === 'br';
   for (let i = 0; i < out.length - 1; i++) {
-    const next = out[i + 1];
-    if (
-      typeof out[i] === 'string' &&
-      typeof next !== 'string' &&
-      next.tag === 'br'
-    )
-      out[i] = (out[i] as string).replace(/ +$/, '');
-    if (
-      typeof next === 'string' &&
-      typeof out[i] !== 'string' &&
-      (out[i] as HElement).tag === 'br'
-    )
-      out[i + 1] = next.replace(/^ +/, '');
+    if (isText(out[i]) && isBreak(out[i + 1])) trimEndOf(i);
+    if (isText(out[i + 1]) && isBreak(out[i])) trimStartOf(i + 1);
   }
-  return out.filter((c) => c !== '');
+  return out.filter((c) => textOf(c) !== '');
 }

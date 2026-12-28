@@ -1,4 +1,14 @@
 <preview-zoom></preview-zoom>
+<button
+  type="button"
+  class="marks-toggle"
+  aria-pressed="false"
+  aria-label="Show marks on the page"
+  title="Mark comments and tracked changes on the page (never in the PDF)"
+  hidden
+>
+  <span aria-hidden="true">✎</span> Marks
+</button>
 <!--
   srcdoc gives the preview a doctype, so it (and the printed PDF) is laid out
   in standards mode; a bare about:blank iframe is in quirks mode.
@@ -8,3 +18,4 @@
   title="Document preview"
   srcdoc="<!doctype html><html lang='en'><head></head><body></body></html>"
 ></iframe>
+<review-margin hidden></review-margin>

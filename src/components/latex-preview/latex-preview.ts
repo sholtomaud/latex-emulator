@@ -11,6 +11,14 @@ import { debounce } from '../../util/debounce.ts';
 import { bibStore } from '../../store/bib-store.ts';
 import { imageStore } from '../../store/image-store.ts';
 import { ImageUrls } from '../../render/image-urls.ts';
+import { changes } from '../../changes/changes-service.ts';
+import { comments } from '../../comments/comments-service.ts';
+import { markAt, reviewMarks } from '../../comments/margin-view.ts';
+import type { ReviewMark } from '../../comments/margin-view.ts';
+import { requestReveal } from '../../store/editor-bridge.ts';
+import { pageMarks } from '../../store/page-marks.ts';
+import '../review-margin/review-margin.ts';
+import type { ReviewMarginComponent } from '../review-margin/review-margin.ts';
 import '../preview-zoom/preview-zoom.ts';
 import type { PreviewZoomComponent } from '../preview-zoom/preview-zoom.ts';
 import template from './latex-preview.html?raw';
@@ -20,6 +28,7 @@ export { isPrintShortcut } from '../../render/preview-frame.ts';
 
 const PREVIEW_DEBOUNCE_MS = 150;
 const ZOOM_PREF = 'previewZoom';
+const MARKS_PREF = 'page-marks';
 
 /**
  * The app's preview: a PreviewFrame (the isolated, printable iframe) whose
@@ -60,7 +69,71 @@ export class LatexPreviewComponent extends BaseComponent {
     this.preview.addEventListener('zoom', () =>
       writePref(ZOOM_PREF, String(this.preview.zoom))
     );
-    void this.preview.start().then(() => this.listen());
+    void this.preview.start().then(() => {
+      this.listen();
+      this.showMarks();
+    });
+  }
+
+  /** Comments and tracked changes on the page (ADR 0043). */
+  showMarks() {
+    const { preview } = this;
+    const win = this.querySelector('iframe')!.contentWindow!;
+    const toggle = this.querySelector<HTMLButtonElement>('.marks-toggle')!;
+    const margin = this.querySelector<ReviewMarginComponent>('review-margin')!;
+    let marks: ReviewMark[] = [];
+    const update = () => {
+      const { source } = documentStore.getState();
+      const c = comments.store.getState();
+      const s = changes.store.getState();
+      marks = reviewMarks(c, s);
+      toggle.hidden = !marks.length;
+      const { on } = pageMarks.getState();
+      toggle.setAttribute('aria-pressed', String(on));
+      // Mid-switch, they can still be another document's.
+      const current = c.source === source && s.source === source;
+      if (!on || !marks.length) preview.setMarks(source, null);
+      else if (current) preview.setMarks(source, marks);
+    };
+    pageMarks.setState({ on: readPref(MARKS_PREF) === 'true' });
+    for (const store of [comments.store, changes.store, documentStore])
+      store.addEventListener('change', update);
+    pageMarks.addEventListener('change', update);
+    toggle.addEventListener('click', () => {
+      const on = !pageMarks.getState().on;
+      writePref(MARKS_PREF, String(on));
+      pageMarks.setState({ on });
+    });
+    // A click on a mark is a click on its card.
+    win.addEventListener('click', (e) => {
+      if (!pageMarks.getState().on) return;
+      const at = preview.marks.sourceAt(win.document, e.clientX, e.clientY);
+      const mark = at === null ? null : markAt(marks, at);
+      if (!mark) return;
+      requestReveal(mark);
+      if (mark.group) changes.focus(mark.group);
+      else {
+        changes.focus(null);
+        comments.focus(mark.thread!);
+      }
+    });
+
+    margin.attach(
+      {
+        topOf: (offset) => (preview.marks.box(offset)?.top ?? 0) + win.scrollY,
+        contentHeight: () => win.document.documentElement.scrollHeight,
+        scrollTop: () => win.scrollY,
+        setScrollTop: (top) =>
+          win.scrollTo({ top, left: win.scrollX, behavior: 'instant' }),
+      },
+      this,
+      true
+    );
+    win.addEventListener('scroll', () => margin.scrolledTo(win.scrollY));
+    preview.addEventListener('zoom', () => margin.relayout());
+    preview.addEventListener('layout', () => margin.relayout());
+    preview.addEventListener('rendered', () => margin.relayout());
+    update();
   }
 
   listen() {
