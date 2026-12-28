@@ -19,7 +19,7 @@
     "e2e": "scripts/playwright-docker.sh test --project=functional-dev --project=functional-prod",
     "e2e:host": "playwright test --project=functional-dev --project=functional-prod",
     "check": "npm run typecheck && npm run lint && npm run test:coverage && npm run build",
-    "test:zotero": "for i in $(seq 30); do node --test zotero-plugin/integration/zotero.integration.ts || exit 1; sleep 5; done",
+    "test:zotero": "node --test zotero-plugin/integration/zotero.integration.ts",
     "test:coverage": "node --test --experimental-test-coverage --test-coverage-exclude=\"src/**/*.test.ts\" --test-coverage-exclude=\"zotero-plugin/**/*.test.ts\" --test-coverage-exclude=\"zotero-plugin/src/zotero/**\" --test-coverage-exclude=\"src/bridge/cli.ts\" --test-coverage-exclude=\"src/components/**\" --test-coverage-exclude=\"src/core/router/router.ts\" --test-coverage-exclude=\"src/render/to-dom.ts\" --test-coverage-exclude=\"src/render/fonts.ts\" --test-coverage-lines=90 --test-coverage-branches=90 --test-coverage-functions=90 \"src/**/*.test.ts\" \"zotero-plugin/**/*.test.ts\"",
     "e2e:smoke": "scripts/playwright-docker.sh test --project=smoke",
     "e2e:smoke:host": "playwright test --project=smoke",
