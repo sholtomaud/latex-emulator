@@ -143,7 +143,7 @@ export async function buildDocx(input: DocxInput): Promise<Docx> {
     ['word/numbering.xml', numberingXml(writer.enumerates)],
     ['word/settings.xml', settingsXml()],
     ['word/footnotes.xml', footnotesXml(writer.footnotes)],
-    ['word/footer1.xml', pageFooterXml()],
+    ['word/footer1.xml', pageFooterXml(geometry.folio !== false)],
     ['docProps/core.xml', coreXml(result.title || input.name, input.now)],
   ];
   if (input.exportId)
