@@ -66,6 +66,8 @@ body {
   line-height: var(--lh);
   text-align: justify;
   hyphens: auto;
+  /* English’s \lefthyphenmin and \righthyphenmin. */
+  hyphenate-limit-chars: auto 2 3;
   /*
    * Not text-wrap: pretty: it avoids one-word last lines, which TeX happily
    * produces, and so moves line breaks away from pdflatex's.
@@ -437,6 +439,12 @@ body {
 
 .latex-document .pagebreak {
   break-after: page;
+}
+
+/* TeX drops the penalty at the top of a page: no blank page. */
+.latex-document .pagebreak:first-child,
+.latex-document .pagebreak + .pagebreak {
+  break-after: auto;
 }
 
 /* ------------------------------------------------------------ fonts */
