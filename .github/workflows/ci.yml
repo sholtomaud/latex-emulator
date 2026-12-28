@@ -1,8 +1,9 @@
 name: CI
 
 on:
+  # Every PR, whatever its base: a stacked PR targets the branch below it
+  # (AGENTS.md §13).
   pull_request:
-    branches: [main]
   # Pushes to main run this via deploy.yml, which gates the Pages deploy on it.
   workflow_call:
 
