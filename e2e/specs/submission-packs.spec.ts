@@ -65,8 +65,9 @@ test('an Elsevier pack: what is missing can be added, and the package saved', as
     .getByRole('listitem')
     .filter({ hasText: 'no “Declaration of competing interest” section' });
   await interests.getByRole('button', { name: 'Add it' }).click();
+  // The declaration itself still has “[Check that this is true.]” in it.
   await expect(d.getByRole('status')).toHaveText(
-    'No blocking problems. 3 things to check first.'
+    'No blocking problems. 4 things to check first.'
   );
   await expect(interests).toHaveCount(0);
   expect(await value(page)).toContain(

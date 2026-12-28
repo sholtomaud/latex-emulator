@@ -22,6 +22,8 @@ import type { ProjectInput } from '../src/workspace/project.ts';
 import { buildArxivPackage } from '../src/submission/arxiv-package.ts';
 import { coverLetter } from '../src/submission/cover-letter.ts';
 import { preflight } from '../src/submission/preflight.ts';
+import { applyEdits, switchFormat } from '../src/templates/switch.ts';
+import { TEMPLATES } from '../src/templates/templates.ts';
 import { SAMPLE_DOCUMENT } from '../src/store/sample-document.ts';
 import { SAMPLE_REFERENCES } from '../src/store/sample-references.ts';
 
@@ -99,11 +101,31 @@ for (const input of inputs) {
 }
 // The cover letter the app drafts from a paper (ADR 0047).
 const paper = inputs.find((i) => i.name === 'fixture elsarticle-basic')!;
-const letter = buildProject({
-  name: 'cover letter',
-  source: coverLetter(paper.source, 'Elsevier'),
-  bibFiles: {},
-  images: [],
-});
-for (const f of letter.files) write(join(out, f.path), f.bytes);
+writeAlone('cover letter', coverLetter(paper.source, 'Elsevier'));
+
+/** A project of just a .tex, and any files beside it. */
+function writeAlone(name: string, source: string, beside: string[] = []) {
+  const project = buildProject({ name, source, bibFiles: {}, images: [] });
+  for (const f of project.files) write(join(out, f.path), f.bytes);
+  // A venue's style isn't ours to ship: an empty one checks the rest.
+  for (const file of beside)
+    write(join(out, project.folder, file), new Uint8Array());
+}
+
+// Every template a document can start from, and every fixture switched to
+// the other class (ADR 0048), with its library and figures.
+for (const t of TEMPLATES)
+  writeAlone(`template ${t.id}`, t.source, t.styleFile ? [t.styleFile] : []);
+for (const input of inputs) {
+  const target = input.source.includes('{elsarticle}')
+    ? 'article'
+    : 'elsarticle';
+  const { edits } = switchFormat(input.source, target);
+  const project = buildProject({
+    ...input,
+    name: `switched ${input.name}`,
+    source: applyEdits(input.source, edits),
+  });
+  for (const f of project.files) write(join(out, f.path), f.bytes);
+}
 if (problems) process.exit(1);

@@ -1,0 +1,41 @@
+<dialog class="templates" aria-labelledby="templates-title">
+  <h2 class="templates-title" id="templates-title">Templates and formats</h2>
+  <section aria-labelledby="templates-new">
+    <h3 class="templates-subtitle" id="templates-new">Start a new document</h3>
+    <ul class="templates-list" aria-labelledby="templates-new"></ul>
+  </section>
+  <section aria-labelledby="templates-switch">
+    <h3 class="templates-subtitle" id="templates-switch">
+      Switch this document to another format
+    </h3>
+    <p class="templates-note">
+      The text stays as it is. The class, the title page and the bibliography
+      style are rewritten, and one undo takes it all back.
+    </p>
+    <div class="templates-row">
+      <select class="templates-format" aria-label="Format"></select>
+      <button type="button" class="templates-plan">See what changes</button>
+    </div>
+    <p class="templates-status" role="status"></p>
+    <ul class="templates-findings" aria-label="Changes"></ul>
+  </section>
+  <div class="templates-actions">
+    <button type="button" class="templates-close">Close</button>
+    <button type="button" class="templates-apply" hidden>Switch format</button>
+  </div>
+  <template class="templates-item-template">
+    <li class="templates-item">
+      <span class="templates-text">
+        <span class="templates-name"></span>
+        <span class="templates-description"></span>
+      </span>
+      <button type="button" class="templates-use">Use</button>
+    </li>
+  </template>
+  <template class="templates-finding-template">
+    <li class="templates-finding">
+      <span class="templates-kind"></span>
+      <span class="templates-message"></span>
+    </li>
+  </template>
+</dialog>

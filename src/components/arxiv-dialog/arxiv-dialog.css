@@ -62,7 +62,8 @@
   text-decoration: underline;
 }
 
-:host .arxiv-letter {
+:host .arxiv-letter,
+:host .arxiv-anonymous {
   margin-right: auto;
 }
 

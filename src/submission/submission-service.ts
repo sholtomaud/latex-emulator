@@ -11,6 +11,7 @@ import { zip } from '../util/zip.ts';
 import { workspaceActions } from '../workspace/workspace-service.ts';
 import { buildArxivPackage, buildVenuePackage } from './arxiv-package.ts';
 import type { ArxivInput, ArxivPackage } from './arxiv-package.ts';
+import { anonymousCopy } from './anonymous-copy.ts';
 import { checkPack } from './check-pack.ts';
 import { coverLetter } from './cover-letter.ts';
 import type { Finding } from './finding.ts';
@@ -52,14 +53,12 @@ export function chooseVenue(id: string): void {
   if (doc) writePref(venueKey(doc.id), id);
 }
 
-/** Build the open document's package and check it; null when none is open. */
-export async function submissionReport(
-  venue: string
-): Promise<SubmissionReport | null> {
+/** The open document, its figures and the library; null when none is open. */
+export async function submissionInput(): Promise<ArxivInput | null> {
   const doc = openDocument();
   if (!doc) return null;
   const { files } = imageStore.getState();
-  const input: ArxivInput = {
+  return {
     name: doc.name,
     source: documentStore.getState().source,
     bibFiles: bibStore.getState().sources,
@@ -71,6 +70,14 @@ export async function submissionReport(
     ),
     bstStyles: await loadBstStyles(),
   };
+}
+
+/** Build the open document's package and check it; null when none is open. */
+export async function submissionReport(
+  venue: string
+): Promise<SubmissionReport | null> {
+  const input = await submissionInput();
+  if (!input) return null;
   const pack = findPack(venue) ?? null;
   if (!pack)
     return {
@@ -126,4 +133,17 @@ export async function draftCoverLetter(pack: SubmissionPack): Promise<void> {
     `Cover letter for ${doc.name}`,
     coverLetter(documentStore.getState().source, pack.name)
   );
+}
+
+/** The open paper without its authors' names, as a document of its own. */
+export async function makeAnonymousCopy(): Promise<void> {
+  const doc = openDocument();
+  if (!doc) return;
+  const venue = chosenVenue();
+  await workspaceActions.createFrom(
+    `Anonymous copy of ${doc.name}`,
+    anonymousCopy(documentStore.getState().source),
+    { withImages: true }
+  );
+  chooseVenue(venue);
 }

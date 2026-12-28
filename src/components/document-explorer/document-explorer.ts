@@ -14,6 +14,8 @@ import { bibStore } from '../../store/bib-store.ts';
 import type { BibStoreState } from '../../store/bib-store.ts';
 import type { BibFileMeta } from '../../workspace/bib-library.ts';
 import '../image-panel/image-panel.ts';
+import '../template-dialog/template-dialog.ts';
+import type { TemplateDialogComponent } from '../template-dialog/template-dialog.ts';
 import '../storage-panel/storage-panel.ts';
 import '../assistant-setup/assistant-setup.ts';
 import '../comments-panel/comments-panel.ts';
@@ -74,6 +76,9 @@ export class DocumentExplorerComponent extends BaseComponent {
 
     this.querySelector('.new-doc')!.addEventListener('click', () =>
       workspaceActions.create()
+    );
+    this.querySelector('.templates-open')!.addEventListener('click', () =>
+      this.querySelector<TemplateDialogComponent>('template-dialog')!.open()
     );
     this.querySelector('.import-doc')!.addEventListener('click', () =>
       input.click()

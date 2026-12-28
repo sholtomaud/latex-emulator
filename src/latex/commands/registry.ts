@@ -96,6 +96,16 @@ env(
   'elsarticle: title, authors, addresses, abstract and keywords; typeset at its end.'
 );
 env('keyword', '', 'elsarticle: keywords, separated by \\sep.');
+env(
+  'highlights',
+  '',
+  'elsarticle: 3 to 5 findings, an \\item each, on a page of their own for the journal; the preview leaves them out.'
+);
+env(
+  'graphicalabstract',
+  '',
+  'elsarticle: a picture that sums the paper up, on a page of its own; the preview leaves it out.'
+);
 cmd(
   'journal',
   'm',

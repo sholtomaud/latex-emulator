@@ -1,0 +1,228 @@
+import { NEW_DOCUMENT_SOURCE } from '../workspace/workspace.ts';
+import type { Format } from './switch.ts';
+
+/**
+ * What a new document can start from (ADR 0048), and the formats an open
+ * one can be switched to. Every template is LaTeX that pdflatex compiles
+ * (scripts/export-projects.ts writes each for CI to check). What the author
+ * must write is in [brackets]. Pure.
+ */
+export interface Template {
+  id: string;
+  name: string;
+  group: 'Papers' | 'Conferences and journals';
+  description: string;
+  source: string;
+  /** The submission pack that checks it (ADR 0047). */
+  pack?: string;
+  /** A style file the author must fetch from the venue. */
+  styleFile?: string;
+}
+
+export const FORMATS: { id: Format; name: string; pack?: string }[] = [
+  { id: 'article', name: 'Article (LaTeX’s own)' },
+  { id: 'elsarticle', name: 'Elsevier (elsarticle)', pack: 'elsevier' },
+  { id: 'iclr2027_conference', name: 'ICLR 2027', pack: 'iclr-2027' },
+  { id: 'neurips_2026', name: 'NeurIPS 2026', pack: 'neurips-2026' },
+  { id: 'tmlr', name: 'TMLR', pack: 'tmlr' },
+];
+
+const SECTIONS = String.raw`\section{Introduction}
+[What is the question, and why does it matter?]
+
+\section{Methods}
+[What did you do?]
+
+\section{Results}
+[What did you find?]
+
+\section{Discussion}
+[What does it mean, and what are its limits?]
+`;
+
+const RESEARCH = String.raw`\documentclass[11pt,a4paper]{article}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{natbib}
+
+\title{[Title]}
+\author{[Name]\\{} [Department, University, City, Country]\\ \texttt{[e-mail]}}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+[What you asked, what you did, what you found, and what it means.]
+\end{abstract}
+
+\noindent\textbf{Keywords:} [first], [second], [third]
+
+${SECTIONS}
+\section*{Acknowledgements}
+[Who helped, and who paid.]
+
+% To cite, add references in the References view, then uncomment these:
+% \bibliographystyle{plainnat}
+% \bibliography{references}
+
+\end{document}
+`;
+
+const ELSEVIER = String.raw`\documentclass[preprint,12pt]{elsarticle}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+
+\journal{[Journal]}
+
+\begin{document}
+
+\begin{frontmatter}
+
+\title{[Title]}
+
+\author[a]{[Name]\corref{cor1}}
+\ead{[e-mail]}
+\author[b]{[Name]}
+\cortext[cor1]{Corresponding author}
+\address[a]{[Department, University, City, Country]}
+\address[b]{[Department, University, City, Country]}
+
+\begin{abstract}
+[What you asked, what you did, what you found, and what it means.]
+\end{abstract}
+
+\begin{highlights}
+\item{} [A finding, in at most 85 characters]
+\item{} [A second finding]
+\item{} [A third finding]
+\end{highlights}
+
+\begin{keyword}
+[first] \sep [second] \sep [third]
+\end{keyword}
+
+\end{frontmatter}
+
+${SECTIONS}
+\section*{CRediT authorship contribution statement}
+[Name]: Conceptualization, Methodology, Writing -- original draft.
+[Name]: Supervision, Writing -- review \& editing.
+
+\section*{Declaration of competing interest}
+[The authors declare that they have no known competing financial interests or
+personal relationships that could have appeared to influence the work reported
+in this paper.]
+
+\section*{Funding}
+[Who paid, with grant numbers, or that nobody did.]
+
+\section*{Data availability}
+[Where the data can be found, or why they cannot be shared.]
+
+% To cite, add references in the References view, then uncomment these:
+% \bibliographystyle{elsarticle-num}
+% \bibliography{references}
+
+\end{document}
+`;
+
+const venue = (
+  style: string,
+  after: string
+) => String.raw`\documentclass{article}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{natbib}
+% From the venue's page: put ${style}.sty beside this file to compile it.
+\usepackage{${style}}
+
+\title{[Title]}
+% The style prints no names while the paper is under review.
+\author{[Name]\\{} [Department, University]\\ \texttt{[e-mail]}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+[What you asked, what you did, what you found, and what it means.]
+\end{abstract}
+
+${SECTIONS}
+${after}
+% To cite, add references in the References view, then uncomment these:
+% \bibliographystyle{plainnat}
+% \bibliography{references}
+
+\end{document}
+`;
+
+export const TEMPLATES: readonly Template[] = [
+  {
+    id: 'blank',
+    name: 'Blank article',
+    group: 'Papers',
+    description: 'A title and one empty section.',
+    source: NEW_DOCUMENT_SOURCE,
+  },
+  {
+    id: 'research',
+    name: 'Research article',
+    group: 'Papers',
+    description: 'Abstract, keywords, and the usual four sections.',
+    source: RESEARCH,
+  },
+  {
+    id: 'elsevier',
+    name: 'Elsevier article',
+    group: 'Conferences and journals',
+    description:
+      'elsarticle, with highlights and the declarations it asks for.',
+    source: ELSEVIER,
+    pack: 'elsevier',
+  },
+  {
+    id: 'iclr-2027',
+    name: 'ICLR 2027',
+    group: 'Conferences and journals',
+    description: '9 pages, reviewed without names.',
+    source: venue(
+      'iclr2027_conference',
+      String.raw`\section*{Reproducibility statement}
+[What someone would need to repeat the work, and where it is.]
+
+\section*{AI use statement}
+[Which AI tools were used and for what, or that none were.]
+`
+    ),
+    pack: 'iclr-2027',
+    styleFile: 'iclr2027_conference.sty',
+  },
+  {
+    id: 'neurips-2026',
+    name: 'NeurIPS 2026',
+    group: 'Conferences and journals',
+    description: '9 pages, reviewed without names, with a checklist.',
+    source: venue(
+      'neurips_2026',
+      String.raw`\section*{NeurIPS Paper Checklist}
+[Copy the questions from the NeurIPS template, and answer each. Move this
+after the references.]
+`
+    ),
+    pack: 'neurips-2026',
+    styleFile: 'neurips_2026.sty',
+  },
+  {
+    id: 'tmlr',
+    name: 'TMLR',
+    group: 'Conferences and journals',
+    description: 'Any length, reviewed without names.',
+    source: venue('tmlr', ''),
+    pack: 'tmlr',
+    styleFile: 'tmlr.sty',
+  },
+];

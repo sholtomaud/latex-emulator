@@ -161,6 +161,14 @@ export function checkPack(pack: SubmissionPack, input: PackInput): Finding[] {
     limit(characters(text), rule.maxCharacters, 'characters with spaces');
   }
 
+  const left = placeholders(input.source);
+  if (left.length)
+    add(
+      'warning',
+      'placeholders',
+      `${left.length === 1 ? 'One place looks' : `${number(left.length)} places look`} still to be written, such as “${left[0].text}”.`,
+      left[0].range
+    );
   if (pack.anonymous)
     found.push(
       ...anonymityFindings(
@@ -181,6 +189,22 @@ export function checkPack(pack: SubmissionPack, input: PackInput): Finding[] {
   if (pack.pages && input.measured)
     pageFinding(pack.pages, input.measured, add);
   return bySeverity(found);
+}
+
+/** What the templates and "Add it" leave for the author: "[Who paid.]". */
+function placeholders(source: string): { text: string; range: Range }[] {
+  const out: { text: string; range: Range }[] = [];
+  walk(parse(source).root.children, (n) => {
+    if (n.kind === 'text' && /^\[\p{Lu}/u.test(n.value))
+      out.push({
+        text: source
+          .slice(n.range.start)
+          .split(/(?<=\])/, 1)[0]
+          .replace(/\s+/g, ' '),
+        range: n.range,
+      });
+  });
+  return out;
 }
 
 /** Names with _ in them too, which analyzeDocument() reads without it. */

@@ -241,3 +241,19 @@ describe('page limits', () => {
     assert.strictEqual(of(5).severity, 'info');
   });
 });
+
+test('what a template left to write is pointed out', () => {
+  const source =
+    '\\documentclass{article}\\title{[Title]}\\begin{document}\\section{A}[Who\npaid.] See \\cite[Section 2]{a} and x[1].\\end{document}';
+  const [found, ...rest] = check({}, source).filter(
+    (f) => f.code === 'pack/placeholders'
+  );
+  assert.deepStrictEqual(rest, []);
+  assert.strictEqual(found.severity, 'warning');
+  assert.match(found.message, /^2 places look .*“\[Title\]”/);
+  const one = check({}, source.replace('[Title]', 'T'));
+  assert.match(
+    one.find((f) => f.code === 'pack/placeholders')!.message,
+    /^One place looks .*“\[Who paid\.\]”/
+  );
+});

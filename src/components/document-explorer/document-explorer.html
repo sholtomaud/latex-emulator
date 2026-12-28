@@ -21,6 +21,14 @@
         </button>
         <button
           type="button"
+          class="icon-button templates-open"
+          aria-label="Templates and formats"
+          title="Start from a template, or switch this document to another format"
+        >
+          <span aria-hidden="true">▤</span>
+        </button>
+        <button
+          type="button"
           class="icon-button import-doc"
           aria-label="Import a .tex file or project zip"
           title="Import a .tex file, or a project .zip downloaded from Overleaf or Prism"
@@ -37,6 +45,7 @@
     </div>
     <ul class="doc-list"></ul>
     <p class="import-status" role="status"></p>
+    <template-dialog></template-dialog>
     <image-panel></image-panel>
   </div>
   <div
