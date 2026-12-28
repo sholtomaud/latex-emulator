@@ -28,6 +28,7 @@ export type Format =
   | 'revtex4-2'
   | 'apa7'
   | 'acl'
+  | 'icml2027'
   | 'iclr2027_conference'
   | 'neurips_2026'
   | 'tmlr';

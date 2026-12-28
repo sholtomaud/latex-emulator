@@ -100,7 +100,7 @@ export function scanCitations(
     apaOptions(documentClass.options).natbib
   )
     scan.classStyle = 'apacite';
-  if (documentClass?.style) scan.classStyle = 'acl_natbib';
+  if (documentClass?.style?.package === 'acl') scan.classStyle = 'acl_natbib';
   if (revtex && documentClass) {
     scan.classStyle = 'apsrev4-2';
     if (scan.bibliography) {
@@ -322,9 +322,9 @@ export function buildBibliography(
         'ref/missing-bibliography-style',
         `\\bibliography needs a \\bibliographystyle; ${FALLBACK_STYLE} is used.`
       );
-    else if (!styles[style] && !scan.style)
+    else if (!styles[style] && (!scan.style || /^icml20\d\d$/.test(style)))
       ref(
-        command,
+        scan.style ?? command,
         'ref/unknown-bibliography-style',
         `The conference’s style file sets the references with ${style}.bst, which the app doesn’t have: the preview shows ${FALLBACK_STYLE}’s.`,
         'info'

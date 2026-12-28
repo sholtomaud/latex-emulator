@@ -204,7 +204,7 @@ export function comments(front: Front, doc: Doc, cls: string): string[] {
     doc.note(
       'warning',
       'front-matter',
-      `${cls} has no place for ${name}, so it was kept as a comment after \\maketitle.`
+      `${cls} has no place for ${name}, so it was kept as a comment after the title page.`
     );
     return text.replace(/^/gm, '% ');
   });

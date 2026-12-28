@@ -9,7 +9,7 @@ import { ieeeLayout } from './ieeetran.ts';
 import { llncsLayout } from './llncs.ts';
 import { Alph } from './numerals.ts';
 import { revtexLayout } from './revtex.ts';
-import { aclLayout } from './venues.ts';
+import { venueLayout } from './venues.ts';
 
 /**
  * What a document class decides, as data (ADR 0073): the page, how headings,
@@ -151,7 +151,7 @@ export function classLayout(cls: DocumentClass | undefined): ClassLayout {
         names: { refname: 'Bibliography' },
       };
     default:
-      if (cls?.style) return { ...ARTICLE, ...aclLayout(cls.style) };
+      if (cls?.style) return { ...ARTICLE, ...venueLayout(cls.style) };
       return {
         ...ARTICLE,
         geometry: articleGeometry(classOptions(options)),

@@ -153,16 +153,44 @@ writeAlone(
   )
 );
 
+/**
+ * A venue's style isn't ours to ship: one that takes any option and does
+ * nothing checks the rest. ICML's has a title page of its own commands.
+ */
+function standIn(file: string): string {
+  const commands = [
+    ['icmltitlerunning', 1],
+    ['icmltitle', 1],
+    ['icmlsetsymbol', 2],
+    ['icmlauthor', 2],
+    ['icmlaffiliation', 2],
+    ['icmlcorrespondingauthor', 2],
+    ['icmlkeywords', 1],
+    ['printAffiliationsAndNotice', 1],
+    ['icmlEqualContribution', 0],
+  ];
+  return [
+    '\\DeclareOption*{}',
+    '\\ProcessOptions',
+    ...(file.startsWith('icml')
+      ? [
+          '\\RequirePackage{natbib}',
+          '\\newenvironment{icmlauthorlist}{}{}',
+          ...commands.map(([name, n]) => `\\newcommand{\\${name}}[${n}]{}`),
+        ]
+      : []),
+    '',
+  ].join('\n');
+}
+
 /** A project of just a .tex, and any files beside it. */
 function writeAlone(name: string, source: string, beside: string[] = []) {
   const project = buildProject({ name, source, bibFiles: {}, images: [] });
   for (const f of project.files) write(join(out, f.path), f.bytes);
-  // A venue's style isn't ours to ship: one that takes any option and does
-  // nothing checks the rest.
   for (const file of beside)
     write(
       join(out, project.folder, file),
-      new TextEncoder().encode('\\DeclareOption*{}\n\\ProcessOptions\n')
+      new TextEncoder().encode(standIn(file))
     );
 }
 

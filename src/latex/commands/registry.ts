@@ -131,6 +131,12 @@ cmd(
   '',
   'Conference styles: separates authors in \\author, \\AND on a new line.'
 );
+cmd(
+  'twocolumn',
+  'o',
+  'Starts a page in two columns, under text across both: \\twocolumn[…].'
+);
+cmd('vskip', '', 'TeX: a vertical space, \\vskip 6pt.');
 cmd('thanks', 'm', 'Adds a footnote to the title or author.');
 cmd('maketitle', '', 'Typesets the title block.');
 
@@ -256,6 +262,38 @@ env(
   ['IEEEbiography', 'IEEEbiographynophoto'],
   'o m',
   'IEEEtran: an author’s biography, at the end of a journal paper.'
+);
+
+// ICML's style file (ADR 0081)
+cmd('icmltitle', 'm', 'ICML: the title, in \\twocolumn[…].');
+cmd('icmltitlerunning', 'm', 'ICML: a short title for the running heads.');
+env('icmlauthorlist', '', 'ICML: the authors, an \\icmlauthor for each.');
+cmd(
+  'icmlauthor',
+  'm m',
+  'ICML: \\icmlauthor{Name}{keys}: an author, and the keys of their affiliations and symbols.'
+);
+cmd(
+  'icmlsetsymbol',
+  'm m',
+  'ICML: \\icmlsetsymbol{equal}{*}: a mark that authors can have.'
+);
+cmd('icmlaffiliation', 'm m', 'ICML: the affiliation with this key.');
+cmd(
+  'icmlcorrespondingauthor',
+  'm m',
+  'ICML: whom to write to, and their e-mail address.'
+);
+cmd('icmlkeywords', 'm', 'ICML: keywords, which are not printed.');
+cmd(
+  'printAffiliationsAndNotice',
+  'm',
+  'ICML: the affiliations and the notice, at the foot of the first column.'
+);
+cmd(
+  'icmlEqualContribution',
+  '',
+  'ICML: “Equal contribution”, in \\printAffiliationsAndNotice.'
 );
 
 // acmart.cls (ADR 0077)

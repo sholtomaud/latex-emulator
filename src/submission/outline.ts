@@ -174,6 +174,15 @@ export function frontMatter(source: string): FrontMatter {
     else if (n.name === 'title' && !out.titleRange) {
       out.title = named(mandatory(n));
       out.titleRange = n.range;
+    } else if (n.name === 'icmltitle' && !out.titleRange) {
+      out.title = named(mandatory(n));
+      out.titleRange = n.range;
+    } else if (n.name === 'icmlauthor') {
+      out.authorRanges.push(n.range);
+      out.authors.push(named(mandatory(n)));
+    } else if (/^icml(affiliation|correspondingauthor)$/.test(n.name)) {
+      // Part of the title page, where names are expected.
+      out.authorRanges.push(n.range);
     } else if (n.name === 'abstract') {
       // apa7's.
       out.abstract ??= { text: textOf(mandatory(n)), range: n.range };
@@ -187,7 +196,7 @@ export function frontMatter(source: string): FrontMatter {
         const name = named(split(author, '\\')[0]).split(',')[0].trim();
         if (name) out.authors.push(name);
       }
-    } else if (n.name === 'keywords') {
+    } else if (n.name === 'keywords' || n.name === 'icmlkeywords') {
       // \and between them in llncs, commas in acmart.
       const parts = split(mandatory(n), 'and').map(textOf);
       out.keywords ??= (
