@@ -237,13 +237,13 @@ const SYMBOLS: Record<string, string> = {
   j: 'ȷ',
 };
 
-const SECTIONS: Record<string, { level: number; tag: string }> = {
-  section: { level: 1, tag: 'h2' },
-  subsection: { level: 2, tag: 'h3' },
-  subsubsection: { level: 3, tag: 'h4' },
-};
+/** Headings, the highest first; \chapter only where the class has it. */
+const SECTIONS = ['chapter', 'section', 'subsection', 'subsubsection'];
 const BLOCK_COMMANDS = new Set([
-  ...Object.keys(SECTIONS),
+  ...SECTIONS,
+  'appendix',
+  'listoffigures',
+  'listoftables',
   'paragraph',
   'subparagraph',
   'keywords',
@@ -272,6 +272,7 @@ const IGNORED = new Set([
   'bibitem',
   'newtheorem',
   'theoremstyle',
+  'numberwithin',
   'subtitle',
   'institute',
   'titlerunning',
@@ -305,12 +306,16 @@ interface TocEntry {
   level: number;
   number: string;
   title: HChild[];
+  /** The chapter a figure or table is in. */
+  chapter?: string;
 }
 
 /** What the first pass learnt, like LaTeX's .aux file. */
 interface Aux {
   labels: Map<string, string>;
   toc: TocEntry[];
+  /** The figures' captions, and the tables'. */
+  captions: Record<string, TocEntry[]>;
 }
 
 interface Context {
@@ -398,36 +403,34 @@ export function renderDocument(
     ex: toBp(geometry.em) * 0.430554,
   };
   const theorems = newTheorems(parsed.root.children, layout.theorems);
-  const first = new Renderer(structure, today, citations, {
-    labels: new Map(),
-    toc: [],
-  });
-  first.lengths = lengths;
-  first.images = options.images ?? {};
-  first.lstLanguages = options.lstLanguages ?? {};
-  first.listingsPreamble(parsed.root.children);
   const algNoend =
     packageOptions(parsed.root.children, 'algpseudocode')?.includes('noend') ??
     false;
-  first.algNoend = algNoend;
-  first.elsarticle = els;
-  first.layout = layout;
-  first.theorems = theorems;
-  first.root = parsed.root.children;
+  const pass = (aux: Aux) => {
+    const r = new Renderer(structure, today, citations, aux);
+    r.lengths = lengths;
+    r.images = options.images ?? {};
+    r.lstLanguages = options.lstLanguages ?? {};
+    r.listingsPreamble(parsed.root.children);
+    r.algNoend = algNoend;
+    r.elsarticle = els;
+    r.layout = layout;
+    r.within = countersWithin(layout, parsed.root.children);
+    r.theorems = theorems;
+    r.root = parsed.root.children;
+    return r;
+  };
+  const first = pass({
+    labels: new Map(),
+    toc: [],
+    captions: { figure: [], table: [] },
+  });
   first.renderBlocks(structure.body, first.rootContext());
-  const renderer = new Renderer(structure, today, citations, {
+  const renderer = pass({
     labels: first.labelsOut,
     toc: first.tocOut,
+    captions: first.captionsOut,
   });
-  renderer.lengths = lengths;
-  renderer.images = options.images ?? {};
-  renderer.lstLanguages = options.lstLanguages ?? {};
-  renderer.listingsPreamble(parsed.root.children);
-  renderer.algNoend = algNoend;
-  renderer.elsarticle = els;
-  renderer.layout = layout;
-  renderer.theorems = theorems;
-  renderer.root = parsed.root.children;
   renderer.sources = options.sources ?? false;
   renderer.source = src;
   const blocks = renderer.renderBlocks(structure.body, renderer.rootContext());
@@ -492,6 +495,23 @@ function classNatbib(layout: ClassLayout, nodes: Node[]): string[] | null {
   return [...layout.natbib, ...(loaded ?? []), ...extra];
 }
 
+/** report.cls's \@addtoreset{…}{chapter}, and amsmath's \numberwithin. */
+function countersWithin(
+  layout: ClassLayout,
+  nodes: Node[]
+): Map<string, string> {
+  const out = new Map<string, string>();
+  if (layout.chapters)
+    for (const c of ['equation', 'figure', 'table', 'lstlisting'])
+      out.set(c, 'chapter');
+  for (const n of nodes) {
+    if (n.kind !== 'command' || n.name !== 'numberwithin') continue;
+    const [counter, within] = n.args.map((a) => keyText(a.children).trim());
+    if (counter && SECTIONS.includes(within)) out.set(counter, within);
+  }
+  return out;
+}
+
 /** The plain text of a preamble command's argument, e.g. \journal{…}. */
 function preambleText(nodes: Node[], name: string): string {
   for (const n of nodes) {
@@ -522,10 +542,15 @@ class Renderer {
   tocOut: TocEntry[] = [];
   /** What \label refers to here: LaTeX's \@currentlabel. */
   currentRef = '';
-  counters = {
-    section: 0,
-    subsection: 0,
-    subsubsection: 0,
+  /** The sections open here, by number: chapter first where there are any. */
+  sections: number[] = [];
+  /** After \appendix, whose first level has letters. */
+  appendix = false;
+  /** \numberwithin's, and the class's: what each counter starts again in. */
+  within = new Map<string, string>();
+  /** The captions of each kind, for \listoffigures. */
+  captionsOut: Record<string, TocEntry[]> = { figure: [], table: [] };
+  counters: Record<string, number> = {
     footnote: 0,
     equation: 0,
     table: 0,
@@ -781,9 +806,23 @@ class Renderer {
           // \newpage only ends the paragraph: the next one is indented.
           after = 'par';
           break;
+        case 'appendix':
+          flush();
+          this.appendix = true;
+          this.sections = [];
+          break;
+        case 'listoffigures':
+        case 'listoftables':
+          flush();
+          blocks.push(...this.renderCaptionList(c));
+          after = 'block';
+          break;
         case 'maketitle':
           flush();
           blocks.push(this.renderTitle(c, ctx));
+          // Its page ends with it.
+          if (this.layout.titlepage)
+            blocks.push(h('div', { class: 'pagebreak' }));
           after = 'par';
           break;
         case 'keywords':
@@ -840,6 +879,8 @@ class Renderer {
             while (nodes[i + 1]?.kind === 'space') i++;
           } else {
             flush();
+            if (c.name === 'chapter' && this.layout.chapters && blocks.length)
+              blocks.push(h('div', { class: 'pagebreak' }));
             blocks.push(this.renderSection(c, ctx));
             after = 'heading';
           }
@@ -871,27 +912,86 @@ class Renderer {
     ]);
   }
 
+  /** A heading's level, from 1, and its element, from h2. */
+  heading(name: string): { level: number; tag: string } {
+    // \chapter in a class without it is set as its highest heading.
+    const level = Math.max(
+      1,
+      SECTIONS.indexOf(name) + (this.layout.chapters ? 1 : 0)
+    );
+    return { level, tag: `h${level + 1}` };
+  }
+
+  /** The number of the open section of this kind: \thechapter, \thesection. */
+  sectionLabel(name: string): string {
+    const { level } = this.heading(name);
+    const counters = Array.from(
+      { length: level },
+      (_, i) => this.sections[i] ?? 0
+    );
+    return counters[0] || level > 1
+      ? this.layout.sectionNumber(counters, this.appendix)
+      : '';
+  }
+
+  /** Step a counter, and print it as its \the… does: 1, or 2.1 within 2. */
+  step(counter: string): string {
+    const n = ++this.counters[counter];
+    const label = this.sectionLabel(this.within.get(counter) ?? '');
+    return this.within.has(counter) && label ? `${label}.${n}` : String(n);
+  }
+
+  /** A section has started: so do the counters within it. */
+  restart(name: string) {
+    for (const [counter, within] of this.within)
+      if (within === name) this.counters[counter] = 0;
+    if (name === 'chapter') this.counters.footnote = 0;
+    this.resetTheorems(name);
+  }
+
+  /** The class's highest heading, with no number: References, Contents. */
+  topHeading(title: string): HElement[] {
+    return this.layout.chapters
+      ? [
+          h('div', { class: 'pagebreak' }),
+          h('h2', { class: 'chapter' }, [title]),
+        ]
+      : [h('h2', { class: 'section' }, [title])];
+  }
+
   renderSection(c: CommandNode, ctx: Context): HElement {
-    const { level, tag } = SECTIONS[c.name];
+    if (c.name === 'chapter' && !this.layout.chapters)
+      this.warn(
+        c.range,
+        'syntax/no-chapters',
+        'This document’s class has no \\chapter: pdflatex stops here. Use \\documentclass{report}, or \\section.',
+        'error'
+      );
+    const { level, tag } = this.heading(c.name);
     const title = tidy(this.renderArg(lastMandatory(c), ctx));
     if (c.star) return h(tag, { class: c.name }, title);
-    if (level === 1) {
-      this.counters.section++;
-      this.counters.subsection = 0;
-      this.counters.subsubsection = 0;
-    } else if (level === 2) {
-      this.counters.subsection++;
-      this.counters.subsubsection = 0;
-    } else this.counters.subsubsection++;
-    const { section, subsection, subsubsection } = this.counters;
-    const counters = [section, subsection, subsubsection].slice(0, level);
-    const number = this.layout.sectionNumber(counters);
-    if (level === 1) this.resetTheorems('section');
+    // Below secnumdepth and tocdepth.
+    if (level > this.layout.numberedLevels)
+      return h(tag, { class: c.name }, title);
+    this.sections = [
+      ...Array.from({ length: level - 1 }, (_, i) => this.sections[i] ?? 0),
+      (this.sections[level - 1] ?? 0) + 1,
+    ];
+    const number = this.layout.sectionNumber(this.sections, this.appendix);
+    this.restart(c.name);
     this.currentRef = number;
     this.tocOut.push({ level, number, title });
+    if (c.name === 'chapter' && this.layout.chapters)
+      // \@makechapterhead: "Chapter 1" on a line of its own.
+      return h(tag, { class: 'chapter' }, [
+        h('span', { class: 'chapter-number' }, [
+          `${this.appendix ? 'Appendix' : 'Chapter'} ${number}`,
+        ]),
+        ...title,
+      ]);
     return h(tag, { class: c.name }, [
       h('span', { class: 'secnum' }, [
-        this.layout.headingNumber?.(counters) ?? number,
+        this.layout.headingNumber?.(this.sections) ?? number,
       ]),
       ...title,
     ]);
@@ -916,7 +1016,8 @@ class Renderer {
     const dateContent = date
       ? this.renderInline(date, ctx)
       : [formatToday(this.today)];
-    return h('header', { class: 'maketitle' }, [
+    const own = this.layout.titlepage ? ' titlepage' : '';
+    return h('header', { class: `maketitle${own}` }, [
       h('div', { class: 'title' }, tidy(this.renderInline(title ?? [], ctx))),
       h(
         'div',
@@ -1012,11 +1113,24 @@ class Renderer {
             ]),
           ];
         return [
-          h('div', { class: 'abstract' }, [
-            h('div', { class: 'abstract-title' }, ['Abstract']),
-            h('div', { class: 'abstract-body' }, body()),
-          ]),
+          ...this.ownPage(
+            h(
+              'div',
+              {
+                class: this.layout.titlepage
+                  ? 'abstract titlepage'
+                  : 'abstract',
+              },
+              [
+                h('div', { class: 'abstract-title' }, ['Abstract']),
+                h('div', { class: 'abstract-body' }, body()),
+              ]
+            ),
+            this.layout.titlepage
+          ),
         ];
+      case 'titlepage':
+        return this.ownPage(h('div', { class: 'titlepage' }, body()), true);
       default:
         return [
           h(
@@ -1028,6 +1142,12 @@ class Renderer {
     }
   }
 
+  /** A page of its own, where the class or the environment says so. */
+  ownPage(page: HElement, own: boolean): HElement[] {
+    const end = () => h('div', { class: 'pagebreak' });
+    return own ? [end(), page, end()] : [page];
+  }
+
   /** A theorem, lemma, proof…: its heading runs into its first paragraph. */
   renderTheorem(env: EnvironmentNode, def: TheoremDef, ctx: Context): HElement {
     const heading: HChild[] =
@@ -1037,9 +1157,8 @@ class Renderer {
     if (def.counter !== null) {
       const n = (this.theoremCounts.get(def.counter) ?? 0) + 1;
       this.theoremCounts.set(def.counter, n);
-      const within =
-        def.within === 'section' ? `${this.counters.section}.` : '';
-      this.currentRef = `${within}${n}`;
+      const within = def.within ? this.sectionLabel(def.within) : '';
+      this.currentRef = `${within && `${within}.`}${n}`;
       heading.push(` ${this.currentRef}`);
     }
     const note = env.args.find((a) => a.optional);
@@ -1158,7 +1277,7 @@ class Renderer {
         ? 'thebibliography vmode authoryear'
         : `thebibliography vmode labels-${Math.min(Math.max(widest.trim().length, 1), 6)}`;
     return [
-      h('h2', { class: 'section' }, ['References']),
+      ...this.topHeading(this.layout.names.refname),
       h('ul', { class: cls }, lis),
     ];
   }
@@ -1203,8 +1322,16 @@ class Renderer {
       );
       return h('p', { class: 'caption' }, text);
     }
-    const n = ++this.counters[this.float];
-    this.currentRef = String(n);
+    const n = this.step(this.float);
+    this.currentRef = n;
+    this.captionsOut[this.float]?.push({
+      level: 2,
+      number: n,
+      title: text,
+      ...(this.layout.chapters
+        ? { chapter: this.sectionLabel('chapter') }
+        : {}),
+    });
     // float.sty \\floatc@ruled: {\\bfseries Algorithm n} text\\par, no colon.
     if (this.float === 'algorithm') {
       const children = [
@@ -1529,7 +1656,7 @@ class Renderer {
       );
       const cls = `caption lst-caption${s.captionpos === 'b' ? ' below' : ''}`;
       if (s.caption !== undefined) {
-        const number = ++this.counters.lstlisting;
+        const number = this.step('lstlisting');
         const outer = this.currentRef;
         this.currentRef = String(number);
         if (s.label) this.defineLabel(s.label, n.range);
@@ -2177,7 +2304,7 @@ class Renderer {
         this.currentRef = tag;
         children.push(h('span', { class: 'eqno' }, [`(${tag})`]));
       } else if (row.numbered && !nonumber) {
-        this.currentRef = String(++this.counters.equation);
+        this.currentRef = this.step('equation');
         children.push(h('span', { class: 'eqno' }, [`(${this.currentRef})`]));
       }
       for (const l of labels) this.defineLabel(l.key, l.range);
@@ -2190,6 +2317,25 @@ class Renderer {
 
   /** \tableofcontents: \section*{\contentsname} and the first pass's entries. */
   renderToc(c: CommandNode): HElement[] {
+    this.pagesUnknown(c);
+    const levels = ['', 'section', 'subsection', 'subsubsection'];
+    return [
+      ...this.topHeading('Contents'),
+      this.contents(this.aux.toc, levels),
+    ];
+  }
+
+  /** \listoffigures and \listoftables: \l@figure is a dotted line at 1.5em. */
+  renderCaptionList(c: CommandNode): HElement[] {
+    this.pagesUnknown(c);
+    const kind = c.name === 'listoffigures' ? 'figure' : 'table';
+    return [
+      ...this.topHeading(`List of ${kind === 'figure' ? 'Figures' : 'Tables'}`),
+      this.contents(this.aux.captions[kind], ['', '', 'subsection']),
+    ];
+  }
+
+  pagesUnknown(c: CommandNode) {
     this.warn(
       c.range,
       'ref/toc-pages',
@@ -2197,23 +2343,25 @@ class Renderer {
       'info',
       'ref'
     );
-    const levels = ['', 'section', 'subsection', 'subsubsection'];
-    return [
-      h('h2', { class: 'section' }, ['Contents']),
-      h(
-        'div',
-        { class: 'toc' },
-        this.aux.toc.map((e) =>
-          h('p', { class: `toc-${levels[e.level]}` }, [
-            h('span', { class: 'toc-num' }, [e.number]),
-            ...e.title,
-            // article.cls: sections have no dot leaders (\l@section).
-            ...(e.level > 1 ? [h('span', { class: 'toc-leaders' })] : []),
-            h('span', { class: 'toc-page' }, ['??']),
-          ])
-        )
-      ),
-    ];
+  }
+
+  /** Lines of a contents list. report's chapters look as article's sections. */
+  contents(entries: TocEntry[], levels: string[]): HElement {
+    const gap = (i: number) =>
+      entries[i - 1]?.chapter === entries[i].chapter ? '' : ' toc-chapter-gap';
+    return h(
+      'div',
+      { class: 'toc' },
+      entries.map((e, i) =>
+        h('p', { class: `toc-${levels[e.level]}${gap(i)}` }, [
+          h('span', { class: 'toc-num' }, [e.number]),
+          ...e.title,
+          // article.cls: sections have no dot leaders (\l@section).
+          ...(e.level > 1 ? [h('span', { class: 'toc-leaders' })] : []),
+          h('span', { class: 'toc-page' }, ['??']),
+        ])
+      )
+    );
   }
 }
 

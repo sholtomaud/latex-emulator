@@ -7,7 +7,8 @@ Open work on elsarticle and the classes after it. How these files work: [backlog
 The classes #51 and #109 still need, one pull request each, stacked:
 
 - **llncs**, done (ADR 0073).
-- Then report, IEEEtran, acmart, revtex4-2, apa7, and the ACL and ICML pages.
+- **report**, for theses, done (ADR 0074).
+- Then IEEEtran, acmart, revtex4-2, apa7, and the ACL and ICML pages.
 
 ## Next
 
@@ -17,6 +18,9 @@ The classes #51 and #109 still need, one pull request each, stacked:
   `\footnotesize` captions; `highlights` and `graphicalabstract`. Then `5p` (two columns). Each measured with a
   fixture.
 - **llncs (ADR 0073):** the `citeauthoryear` and `envcountreset` options.
+- **Theses (ADR 0074):** page numbers in the contents, `\part`, the `book`
+  class and two-sided pages. Word (`src/docx/`) has no style for the fifth
+  heading, a report's `\subsubsection`.
 - **amsthm:** `\newtheoremstyle`, `\swapnumbers`, `\qedhere`.
 
 ## For AGENTS.md
@@ -31,4 +35,7 @@ The classes #51 and #109 still need, one pull request each, stacked:
   theorems, `credits`, captions and `splncs04.bst`). Theorems: `\newtheorem`,
   amsthm's `\theoremstyle`, `\newtheorem*` and `proof`; take "theorem-style
   environments" out of Tier 3.
+- §6: `report` (ADR 0074: chapters, the title and abstract pages,
+  `\appendix`, `\listoffigures`, `\listoftables`, `\numberwithin`). Take
+  `report` out of Tier 3.
 - §7, Fonts: LM Roman 9 sets 9pt text.

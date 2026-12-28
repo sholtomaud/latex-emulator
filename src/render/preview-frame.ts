@@ -23,8 +23,9 @@ import { loadLstLanguages, usesListings } from './lst-languages.ts';
 import { describe } from '../accessible/semantics.ts';
 import baseCss from '../styles/document/base.css?raw';
 import llncsCss from '../styles/document/llncs.css?raw';
+import reportCss from '../styles/document/report.css?raw';
 
-const documentCss = [baseCss, llncsCss].join('\n');
+const documentCss = [baseCss, reportCss, llncsCss].join('\n');
 
 /** Space kept around the page in the preview, in CSS px. */
 const PAGE_GUTTER_PX = 24;

@@ -2,7 +2,7 @@ import type { CommandNode, Node } from '../latex/ast/nodes.ts';
 import { analyzeDocument } from '../latex/document/structure.ts';
 import { parse } from '../latex/parser/parser.ts';
 import { walk } from '../render/bibliography.ts';
-import { outline } from './outline.ts';
+import { headingLevels, outline } from './outline.ts';
 
 /**
  * The paper without what names its authors (ADR 0048): the title page's
@@ -38,7 +38,7 @@ export function anonymousCopy(source: string): string {
     const at = body.findIndex((n) => n.range.start === thanks.range.start);
     const next = body
       .slice(at + 1)
-      .find((n) => ends(n, thanks.level) || BIBLIOGRAPHY.has(nameOf(n)));
+      .find((n) => ends(n, thanks.level, body) || BIBLIOGRAPHY.has(nameOf(n)));
     const last = body.at(-1)!.range.end;
     cuts.push({
       start: thanks.range.start,
@@ -71,7 +71,6 @@ const BIBLIOGRAPHY = new Set([
   'thebibliography',
   'appendix',
 ]);
-const HEADINGS = ['section', 'subsection', 'subsubsection', 'paragraph'];
 
 const nameOf = (n: Node) =>
   n.kind === 'command' || n.kind === 'environment' ? n.name : '';
@@ -89,9 +88,9 @@ function siblings(body: Node[], start: number): Node[] {
 }
 
 /** A heading that ends a section of this level. */
-function ends(n: Node, level: number): boolean {
-  const own = HEADINGS.indexOf(nameOf(n)) + 1;
-  return own > 0 && own <= level;
+function ends(n: Node, level: number, body: Node[]): boolean {
+  const own = headingLevels(body)[nameOf(n)];
+  return own !== undefined && own <= level;
 }
 
 /** The command, with its line break when it is all there is on the line. */

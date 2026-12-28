@@ -1,0 +1,207 @@
+/*
+ * report.cls: chapters, and pages of their own for the title and abstract
+ * (ADR 0074). Its headings are article's, one level down.
+ */
+
+/* ------------------------------------------------------------ own pages */
+
+/* titlepage: no page number (\thispagestyle{empty}), and 1 on the next. */
+.latex-document .titlepage {
+  page: titlepage;
+  /* A line short of the page, or rounding would start another. */
+  height: calc(var(--text-height) - var(--lh));
+  margin: 0;
+}
+
+/*
+ * \maketitle and the abstract: \null\vfil … \vfil\null, and \newpage adds a
+ * \vfil too, so there is twice as much space below as above.
+ */
+.latex-document :is(.maketitle, .abstract).titlepage {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  /* The two \null's: \topskip, and a line less the one left off. */
+  padding-top: calc(var(--first-line-offset) + var(--lh));
+}
+
+.latex-document .titlepage:first-child {
+  /* The document starts --first-line-offset up. */
+  margin-top: calc(-1 * var(--first-line-offset));
+}
+
+.latex-document :is(.maketitle, .abstract).titlepage::before {
+  flex: 1;
+  content: '';
+}
+
+.latex-document :is(.maketitle, .abstract).titlepage::after {
+  flex: 2;
+  content: '';
+}
+
+/* What \end{center} leaves. */
+.latex-document .titlepage .date {
+  padding-bottom: calc(var(--topsep) + var(--partopsep));
+}
+
+/* \vskip 60pt, which \begin{center}'s \addvspace doesn't add to. */
+.latex-document .titlepage .title {
+  --before: calc(60 * var(--pt));
+}
+
+.latex-document .titlepage + .pagebreak,
+.latex-document .pagebreak:has(+ .titlepage) {
+  page: titlepage;
+}
+
+/* Each titlepage is number 1, and so is the page after it. */
+@page titlepage {
+  counter-increment: page 0;
+
+  @bottom-center {
+    content: none;
+  }
+}
+
+/* \vskip 3em and 1.5em, between lines of \baselineskip. */
+.latex-document .titlepage .authors {
+  --before: calc(3 * var(--em-normal));
+}
+
+.latex-document .titlepage .date {
+  --before: calc(1.5 * var(--em-normal));
+}
+
+/* The abstract: a heading in a center environment, then ordinary text. */
+.latex-document .titlepage .abstract-title {
+  --before: calc(var(--topsep) + var(--partopsep));
+}
+
+.latex-document .titlepage .abstract-body > p:first-child {
+  --prev-after: calc(var(--topsep) + var(--partopsep));
+}
+
+.latex-document .abstract.titlepage {
+  --fs: var(--fs-normalsize);
+  --lh: var(--lh-normalsize);
+  font-size: var(--fs);
+  line-height: var(--lh);
+}
+
+.latex-document .abstract.titlepage .abstract-body {
+  margin-left: 0;
+  margin-right: 0;
+}
+
+.latex-document .abstract.titlepage .abstract-body > p {
+  text-indent: var(--parindent);
+}
+
+.latex-document .abstract.titlepage .abstract-body > p:first-child {
+  text-indent: 0;
+}
+
+/* ------------------------------------------------------------ chapters */
+
+/*
+ * \@makechapterhead: \vspace*{50pt}, "Chapter 1" in \huge, \vskip 20pt, the
+ * title in \Huge, \vskip 40pt. The first line is a \baselineskip below the
+ * space, which starts \topskip down the page.
+ */
+.latex-document.report h2.chapter {
+  --bfs: var(--fs-Huge);
+  --blh: var(--lh-Huge);
+  --less: 0pt;
+  --chapter-before: calc(var(--lh) + 50 * var(--pt) - var(--less));
+  --before: var(--chapter-before);
+}
+
+/* The line below the baseline is less for \huge than for \Huge (--b). */
+.latex-document.report h2.chapter:has(.chapter-number) {
+  --less: calc(
+    (var(--lh-Huge) + var(--fs-Huge) - var(--lh-huge) - var(--fs-huge)) / 2 -
+      0.806 * (var(--fs-Huge) - var(--fs-huge))
+  );
+}
+
+.latex-document .chapter-number {
+  display: block;
+  margin-bottom: calc(20 * var(--pt) + var(--less));
+  font-size: var(--fs-huge);
+  line-height: var(--lh-huge);
+}
+
+.latex-document.report h2.chapter + * {
+  --prev-after: calc(40 * var(--pt));
+}
+
+/* \l@chapter's \vskip 1em adds to that; \listoffigures has only the 40pt. */
+.latex-document.report h2.chapter + .toc > p {
+  --prev-after: 0pt;
+}
+
+.latex-document.report h2.chapter + .toc > p:first-child {
+  --prev-after: calc(40 * var(--pt));
+}
+
+.latex-document.report h2.chapter + .toc > .toc-section:first-child {
+  --prev-after: calc(40 * var(--pt) + var(--em-normal));
+}
+
+/* \@chapter puts \addvspace{10pt} in the lists of figures and tables. */
+.latex-document .toc-chapter-gap:not(:first-child) {
+  --before: calc(10 * var(--pt));
+}
+
+/* \vspace* stays at the top of a page, unlike a heading's own skip. */
+.latex-document.report > h2.chapter:first-child {
+  margin-top: calc(var(--chapter-before) + var(--b));
+}
+
+@media print {
+  .latex-document.report > .pagebreak + h2.chapter {
+    margin-top: calc(
+      var(--chapter-before) + var(--b) + var(--first-line-offset)
+    );
+  }
+}
+
+/* ------------------------------------------------------------ headings */
+
+.latex-document.report h3 {
+  --bfs: var(--fs-Large);
+  --blh: var(--lh-Large);
+  --before: var(--section-before);
+}
+
+.latex-document.report h3 + * {
+  --prev-after: var(--section-after);
+}
+
+.latex-document.report h4 {
+  --bfs: var(--fs-large);
+  --blh: var(--lh-large);
+  font-family: 'LM Roman 12', serif;
+}
+
+.latex-document.report h4 .secnum {
+  margin-right: 1.125em;
+}
+
+.latex-document.report h5 {
+  --bfs: var(--fs);
+  --blh: var(--lh);
+  --before: var(--subsection-before);
+  --b: calc((var(--blh) + var(--bfs)) / 2 - 0.806 * var(--bfs));
+  margin: calc(max(var(--before), var(--prev-after)) + var(--b)) 0
+    calc(-1 * var(--b));
+  font-size: var(--bfs);
+  line-height: var(--blh);
+  text-align: left;
+  break-after: avoid;
+}
+
+.latex-document.report h5 + * {
+  --prev-after: var(--subsection-after);
+}

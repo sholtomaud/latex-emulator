@@ -73,6 +73,67 @@ ${SECTIONS}
 \end{document}
 `;
 
+const THESIS = String.raw`\documentclass[12pt,a4paper]{report}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{natbib}
+% Many universities ask for a wider margin where the thesis is bound:
+\usepackage[left=4cm,right=2.5cm,top=3cm,bottom=3cm]{geometry}
+
+\title{[Title]}
+\author{[Name]\\{} [Department, University]}
+\date{A thesis submitted for the degree of [Doctor of Philosophy]\\{} [Month Year]}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+[What you asked, what you did, what you found, and what it means.]
+\end{abstract}
+
+\chapter*{Declaration}
+[The words your university asks for, usually that the work is your own.]
+
+\chapter*{Acknowledgements}
+[Who helped, and who paid.]
+
+\tableofcontents
+\listoffigures
+\listoftables
+
+\chapter{Introduction}\label{ch:introduction}
+[What is the question, and why does it matter?]
+
+\section{Aims}
+[What the thesis sets out to do, and which chapter does each part.]
+
+\chapter{Literature review}
+[What is known, and what is missing.]
+
+\chapter{Methods}
+[What did you do?]
+
+\chapter{Results}
+[What did you find?]
+
+\chapter{Discussion}
+[What does it mean, and what are its limits?]
+
+\chapter{Conclusion}
+[The answer to the question in Chapter~\ref{ch:introduction}.]
+
+\appendix
+\chapter{Supplementary material}
+[Data, instruments or proofs too long for the text.]
+
+% To cite, add references in the References view, then uncomment these:
+% \bibliographystyle{plainnat}
+% \bibliography{references}
+
+\end{document}
+`;
+
 const ELSEVIER = String.raw`\documentclass[preprint,12pt]{elsarticle}
 \usepackage{amsmath}
 \usepackage{graphicx}
@@ -214,6 +275,14 @@ export const TEMPLATES: readonly Template[] = [
     group: 'Papers',
     description: 'Abstract, keywords, and the usual four sections.',
     source: RESEARCH,
+  },
+  {
+    id: 'thesis',
+    name: 'Thesis',
+    group: 'Papers',
+    description:
+      'report, with chapters, a title page, an abstract, contents and an appendix.',
+    source: THESIS,
   },
   {
     id: 'elsevier',

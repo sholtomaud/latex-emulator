@@ -22,7 +22,7 @@ describe('llncs.cls as data', () => {
   });
   test('names, numbers and labels', () => {
     const l = layout();
-    assert.strictEqual(l.sectionNumber([1, 2]), '1.2');
+    assert.strictEqual(l.sectionNumber([1, 2], false), '1.2');
     assert.strictEqual(l.bibLabel('3'), '3.');
     assert.strictEqual(l.captions.figure, 'Fig.\u202f');
     assert.strictEqual(l.itemizeLabels[0], '–');
@@ -73,7 +73,7 @@ describe('the other classes', () => {
       assert.strictEqual(l.natbib, null);
       assert.strictEqual(l.geometry.textWidth, 345);
       assert.strictEqual(l.bibLabel('3'), '[3]');
-      assert.strictEqual(l.sectionNumber([1, 2, 3]), '1.2.3');
+      assert.strictEqual(l.sectionNumber([1, 2, 3], false), '1.2.3');
     }
   });
   test('elsarticle: natbib, and a full stop after heading numbers', () => {

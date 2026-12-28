@@ -217,6 +217,12 @@ env(
 );
 
 // Sectioning
+cmd('chapter', 's o m', 'report: starts a numbered chapter on a new page.');
+cmd(
+  'appendix',
+  '',
+  'Letters the chapters or sections after it: Appendix A, B…'
+);
 cmd(
   'section',
   's o m',
@@ -303,6 +309,14 @@ cmd('footnote', 'o m', 'Adds a footnote.');
 cmd('label', 'm', 'Labels the current section or equation for \\ref.');
 cmd('sqrt', 'o m', 'Square root (math); \\sqrt[n]{x} is an nth root.');
 cmd('tableofcontents', '', 'Table of contents, from the sections.');
+cmd('listoffigures', '', 'A list of the figures’ captions.');
+cmd('listoftables', '', 'A list of the tables’ captions.');
+cmd(
+  'numberwithin',
+  'm m',
+  'amsmath: numbers a counter within another: \\numberwithin{equation}{section}.',
+  'preamble'
+);
 cmd(['nonumber', 'notag'], '', 'No number for this equation line (amsmath).');
 cmd('tag', 's m', 'Custom equation number (amsmath).');
 
@@ -448,6 +462,7 @@ env('flushright', '', 'Right-aligned lines.');
 env('quote', '', 'Short indented quotation.');
 env('quotation', '', 'Indented quotation with paragraph indentation.');
 env('abstract', '', 'The abstract.');
+env('titlepage', '', 'A page of your own design, with no number.');
 env(
   ['verbatim', 'verbatim*'],
   '',

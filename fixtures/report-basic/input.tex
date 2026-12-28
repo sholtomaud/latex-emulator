@@ -1,0 +1,62 @@
+\documentclass[11pt,a4paper]{report}
+\usepackage{amsmath}
+\title{Energy Flows in a Small Estuary}
+\author{Ada Lovelace}
+\date{4 November 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+We measure the energy flows of a small estuary over one year, and we compare it
+with a simple model of the tide and the river.
+\end{abstract}
+\tableofcontents
+
+\chapter{Introduction}\label{ch:intro}
+Estuaries collect energy from the tide, the river and the sun. This thesis
+uses the method of Odum \cite{odum_systems_1983}.
+
+Later paragraphs are indented, as they are in the class article.
+
+\section{Study site}
+The estuary is small enough to be sampled in a day, which is a help to us.
+
+\subsection{Sampling}
+We took samples at three places, and measured them all on the next day.
+
+\subsubsection{Instruments}
+Each sample was measured twice with the same meter, on the bench at the jetty.
+
+\chapter{Results}
+The model reproduces the seasonal pattern of the measured flows. Chapter~\ref{ch:intro}
+describes the site, and this equation gives the balance on which the whole of the model rests, for a year or for a day
+\begin{equation}
+E = P + R
+\end{equation}
+Here the first term is production and the second is respiration.
+
+\begin{table}[h]
+\centering
+\caption{Flows measured in the estuary.}
+\begin{tabular}{lr}
+\hline
+Source & Flow \\
+\hline
+Tide & 12.5 \\
+River & 8.1 \\
+\hline
+\end{tabular}
+\end{table}
+
+\section{Balance}
+The energy that enters over a year is the energy that leaves or is stored.
+
+\appendix
+\chapter{Raw data}
+The measurements are listed here, and Section~\ref{sec:units} gives the units.
+
+\section{Units}\label{sec:units}
+Every flow is in megajoules for each square metre of the estuary and year.
+
+\bibliographystyle{plain}
+\bibliography{refs}
+\end{document}
