@@ -1,6 +1,11 @@
 import { test, expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { editorInput, editorReady, setSource } from '../support/editor.ts';
+import {
+  editorInput,
+  editorReady,
+  setSource,
+  selectWord,
+} from '../support/editor.ts';
 import { openView } from '../support/views.ts';
 
 /**
@@ -26,27 +31,6 @@ const value = (page: Page) =>
       (document.querySelector('latex-editor') as unknown as { value: string })
         .value
   );
-
-/** Double-click `word` where it is drawn in the editor. */
-async function selectWord(page: Page, word: string) {
-  const box = await page
-    .locator('latex-editor .view-line', { hasText: word })
-    .first()
-    .evaluate((line, w) => {
-      const walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT);
-      for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-        const at = (n.textContent ?? '').replace(/\u00a0/g, ' ').indexOf(w);
-        if (at < 0) continue;
-        const r = document.createRange();
-        r.setStart(n, at);
-        r.setEnd(n, at + w.length);
-        const b = r.getBoundingClientRect();
-        return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
-      }
-      throw new Error(`${w} not drawn`);
-    }, word);
-  await page.mouse.dblclick(box.x, box.y);
-}
 
 async function typeOver(page: Page, word: string, text: string) {
   await selectWord(page, word);
