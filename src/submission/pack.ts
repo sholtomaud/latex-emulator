@@ -28,6 +28,12 @@ export interface SubmissionPack {
   highlights?: { min: number; max: number; maxCharacters: number };
   sections: SectionRule[];
   pages?: PageRule;
+  /** The type and margins the funder asks for. */
+  format?: FormatRule;
+  /** Costs are explained in this section (budget.ts). */
+  budget?: RegExp;
+  /** What else to send, or to know, said in the report. */
+  notes?: string[];
   figures?: { minDpi: number };
   /** Reviewed without the authors' names. */
   anonymous?: boolean;
@@ -35,7 +41,7 @@ export interface SubmissionPack {
   coverLetter: boolean;
 }
 
-export type PackGroup = 'Journals' | 'Conferences';
+export type PackGroup = 'Journals' | 'Conferences' | 'Grants';
 
 /** A style file the venue supplies, which this app can't lay out. */
 export interface StyleRule {
@@ -61,6 +67,33 @@ export interface SectionRule {
   text?: string;
   maxWords?: number;
   maxCharacters?: number;
+  maxSentences?: number;
+  /** Measured on the page, as maxLines is (measure.ts). */
+  maxPages?: number;
+  maxLines?: number;
+  /** The section it must be inside. */
+  within?: RegExp;
+  /** The \bibliography after it counts as part of it. */
+  references?: boolean;
+  /** Why it can't have web addresses. */
+  noLinks?: string;
+  /**
+   * The limit differs from call to call, so the author writes it under the
+   * heading (limits.ts), and the report says when nobody has.
+   */
+  ownLimit?: boolean;
+}
+
+export interface FormatRule {
+  /** The \documentclass size, at least. */
+  minFont?: 10 | 11 | 12;
+  /** Inches from the edge of the paper to the text, at least. */
+  margins?: { top?: number; right?: number; bottom?: number; left?: number };
+  paper?: 'a4paper' | 'letterpaper';
+  maxLinesPerInch?: number;
+  /** The funder numbers the pages itself. */
+  noPageNumbers?: string;
+  why: string;
 }
 
 export interface PageRule {
@@ -95,4 +128,17 @@ export interface Measured {
   footnotes: number;
   /** Each \section, the front matter first (title ''), and where it ends. */
   sections: { title: string; end: number }[];
+  /** Every heading down to \subsubsection, and what is under it. */
+  headings?: MeasuredHeading[];
+}
+
+export interface MeasuredHeading {
+  /** 1 for \section. */
+  level: number;
+  title: string;
+  /** Pages from the start of the document. */
+  start: number;
+  end: number;
+  /** Lines of text, the headings left out. */
+  lines: number;
 }

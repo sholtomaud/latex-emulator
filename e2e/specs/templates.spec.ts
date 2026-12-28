@@ -44,6 +44,20 @@ test('a new document from a template, checked against its venue', async ({
   ).toHaveText(/^No blocking problems/);
 });
 
+test('a grant proposal from its funder’s template', async ({ page }) => {
+  await page.getByRole('button', { name: 'Templates and formats' }).click();
+  await gallery(page)
+    .getByRole('button', { name: 'Use ERC 2027 Part B1' })
+    .click();
+  await expect.poll(() => value(page)).toContain('Part I: Scientific Proposal');
+  await chooseDownload(page, 'Download arXiv package (.zip)');
+  const d = page.getByRole('dialog', { name: /^ERC 2027 .* package$/ });
+  await expect(d.getByRole('status')).toHaveText(/^No blocking problems/);
+  await expect(d.getByRole('list', { name: 'Findings' })).toContainText(
+    /“Curriculum Vitae and Track Record” is 0\.\d pages, and 4 are allowed/
+  );
+});
+
 test('switching the format: see the changes, switch, and undo', async ({
   page,
 }) => {

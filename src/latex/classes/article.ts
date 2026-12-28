@@ -48,6 +48,8 @@ export interface ArticleGeometry {
   textTop: number;
   topskip: number;
   footskip: number;
+  /** False when \pagestyle{empty} leaves out the page number. */
+  folio?: false;
   fontSize: number;
   baselineskip: number;
   parindent: number;

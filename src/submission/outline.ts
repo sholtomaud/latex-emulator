@@ -76,6 +76,14 @@ export function outline(source: string): Outline {
   return { before, sections };
 }
 
+/** Where a section's text ends. */
+export const sectionEnd = (s: DocSection): number => {
+  const last = s.nodes.findLast(
+    (n) => n.kind !== 'space' && n.kind !== 'parbreak'
+  );
+  return Math.max(s.range.end, last?.range.end ?? 0);
+};
+
 export interface FrontMatter {
   title: string;
   titleRange: Range | undefined;

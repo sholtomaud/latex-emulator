@@ -18,6 +18,13 @@ Open work on submission packages, templates, the workbench layout, project impor
   arrives (#51). Follow-ups: ICML's title page; splitting several names in
   one `\author`; the preview's pages for `highlights` and
   `graphicalabstract`.
+- **Grant proposals** (#73, ADR 0049). Done: templates and packs for NIH
+  (R01, R21/R03 and the biosketch text), NSF, ERC 2027 (Starting and
+  Consolidator), UKRI and ARC DP27; the `geometry` package;
+  `\pagestyle{empty}`; limits written as comments; the budget check.
+  Follow-ups: ERC Advanced and Synergy; NIH career and fellowship awards;
+  the ERC's page header (`fancyhdr`); a download per part; read the rules
+  again when each funder's next guide comes out.
 - **The on-ramp** (roadmap #74, step 2, agreed December 2026), in four
   PRs: ~~import Overleaf and Prism zips~~ (#53, ADR 0028; first because
   Prism deletes its data on shutdown), ~~plain-English errors with
@@ -59,3 +66,10 @@ Open work on submission packages, templates, the workbench layout, project impor
   left out of the preview.
 - §10, **LaTeX projects**: also compiles the cover letter, every template,
   and every fixture switched to the other class.
+- §5, `latex/classes/`: also `geometry-package.ts`, the page the `geometry`
+  package's options and `\pagestyle` give (ADR 0049).
+- §6: `geometry` (as package options or `\geometry{…}`) moves from Tier 2 to
+  Tier 1, except `twoside`, `twocolumn` and `includemp`; and `\pagestyle`
+  with `plain` and `empty`.
+- §11: the report also covers grant proposals, with a limit for each part, and
+  reads limits from comments such as `% limit: 750 words` (ADR 0049).

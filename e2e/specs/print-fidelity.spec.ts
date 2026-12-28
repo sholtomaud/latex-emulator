@@ -369,6 +369,26 @@ const FIXTURES: FixtureSpec[] = [
     // the title-page notes and footer below are checked as needles only.
     body: [240, 640],
   },
+  {
+    name: 'geometry-basic',
+    ready: { selector: '.date', text: '28 December 2026' },
+    checked: [
+      'A Grant Proposal',
+      'Ada Lovelace',
+      '28 December 2026',
+      'Aims',
+      'Funders set the margins',
+      'Later paragraphs are indented',
+      'Measures',
+      'the pages that are printed',
+      'the lines on each page',
+      'Budget',
+      'The costs follow',
+    ],
+    centred: ['A Grant Proposal', 'Ada Lovelace', '28 December 2026'],
+    headings: ['Aims', 'Measures', 'Budget'],
+    body: [195, 780],
+  },
 ];
 
 for (const fixture of FIXTURES) {

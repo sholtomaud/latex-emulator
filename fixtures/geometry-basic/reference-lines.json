@@ -1,0 +1,979 @@
+{
+  "pages": [
+    {
+      "width": 595.28,
+      "height": 841.89,
+      "lines": [
+        {
+          "text": "A Grant Proposal",
+          "xMin": 235.84,
+          "yMin": 99.44,
+          "xMax": 359.44,
+          "yMax": 114.75,
+          "words": [
+            {
+              "text": "A",
+              "xMin": 235.84,
+              "xMax": 247.78,
+              "yMin": 99.44,
+              "yMax": 114.75
+            },
+            {
+              "text": "Grant",
+              "xMin": 252.98,
+              "xMax": 293.91,
+              "yMin": 99.44,
+              "yMax": 114.75
+            },
+            {
+              "text": "Proposal",
+              "xMin": 299.11,
+              "xMax": 359.44,
+              "yMin": 99.44,
+              "yMax": 114.75
+            }
+          ]
+        },
+        {
+          "text": "Ada Lovelace",
+          "xMin": 263.42,
+          "yMin": 133.4,
+          "xMax": 331.86,
+          "yMax": 144.02,
+          "words": [
+            {
+              "text": "Ada",
+              "xMin": 263.42,
+              "xMax": 284.55,
+              "yMin": 133.4,
+              "yMax": 144.02
+            },
+            {
+              "text": "Lovelace",
+              "xMin": 288.45,
+              "xMax": 331.86,
+              "yMin": 133.4,
+              "yMax": 144.02
+            }
+          ]
+        },
+        {
+          "text": "28 December 2026",
+          "xMin": 250.9,
+          "yMin": 157.86,
+          "xMax": 344.39,
+          "yMax": 168.48,
+          "words": [
+            {
+              "text": "28",
+              "xMin": 250.9,
+              "xMax": 262.6,
+              "yMin": 157.86,
+              "yMax": 168.48
+            },
+            {
+              "text": "December",
+              "xMin": 266.5,
+              "xMax": 317.06,
+              "yMin": 157.86,
+              "yMax": 168.48
+            },
+            {
+              "text": "2026",
+              "xMin": 320.97,
+              "xMax": 344.39,
+              "yMin": 157.86,
+              "yMax": 168.48
+            }
+          ]
+        },
+        {
+          "text": "1",
+          "xMin": 56.69,
+          "yMin": 202.53,
+          "xMax": 64.76,
+          "yMax": 215.27,
+          "words": [
+            {
+              "text": "1",
+              "xMin": 56.69,
+              "xMax": 64.76,
+              "yMin": 202.53,
+              "yMax": 215.27
+            }
+          ]
+        },
+        {
+          "text": "Aims",
+          "xMin": 80.9,
+          "yMin": 202.53,
+          "xMax": 117.39,
+          "yMax": 215.27,
+          "words": [
+            {
+              "text": "Aims",
+              "xMin": 80.9,
+              "xMax": 117.39,
+              "yMin": 202.53,
+              "yMax": 215.27
+            }
+          ]
+        },
+        {
+          "text": "Funders set the margins of a proposal, so its text is wider and taller than the text the class sets. The",
+          "xMin": 56.69,
+          "yMin": 229.27,
+          "xMax": 538.58,
+          "yMax": 238.95,
+          "words": [
+            {
+              "text": "Funders",
+              "xMin": 56.69,
+              "xMax": 94.52,
+              "yMin": 229.27,
+              "yMax": 238.95
+            },
+            {
+              "text": "set",
+              "xMin": 98.01,
+              "xMax": 111.4,
+              "yMin": 229.27,
+              "yMax": 238.95
+            },
+            {
+              "text": "the",
+              "xMin": 114.89,
+              "xMax": 130.04,
+              "yMin": 229.27,
+              "yMax": 238.95
+            },
+            {
+              "text": "margins",
+              "xMin": 133.54,
+              "xMax": 171.21,
+              "yMin": 229.27,
+              "yMax": 238.95
+            },
+            {
+              "text": "of",
+              "xMin": 174.7,
+              "xMax": 183.49,
+              "yMin": 229.27,
+              "yMax": 238.95
+            },
+            {
+              "text": "a",
+              "xMin": 186.98,
+              "xMax": 192.44,
+              "yMin": 229.27,
+              "yMax": 238.95
+            },
+            {
+              "text": "proposal,",
+              "xMin": 195.93,
+              "xMax": 239.35,
+              "yMin": 229.27,
+              "yMax": 238.95
+            },
+            {
+              "text": "so",
+              "xMin": 242.88,
+              "xMax": 252.64,
+              "yMin": 229.27,
+              "yMax": 238.95
+            },
+            {
+              "text": "its",
+              "xMin": 256.13,
+              "xMax": 267.7,
+              "yMin": 229.27,
+              "yMax": 238.95
+            },
+            {
+              "text": "text",
+              "xMin": 271.2,
+              "xMax": 290.3,
+              "yMin": 229.27,
+              "yMax": 238.95
+            },
+            {
+              "text": "is",
+              "xMin": 293.79,
+              "xMax": 301.12,
+              "yMin": 229.27,
+              "yMax": 238.95
+            },
+            {
+              "text": "wider",
+              "xMin": 304.61,
+              "xMax": 330.7,
+              "yMin": 229.27,
+              "yMax": 238.95
+            },
+            {
+              "text": "and",
+              "xMin": 334.2,
+              "xMax": 351.78,
+              "yMin": 229.27,
+              "yMax": 238.95
+            },
+            {
+              "text": "taller",
+              "xMin": 355.27,
+              "xMax": 380.15,
+              "yMin": 229.27,
+              "yMax": 238.95
+            },
+            {
+              "text": "than",
+              "xMin": 383.64,
+              "xMax": 405.46,
+              "yMin": 229.27,
+              "yMax": 238.95
+            },
+            {
+              "text": "the",
+              "xMin": 408.95,
+              "xMax": 424.1,
+              "yMin": 229.27,
+              "yMax": 238.95
+            },
+            {
+              "text": "text",
+              "xMin": 427.6,
+              "xMax": 446.7,
+              "yMin": 229.27,
+              "yMax": 238.95
+            },
+            {
+              "text": "the",
+              "xMin": 450.19,
+              "xMax": 465.34,
+              "yMin": 229.27,
+              "yMax": 238.95
+            },
+            {
+              "text": "class",
+              "xMin": 468.83,
+              "xMax": 490.77,
+              "yMin": 229.27,
+              "yMax": 238.95
+            },
+            {
+              "text": "sets.",
+              "xMin": 494.27,
+              "xMax": 515,
+              "yMin": 229.27,
+              "yMax": 238.95
+            },
+            {
+              "text": "The",
+              "xMin": 519.8,
+              "xMax": 538.58,
+              "yMin": 229.27,
+              "yMax": 238.95
+            }
+          ]
+        },
+        {
+          "text": "first line of a section is not indented, and all the text starts two centimetres from the left edge of the",
+          "xMin": 56.69,
+          "yMin": 242.82,
+          "xMax": 538.58,
+          "yMax": 252.5,
+          "words": [
+            {
+              "text": "first",
+              "xMin": 56.69,
+              "xMax": 75.57,
+              "yMin": 242.82,
+              "yMax": 252.5
+            },
+            {
+              "text": "line",
+              "xMin": 79.21,
+              "xMax": 96.18,
+              "yMin": 242.82,
+              "yMax": 252.5
+            },
+            {
+              "text": "of",
+              "xMin": 99.81,
+              "xMax": 108.6,
+              "yMin": 242.82,
+              "yMax": 252.5
+            },
+            {
+              "text": "a",
+              "xMin": 112.22,
+              "xMax": 117.67,
+              "yMin": 242.82,
+              "yMax": 252.5
+            },
+            {
+              "text": "section",
+              "xMin": 121.31,
+              "xMax": 154.09,
+              "yMin": 242.82,
+              "yMax": 252.5
+            },
+            {
+              "text": "is",
+              "xMin": 157.73,
+              "xMax": 165.06,
+              "yMin": 242.82,
+              "yMax": 252.5
+            },
+            {
+              "text": "not",
+              "xMin": 168.69,
+              "xMax": 184.45,
+              "yMin": 242.82,
+              "yMax": 252.5
+            },
+            {
+              "text": "indented,",
+              "xMin": 188.08,
+              "xMax": 232.02,
+              "yMin": 242.82,
+              "yMax": 252.5
+            },
+            {
+              "text": "and",
+              "xMin": 235.65,
+              "xMax": 253.23,
+              "yMin": 242.82,
+              "yMax": 252.5
+            },
+            {
+              "text": "all",
+              "xMin": 256.85,
+              "xMax": 268.37,
+              "yMin": 242.82,
+              "yMax": 252.5
+            },
+            {
+              "text": "the",
+              "xMin": 272,
+              "xMax": 287.15,
+              "yMin": 242.82,
+              "yMax": 252.5
+            },
+            {
+              "text": "text",
+              "xMin": 290.78,
+              "xMax": 309.88,
+              "yMin": 242.82,
+              "yMax": 252.5
+            },
+            {
+              "text": "starts",
+              "xMin": 313.51,
+              "xMax": 340.33,
+              "yMin": 242.82,
+              "yMax": 252.5
+            },
+            {
+              "text": "two",
+              "xMin": 343.96,
+              "xMax": 360.92,
+              "yMin": 242.82,
+              "yMax": 252.5
+            },
+            {
+              "text": "centimetres",
+              "xMin": 364.56,
+              "xMax": 418.89,
+              "yMin": 242.82,
+              "yMax": 252.5
+            },
+            {
+              "text": "from",
+              "xMin": 422.52,
+              "xMax": 444.67,
+              "yMin": 242.82,
+              "yMax": 252.5
+            },
+            {
+              "text": "the",
+              "xMin": 448.3,
+              "xMax": 463.46,
+              "yMin": 242.82,
+              "yMax": 252.5
+            },
+            {
+              "text": "left",
+              "xMin": 467.09,
+              "xMax": 482.54,
+              "yMin": 242.82,
+              "yMax": 252.5
+            },
+            {
+              "text": "edge",
+              "xMin": 486.16,
+              "xMax": 507.38,
+              "yMin": 242.82,
+              "yMax": 252.5
+            },
+            {
+              "text": "of",
+              "xMin": 511.01,
+              "xMax": 519.8,
+              "yMin": 242.82,
+              "yMax": 252.5
+            },
+            {
+              "text": "the",
+              "xMin": 523.43,
+              "xMax": 538.58,
+              "yMin": 242.82,
+              "yMax": 252.5
+            }
+          ]
+        },
+        {
+          "text": "paper.",
+          "xMin": 56.69,
+          "yMin": 256.37,
+          "xMax": 86.73,
+          "yMax": 266.05,
+          "words": [
+            {
+              "text": "paper.",
+              "xMin": 56.69,
+              "xMax": 86.73,
+              "yMin": 256.37,
+              "yMax": 266.05
+            }
+          ]
+        },
+        {
+          "text": "Later paragraphs are indented as they were, since the margins do not change the size of the type.",
+          "xMin": 73.63,
+          "yMin": 269.91,
+          "xMax": 538.58,
+          "yMax": 279.6,
+          "words": [
+            {
+              "text": "Later",
+              "xMin": 73.63,
+              "xMax": 99.27,
+              "yMin": 269.91,
+              "yMax": 279.6
+            },
+            {
+              "text": "paragraphs",
+              "xMin": 102.8,
+              "xMax": 155.65,
+              "yMin": 269.91,
+              "yMax": 279.6
+            },
+            {
+              "text": "are",
+              "xMin": 159.18,
+              "xMax": 173.75,
+              "yMin": 269.91,
+              "yMax": 279.6
+            },
+            {
+              "text": "indented",
+              "xMin": 177.28,
+              "xMax": 218.2,
+              "yMin": 269.91,
+              "yMax": 279.6
+            },
+            {
+              "text": "as",
+              "xMin": 221.73,
+              "xMax": 231.48,
+              "yMin": 269.91,
+              "yMax": 279.6
+            },
+            {
+              "text": "they",
+              "xMin": 235.02,
+              "xMax": 255.93,
+              "yMin": 269.91,
+              "yMax": 279.6
+            },
+            {
+              "text": "were,",
+              "xMin": 259.46,
+              "xMax": 284.03,
+              "yMin": 269.91,
+              "yMax": 279.6
+            },
+            {
+              "text": "since",
+              "xMin": 287.59,
+              "xMax": 310.68,
+              "yMin": 269.91,
+              "yMax": 279.6
+            },
+            {
+              "text": "the",
+              "xMin": 314.22,
+              "xMax": 329.37,
+              "yMin": 269.91,
+              "yMax": 279.6
+            },
+            {
+              "text": "margins",
+              "xMin": 332.9,
+              "xMax": 370.57,
+              "yMin": 269.91,
+              "yMax": 279.6
+            },
+            {
+              "text": "do",
+              "xMin": 374.09,
+              "xMax": 385.61,
+              "yMin": 269.91,
+              "yMax": 279.6
+            },
+            {
+              "text": "not",
+              "xMin": 389.14,
+              "xMax": 404.9,
+              "yMin": 269.91,
+              "yMax": 279.6
+            },
+            {
+              "text": "change",
+              "xMin": 408.44,
+              "xMax": 440.86,
+              "yMin": 269.91,
+              "yMax": 279.6
+            },
+            {
+              "text": "the",
+              "xMin": 444.39,
+              "xMax": 459.54,
+              "yMin": 269.91,
+              "yMax": 279.6
+            },
+            {
+              "text": "size",
+              "xMin": 463.08,
+              "xMax": 480.11,
+              "yMin": 269.91,
+              "yMax": 279.6
+            },
+            {
+              "text": "of",
+              "xMin": 483.64,
+              "xMax": 492.43,
+              "yMin": 269.91,
+              "yMax": 279.6
+            },
+            {
+              "text": "the",
+              "xMin": 495.96,
+              "xMax": 511.11,
+              "yMin": 269.91,
+              "yMax": 279.6
+            },
+            {
+              "text": "type.",
+              "xMin": 514.64,
+              "xMax": 538.58,
+              "yMin": 269.91,
+              "yMax": 279.6
+            }
+          ]
+        },
+        {
+          "text": "The lines are as far apart as they would be without the package.",
+          "xMin": 56.69,
+          "yMin": 283.46,
+          "xMax": 365.45,
+          "yMax": 293.15,
+          "words": [
+            {
+              "text": "The",
+              "xMin": 56.69,
+              "xMax": 75.48,
+              "yMin": 283.46,
+              "yMax": 293.15
+            },
+            {
+              "text": "lines",
+              "xMin": 79.11,
+              "xMax": 100.39,
+              "yMin": 283.46,
+              "yMax": 293.15
+            },
+            {
+              "text": "are",
+              "xMin": 104.03,
+              "xMax": 118.61,
+              "yMin": 283.46,
+              "yMax": 293.15
+            },
+            {
+              "text": "as",
+              "xMin": 122.24,
+              "xMax": 132,
+              "yMin": 283.46,
+              "yMax": 293.15
+            },
+            {
+              "text": "far",
+              "xMin": 135.63,
+              "xMax": 148.69,
+              "yMin": 283.46,
+              "yMax": 293.15
+            },
+            {
+              "text": "apart",
+              "xMin": 152.33,
+              "xMax": 177.82,
+              "yMin": 283.46,
+              "yMax": 293.15
+            },
+            {
+              "text": "as",
+              "xMin": 181.45,
+              "xMax": 191.21,
+              "yMin": 283.46,
+              "yMax": 293.15
+            },
+            {
+              "text": "they",
+              "xMin": 194.84,
+              "xMax": 215.75,
+              "yMin": 283.46,
+              "yMax": 293.15
+            },
+            {
+              "text": "would",
+              "xMin": 219.39,
+              "xMax": 247.57,
+              "yMin": 283.46,
+              "yMax": 293.15
+            },
+            {
+              "text": "be",
+              "xMin": 251.21,
+              "xMax": 262.42,
+              "yMin": 283.46,
+              "yMax": 293.15
+            },
+            {
+              "text": "without",
+              "xMin": 266.05,
+              "xMax": 303.03,
+              "yMin": 283.46,
+              "yMax": 293.15
+            },
+            {
+              "text": "the",
+              "xMin": 306.66,
+              "xMax": 321.81,
+              "yMin": 283.46,
+              "yMax": 293.15
+            },
+            {
+              "text": "package.",
+              "xMin": 325.45,
+              "xMax": 365.45,
+              "yMin": 283.46,
+              "yMax": 293.15
+            }
+          ]
+        },
+        {
+          "text": "1.1",
+          "xMin": 56.69,
+          "yMin": 311.95,
+          "xMax": 73.88,
+          "yMax": 322.57,
+          "words": [
+            {
+              "text": "1.1",
+              "xMin": 56.69,
+              "xMax": 73.88,
+              "yMin": 311.95,
+              "yMax": 322.57
+            }
+          ]
+        },
+        {
+          "text": "Measures",
+          "xMin": 87.33,
+          "yMin": 311.95,
+          "xMax": 142.47,
+          "yMax": 322.57,
+          "words": [
+            {
+              "text": "Measures",
+              "xMin": 87.33,
+              "xMax": 142.47,
+              "yMin": 311.95,
+              "yMax": 322.57
+            }
+          ]
+        },
+        {
+          "text": "There are two measures of success:",
+          "xMin": 56.69,
+          "yMin": 333.27,
+          "xMax": 222.84,
+          "yMax": 342.96,
+          "words": [
+            {
+              "text": "There",
+              "xMin": 56.69,
+              "xMax": 84.6,
+              "yMin": 333.27,
+              "yMax": 342.96
+            },
+            {
+              "text": "are",
+              "xMin": 88.23,
+              "xMax": 102.81,
+              "yMin": 333.27,
+              "yMax": 342.96
+            },
+            {
+              "text": "two",
+              "xMin": 106.45,
+              "xMax": 123.42,
+              "yMin": 333.27,
+              "yMax": 342.96
+            },
+            {
+              "text": "measures",
+              "xMin": 127.05,
+              "xMax": 170.24,
+              "yMin": 333.27,
+              "yMax": 342.96
+            },
+            {
+              "text": "of",
+              "xMin": 173.88,
+              "xMax": 182.66,
+              "yMin": 333.27,
+              "yMax": 342.96
+            },
+            {
+              "text": "success:",
+              "xMin": 186.3,
+              "xMax": 222.84,
+              "yMin": 333.27,
+              "yMax": 342.96
+            }
+          ]
+        },
+        {
+          "text": "1. the pages that are printed, and",
+          "xMin": 70.03,
+          "yMin": 355.79,
+          "xMax": 232.88,
+          "yMax": 365.47,
+          "words": [
+            {
+              "text": "1.",
+              "xMin": 70.03,
+              "xMax": 78.51,
+              "yMin": 355.79,
+              "yMax": 365.47
+            },
+            {
+              "text": "the",
+              "xMin": 83.97,
+              "xMax": 99.12,
+              "yMin": 355.79,
+              "yMax": 365.47
+            },
+            {
+              "text": "pages",
+              "xMin": 102.75,
+              "xMax": 128.87,
+              "yMin": 355.79,
+              "yMax": 365.47
+            },
+            {
+              "text": "that",
+              "xMin": 132.51,
+              "xMax": 152.52,
+              "yMin": 355.79,
+              "yMax": 365.47
+            },
+            {
+              "text": "are",
+              "xMin": 156.15,
+              "xMax": 170.72,
+              "yMin": 355.79,
+              "yMax": 365.47
+            },
+            {
+              "text": "printed,",
+              "xMin": 174.36,
+              "xMax": 211.66,
+              "yMin": 355.79,
+              "yMax": 365.47
+            },
+            {
+              "text": "and",
+              "xMin": 215.3,
+              "xMax": 232.88,
+              "yMin": 355.79,
+              "yMax": 365.47
+            }
+          ]
+        },
+        {
+          "text": "2. the lines on each page.",
+          "xMin": 70.03,
+          "yMin": 378.3,
+          "xMax": 192.21,
+          "yMax": 387.99,
+          "words": [
+            {
+              "text": "2.",
+              "xMin": 70.03,
+              "xMax": 78.51,
+              "yMin": 378.3,
+              "yMax": 387.99
+            },
+            {
+              "text": "the",
+              "xMin": 83.97,
+              "xMax": 99.12,
+              "yMin": 378.3,
+              "yMax": 387.99
+            },
+            {
+              "text": "lines",
+              "xMin": 102.75,
+              "xMax": 124.02,
+              "yMin": 378.3,
+              "yMax": 387.99
+            },
+            {
+              "text": "on",
+              "xMin": 127.67,
+              "xMax": 139.18,
+              "yMin": 378.3,
+              "yMax": 387.99
+            },
+            {
+              "text": "each",
+              "xMin": 142.81,
+              "xMax": 163.72,
+              "yMin": 378.3,
+              "yMax": 387.99
+            },
+            {
+              "text": "page.",
+              "xMin": 167.36,
+              "xMax": 192.21,
+              "yMin": 378.3,
+              "yMax": 387.99
+            }
+          ]
+        },
+        {
+          "text": "2",
+          "xMin": 56.69,
+          "yMin": 410.29,
+          "xMax": 64.76,
+          "yMax": 423.03,
+          "words": [
+            {
+              "text": "2",
+              "xMin": 56.69,
+              "xMax": 64.76,
+              "yMin": 410.29,
+              "yMax": 423.03
+            }
+          ]
+        },
+        {
+          "text": "Budget",
+          "xMin": 80.9,
+          "yMin": 410.29,
+          "xMax": 132.02,
+          "yMax": 423.03,
+          "words": [
+            {
+              "text": "Budget",
+              "xMin": 80.9,
+              "xMax": 132.02,
+              "yMin": 410.29,
+              "yMax": 423.03
+            }
+          ]
+        },
+        {
+          "text": "The costs follow on another page.",
+          "xMin": 56.69,
+          "yMin": 437.03,
+          "xMax": 217.45,
+          "yMax": 446.71,
+          "words": [
+            {
+              "text": "The",
+              "xMin": 56.69,
+              "xMax": 75.48,
+              "yMin": 437.03,
+              "yMax": 446.71
+            },
+            {
+              "text": "costs",
+              "xMin": 79.11,
+              "xMax": 102.26,
+              "yMin": 437.03,
+              "yMax": 446.71
+            },
+            {
+              "text": "follow",
+              "xMin": 105.91,
+              "xMax": 133.78,
+              "yMin": 437.03,
+              "yMax": 446.71
+            },
+            {
+              "text": "on",
+              "xMin": 137.42,
+              "xMax": 148.93,
+              "yMin": 437.03,
+              "yMax": 446.71
+            },
+            {
+              "text": "another",
+              "xMin": 152.58,
+              "xMax": 188.97,
+              "yMin": 437.03,
+              "yMax": 446.71
+            },
+            {
+              "text": "page.",
+              "xMin": 192.6,
+              "xMax": 217.45,
+              "yMin": 437.03,
+              "yMax": 446.71
+            }
+          ]
+        },
+        {
+          "text": "1",
+          "xMin": 294.91,
+          "yMin": 811.73,
+          "xMax": 300.37,
+          "yMax": 821.41,
+          "words": [
+            {
+              "text": "1",
+              "xMin": 294.91,
+              "xMax": 300.37,
+              "yMin": 811.73,
+              "yMax": 821.41
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

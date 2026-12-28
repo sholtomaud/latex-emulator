@@ -1,5 +1,15 @@
 import type { SubmissionPack } from '../pack.ts';
 import { ELSEVIER } from './elsevier.ts';
+import {
+  ARC,
+  ERC_B1,
+  ERC_B2,
+  NIH_BIOSKETCH,
+  NIH_R01,
+  NIH_R21,
+  NSF,
+  UKRI,
+} from './grants.ts';
 import { ICLR, ICML, NEURIPS, TMLR } from './openreview.ts';
 
 /** Every submission pack (ADR 0047), in the order they are offered. */
@@ -9,6 +19,14 @@ export const PACKS: readonly SubmissionPack[] = [
   ICLR,
   NEURIPS,
   TMLR,
+  NIH_R01,
+  NIH_R21,
+  NIH_BIOSKETCH,
+  NSF,
+  ERC_B1,
+  ERC_B2,
+  UKRI,
+  ARC,
 ];
 
 export const findPack = (id: string): SubmissionPack | undefined =>

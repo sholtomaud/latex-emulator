@@ -159,10 +159,11 @@ test('the pages measured are the pages printed', async ({ page }, testInfo) => {
     testInfo.project.name !== 'functional-dev',
     'imports the measuring module, which only the dev server serves'
   );
-  for (const [options, repeats] of [
-    ['11pt,a4paper', 3],
-    ['10pt,letterpaper', 5],
-    ['12pt,a4paper', 6],
+  for (const [options, repeats, geometry] of [
+    ['11pt,a4paper', 3, ''],
+    ['10pt,letterpaper', 5, ''],
+    ['12pt,a4paper', 6, ''],
+    ['11pt,letterpaper', 5, 'margin=0.5in'],
   ] as const) {
     const parts = [
       body('article-basic'),
@@ -173,7 +174,7 @@ test('the pages measured are the pages printed', async ({ page }, testInfo) => {
     );
     await setSource(
       page,
-      `\\documentclass[${options}]{article}\n\\usepackage{amsmath}\n\\title{T}\\author{A}\\date{1 May 2026}\n\\begin{document}\n${text}\n\\end{document}`
+      `\\documentclass[${options}]{article}\n\\usepackage{amsmath}\n${geometry && `\\usepackage[${geometry}]{geometry}\n`}\\title{T}\\author{A}\\date{1 May 2026}\n\\begin{document}\n${text}\n\\end{document}`
     );
     // The preview has drawn this text once its last heading count is right.
     await expect(
@@ -188,4 +189,50 @@ test('the pages measured are the pages printed', async ({ page }, testInfo) => {
     }, '/src/submission/measure.ts');
     expect(Math.ceil(measured - 1e-6), options).toBe(await printedPages(page));
   }
+});
+
+test('a grant: each part’s pages, the margins, and the budget', async ({
+  page,
+}) => {
+  const text = 'Some words to fill a page with, again and again. '.repeat(20);
+  await setSource(
+    page,
+    [
+      '\\documentclass[11pt]{article}',
+      '\\begin{document}',
+      '\\section*{Project Summary}',
+      'Short.',
+      '\\newpage',
+      '\\section*{Specific Aims}',
+      ...Array.from({ length: 9 }, () => `${text}\n`),
+      '\\newpage',
+      '\\section*{Research Strategy}',
+      'Text.',
+      '\\clearpage',
+      '\\clearpage',
+      '\\section*{Budget Justification}',
+      '\\begin{tabular}{lr}',
+      'Travel & 4,000 \\\\',
+      '\\end{tabular}',
+      '\\end{document}',
+    ].join('\n')
+  );
+  const d = await report(page, 'NIH R01');
+  const findings = d.getByRole('list', { name: 'Findings' });
+  await expect(findings).toContainText(
+    /“Specific Aims” is \d\.\d pages; it can be at most 1\./
+  );
+  await expect(findings).toContainText(
+    '“Research Strategy” is 0.1 pages, and 12 are allowed.'
+  );
+  await expect(findings).toContainText('“Travel” costs 4,000');
+
+  // The class's own margins are wider than NIH asks.
+  await expect(findings).not.toContainText('margin is');
+  await findings
+    .getByRole('listitem')
+    .filter({ hasText: 'The PDF has page numbers' })
+    .getByRole('button', { name: 'Leave them out' })
+    .click();
+  await expect(findings).not.toContainText('The PDF has page numbers');
 });
