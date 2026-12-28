@@ -78,8 +78,12 @@ export class CitationChecks {
     this.abort?.abort();
   }
 
-  async run(): Promise<void> {
-    if (this.abort) return;
+  /**
+   * Returns what it reports at the end. `retractionsOnly` asks no model
+   * and reads no source.
+   */
+  async run({ retractionsOnly = false } = {}): Promise<string> {
+    if (this.abort) return 'The citations are being checked already.';
     const abort = new AbortController();
     this.abort = abort;
     const { id, source } = this.deps.document();
@@ -91,19 +95,25 @@ export class CitationChecks {
     report({ running: true, status: 'Looking up what you cite…' });
     let status: string;
     try {
-      status = await this.check(id, source, abort.signal, (s) =>
-        report({ status: s })
+      status = await this.check(
+        id,
+        source,
+        retractionsOnly,
+        abort.signal,
+        (s) => report({ status: s })
       );
     } catch (e) {
       status = `Stopped: ${e instanceof Error ? e.message : String(e)}`;
     }
     report({ running: false, status });
     if (this.abort === abort) this.abort = null;
+    return status;
   }
 
   private async check(
     id: string,
     source: string,
+    retractionsOnly: boolean,
     signal: AbortSignal,
     say: (status: string) => void
   ): Promise<string> {
@@ -156,12 +166,12 @@ export class CitationChecks {
       failed > 0 &&
       `Couldn’t check ${count(failed, 'work')} for retractions: Crossref didn’t answer`;
 
-    const problem = this.deps.problem();
-    if (problem && !signal.aborted)
+    const problem = retractionsOnly ? '' : this.deps.problem();
+    if (problem !== null && !signal.aborted)
       return sentences([
         `Checked ${total} for retractions only: ${tally().join(' ')}`,
         noAnswer,
-        problem,
+        problem || false,
       ]);
 
     const reader = new SourceReader(this.deps.zotero);

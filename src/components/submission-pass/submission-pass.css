@@ -1,0 +1,135 @@
+/* One instruction, and a line for each area checked (ADR 0064). */
+:host {
+  display: block;
+  margin-bottom: 0.75rem;
+}
+
+:host .pass-title {
+  margin: 0 0 0.25rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+:host .pass-instruction {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin-bottom: 0.375rem;
+  padding: 0.25rem 0.375rem;
+  border: 1px solid var(--boba-border);
+  border-radius: 0.25rem;
+  background: var(--boba-bg);
+  color: var(--boba-text);
+  font: inherit;
+  font-size: 0.8rem;
+  resize: vertical;
+}
+
+:host .pass-note,
+:host .pass-understood,
+:host .pass-left {
+  margin: 0.25rem 0;
+  color: var(--boba-text-muted);
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+:host .pass-left {
+  color: var(--boba-text);
+  font-weight: 600;
+}
+
+:host .pass-understood:empty,
+:host .pass-left:empty,
+:host .line-actions[hidden],
+:host .pass-button[hidden] {
+  display: none;
+}
+
+:host .pass-lines,
+:host .line-items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+:host .pass-line {
+  border-top: 1px solid var(--boba-border);
+}
+
+:host .pass-line summary {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 0.375rem;
+  padding: 0.375rem 0;
+  cursor: pointer;
+  list-style: none;
+}
+
+:host .pass-line summary::-webkit-details-marker {
+  display: none;
+}
+
+:host .line-name {
+  font-weight: 600;
+}
+
+:host .line-count {
+  font-size: 0.75rem;
+}
+
+:host .line-summary {
+  grid-column: 1 / -1;
+  color: var(--boba-text-muted);
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+:host .line-actions {
+  display: flex;
+  gap: 0.375rem;
+  margin-bottom: 0.375rem;
+}
+
+:host .line-item {
+  padding: 0.25rem 0 0.375rem 0.5rem;
+}
+
+:host .line-item change-card {
+  display: block;
+  margin-bottom: 0.25rem;
+}
+
+:host .item-text {
+  display: block;
+  width: 100%;
+  margin-bottom: 0.25rem;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+:host .pass-button {
+  font: inherit;
+  font-size: 0.75rem;
+  padding: 0.125rem 0.5rem;
+  border: 1px solid var(--boba-border);
+  border-radius: 0.25rem;
+  background: var(--boba-bg);
+  color: var(--boba-text);
+  cursor: pointer;
+}
+
+:host .pass-button:focus-visible,
+:host .item-text:focus-visible,
+:host .pass-instruction:focus-visible,
+:host summary:focus-visible {
+  outline: 2px solid var(--boba-accent);
+  outline-offset: 1px;
+}
