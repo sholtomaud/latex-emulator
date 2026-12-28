@@ -40,6 +40,6 @@ describe('the notation check', () => {
       'two\nmore',
       'three',
     ]);
-    assert.equal(clip('x'.repeat(2000)).length, 1501);
+    assert.equal(clip('x'.repeat(4000)).length, 3001);
   });
 });

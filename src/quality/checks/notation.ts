@@ -5,9 +5,10 @@
  */
 import { definitions } from '../../latex/lint/definitions.ts';
 import { formulas } from '../../latex/lint/math-symbols.ts';
+import type { Diagnostic } from '../../latex/diagnostics.ts';
 import { parse } from '../../latex/parser/parser.ts';
 import type { ModelCheck } from '../model-checks.ts';
-import { suspectTasks } from './suspects.ts';
+import { passageTasks } from './suspects.ts';
 
 const CODES: ReadonlySet<string> = new Set([
   'lint/undefined-symbol',
@@ -34,7 +35,7 @@ export const notation: ModelCheck = {
       )
     );
     const defined = definitions(root, source);
-    return suspectTasks(source, diagnostics, CODES, ({ range }) => {
+    const related = ({ range }: Diagnostic) => {
       const names = new Set(
         uses
           .filter((u) => u.at >= range.start && u.at < range.end)
@@ -51,6 +52,9 @@ export const notation: ModelCheck = {
           .map((d) => d.node.range.start),
         ...uses.filter((u) => names.has(u.name)).map((u) => u.at),
       ];
-    });
+    };
+    return passageTasks(source, diagnostics, CODES, (_block, found) =>
+      found.flatMap(related)
+    );
   },
 };
