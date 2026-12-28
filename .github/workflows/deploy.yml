@@ -20,9 +20,21 @@ jobs:
     name: CI
     uses: ./.github/workflows/ci.yml
 
+  cockpit:
+    name: Cockpit
+    uses: ./.github/workflows/uplift.yml
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+      actions: read
+
   build:
     name: Build Pages site
-    needs: ci
+    needs: [ci, cockpit]
+    # A failed audit must not hold up the app. The live check below then fails,
+    # because uplift/ is missing.
+    if: ${{ !cancelled() && needs.ci.result == 'success' }}
     runs-on: ubuntu-latest
     outputs:
       base: ${{ steps.base.outputs.base }}
@@ -37,9 +49,15 @@ jobs:
       - run: npm ci
       - id: base
         run: echo "base=/${{ github.event.repository.name }}/" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        if: needs.cockpit.result == 'success'
+        with:
+          name: agentic-uplift-report
+          path: .uplift
       - run: npm run build:pages
         env:
           PAGES_BASE: ${{ steps.base.outputs.base }}
+          UPLIFT_DIR: ${{ needs.cockpit.result == 'success' && '.uplift' || '' }}
       - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5.0.0
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
         with:
@@ -48,6 +66,9 @@ jobs:
   deploy:
     name: Deploy
     needs: build
+    # A job's default condition fails if any job before it did, the cockpit
+    # included, so ask only about the ones this needs.
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -74,6 +95,7 @@ jobs:
   smoke-live:
     name: Smoke test the live site
     needs: [deploy, playwright-version]
+    if: ${{ !cancelled() && needs.deploy.result == 'success' && needs.playwright-version.result == 'success' }}
     runs-on: ubuntu-latest
     container: mcr.microsoft.com/playwright:v${{ needs.playwright-version.outputs.version }}-noble
     steps:

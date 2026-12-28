@@ -2,6 +2,7 @@
 # Build the site for GitHub Pages (a project site served from /<repo>/).
 #   PAGES_BASE  sub-path the site is served from   (default /latex-emulator/)
 #   PAGES_OUT   staging root                         (default .pages)
+#   UPLIFT_DIR  agentic-uplift's cockpit, served at uplift/ (default none)
 # The deployable artifact is $PAGES_OUT$PAGES_BASE. A copy of 404.html is also
 # placed at the staging root so `serve $PAGES_OUT` behaves like Pages locally.
 set -eu
@@ -20,6 +21,12 @@ node scripts/precache.ts "$SITE"
 # copy (docs/embedding.md). Built after the precache list: the app doesn't
 # use them, so visitors don't download them.
 npx vite build -c vite.embed.config.ts --outDir "$SITE/embed" --emptyOutDir
+# The agent-readiness cockpit (ADR 0042). After the precache list too: sw.js
+# leaves uplift/ to the network.
+if [ -n "${UPLIFT_DIR:-}" ]; then
+  mkdir -p "$SITE/uplift"
+  cp -R "$UPLIFT_DIR/." "$SITE/uplift/"
+fi
 # SPA fallback: Pages serves 404.html for unknown paths; with an absolute
 # base it can be the app itself, and the router shows the right page.
 cp "$SITE/index.html" "$SITE/404.html"

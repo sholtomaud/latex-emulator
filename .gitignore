@@ -30,6 +30,7 @@ npm-debug.log*
 .DS_Store
 Thumbs.db
 .pages/
+.uplift/
 
 # Project folders compiled by npm run check:projects
 .projects/
