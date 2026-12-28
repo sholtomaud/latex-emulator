@@ -282,6 +282,8 @@ public/
 └── sw.js                         # hand-written service worker (ADR 0021)
 fixtures/                         # *.tex inputs + pdflatex references (see §10)
 docs/decisions/                   # short ADRs: NNNN-title.md
+docs/backlog/                     # open work, one file per area (§13)
+docs/outbound/                    # what the app sends and to whom, one file per feature (§9)
 embed.html, embed/host.ts         # a bare host page for the embeddable components (ADR 0032)
 example-host.html, embed/example.ts # an example host with its own diagram and chart (ADR 0033)
 e2e/
@@ -515,46 +517,23 @@ on-screen pages, implement our own lightweight paginator in
 - Keep Boba's CSP meta tag. Tighten it over time (drop `'unsafe-inline'` for
   scripts) and add `worker-src 'self' blob:` as Monaco/Vite workers require.
   Document every relaxation in an ADR.
-- No telemetry and no network calls with document content. The only
-  outbound requests are user-initiated: DOI lookups to doi.org (and the
-  registration agencies it redirects to), carrying just that DOI (ADR 0008),
-  and Zotero searches (local API on localhost:23119 or api.zotero.org),
-  carrying just the search text and, for the web library, the session-only
-  API key (ADR 0009); with the opt-in Zotero typeahead, the citation key
-  prefix being typed (ADR 0011); the writing assistant's chat
-  (ADR 0023), sent only when the user sends a message, to the provider
-  they chose (Anthropic, OpenRouter, Gemini or a server on localhost):
-  their messages, and the document's source only for a document they
-  allowed it to read; the reviewing agent (ADR 0025), only for a document
-  they allowed it to read and switched on ("Review as I write") or asked
-  to review, to the same provider: one changed paragraph at a time with
-  its neighbours and comment threads; inline suggestions (ADR 0036), only
-  for a document they allowed it to read and switched on ("Suggest as I
-  type"), to the same provider: after a pause in typing, up to 3,000
-  characters before the cursor and 800 after it; the citation checker
-  (ADR 0039), only when the author clicks "Check citations": each cited
-  DOI to api.crossref.org, for retraction notices, and, for a document
-  they allowed it to read, each citing sentence with its source's
-  abstract, annotations and closest passages to the same provider; and our Zotero plugin on `127.0.0.1:23119`, only
-  after the user opens its section, clicks Connect or searches Zotero
-  (the References search or the opt-in typeahead, with a connection
-  made), carrying the pairing request, the plugin's token and the search
-  text (ADR 0024), and, when the assistant's model calls a Zotero tool,
-  that call's arguments (ADR 0025; the app pairs asking for `read` and
-  `write-notes`); and, when the assistant suggests a citation the library
-  lacks, or the author opens an undefined citation's quick fixes, that
-  key's author and year, to the plugin or the zotero.org library already
-  set up (ADR 0034). Secrets (the assistant's API keys, the plugin's token)
-  are kept for the session; if the user ticks Remember, they go to one
-  vault (`src/storage/vault.ts`): the browser's password manager where it
-  has one, else encrypted on this device in their own IndexedDB database.
-  Never `localStorage`, backups or project folders. The AI-use record
-  (ADR 0040) stays in the browser and its backups. Share for feedback
-  (ADR 0031) uploads nothing: the document goes in the link's #fragment,
-  which browsers never send to a server, and the reviewer's comments come
-  back the same way; whoever has the link can read the document. The plugin checks
-  `Host`, `Origin` and the token on every request. Documents live in
-  OPFS/IndexedDB on the user's device.
+- No telemetry and no network calls with document content, except the
+  user-initiated requests described in [docs/outbound/](docs/outbound/README.md):
+  one file per feature that sends anything, saying to whom, when and exactly
+  what. Every outbound request is listed there. A PR that adds or changes one
+  adds or changes its file, and cites the ADR that allows it. A request that
+  carries the document's text to a model needs the user's permission for that
+  document as well as the action that sends it.
+- Secrets (the assistant's API keys, the plugin's token) are kept for the
+  session; if the user ticks Remember, they go to one vault
+  (`src/storage/vault.ts`): the browser's password manager where it has one,
+  else encrypted on this device in their own IndexedDB database. Never
+  `localStorage`, backups or project folders.
+- The AI-use record (ADR 0040) stays in the browser and its backups. Documents
+  live in OPFS/IndexedDB on the user's device.
+- Share for feedback (ADR 0031) uploads nothing: the document goes in the
+  link's #fragment, which browsers never send to a server, and the reviewer's
+  comments come back the same way; whoever has the link can read the document.
 
 ---
 
@@ -677,7 +656,7 @@ run `npx playwright install --with-deps chromium`.
 
 ### GitHub Actions
 
-**`ci.yml`** runs on every PR, and is called by `deploy.yml` on every push to
+**`ci.yml`** runs on every PR (also one stacked on another PR, §13), and is called by `deploy.yml` on every push to
 `main`. Its jobs run in parallel, and all must pass:
 
 - **Unit:** typecheck, lint, runtime dependency audit, `test:coverage`, build (Node 25).
@@ -780,10 +759,32 @@ chosen branch.
 - Work test-first (§10). The PR description lists the tests added and which
   suites they belong to.
 - Keep this file current. If a change makes any statement here false, update
-  AGENTS.md in the same PR.
-- `docs/backlog.md` is the open-work list: what is in progress (with where
-  it stands), what is next, and deferred follow-ups. Read it when picking
-  work up; update it in the PR that starts, finishes or defers an item.
+  AGENTS.md in the same PR, unless lanes are running in parallel (below).
+- [`docs/backlog.md`](docs/backlog.md) says where open work is listed: one
+  file per area in `docs/backlog/`, with what is in progress (and where it
+  stands), what is next, and deferred follow-ups. Read the area's file when
+  picking work up; update it in the PR that starts, finishes or defers an item.
+
+### Parallel lanes and stacked PRs
+
+Several agents may work at once, each in a **lane**: an area of the code with
+its own backlog file, a reserved range of ADR numbers, and a stack of PRs.
+`docs/backlog.md` lists the lanes. So that their PRs don't conflict:
+
+- **Documents.** A lane's PR edits only its own `docs/backlog/<area>.md`, its
+  own ADRs, and its own files in `docs/outbound/` (§9). It does not edit
+  AGENTS.md or `docs/backlog.md`: under **For AGENTS.md** in its backlog file
+  it writes the sentence that should change, and the repository lane moves
+  these over between waves.
+- **Code.** Stay in the files the lane owns. To change another lane's file,
+  ask that lane.
+- **Stacks.** One branch and one PR per step; each PR's base is the branch of
+  the PR below it, and the bottom one's base is `main`. Keep the stack linear:
+  rebase (`git rebase --update-refs`, then push with `--force-with-lease`),
+  never merge `main` into a stack branch. Never squash a PR that has others
+  stacked on it, or theirs will conflict.
+- **CI** runs on every PR, whatever its base. `main` has no required checks,
+  so look at a PR's checks before merging it.
 
 ---
 

@@ -1,0 +1,51 @@
+# The page: rendering, changes, Word
+
+Open work on the preview and PDF, track changes, comments, Word files. How these files work: [backlog.md](../backlog.md).
+
+## In progress
+
+- **Track changes and the review margin** (#55, #131, ADR 0035): done.
+  Follow-ups: marks on the rendered page (#132), the agent pass that
+  proposes tracked changes (#111), changes in project folders and shared
+  links, and undo for Accept.
+- **Word round trip** (#52, ADR 0038): the `.docx` download is done. Next:
+  bring a co-author's tracked changes and comments back as changes and
+  comment threads (needs source positions in the render tree, as #132
+  does). Follow-ups: open a set of exports in Word itself, and send the
+  document's own comments along.
+
+## Deferred follow-ups
+
+- Text rendering (ADR 0018): try `text-rendering: geometricPrecision` on
+  the whole document. On the elsarticle addresses it made the CI image
+  measure exactly what the host does; document-wide it may remove the
+  pixel-rounding gaps (centred table cells, the algorithm ▷) and let the
+  centred-line tolerance tighten. It changes every visual baseline.
+- Optical sizes: TeX picks the design by size (cmr10 for `\footnotesize`
+  and `\small` even in a 12pt document). Footnotes, the elsarticle
+  addresses and footer do; the general size classes still inherit the
+  document's design (LM Roman 12 in 12pt documents).
+- Pseudocode (ADR 0016): `\listofalgorithms`; the package's numbering
+  options (`section`, …); the older `algorithmic` package (`\STATE`);
+  `\algdef`/`\algnewcommand`; `algorithm2e`; comments too wide for their
+  line. The ▷ of a long comment drifts with the browser's whole-pixel
+  glyph advances (declared `triangleGap`).
+- Math: `\triangleright` outside `\Comment` uses Latin Modern Math's
+  large U+25B7 (cmmi's is about half its size; the font has no U+25B9).
+  `x_1, \dots, x_n` sets the ellipsis tighter than TeX's `. . .`.
+- Fidelity measurement: switch the prose position checks in
+  `print-fidelity.spec.ts` to the baseline probe the code-line check uses
+  (glyph rects are rounded to whole pixels; ADR 0014), then tighten.
+- Listings (ADR 0014): HTML/XML (tag mode), `breaklines`, `escapeinside`,
+  `\lstinputlisting`, `aboveskip`/`belowskip` keys, `upquote`, `\color`
+  styles (no xcolor yet), `\lstlistoflistings`, kerns inside flexible
+  units, frames other than `single` measured against pdflatex.
+- Figures (ADR 0013): `\includegraphics{` typeahead; an "Add image…" quick
+  fix for a missing image (needs command-style fixes beyond ADR 0011's text
+  edits); Exif resolution; Zotero attachments. (Project zip export: ADR 0015,
+  phase A.)
+- Tables (ADR 0012): floats without a blank line before them (LaTeX keeps
+  the paragraph going); booktabs `\addlinespace`, `\specialrule`; floats
+  only ever placed where written.
+- Fidelity gaps declared in `print-fidelity.spec.ts`: `natbib-basic` line
+  breaks (needs Knuth–Plass), `math-basic` after a `\sqrt` display.

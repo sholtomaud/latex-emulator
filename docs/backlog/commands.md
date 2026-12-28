@@ -1,0 +1,89 @@
+# The assistant, the Zotero plugin and embedding
+
+Open work on the assistant, its tools, our Zotero plugin, the embeddable components. How these files work: [backlog.md](../backlog.md).
+
+## In progress
+
+- **Embeddable components** (#77, ADR 0032) for GSSK Studio's Write pane
+  (sholtomaud/gssk-studio#96). Done: `<latex-document>` and
+  `<latex-source-editor>`, one `PreviewFrame` for the app and embedders,
+  `npm run build:embed`, and a bare host page under e2e. Also
+  done (ADR 0033, `docs/embedding.md`): a host's SVG diagrams and charts
+  (#122), figures offered, inserted and opened (#123), a project folder
+  for pdflatex (#124), the build on Pages with types and an example host
+  (#125), and `<latex-workbench>` (#126). Follow-ups: share the host's
+  Monaco instead of bundling a copy, loading the build from another
+  origin (its workers must be same-origin today), and the licensed SDK's
+  packaging (#77).
+- The writing assistant (ADR 0023), taken ahead of the agreed order on
+  request: step 1 (the chat pane, setup and providers) is done. Now
+  ADR 0025, in three PRs: ~~comments~~ (done), ~~tools in the chat~~
+  (done: the zettel, document and comment tools), and ~~the reviewing
+  agent~~ (done: "Review as I write" on changed paragraphs, zettels into
+  `zk/inbox`). Small edits applied from the chat, and citations checked
+  against the library and Zotero (#133, #134, ADR 0034), are done too;
+  once track changes (#55) lands, an applied edit is recorded there
+  (`requestEdit`). Follow-ups: a per-provider choice of model for the
+  reviewer, and a count of its zettels in the status line.
+  ~~Inline suggestions while typing~~ (done, ADR 0036, #130). Follow-ups:
+  a shortcut that asks for one on demand, suggestions in the middle of a
+  line, and measuring the wait against live providers (tests mock them).
+- **Zotero plugin with Zettelkasten tools** (ADR 0024), taken ahead of
+  versions on disk and local style rules at the maintainer's request
+  (November 2026). Phase 1 is done: the plugin (MCP on Zotero's port,
+  pairing, `search_items` and `get_item`), the References section to get
+  it and connect, and a CI job running it in a real Zotero 10. Phase 2's
+  zettel tools are done (plugin 0.3.0). The assistant calls them,
+  and the reviewing agent makes zettels from a document's citations
+  (ADR 0025). `get_annotations` and `get_fulltext` are done (plugin
+  0.4.0). Next, phase 2's rest: `literature_note_create`.
+  Follow-ups:
+  - a scheduled CI run against Zotero's latest release, so a new Zotero
+    that breaks the plugin is noticed before users update;
+  - test older Zotero versions before widening `plugin.json`'s range;
+  - ~~one way of keeping secrets~~ (done: one vault, the password
+    manager where there is one, else encrypted); the zotero.org key
+    (ADR 0009) could offer Remember through it too.
+
+## Next
+
+- **Zotero plugin** (ADR 0024; phase 1 done). Our own Zotero plugin serving MCP on
+  Zotero's own port (`/latex-emulator/mcp` on 127.0.0.1:23119), paired
+  with the app by a code shown in Zotero, with read tools, Zettelkasten
+  tools (Luhmann IDs, Related links, literature notes, an `zk/inbox` tag
+  for agents' notes) and, later, preprint versions. Four phases:
+  - ~~skeleton, pairing and read tools, and a CI job with a real
+    Zotero~~ (done);
+  - ~~Zettelkasten tools~~ (done, plugin 0.3.0; annotations and full
+    text, 0.4.0; literature notes still to do);
+  - ~~Zotero search and typeahead through the plugin~~ (done, plugin
+    0.2.0); a document's references as a collection;
+  - preprint versions with linked project files.
+
+  No vector index at first; if needed, embed only the zettels with
+  `llama-server --embedding` (ADR 0024 §4).
+- **The writing assistant** (ADR 0023), in steps:
+  - ~~the chat pane (pinned or floating, resizable), Assistant setup,
+    and providers: Claude, OpenRouter, Gemini, a local llama.cpp
+    server~~ (done, November 2026);
+  - profiles: several assistants with their own prompts, each task
+    routed to its own endpoint (several local servers on their own
+    ports);
+  - ~~chat: insert a suggested block at the cursor or replace the
+    selection; ask about the selection~~ (done, November 2026);
+  - chat follow-ups: send the `.bib` entries cited; a token/cost
+    estimate per message;
+  - paragraph checks on pause, structured findings, the cache;
+  - audits on demand and the readiness traffic lights;
+  - the Z3 logic check (a second runtime dependency, with its own
+    justification);
+  - auto-zettel suggestions through the Zotero plugin.
+- **Back-filling zettels with a local model** (llama.cpp's
+  `llama-server`, not Ollama), a resumable job over the library:
+  - per item: metadata, abstract, annotations and child notes, within a
+    context budget for a model that fits in 32 GB RAM; full text only by
+    map-reduce when needed;
+  - output: draft zettels tagged for review (e.g. `zk/draft`, `zk/llm`),
+    never silently made permanent;
+  - idempotent (processed items are marked), checkpointed,
+    rate-limited, with a dry run first.
