@@ -23,7 +23,10 @@ const TOKEN = 'zotero-plugin-token';
 /** This session's token; the vault holds it only if remembered. */
 let sessionToken: string | null = null;
 let rememberedInVault = false;
-let checked = false;
+/** The first look for a remembered connection. */
+let checking: Promise<void> | null = null;
+/** The user has set Remember themselves: reading the vault must not undo it. */
+let chose = false;
 
 /**
  * A remembered token, read only if that can't make the browser ask:
@@ -71,20 +74,25 @@ async function refresh(token: string): Promise<void> {
 
 export const zoteroPluginActions = {
   /** When the section is first opened: is there a connection, and is it alive? */
-  async check(): Promise<void> {
-    if (checked) return;
-    checked = true;
-    zoteroPluginStore.setState({ how: appVault.how });
-    const saved = await appVault.get(TOKEN);
-    rememberedInVault = saved !== null;
-    zoteroPluginStore.setState({ remember: rememberedInVault });
-    const token = sessionToken ?? saved;
-    if (token) await refresh(token);
+  check(): Promise<void> {
+    return (checking ??= (async () => {
+      zoteroPluginStore.setState({ how: appVault.how });
+      const saved = await appVault.get(TOKEN);
+      rememberedInVault = saved !== null;
+      if (!chose) zoteroPluginStore.setState({ remember: rememberedInVault });
+      const token = sessionToken ?? saved;
+      if (token) await refresh(token);
+    })());
   },
   setRemember(remember: boolean) {
+    chose = true;
     zoteroPluginStore.setState({ remember });
   },
   async connect(): Promise<void> {
+    // Whether the vault holds an older token decides what is done with it.
+    show({ state: 'checking' });
+    await checking?.catch(() => {});
+    if (zoteroPluginStore.getState().status.state === 'connected') return;
     const code = pairingCode(crypto.getRandomValues(new Uint32Array(1))[0]);
     show({ state: 'pairing', code });
     const paired = await pairWithZotero(fetch, code);

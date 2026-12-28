@@ -261,3 +261,29 @@ test('tools can be turned off for a model that has none', async ({ page }) => {
   await expect(log(page)).toContainText('Plain chat.');
   expect(bodies[0].tools).toBeUndefined();
 });
+
+test('the model reads a section and checks the document (ADR 0053)', async ({
+  page,
+}) => {
+  const bodies = await model(page, [
+    { call: { name: 'get_outline', args: {} } },
+    { call: { name: 'check', args: {} } },
+    { text: 'Two problems.' },
+  ]);
+  await setUp(page);
+  await setSource(
+    page,
+    '\\documentclass{article}\n\\begin{document}\n\\section{Aims}\nSee \\ref{nowhere} and \\foo{this}.\n\\end{document}\n'
+  );
+  await page.getByRole('button', { name: 'Assistant', exact: true }).click();
+  await panel(page).getByLabel('Let the assistant read this document').check();
+  await ask(page, 'Is anything wrong?');
+  await expect(log(page)).toContainText('Two problems.');
+  const answer = (i: number) => JSON.parse(bodies[i].messages.at(-1)!.content);
+  expect(answer(1).nodes[0]).toMatchObject({ id: 'section:aims', number: '1' });
+  expect(answer(2)).toMatchObject({
+    complete: true,
+    undefined_references: ['nowhere'],
+    unsupported: ['\\foo'],
+  });
+});

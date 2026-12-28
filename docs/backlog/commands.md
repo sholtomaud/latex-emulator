@@ -4,6 +4,12 @@ Open work on the assistant, its tools, our Zotero plugin, the embeddable compone
 
 ## In progress
 
+- **The command layer** (#92, ADR 0053), in three PRs. Done: the commands,
+  with the assistant's tools moved onto them. Next: permissions for each
+  agent, the call log and WebMCP; then the local MCP bridge. Follow-ups:
+  the app's own buttons calling the commands, and a named author for an
+  agent's comments and tracked changes.
+
 - **Embeddable components** (#77, ADR 0032) for GSSK Studio's Write pane
   (sholtomaud/gssk-studio#96). Done: `<latex-document>` and
   `<latex-source-editor>`, one `PreviewFrame` for the app and embedders,
@@ -87,3 +93,9 @@ Open work on the assistant, its tools, our Zotero plugin, the embeddable compone
     never silently made permanent;
   - idempotent (processed items are marked), checkpointed,
     rate-limited, with a dry run first.
+
+## For AGENTS.md
+
+- §5, after `assistant/`: "`commands/`: the command layer (ADR 0053): what
+  the assistant, agents and embedding hosts can do, as named commands with
+  schemas and permissions (pure, tested), and its browser wiring."
