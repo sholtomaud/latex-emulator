@@ -48,7 +48,11 @@ self.addEventListener('message', (event) => {
 self.addEventListener('fetch', (event) => {
   const request = event.request;
   if (request.method !== 'GET' || !PRECACHE) return;
-  if (new URL(request.url).origin !== self.location.origin) return;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+  // The agent-readiness cockpit (ADR 0042) is a site of its own beside the
+  // app: always from the network, never the app's start page.
+  if (`${url.origin}${url.pathname}/`.startsWith(here('uplift/'))) return;
   event.respondWith(
     (async () => {
       const cache = await caches.open(CACHE);

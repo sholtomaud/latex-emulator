@@ -1,5 +1,21 @@
 import { test, expect } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { setSource } from '../support/editor.ts';
+
+/** Load once and wait for the service worker's control; returns its scope. */
+async function install(page: Page): Promise<string> {
+  await page.goto('./');
+  return page.evaluate(async () => {
+    const reg = await navigator.serviceWorker.ready;
+    if (!navigator.serviceWorker.controller)
+      await new Promise((resolve) =>
+        navigator.serviceWorker.addEventListener('controllerchange', resolve, {
+          once: true,
+        })
+      );
+    return new URL(reg.scope).pathname;
+  });
+}
 
 /**
  * GitHub Pages deployment checks. Locally these run against the Pages build
@@ -72,21 +88,7 @@ test.describe('github pages', () => {
     page,
     context,
   }) => {
-    await page.goto('./');
-    const scope = await page.evaluate(async () => {
-      const reg = await navigator.serviceWorker.ready;
-      if (!navigator.serviceWorker.controller)
-        await new Promise((resolve) =>
-          navigator.serviceWorker.addEventListener(
-            'controllerchange',
-            resolve,
-            {
-              once: true,
-            }
-          )
-        );
-      return new URL(reg.scope).pathname;
-    });
+    const scope = await install(page);
     expect(scope).toBe(
       new URL('./', test.info().project.use.baseURL!).pathname
     );
@@ -104,6 +106,30 @@ test.describe('github pages', () => {
       page.frameLocator('latex-preview iframe').locator('.latex-page p').first()
     ).toBeVisible();
     await expect(page.locator('latex-editor .monaco-editor')).toBeVisible();
+  });
+
+  // Locally e2e/support/uplift/ stands in for the cockpit; the live site has
+  // the real one, added by deploy.yml.
+  test('the cockpit opens at uplift/ for someone who has the app installed (ADR 0042)', async ({
+    page,
+  }) => {
+    await install(page);
+    for (const address of ['./uplift/', './uplift']) {
+      await page.goto(address);
+      await expect(page).toHaveTitle(/Agentic Uplift/);
+    }
+    // Its data is always the server's, never a copy the app kept.
+    const { status, repository, cached } = await page.evaluate(async (url) => {
+      const response = await fetch(url);
+      return {
+        status: response.status,
+        repository: (await response.json()).repository,
+        cached: (await caches.match(url)) !== undefined,
+      };
+    }, new URL('./uplift/data/status.json', test.info().project.use.baseURL!).href);
+    expect(status).toBe(200);
+    expect(repository).toBeTruthy();
+    expect(cached).toBe(false);
   });
 
   test('a page can load the published components from embed/ (ADR 0033)', async ({

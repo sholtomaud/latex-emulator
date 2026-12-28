@@ -678,8 +678,9 @@ deploys to **GitHub Pages** with `actions/deploy-pages`, then runs the `pages`
 suite against the live URL (`PAGES_URL`). See ADR 0002. One-time setup: in the
 repo's Settings → Pages, set the source to **GitHub Actions**.
 
-**`uplift.yml`** (push to `main`, every six hours, or manual) audits how
-safely agents can work here and uploads the report (ADR 0042). It only reads.
+**`uplift.yml`** (called by `deploy.yml`, every six hours, or manual) audits
+how safely agents can work here (ADR 0042). It only reads. `deploy.yml`
+publishes its report as the cockpit at `/latex-emulator/uplift/`.
 
 In every workflow: pin actions to a full commit SHA with the version in a
 comment, declare `permissions:`, and check out with
@@ -702,7 +703,8 @@ chosen branch.
   versioned cache name, and cleans up old caches on `activate`. After
   `vite build`, `scripts/precache.ts` writes the build's file list and
   version into it (ADR 0021). Same-origin requests are answered from the
-  cache first; other origins are never cached. A new release waits for the
+  cache first, except the cockpit under `uplift/` (ADR 0042), which always
+  comes from the network; other origins are never cached. A new release waits for the
   user's Reload; it never swaps code under an open document.
 - The app must be fully functional offline after first load, including
   diagnostics, spelling, preview and PDF.

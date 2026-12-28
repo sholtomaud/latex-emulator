@@ -4,11 +4,11 @@ Open work on .github/, AGENTS.md, the docs layout, the service worker and Pages.
 
 ## In progress
 
-- **Agentic-uplift** (#93): phase 1 (an audit report from CI, and the cheap
-  fixes it asks for), then phase 2 (the cockpit under `/uplift/`). Phase 3,
-  sealing the tests, waits for a decision on which ones. Phase 1 is done
-  (ADR 0042). Left to the maintainer: a monthly budget, and a ruleset on
-  `main` that requires CI and CODEOWNERS review.
+- **Agentic-uplift** (#93, ADR 0042): phases 1 (the audit and its cheap
+  fixes) and 2 (the cockpit at `/latex-emulator/uplift/`) are done. Phase 3,
+  sealing the tests, waits for a decision on which ones. Left to the
+  maintainer: a monthly budget, and a ruleset on `main` that requires CI and
+  CODEOWNERS review.
 
 ## Deferred follow-ups
 

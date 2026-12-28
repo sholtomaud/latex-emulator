@@ -1,10 +1,11 @@
 name: Agent-readiness audit
 
 # agentic-uplift audits how safely coding agents can work on this repository
-# (ADR 0042). It only reads; the report is the run's artifact.
+# (ADR 0042). It only reads; the report is the run's artifact. deploy.yml calls
+# this on each push to main and publishes that report as the cockpit, at
+# /latex-emulator/uplift/.
 on:
-  push:
-    branches: [main]
+  workflow_call:
   schedule:
     - cron: '17 */6 * * *'
   workflow_dispatch:
@@ -16,7 +17,8 @@ permissions:
   actions: read
 
 concurrency:
-  group: uplift
+  # A scheduled run must not cancel the one a deploy is waiting for.
+  group: uplift-${{ github.workflow }}
   cancel-in-progress: true
 
 jobs:
