@@ -37,3 +37,6 @@ Thumbs.db
 
 # Built by scripts/build-zotero-plugin.ts for the dev server (ADR 0024)
 public/zotero/
+
+# Built by scripts/build-bridge.ts for the dev server (ADR 0055)
+public/bridge/

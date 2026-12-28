@@ -8,6 +8,71 @@
   font-size: 0.8rem;
 }
 
+:host .bridge-title {
+  margin: 0.75rem 0 0.25rem;
+  font-weight: 600;
+}
+
+:host .bridge-status {
+  margin: 0 0 0.375rem;
+}
+
+:host .bridge-status:empty,
+:host .bridge [hidden],
+:host .agent [hidden] {
+  display: none;
+}
+
+:host .bridge form,
+:host .bridge form label:not(.bridge-remember) {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.25rem;
+}
+
+:host .bridge form,
+:host .bridge-new {
+  margin-bottom: 0.5rem;
+}
+
+:host .bridge-steps {
+  margin: 0;
+  padding-left: 1.25rem;
+  list-style: decimal;
+  line-height: 1.5;
+}
+
+:host .bridge-get {
+  color: var(--boba-accent);
+  text-decoration: underline;
+}
+
+:host .bridge-command {
+  margin: 0 0 0.375rem;
+  padding: 0.375rem;
+  border: 1px solid var(--boba-border);
+  border-radius: 0.25rem;
+  background: var(--boba-bg);
+  font-family: ui-monospace, monospace;
+  font-size: 0.7rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+:host .bridge-steps code {
+  font-family: ui-monospace, monospace;
+}
+
+:host .bridge-copy {
+  margin-bottom: 0.375rem;
+}
+
+:host .agent-remove {
+  margin-top: 0.25rem;
+}
+
 :host .agents-title {
   margin: 0.5rem 0 0.25rem;
   font-size: 0.7rem;
@@ -48,7 +113,9 @@
 }
 
 :host .agent-access,
-:host .agents-clear {
+:host .agents-button,
+:host .bridge-code,
+:host .bridge-name {
   font: inherit;
   padding: 0.25rem 0.375rem;
   border: 1px solid var(--boba-border);
@@ -58,13 +125,14 @@
   min-width: 0;
 }
 
-:host .agents-clear {
+:host .agents-button {
   font-size: 0.75rem;
   cursor: pointer;
 }
 
 :host .agent-access:focus-visible,
-:host .agents-clear:focus-visible,
+:host .agents-button:focus-visible,
+:host .bridge :is(input, a, pre):focus-visible,
 :host .agents-log-title:focus-visible {
   outline: 2px solid var(--boba-accent);
   outline-offset: 1px;

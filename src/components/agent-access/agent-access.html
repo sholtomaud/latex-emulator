@@ -6,10 +6,73 @@
   </p>
   <ul class="agents-list"></ul>
   <p class="agents-note"></p>
+  <div class="bridge" role="group" aria-label="Agents on this computer">
+    <h3 class="bridge-title">Agents on this computer</h3>
+    <p class="bridge-status" role="status"></p>
+    <form class="bridge-pair">
+      <p class="agents-intro">
+        Claude Code, Codex and other agents reach this app through a small
+        program, the bridge. It needs Node 20 or later.
+      </p>
+      <ol class="bridge-steps">
+        <li>
+          <a class="bridge-get" download="latex-emulator-bridge.mjs" href=""
+            >Get the bridge</a
+          >
+        </li>
+        <li>
+          In a terminal, in the folder you saved it to:
+          <code>node latex-emulator-bridge.mjs</code>
+        </li>
+        <li>
+          <label>
+            Enter the code it shows
+            <input
+              class="bridge-code"
+              required
+              autocomplete="off"
+              inputmode="numeric"
+              pattern="\s*[0-9]{3}\s*[0-9]{3}\s*"
+              title="Six digits"
+            />
+          </label>
+        </li>
+      </ol>
+      <label class="bridge-remember">
+        <input type="checkbox" class="bridge-remember-input" />
+        <span class="bridge-remember-text">Remember this connection</span>
+      </label>
+      <button type="submit" class="agents-button">Connect</button>
+    </form>
+    <form class="bridge-add">
+      <label>
+        Name of the new agent
+        <input class="bridge-name" required maxlength="60" />
+      </label>
+      <button type="submit" class="agents-button">Add an agent</button>
+    </form>
+    <div class="bridge-new" hidden>
+      <p class="agents-intro">
+        For Claude Code, run this in a terminal. It is shown only once, and
+        whoever has it can act as this agent.
+      </p>
+      <pre class="bridge-command" tabindex="0"></pre>
+      <button type="button" class="agents-button bridge-copy">Copy</button>
+      <p class="agents-intro">
+        Other agents: add an MCP server over HTTP with the same address and
+        Authorization header. Then choose what it may do, above.
+      </p>
+    </div>
+    <button type="button" class="agents-button bridge-disconnect">
+      Disconnect
+    </button>
+  </div>
   <details class="agents-log">
     <summary class="agents-log-title"></summary>
     <ol class="agents-calls"></ol>
-    <button type="button" class="agents-clear">Clear the log</button>
+    <button type="button" class="agents-button agents-clear">
+      Clear the log
+    </button>
   </details>
   <template class="agent-template">
     <li class="agent">
@@ -22,6 +85,7 @@
           <option value="edit">Read and edit, also in Zotero</option>
         </select>
       </label>
+      <button type="button" class="agents-button agent-remove">Remove</button>
     </li>
   </template>
   <template class="call-template">

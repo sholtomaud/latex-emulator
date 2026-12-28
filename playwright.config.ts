@@ -138,9 +138,9 @@ export default defineConfig({
     ? undefined
     : [
         {
-          // The Zotero plugin is a build output; the dev server serves it from public/.
+          // The Zotero plugin and the bridge are build outputs, served from public/.
           command:
-            'node scripts/build-zotero-plugin.ts public && npx vite --port 5173 --strictPort',
+            'node scripts/build-zotero-plugin.ts public && node scripts/build-bridge.ts public && npx vite --port 5173 --strictPort',
           url: DEV_URL,
           reuseExistingServer: !process.env.CI,
         },

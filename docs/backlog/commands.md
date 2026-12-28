@@ -4,12 +4,13 @@ Open work on the assistant, its tools, our Zotero plugin, the embeddable compone
 
 ## In progress
 
-- **The command layer** (#92, ADR 0053), in three PRs. Done: the commands,
-  with the assistant's tools moved onto them; permissions for each agent,
-  the call log and WebMCP (ADR 0054). Next: the local MCP bridge.
+- **The command layer** (#92, ADR 0053) is done: the commands, with the
+  assistant's tools moved onto them; permissions for each agent, the call
+  log and WebMCP (ADR 0054); the local MCP bridge (ADR 0055).
   Follow-ups: an origin trial token for WebMCP on the published site;
-  the app's own buttons calling the commands, and a named author for an
-  agent's comments and tracked changes.
+  the app's own buttons calling the commands; a named author for an
+  agent's comments and tracked changes; trying the bridge with each agent
+  (Claude Code, Codex, Claude Desktop), which CI can't.
 
 - **Embeddable components** (#77, ADR 0032) for GSSK Studio's Write pane
   (sholtomaud/gssk-studio#96). Done: `<latex-document>` and
@@ -100,3 +101,9 @@ Open work on the assistant, its tools, our Zotero plugin, the embeddable compone
 - §5, after `assistant/`: "`commands/`: the command layer (ADR 0053): what
   the assistant, agents and embedding hosts can do, as named commands with
   schemas and permissions (pure, tested), and its browser wiring."
+- §5, after `commands/`: "`bridge/`: the local MCP bridge (ADR 0055): a
+  Node program the author downloads, and the app's side of it (tested
+  together over HTTP)." And under `scripts/`: "`scripts/build-bridge.ts`:
+  the bridge into <out>/bridge/".
+- §14, step 14: "✅ The command layer, agents' permissions, WebMCP and the
+  local MCP bridge (ADRs 0053 to 0055)."
