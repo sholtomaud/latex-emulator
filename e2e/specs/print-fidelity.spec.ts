@@ -514,6 +514,7 @@ const FIXTURES: FixtureSpec[] = [
     body: [230, 700],
     displayLines: [
       'E = T + R + S.',
+      '(1)',
       'Source Flow',
       'Tide',
       '12.5',
