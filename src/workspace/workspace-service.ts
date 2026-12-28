@@ -687,6 +687,9 @@ export const workspaceActions = {
       const file = w.exportVersion(versionId);
       if (file) downloadText(file.fileName, file.text, 'application/x-tex');
     }),
+  /** A version's text, for comparing versions (ADR 0044). */
+  versionSource: (versionId: string): string | null =>
+    workspace?.exportVersion(versionId)?.text ?? null,
   /**
    * Print a preprint of a version; without one, of the current text (saved
    * as a new patch version first if it changed since the last version).

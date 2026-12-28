@@ -1140,6 +1140,45 @@ body {
   }
 }
 
+/* ------------------------------------------------------------ revisions */
+
+/*
+ * A marked-up copy (ADR 0044), printed as journals ask for it: latexdiff's
+ * blue underlined additions and red struck deletions. Both differ without
+ * colour too.
+ */
+.latex-document :is(.rev-ins, .rev-ins :is(td, .lst-u, .lst-f)) {
+  color: rgb(0 0 200);
+  text-decoration: underline 0.5pt;
+}
+
+.latex-document :is(.rev-del, .rev-del :is(td, .lst-u, .lst-f)) {
+  color: rgb(190 0 0);
+  text-decoration: line-through 0.5pt;
+}
+
+/* Decorations skip formulas and figures: draw theirs. */
+.latex-document .rev-ins math,
+.latex-document .rev-del math {
+  print-color-adjust: exact;
+  background: linear-gradient(currentcolor, currentcolor) no-repeat 0 100% /
+    100% 0.5pt;
+}
+
+.latex-document .rev-del math {
+  background-position: 0 50%;
+}
+
+.latex-document .rev-ins img,
+.latex-document .rev-del img {
+  outline: 1pt solid rgb(0 0 200);
+}
+
+.latex-document .rev-del img {
+  outline-color: rgb(190 0 0);
+  opacity: 0.5;
+}
+
 /* ------------------------------------------------------------ bibliography */
 
 /*

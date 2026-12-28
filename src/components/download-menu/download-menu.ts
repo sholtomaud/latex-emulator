@@ -1,6 +1,8 @@
 import { BaseComponent } from '../../core/base-component.ts';
 import '../arxiv-dialog/arxiv-dialog.ts';
 import type { ArxivDialogComponent } from '../arxiv-dialog/arxiv-dialog.ts';
+import '../revision-dialog/revision-dialog.ts';
+import type { RevisionDialogComponent } from '../revision-dialog/revision-dialog.ts';
 import { workspaceActions } from '../../workspace/workspace-service.ts';
 import { requestPrint } from '../../store/print-requests.ts';
 import { menuFocusIndex } from '../../util/menu-keys.ts';
@@ -34,6 +36,10 @@ export class DownloadMenuComponent extends BaseComponent {
       zip: () => void workspaceActions.downloadProject(),
       arxiv: () =>
         void this.querySelector<ArxivDialogComponent>('arxiv-dialog')!.open(),
+      revision: () =>
+        void this.querySelector<RevisionDialogComponent>(
+          'revision-dialog'
+        )!.open(),
       tex: () => void workspaceActions.download(),
       word: () =>
         void import('../../docx/docx-service.ts').then((m) => m.downloadWord()),
