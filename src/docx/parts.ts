@@ -334,8 +334,9 @@ const field = (code: string) =>
   run(text('1')) +
   run(x('w:fldChar', { 'w:fldCharType': 'end' }));
 
-export const pageFooterXml = () =>
-  part('ftr', paraXml(paragraph('Footer', field('PAGE'))));
+/** The page number, unless the page has none (`\pagestyle{empty}`). */
+export const pageFooterXml = (numbered: boolean) =>
+  part('ftr', paraXml(paragraph('Footer', numbered ? field('PAGE') : '')));
 
 /** elsarticle's first page: "Preprint submitted to …" and the date. */
 export function firstFooterXml(

@@ -352,6 +352,13 @@ test('page size, margins and the page number come from the class', async () => {
   assert.doesNotMatch(doc, /<w:titlePg\/>/);
 });
 
+test('\\pagestyle{empty}: no page number in Word either', async () => {
+  const { text } = await parts(
+    '\\documentclass{article}\\pagestyle{empty}\\begin{document}x\\end{document}'
+  );
+  assert.doesNotMatch(text('word/footer1.xml'), /PAGE/);
+});
+
 test('elsarticle: front matter, its notes and first-page footer', async () => {
   const { doc, text } = await parts(
     '\\documentclass{elsarticle}\\journal{J}\\date{May}\\begin{document}\\begin{frontmatter}\\title{T}\\author[a]{Ann\\corref{c}}\\ead{a@b.c}\\cortext[c]{Corresponding}\\affiliation[a]{organization={Uni}}\\begin{abstract}Abs.\\end{abstract}\\begin{keyword}k \\sep l\\end{keyword}\\end{frontmatter}\\section{S}Text\\footnote{Real note}\\end{document}'
