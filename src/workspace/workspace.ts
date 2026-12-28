@@ -125,8 +125,12 @@ export class Workspace {
     await this.setActive(id);
   }
 
-  async create(): Promise<void> {
-    await this.add('Untitled', NEW_DOCUMENT_SOURCE);
+  /** A new document, empty unless it is started from some text. */
+  async create(
+    name = 'Untitled',
+    source: string = NEW_DOCUMENT_SOURCE
+  ): Promise<void> {
+    await this.add(name, source);
   }
 
   async importFile(fileName: string, text: string): Promise<void> {

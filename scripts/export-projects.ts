@@ -20,6 +20,7 @@ import { basename, dirname, join } from 'node:path';
 import { buildProject } from '../src/workspace/project.ts';
 import type { ProjectInput } from '../src/workspace/project.ts';
 import { buildArxivPackage } from '../src/submission/arxiv-package.ts';
+import { coverLetter } from '../src/submission/cover-letter.ts';
 import { preflight } from '../src/submission/preflight.ts';
 import { SAMPLE_DOCUMENT } from '../src/store/sample-document.ts';
 import { SAMPLE_REFERENCES } from '../src/store/sample-references.ts';
@@ -96,4 +97,13 @@ for (const input of inputs) {
       problems++;
     }
 }
+// The cover letter the app drafts from a paper (ADR 0047).
+const paper = inputs.find((i) => i.name === 'fixture elsarticle-basic')!;
+const letter = buildProject({
+  name: 'cover letter',
+  source: coverLetter(paper.source, 'Elsevier'),
+  bibFiles: {},
+  images: [],
+});
+for (const f of letter.files) write(join(out, f.path), f.bytes);
 if (problems) process.exit(1);

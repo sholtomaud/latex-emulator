@@ -2,6 +2,7 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { preflight, summary } from './preflight.ts';
+import { counts } from './finding.ts';
 import type { ArxivInput } from './arxiv-package.ts';
 
 const BST = {
@@ -274,5 +275,20 @@ describe('summary', () => {
       '2 problems to fix before you submit, and 2 things to check.'
     );
     assert.strictEqual(of('error'), '1 problem to fix before you submit.');
+  });
+
+  test('names the venue, and counts each kind', () => {
+    assert.strictEqual(
+      summary([], 'ICML 2027'),
+      'Ready for ICML 2027: no problems found.'
+    );
+    const f = { code: '', message: '' };
+    assert.strictEqual(
+      counts([
+        { ...f, severity: 'error' },
+        { ...f, severity: 'info' },
+      ]),
+      '1 to fix, 0 to check, 1 note'
+    );
   });
 });

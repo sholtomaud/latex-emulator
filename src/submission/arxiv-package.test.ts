@@ -1,7 +1,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { buildArxivPackage } from './arxiv-package.ts';
+import { buildArxivPackage, buildVenuePackage } from './arxiv-package.ts';
 import type { ArxivInput } from './arxiv-package.ts';
 
 const bst = (name: string) =>
@@ -135,5 +135,25 @@ describe('buildArxivPackage', () => {
       '00README.json',
     ]);
     assert.deepStrictEqual(p.unusedImages, ['unused.png']);
+  });
+});
+
+describe('buildVenuePackage', () => {
+  const input = {
+    name: 'My Paper',
+    source: paper('Hello.'),
+    bibFiles: {},
+    images: [],
+    bstStyles: BST,
+  };
+  test('named for the venue, without arXiv’s 00README.json', () => {
+    const p = buildVenuePackage(input, 'icml-2027');
+    assert.strictEqual(p.fileName, 'my-paper-icml-2027.zip');
+    assert.deepStrictEqual(paths(p), ['my-paper.tex']);
+  });
+  test('highlights in a file of their own', () => {
+    const p = buildVenuePackage(input, 'elsevier', ['One', 'Two']);
+    assert.deepStrictEqual(paths(p), ['my-paper.tex', 'Highlights.txt']);
+    assert.strictEqual(file(p, 'Highlights.txt'), '• One\n• Two\n');
   });
 });

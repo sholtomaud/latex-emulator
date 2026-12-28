@@ -1,15 +1,33 @@
 <dialog class="arxiv" aria-labelledby="arxiv-title">
-  <h2 class="arxiv-title" id="arxiv-title">arXiv package</h2>
+  <div class="arxiv-heading">
+    <h2 class="arxiv-title" id="arxiv-title">arXiv package</h2>
+    <label class="arxiv-venue-label"
+      >Submit to
+      <select class="arxiv-venue">
+        <option value="arxiv">arXiv</option>
+      </select></label
+    >
+  </div>
   <p class="arxiv-summary" role="status"></p>
+  <p class="arxiv-counts"></p>
+  <p class="arxiv-upload"></p>
   <ul class="arxiv-findings" aria-label="Findings"></ul>
   <h3 class="arxiv-subtitle" id="arxiv-files-title">In the package</h3>
   <ul class="arxiv-files" aria-labelledby="arxiv-files-title"></ul>
   <p class="arxiv-unused"></p>
-  <p class="arxiv-note">
+  <p class="arxiv-note arxiv-note-arxiv">
     Checked against arXiv’s published rules, not by arXiv itself. Look through
     the PDF it makes before you submit.
   </p>
+  <p class="arxiv-note arxiv-note-venue" hidden>
+    Checked against <a target="_blank" rel="noopener">the venue’s own page</a>,
+    read in <span class="arxiv-read"></span>. Rules change: look there before
+    you submit.
+  </p>
   <div class="arxiv-actions">
+    <button type="button" class="arxiv-letter" hidden>
+      Draft a cover letter
+    </button>
     <button type="button" class="arxiv-close">Close</button>
     <button type="button" class="arxiv-download"></button>
   </div>
@@ -17,7 +35,10 @@
     <li class="arxiv-finding">
       <span class="arxiv-kind"></span>
       <span class="arxiv-message"></span>
-      <button type="button" class="arxiv-show">Show</button>
+      <span class="arxiv-finding-actions">
+        <button type="button" class="arxiv-fix"></button>
+        <button type="button" class="arxiv-show">Show</button>
+      </span>
     </li>
   </template>
 </dialog>

@@ -4,12 +4,14 @@ Open work on submission packages, templates, the workbench layout, project impor
 
 ## In progress
 
-- **Submission packages** (#51). Done (ADR 0037): the arXiv package with
-  its `.bbl`, and the pre-flight report. Next: a journal class at a time,
-  each with fixtures; submission packs (a journal's limits and required
-  sections as checks); OpenReview; a cover letter from the abstract.
-  Follow-ups: leave comments out of the packed source, and upload a
-  package to arXiv once to confirm it is accepted.
+- **Submission packages** (#51). Done: the arXiv package with its `.bbl`,
+  and the pre-flight report (ADR 0037); submission packs for Elsevier,
+  ICML, ICLR, NeurIPS and TMLR, pages measured on the real layout, and a
+  cover letter (ADR 0047). Next: a journal class at a time, each with
+  fixtures and its pack (IEEE, ACM, Springer). Follow-ups: compare the page
+  estimate with a PDF made by a venue's own style; read each pack's rules
+  again when its next year is announced; leave comments out of the packed
+  source; and upload a package to arXiv once to confirm it is accepted.
 - **The on-ramp** (roadmap #74, step 2, agreed December 2026), in four
   PRs: ~~import Overleaf and Prism zips~~ (#53, ADR 0028; first because
   Prism deletes its data on shutdown), ~~plain-English errors with
@@ -36,3 +38,12 @@ Open work on submission packages, templates, the workbench layout, project impor
   tree with a context menu for row actions; opening a `.bib` row to show
   its cited entries; make the `BaseComponent` render-once fix upstream in
   `sholtomaud/boba`.
+
+## For AGENTS.md
+
+- §5, `submission/`: also submission packs, one venue's rules as data in
+  `packs/`, checked by `check-pack.ts`, with pages measured by `measure.ts`
+  (ADR 0047). `arxiv-dialog/` is the report for every venue.
+- §11: the Download menu's arXiv report also checks a document against
+  Elsevier's and four machine learning venues' rules, and drafts a cover
+  letter (ADR 0047).

@@ -1,0 +1,182 @@
+import type { CommandNode, EnvironmentNode, Node } from '../latex/ast/nodes.ts';
+import { analyzeDocument } from '../latex/document/structure.ts';
+import { parse } from '../latex/parser/parser.ts';
+import type { Range } from '../latex/source.ts';
+import { walk } from '../render/bibliography.ts';
+import { textOf } from './text.ts';
+
+/**
+ * What a venue's rules are about (ADR 0047): the document's sections, and
+ * its title, authors, abstract, keywords and highlights, wherever the class
+ * puts them. Pure.
+ */
+
+const LEVELS: Record<string, number> = {
+  section: 1,
+  subsection: 2,
+  subsubsection: 3,
+  paragraph: 4,
+  subparagraph: 5,
+};
+
+export interface DocSection {
+  /** 1 for \section, down to 5 for \subparagraph. */
+  level: number;
+  title: string;
+  /** The heading command. */
+  range: Range;
+  /** Everything under it, its subsections included. */
+  nodes: Node[];
+  /** After \appendix. */
+  appendix: boolean;
+}
+
+export interface Outline {
+  /** The body before the first heading. */
+  before: Node[];
+  sections: DocSection[];
+}
+
+const mandatory = (c: CommandNode) =>
+  c.args.find((a) => !a.optional)?.children ?? [];
+
+export function outline(source: string): Outline {
+  const { body } = analyzeDocument(parse(source).root);
+  const before: Node[] = [];
+  const sections: DocSection[] = [];
+  let open: DocSection[] = [];
+  let appendix = false;
+  const start = (level: number, title: string, range: Range) => {
+    open = open.filter((s) => s.level < level);
+    const section = { level, title, range, nodes: [], appendix };
+    sections.push(section);
+    open.push(section);
+  };
+  for (const n of body) {
+    if (n.kind === 'command' && n.name === 'appendix') {
+      appendix = true;
+      open = [];
+      continue;
+    }
+    const references =
+      (n.kind === 'command' && n.name === 'bibliography') ||
+      (n.kind === 'environment' && n.name === 'thebibliography');
+    if (references) {
+      start(1, 'References', n.range);
+      continue;
+    }
+    const level = n.kind === 'command' ? LEVELS[n.name] : undefined;
+    if (!sections.length && !level) before.push(n);
+    // A heading belongs to the sections it is under.
+    for (const s of open)
+      if (level === undefined || s.level < level) s.nodes.push(n);
+    if (n.kind === 'command' && level)
+      start(level, textOf(mandatory(n)).replace(/[.:]$/, ''), n.range);
+  }
+  return { before, sections };
+}
+
+export interface FrontMatter {
+  title: string;
+  titleRange: Range | undefined;
+  authors: string[];
+  /** The \author commands. */
+  authorRanges: Range[];
+  abstract: { text: string; range: Range } | null;
+  keywords: string[] | null;
+  highlights: string[] | null;
+  /** elsarticle's \journal. */
+  journal: string;
+}
+
+/** Marks and notes on a name that aren't part of it. */
+const NOT_NAME = new Set([
+  'thanks',
+  'corref',
+  'fnref',
+  'tnoteref',
+  'footnote',
+  'textsuperscript',
+]);
+
+export function frontMatter(source: string): FrontMatter {
+  const { root } = parse(source);
+  const out: FrontMatter = {
+    title: '',
+    titleRange: undefined,
+    authors: [],
+    authorRanges: [],
+    abstract: null,
+    keywords: null,
+    highlights: null,
+    journal: '',
+  };
+  const named = (nodes: Node[]) =>
+    textOf(
+      nodes.filter((n) => !(n.kind === 'command' && NOT_NAME.has(n.name)))
+    );
+  const environment = (e: EnvironmentNode) => {
+    if (e.name === 'abstract')
+      out.abstract ??= { text: textOf(e.children), range: e.range };
+    else if (e.name === 'keyword')
+      out.keywords ??= split(e.children, 'sep').map(textOf).filter(Boolean);
+    else if (e.name === 'highlights') out.highlights ??= items(e.children);
+  };
+  walk(root.children, (n) => {
+    if (n.kind === 'environment') environment(n);
+    else if (n.kind !== 'command') return;
+    else if (n.name === 'title' && !out.titleRange) {
+      out.title = named(mandatory(n));
+      out.titleRange = n.range;
+    } else if (n.name === 'author') {
+      out.authorRanges.push(n.range);
+      for (const author of split(mandatory(n), 'and')) {
+        // The first line, up to a comma: the rest is an address.
+        const name = named(split(author, '\\')[0]).split(',')[0].trim();
+        if (name) out.authors.push(name);
+      }
+    } else if (n.name === 'journal') out.journal = textOf(mandatory(n));
+  });
+  const { before, sections } = outline(source);
+  out.highlights ??= sectionItems(sections);
+  out.keywords ??= keywordLine([before, ...sections.map((s) => s.nodes)]);
+  return out;
+}
+
+/** The nodes between commands of this name. */
+function split(nodes: Node[], command: string): Node[][] {
+  const parts: Node[][] = [[]];
+  for (const n of nodes)
+    if (n.kind === 'command' && n.name === command) parts.push([]);
+    else parts.at(-1)!.push(n);
+  return parts;
+}
+
+const items = (nodes: Node[]) =>
+  split(nodes, 'item').slice(1).map(textOf).filter(Boolean);
+
+function sectionItems(sections: DocSection[]): string[] | null {
+  const section = sections.find((s) => /^highlights$/i.test(s.title));
+  if (!section) return null;
+  const list = section.nodes.find(
+    (n): n is EnvironmentNode =>
+      n.kind === 'environment' && /^(itemize|enumerate)$/.test(n.name)
+  );
+  return list ? items(list.children) : [];
+}
+
+/** "Keywords: a, b; c", as article has no command for them. */
+function keywordLine(parts: Node[][]): string[] | null {
+  for (const nodes of parts)
+    for (const paragraph of textOf(nodes).split('\n')) {
+      const line = /^key ?words?(?: and phrases)?\s*[:.—–-]\s*(.+)$/i.exec(
+        paragraph
+      );
+      if (line)
+        return line[1]
+          .split(/[,;·]/)
+          .map((k) => k.trim().replace(/\.$/, ''))
+          .filter(Boolean);
+    }
+  return null;
+}

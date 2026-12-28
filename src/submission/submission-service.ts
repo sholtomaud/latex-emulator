@@ -1,51 +1,129 @@
 import { loadBstStyles } from '../render/bst-styles.ts';
+import { ImageUrls } from '../render/image-urls.ts';
 import { bibStore } from '../store/bib-store.ts';
 import { documentStore } from '../store/document-store.ts';
+import { requestEdits } from '../store/editor-bridge.ts';
 import { imageStore } from '../store/image-store.ts';
 import { workspaceStore } from '../store/workspace-store.ts';
+import { readPref, writePref } from '../util/browser-prefs.ts';
 import { downloadBlob } from '../util/download.ts';
 import { zip } from '../util/zip.ts';
-import { buildArxivPackage } from './arxiv-package.ts';
+import { workspaceActions } from '../workspace/workspace-service.ts';
+import { buildArxivPackage, buildVenuePackage } from './arxiv-package.ts';
 import type { ArxivInput, ArxivPackage } from './arxiv-package.ts';
+import { checkPack } from './check-pack.ts';
+import { coverLetter } from './cover-letter.ts';
+import type { Finding } from './finding.ts';
+import { measurePages } from './measure.ts';
+import { frontMatter } from './outline.ts';
+import type { SubmissionPack } from './pack.ts';
+import { findPack } from './packs/index.ts';
 import { preflight } from './preflight.ts';
-import type { Finding } from './preflight.ts';
 
 /**
- * Browser wiring for submission packages (ADR 0037): the open document,
- * its figures and the references library, from the stores. Nothing is sent
- * anywhere; the author uploads the zip to arXiv.
+ * Browser wiring for submission packages (ADR 0037, ADR 0047): the open
+ * document, its figures and the references library, from the stores.
+ * Nothing is sent anywhere; the author uploads the zip.
  */
 
-export interface ArxivReport {
+export interface SubmissionReport {
+  /** The venue's pack; null is arXiv. */
+  pack: SubmissionPack | null;
   package: ArxivPackage;
   findings: Finding[];
 }
 
-/** Build the open document's package and check it; null when none is open. */
-export async function arxivReport(): Promise<ArxivReport | null> {
+const openDocument = () => {
   const { activeId, documents } = workspaceStore.getState();
-  const doc = documents.find((d) => d.id === activeId);
+  return documents.find((d) => d.id === activeId);
+};
+
+const venueKey = (id: string) => `submission-venue:${id}`;
+
+/** The venue last chosen for the open document: a pack's id, or 'arxiv'. */
+export function chosenVenue(): string {
+  const doc = openDocument();
+  const id = doc && readPref(venueKey(doc.id));
+  return id && findPack(id) ? id : 'arxiv';
+}
+
+export function chooseVenue(id: string): void {
+  const doc = openDocument();
+  if (doc) writePref(venueKey(doc.id), id);
+}
+
+/** Build the open document's package and check it; null when none is open. */
+export async function submissionReport(
+  venue: string
+): Promise<SubmissionReport | null> {
+  const doc = openDocument();
   if (!doc) return null;
+  const { files } = imageStore.getState();
   const input: ArxivInput = {
     name: doc.name,
     source: documentStore.getState().source,
     bibFiles: bibStore.getState().sources,
     images: await Promise.all(
-      Object.entries(imageStore.getState().files).map(
-        async ([name, { blob }]) => ({
-          name,
-          bytes: new Uint8Array(await blob.arrayBuffer()),
-        })
-      )
+      Object.entries(files).map(async ([name, { blob }]) => ({
+        name,
+        bytes: new Uint8Array(await blob.arrayBuffer()),
+      }))
     ),
     bstStyles: await loadBstStyles(),
   };
-  return { package: buildArxivPackage(input), findings: preflight(input) };
+  const pack = findPack(venue) ?? null;
+  if (!pack)
+    return {
+      pack,
+      package: buildArxivPackage(input),
+      findings: preflight(input),
+    };
+  const highlights = pack.highlights
+    ? (frontMatter(input.source).highlights ?? [])
+    : [];
+  return {
+    pack,
+    package: buildVenuePackage(input, pack.id, highlights),
+    findings: checkPack(pack, {
+      ...input,
+      measured: pack.pages && (await measure(input, pack)),
+    }),
+  };
+}
+
+async function measure(input: ArxivInput, pack: SubmissionPack) {
+  const urls = new ImageUrls();
+  try {
+    return await measurePages(
+      {
+        source: input.source,
+        bibFiles: input.bibFiles,
+        images: urls.update(imageStore.getState()),
+      },
+      pack.pages?.layout
+    );
+  } finally {
+    urls.clear();
+  }
 }
 
 export async function downloadPackage(pack: ArxivPackage): Promise<void> {
   downloadBlob(
     pack.fileName,
     new Blob([await zip(pack.files, new Date())], { type: 'application/zip' })
+  );
+}
+
+/** Put a finding's text into the document, as one step to undo. */
+export const applyFix = (fix: NonNullable<Finding['fix']>): boolean =>
+  requestEdits([fix.edit]);
+
+/** Start a cover letter from the open paper, as a document of its own. */
+export async function draftCoverLetter(pack: SubmissionPack): Promise<void> {
+  const doc = openDocument();
+  if (!doc) return;
+  await workspaceActions.createFrom(
+    `Cover letter for ${doc.name}`,
+    coverLetter(documentStore.getState().source, pack.name)
   );
 }

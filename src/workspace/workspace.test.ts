@@ -149,6 +149,14 @@ describe('Workspace', () => {
     assert.strictEqual((await repo.get('doc-1'))?.source, 'edited');
   });
 
+  test('create can start from a name and some text', async () => {
+    const { workspace, last } = setup();
+    await workspace.init(SAMPLE);
+    await workspace.create('Cover letter', 'Dear editor');
+    assert.strictEqual(last().activeSource, 'Dear editor');
+    assert.ok(last().documents.some((d) => d.name === 'Cover letter'));
+  });
+
   test('rename trims, keeps names unique, and ignores empty names', async () => {
     const { workspace, last } = setup();
     await workspace.init(SAMPLE);
