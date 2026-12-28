@@ -647,12 +647,20 @@ export const workspaceActions = {
       await images?.deleteDocument(id);
       await folderLinks?.delete(id).catch(() => {});
     }),
-  /** A .tex file, or an Overleaf or Prism project zip (ADR 0028). */
+  /**
+   * A .tex file, an Overleaf or Prism project zip (ADR 0028), or a
+   * co-author's Word file (ADR 0045).
+   */
   importFile: (file: File) =>
     act(async (w) =>
-      /\.zip$/i.test(file.name) || file.type === 'application/zip'
-        ? importProjectZip(w, file)
-        : w.importFile(file.name, await file.text())
+      /\.docx$/i.test(file.name)
+        ? (await import('../docx/word-import-service.ts')).importWordFile(
+            w,
+            file
+          )
+        : /\.zip$/i.test(file.name) || file.type === 'application/zip'
+          ? importProjectZip(w, file)
+          : w.importFile(file.name, await file.text())
     ),
   download: (id?: string) =>
     act((w) => {

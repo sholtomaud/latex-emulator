@@ -14,6 +14,7 @@ import {
   CORE_PROPERTIES,
   contentTypesXml,
   coreXml,
+  customXml,
   documentXml,
   firstFooterXml,
   footnotesXml,
@@ -24,7 +25,11 @@ import {
   stylesXml,
 } from './parts.ts';
 import type { Relation } from './parts.ts';
+import { readBody } from './reader.ts';
+import type { BodyText } from './reader.ts';
 import { Writer } from './writer.ts';
+import { readXml } from './xml-reader.ts';
+import { x } from './xml.ts';
 
 export interface DocxInput {
   /** The document's name, e.g. "A Short Example". */
@@ -37,6 +42,8 @@ export interface DocxInput {
   bstStyles: Record<string, string>;
   lstLanguages: Record<string, LstLanguage>;
   now: Date;
+  /** Names this export in the file, to know it again (ADR 0045). */
+  exportId?: string;
 }
 
 export interface Docx {
@@ -47,13 +54,20 @@ export interface Docx {
   leftOut: string[];
 }
 
-export async function buildDocx(input: DocxInput): Promise<Docx> {
-  const files = new Map<string, { bytes: Uint8Array; info: ImageInfo }>();
+type Files = Map<string, { bytes: Uint8Array; info: ImageInfo }>;
+
+function imageFiles(input: DocxInput): Files {
+  const files: Files = new Map();
   for (const { name, bytes } of input.images) {
     const info = imageInfo(bytes);
     if (info) files.set(name, { bytes, info });
   }
-  const result = renderDocument(input.source, {
+  return files;
+}
+
+const render = (input: DocxInput, files: Files, sources: boolean) =>
+  renderDocument(input.source, {
+    sources,
     today: input.now,
     bibFiles: input.bibFiles,
     bstStyles: input.bstStyles,
@@ -63,6 +77,30 @@ export async function buildDocx(input: DocxInput): Promise<Docx> {
       [...files].map(([name, { info }]) => [name, { url: name, info }])
     ),
   });
+
+/**
+ * The text of the file buildDocx() makes, each part with the source it came
+ * from: what a co-author's copy is compared with (ADR 0045).
+ */
+export function exportedText(input: DocxInput): BodyText {
+  const files = imageFiles(input);
+  const result = render(input, files, true);
+  const writer = new Writer(result.geometry, (name) => {
+    const file = files.get(name);
+    return file && file.info.type !== 'pdf' ? 'rId0' : null;
+  });
+  const wrap = (xml: string) => readXml(x('w:body', {}, xml));
+  const body = wrap(writer.document(result.tree));
+  const { body: paras, notes } = readBody(
+    body,
+    wrap(writer.footnotes.join(''))
+  );
+  return { body: paras, notes };
+}
+
+export async function buildDocx(input: DocxInput): Promise<Docx> {
+  const files = imageFiles(input);
+  const result = render(input, files, false);
 
   const relations: Relation[] = [
     { id: 'rId1', type: 'styles', target: 'styles.xml' },
@@ -108,6 +146,8 @@ export async function buildDocx(input: DocxInput): Promise<Docx> {
     ['word/footer1.xml', pageFooterXml()],
     ['docProps/core.xml', coreXml(result.title || input.name, input.now)],
   ];
+  if (input.exportId)
+    parts.push(['docProps/custom.xml', customXml(input.exportId)]);
   if (firstPageFooter)
     parts.push(['word/footer2.xml', firstFooterXml(firstPageFooter, geometry)]);
 
@@ -127,6 +167,15 @@ export async function buildDocx(input: DocxInput): Promise<Docx> {
         relationsXml([
           { id: 'rId1', type: 'officeDocument', target: 'word/document.xml' },
           { id: 'rId2', type: CORE_PROPERTIES, target: 'docProps/core.xml' },
+          ...(input.exportId
+            ? [
+                {
+                  id: 'rId3',
+                  type: 'custom-properties',
+                  target: 'docProps/custom.xml',
+                },
+              ]
+            : []),
         ]),
       ],
       ...parts,

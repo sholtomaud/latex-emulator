@@ -138,6 +138,45 @@ describe('ChangesController', () => {
     assert.equal(e.c.store.getState().focus, e.changes[0].group);
   });
 
+  test('a co-author’s changes: one undo step, each accepted by itself', async () => {
+    const e = make();
+    await e.open('d', SRC);
+    // As the editor does when it shows a document.
+    e.c.sourceReplaced(SRC, 1);
+    const at = SRC.indexOf('Emergy');
+    assert.equal(
+      e.c.importChanges([
+        {
+          edits: [
+            { start: 0, end: 6, text: 'Heat' },
+            { start: at, end: at + 6, text: 'Entropy' },
+          ],
+          name: 'Jane',
+          at: 5,
+        },
+        { edits: [{ start: 10, end: 14, text: '' }], name: 'Raj', at: 6 },
+      ]),
+      true
+    );
+    assert.equal(e.text, 'Heat is currency. Entropy is memory.');
+    assert.deepEqual(
+      e.changes.map((c) => [c.author, c.name, c.at, c.old]),
+      [
+        ['reviewer', 'Jane', 5, 'Energy'],
+        ['reviewer', 'Raj', 6, 'the '],
+        ['reviewer', 'Jane', 5, 'Emergy'],
+      ]
+    );
+    assert.equal(e.changes[0].group, e.changes[2].group);
+    e.c.reject(e.changes[1].group);
+    assert.equal(e.text, 'Heat is the currency. Entropy is memory.');
+    e.undo();
+    e.undo();
+    assert.equal(e.text, SRC);
+    assert.deepEqual(e.changes, []);
+    assert.equal(e.c.importChanges([]), false);
+  });
+
   test('an edit the user already approved is tracked only while tracking', async () => {
     const e = make();
     await e.open('d', SRC);

@@ -11,11 +11,11 @@ Open work on the preview and PDF, track changes, comments, Word files. How these
 - **Revision pack** (#54, ADR 0044): done. A PDF with the changes since a
   version marked, and a response letter. Workspace backups don't hold the
   letter's points and replies yet.
-- **Word round trip** (#52, ADR 0038): the `.docx` download is done. Next:
-  bring a co-author's tracked changes and comments back as changes and
-  comment threads (needs source positions in the render tree, as #132
-  does). Follow-ups: open a set of exports in Word itself, and send the
-  document's own comments along.
+- **Word round trip** (#52, ADRs 0038 and 0045): done. A co-author's
+  tracked changes and comments come back as changes and comment threads.
+  Follow-ups: try files saved by Word itself, formatting changes, edits to a
+  table's rows and columns, and sending the document's own comments along.
+  Workspace backups don't hold the remembered exports yet.
 
 ## Deferred follow-ups
 
@@ -60,3 +60,5 @@ Open work on the preview and PDF, track changes, comments, Word files. How these
   between two.
 - §5: `src/revision/` is the marked-up PDF and the response letter (ADR 0044);
   `src/convert/symbols.ts` escapes prose for LaTeX.
+- §5: `src/docx/` also reads a `.docx` back (ADR 0045). §11: the same Import
+  button takes a co-author's `.docx`.

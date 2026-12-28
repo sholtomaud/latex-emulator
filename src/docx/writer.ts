@@ -5,7 +5,9 @@
  */
 import { toBp } from '../latex/classes/article.ts';
 import type { ArticleGeometry, SizeName } from '../latex/classes/article.ts';
+import type { Range } from '../latex/source.ts';
 import type { HChild, HElement } from '../render/hnode.ts';
+import { TEXT, joinText, replaceIn, textOf } from '../render/sources.ts';
 import {
   BREAK,
   TAB,
@@ -47,12 +49,17 @@ interface Ctx {
   depth: { itemize: number; enumerate: number };
 }
 
-const isEl = (c: HChild): c is HElement => typeof c !== 'string';
+const isEl = (c: HChild): c is HElement =>
+  typeof c !== 'string' && c.tag !== TEXT;
 const classesOf = (el: HElement) =>
   (el.attrs.class ?? '').split(' ').filter(Boolean);
 const elements = (el: HElement) => el.children.filter(isEl);
 const plain = (c: HChild): string =>
-  isEl(c) ? c.children.map(plain).join('') : c;
+  textOf(c) ?? (c as HElement).children.map(plain).join('');
+
+/** Everything in `xml` that doesn't say where it came from came from `r`. */
+const claimed = (xml: string, r: Range | undefined) =>
+  r ? xml.replace(/<(w:r|m:oMath)>/g, `<$1 src="${r.start}-${r.end}">`) : xml;
 const styleValue = (el: HElement, name: string) =>
   parseFloat(
     new RegExp(`(?:^|; )${name}: (-?[\\d.]+)`).exec(
@@ -67,6 +74,12 @@ function* walk(el: HElement): Generator<HElement> {
     yield* walk(c);
   }
 }
+
+/** A display's cell as Word maths. */
+const mathOf = (cell: HElement) => {
+  const [math] = elements(cell);
+  return claimed(oMath(math), math.range);
+};
 
 const isMark = (el: HElement) =>
   el.tag === 'sup' && classesOf(el).includes('footnote-mark');
@@ -197,6 +210,16 @@ export class Writer {
   }
 
   block(el: HElement, ctx: Ctx): Block[] {
+    const { range } = el;
+    if (!range) return this.blockOf(el, ctx);
+    return this.blockOf(el, ctx).map((b) =>
+      b.kind === 'p'
+        ? { ...b, content: claimed(b.content, range) }
+        : { ...b, xml: claimed(b.xml, range) }
+    );
+  }
+
+  private blockOf(el: HElement, ctx: Ctx): Block[] {
     const cls = classesOf(el);
     const has = (c: string) => cls.includes(c);
     switch (el.tag) {
@@ -309,8 +332,11 @@ export class Writer {
 
   private verbatim(el: HElement, ctx: Ctx): Para {
     const p = this.para('Code', [], ctx);
-    const lines = plain(el).replace(/^\n|\n$/g, '');
-    return { ...p, content: run(text(lines), ctx.props) };
+    const lines = el.children.reduce(joinText, '');
+    return {
+      ...p,
+      content: run(mapped(replaceIn(lines, /^\n|\n$/g, '')), ctx.props),
+    };
   }
 
   private list(el: HElement, ctx: Ctx): Block[] {
@@ -467,7 +493,7 @@ export class Writer {
   ): string {
     return nodes
       .map((n) => {
-        if (!isEl(n)) return run(text(n), props);
+        if (!isEl(n)) return run(mapped(n), props);
         const cls = classesOf(n);
         if (cls.includes('lst-vs')) return run(text('␣'), props);
         if (cls.includes('lst-sp')) {
@@ -553,9 +579,7 @@ export class Writer {
       ...this.para('Equation', [], { ...ctx, align: undefined }),
       content: mathParagraph(content, align),
     });
-    return rows.map((r) =>
-      equation(oMath(elements(r.cells[0])[0]), cellAlign(r.cells[0]))
-    );
+    return rows.map((r) => equation(mathOf(r.cells[0]), cellAlign(r.cells[0])));
   }
 
   /**
@@ -618,7 +642,7 @@ export class Writer {
               ? 'left'
               : 'right';
         return cell(
-          c ? mathParagraph(oMath(elements(c)[0]), align) : '',
+          c ? mathParagraph(mathOf(c), align) : '',
           cols === 1 ? 1 : i
         );
       });
@@ -796,21 +820,24 @@ export class Writer {
     const merged: HChild[] = [];
     for (const c of children) {
       const last = merged.at(-1);
-      if (typeof c === 'string' && typeof last === 'string')
-        merged[merged.length - 1] = last + c;
+      if (last !== undefined && textOf(c) !== null && textOf(last) !== null)
+        merged[merged.length - 1] = joinText(last, c);
       else merged.push(c);
     }
     return merged.map((c) => this.inlineNode(c, props)).join('');
   }
 
   private inlineNode(c: HChild, props: RunProps): string {
-    if (!isEl(c)) {
-      // As in HTML, spaces meeting across elements are one.
-      const t = (this.spaced ? c.replace(/^ +/, '') : c).replace(/ +/g, ' ');
-      if (!t) return '';
-      this.spaced = t.endsWith(' ');
-      return run(text(t), props);
-    }
+    if (isEl(c)) return claimed(this.inlineElement(c, props), c.range);
+    // As in HTML, spaces meeting across elements are one.
+    const t = replaceIn(this.spaced ? replaceIn(c, /^ +/, '') : c, / +/g, ' ');
+    const value = textOf(t)!;
+    if (!value) return '';
+    this.spaced = value.endsWith(' ');
+    return run(mapped(t), props);
+  }
+
+  private inlineElement(c: HElement, props: RunProps): string {
     const cls = classesOf(c);
     const has = (k: string) => cls.includes(k);
     if (c.tag === 'br') {
@@ -982,6 +1009,21 @@ export class Writer {
       )
     );
   }
+}
+
+/** Text as w:t, each part with the source it came from when it has one. */
+function mapped(c: HChild): string {
+  const all = textOf(c)!;
+  const runs = typeof c === 'string' ? [] : (c.runs ?? []);
+  let out = '';
+  let at = 0;
+  for (const r of runs) {
+    out +=
+      text(all.slice(at, r.at)) +
+      text(all.slice(r.at, r.at + r.length), `${r.start}-${r.end}`);
+    at = r.at + r.length;
+  }
+  return out + text(all.slice(at));
 }
 
 /** The label LaTeX gives item `n` at this level (\labelenumi … iv). */

@@ -12,6 +12,7 @@ import {
   groupChanges,
   parseChangeRecord,
   rejectChanges,
+  replaceText,
 } from './changes.ts';
 import type { By, Change, ChangeRecord, TextEdit } from './changes.ts';
 
@@ -207,6 +208,41 @@ export class ChangesController {
   edit(s: Suggestion): boolean {
     const { tracking } = this.store.getState();
     return this.make(s, tracking ? this.by(s, this.deps.newId()) : null);
+  }
+
+  /**
+   * Changes a co-author made elsewhere (ADR 0045): each one waits to be
+   * accepted, all in one undo step. They don't overlap, and are in the
+   * text's offsets. False if they couldn't be made.
+   */
+  importChanges(
+    items: { edits: TextEdit[]; name: string; at: number }[]
+  ): boolean {
+    const state = this.store.getState();
+    const all = items
+      .flatMap((item) => {
+        const by: By = {
+          author: 'reviewer',
+          name: item.name,
+          at: item.at,
+          newId: this.deps.newId,
+          group: this.deps.newId(),
+        };
+        return item.edits.map((edit) => ({ edit, by }));
+      })
+      .sort((a, b) => b.edit.start - a.edit.start);
+    let { changes, source } = state;
+    for (const { edit, by } of all) {
+      changes = applyEdits(changes, source, [edit], by);
+      source = replaceText(source, [edit]);
+    }
+    return (
+      all.length > 0 &&
+      this.run(
+        all.map(({ edit }) => edit),
+        { changes }
+      )
+    );
   }
 
   async accept(group: string): Promise<void> {
