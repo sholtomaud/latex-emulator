@@ -5,6 +5,8 @@ import { PROVIDER_IDS, PROVIDERS } from '../../assistant/providers.ts';
 import { appVault } from '../../storage/app-vault.ts';
 import { rememberWhere } from '../../storage/vault.ts';
 import type { ProviderId } from '../../assistant/providers.ts';
+// Also starts the service: agents are heard whether or not this is open.
+import '../agent-access/agent-access.ts';
 import template from './assistant-setup.html?raw';
 import style from './assistant-setup.css?raw';
 

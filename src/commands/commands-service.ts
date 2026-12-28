@@ -4,6 +4,7 @@
  * the findings the editor shows.
  */
 import { aiUse } from '../ai-use/ai-use-service.ts';
+import type { AiSource } from '../ai-use/provenance.ts';
 import { changes } from '../changes/changes-service.ts';
 import { comments } from '../comments/comments-service.ts';
 import { analyze } from '../latex/analyze.ts';
@@ -56,8 +57,18 @@ function measure(): Layout | null {
     .querySelector<HTMLIFrameElement>('latex-preview iframe')
     ?.contentDocument?.querySelector<HTMLElement>('.latex-document');
   if (!article?.offsetHeight) return null;
+  // Text only, and not mathematics, whose parts sit at many heights.
+  const boxes: DOMRect[] = [];
+  const walker = article.ownerDocument.createTreeWalker(
+    article,
+    NodeFilter.SHOW_TEXT
+  );
   const range = article.ownerDocument.createRange();
-  range.selectNodeContents(article);
+  while (walker.nextNode()) {
+    if (walker.currentNode.parentElement?.closest('math')) continue;
+    range.selectNodeContents(walker.currentNode);
+    boxes.push(...range.getClientRects());
+  }
   const view = article.ownerDocument.defaultView!;
   // --text-height is in points, 96/72 of them to the CSS pixel.
   const page =
@@ -67,10 +78,14 @@ function measure(): Layout | null {
       96) /
     72;
   return {
-    lines: countLines([...range.getClientRects()]),
+    lines: countLines(boxes),
     estimated_pages: page ? Math.ceil(article.offsetHeight / page) : 1,
   };
 }
+
+/** Who the AI-use record says wrote it (ADR 0040). */
+const source = (by: string): AiSource | null =>
+  by ? { provider: 'agent', model: by } : null;
 
 const noted = ({ intent }: PreparedEdit, by: string) =>
   [by, intent].filter(Boolean).join(': ');
@@ -106,7 +121,7 @@ export const appHost: CommandHost = {
   suggest(edit, by) {
     if (uiStore.getState().readOnly) return null;
     const { start, end, text } = edit;
-    const made = aiUse.record({ by: null, via: 'edit' }, () =>
+    const made = aiUse.record({ by: source(by), via: 'edit' }, () =>
       changes.suggest({
         start,
         end,
@@ -123,7 +138,7 @@ export const appHost: CommandHost = {
       end: edit.end,
       text: edit.text,
       author: 'assistant',
-      by: null,
+      by: source(by),
       note: noted(edit, by),
     }),
   async findings(source) {

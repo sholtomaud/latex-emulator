@@ -147,6 +147,8 @@ async function makeEdit(
   args: Infer<typeof EDIT>,
   make: (e: PreparedEdit) => Record<string, unknown> | null
 ) {
+  // So that the page is measured as it was before this edit, not another.
+  await host.findings(openDocument(host).source);
   const edit = await prepareEdit(host, args, args.replacement, args.intent);
   const before = openDocument(host).source;
   const layoutBefore = host.layout();
