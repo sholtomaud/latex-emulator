@@ -219,6 +219,34 @@ test('failures say what to do', async ({ page }) => {
   );
 });
 
+test('Remember ticked before the saved connection has been read stays ticked', async ({
+  page,
+}) => {
+  await fakePasswordManager(page);
+  // A password manager may take its time, or ask the user first.
+  await page.addInitScript(() => {
+    const { get } = navigator.credentials;
+    navigator.credentials.get = async () => {
+      await new Promise((r) => setTimeout(r, 1000));
+      return get.call(navigator.credentials);
+    };
+  });
+  await page.reload();
+  await editorReady(page);
+  await fakePlugin(page, working);
+  await openPanel(page);
+  const remember = panel(page).getByRole('checkbox', {
+    name: /Remember this connection/,
+  });
+  await remember.check();
+  await panel(page).getByRole('button', { name: 'Connect' }).click();
+  await expect(panel(page)).toContainText('Connected to Zotero');
+  await expect(remember).toBeChecked();
+  expect(JSON.parse((await savedPassword(page))!)).toEqual({
+    'zotero-plugin-token': TOKEN,
+  });
+});
+
 test('a remembered connection removed in Zotero is dropped', async ({
   page,
 }) => {
