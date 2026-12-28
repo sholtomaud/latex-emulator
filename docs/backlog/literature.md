@@ -12,7 +12,12 @@ Open work on the .bib library, lookups, Zotero search. How these files work: [ba
   `addItem` (#106); offer `recall_papers` to the assistant and the reviewer
   once the command layer (#92) has landed.
 
+- **Related-work radar** (#76, ADR 0058): done.
+
 ## Deferred follow-ups
+
+- Related work: check DataCite's search in a real browser; compare with the
+  author's own zettels; look in the feeds of #80 first.
 
 - Finding papers: OpenAlex and Semantic Scholar have only been mocked (the
   development sandbox can't reach them). Check in a real browser that both
@@ -30,5 +35,6 @@ Open work on the .bib library, lookups, Zotero search. How these files work: [ba
 - §5: `src/literature/` (finding papers, ADR 0057: the indexes, ranking and
   screening, pure and tested, and its browser wiring) and
   `src/components/literature-search/` (Find papers, in References), and
-  `src/components/paper-recall/` (Ask your papers).
+  `src/components/paper-recall/` (Ask your papers) and
+  `src/components/related-work/` (Related work, ADR 0058).
 - §14, step 6: ✅ Find papers by asking a question (ADR 0057).

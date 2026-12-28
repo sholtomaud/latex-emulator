@@ -30,7 +30,7 @@ const wordsOf = (text: string) =>
  * The words of a question worth searching for: the indexes match words,
  * not questions. Punctuation goes too, as some of it is query syntax.
  */
-export function keywords(question: string): string {
+export function keywords(question: string, most = MAX_WORDS): string {
   const seen = new Set<string>();
   const words = wordsOf(question).filter((w) => {
     const lower = w.toLowerCase();
@@ -38,9 +38,7 @@ export function keywords(question: string): string {
     seen.add(lower);
     return true;
   });
-  return (words.length ? words.slice(0, MAX_WORDS) : wordsOf(question)).join(
-    ' '
-  );
+  return (words.length ? words.slice(0, most) : wordsOf(question)).join(' ');
 }
 
 export interface FindOptions {

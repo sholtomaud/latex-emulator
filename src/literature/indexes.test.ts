@@ -22,6 +22,7 @@ describe('OpenAlex', () => {
           doi: 'https://doi.org/10.1000/abc',
           display_name: 'Light',
           publication_year: 2020,
+          type: 'preprint',
           cited_by_count: 4,
           is_retracted: true,
           authorships: [
@@ -46,6 +47,7 @@ describe('OpenAlex', () => {
     });
     assert.deepEqual(rest, []);
     assert.deepEqual(p, {
+      kind: 'preprint',
       title: 'Light',
       authors: [
         {

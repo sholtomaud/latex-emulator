@@ -13,6 +13,7 @@ import type { Paper } from '../../literature/paper.ts';
 import { bibStore } from '../../store/bib-store.ts';
 import { readPref, writePref } from '../../util/browser-prefs.ts';
 import '../paper-recall/paper-recall.ts';
+import '../related-work/related-work.ts';
 import template from './literature-search.html?raw';
 import style from './literature-search.css?raw';
 
@@ -120,6 +121,7 @@ export class LiteratureSearchComponent extends BaseComponent {
       shortNames(paper.authors),
       paper.year,
       paper.venue,
+      paper.kind,
       paper.citations === null
         ? ''
         : `cited ${paper.citations} time${paper.citations === 1 ? '' : 's'}`,

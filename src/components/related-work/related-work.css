@@ -1,0 +1,157 @@
+/* Related work, in References (ADR 0058). */
+:host {
+  display: block;
+  padding: 0 0.75rem;
+  font-size: 0.8rem;
+}
+
+:host .radar > summary {
+  cursor: pointer;
+  color: var(--boba-text-muted);
+  font-weight: 600;
+  padding: 0.25rem 0;
+}
+
+:host .radar-note,
+:host .radar-status {
+  margin: 0.375rem 0;
+  color: var(--boba-text-muted);
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+:host .radar-status {
+  color: var(--boba-text);
+}
+
+:host .radar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+:host .radar-button {
+  font: inherit;
+  font-size: 0.75rem;
+  padding: 0.125rem 0.5rem;
+  border: 1px solid var(--boba-border);
+  border-radius: 0.25rem;
+  background: var(--boba-bg);
+  color: var(--boba-text);
+  cursor: pointer;
+}
+
+:host .radar-button.primary {
+  border-color: var(--boba-accent);
+  background: var(--boba-accent);
+  color: #fff;
+}
+
+:host .radar-button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+:host .radar-button:focus-visible,
+:host .radar-title:focus-visible,
+:host .radar-stance:focus-visible {
+  outline: 2px solid var(--boba-accent);
+  outline-offset: 1px;
+}
+
+:host .radar-switch,
+:host .radar-stance-label {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin-bottom: 0.375rem;
+}
+
+:host .radar-stance {
+  min-width: 0;
+  font: inherit;
+  padding: 0.125rem 0.25rem;
+  border: 1px solid var(--boba-border);
+  border-radius: 0.25rem;
+  background: var(--boba-bg);
+  color: var(--boba-text);
+}
+
+:host .radar-heading {
+  margin: 0.5rem 0 0.25rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+:host .radar-found,
+:host .radar-materials,
+:host .radar-people-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+:host .radar-item,
+:host .radar-original,
+:host .radar-people {
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--boba-border);
+  overflow-wrap: anywhere;
+}
+
+:host .radar-badge {
+  padding: 0 0.375rem;
+  border: 1px solid #b45309;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+:host .radar-title {
+  display: block;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--boba-text);
+}
+
+:host .radar-meta,
+:host .radar-have {
+  color: var(--boba-text-muted);
+  font-size: 0.75rem;
+}
+
+:host .radar-why,
+:host .radar-text,
+:host .radar-quote {
+  margin: 0.25rem 0;
+  line-height: 1.4;
+}
+
+:host .radar-quote {
+  padding-left: 0.5rem;
+  border-left: 2px solid var(--boba-border);
+  font-style: italic;
+}
+
+:host .radar-person {
+  padding: 0.125rem 0;
+}
+
+:host .radar-status:empty,
+:host .radar-searched:empty,
+:host .radar-badge:empty,
+:host .radar-why:empty,
+:host .radar-have:empty,
+:host .radar-quote[hidden],
+:host .radar-orcid[hidden],
+:host .radar-original[hidden],
+:host .radar-people[hidden],
+:host .radar-button[hidden] {
+  display: none;
+}
+
+:host .radar a[href] {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

@@ -30,6 +30,8 @@ export interface Paper {
   abstract: string;
   citations: number | null;
   retracted: boolean;
+  /** What it is when not an article or a book: 'preprint', 'dataset'. */
+  kind?: string;
   /** The indexes that have it. */
   sources: string[];
 }
@@ -92,7 +94,9 @@ function join(a: Paper, b: Paper): Paper {
   const counts = [a.citations, b.citations].filter((n) => n !== null);
   // Prefer the published article's DOI to its preprint's.
   const preprint = isPreprintDoi(a.doi) && !!b.doi;
+  const kind = a.kind === b.kind ? a.kind : undefined;
   return {
+    ...(kind ? { kind } : {}),
     title: a.title,
     authors: a.authors.length ? a.authors : b.authors,
     year: (preprint ? b.year : a.year) || a.year || b.year,
