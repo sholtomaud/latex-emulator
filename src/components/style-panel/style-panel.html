@@ -1,0 +1,75 @@
+<details class="style">
+  <summary>House style: <span class="style-name"></span></summary>
+  <label class="style-field">
+    Style profile
+    <select class="style-choice"></select>
+  </label>
+  <div class="style-actions">
+    <button type="button" class="style-button style-import">Import…</button>
+    <button type="button" class="style-button style-edit"></button>
+    <button type="button" class="style-button style-export">Export</button>
+    <button type="button" class="style-button style-delete">Delete</button>
+    <input
+      class="style-file"
+      type="file"
+      accept=".json,application/json"
+      aria-label="Style profile file"
+      hidden
+    />
+  </div>
+  <p class="style-status" role="status"></p>
+  <form class="style-form" aria-label="Style profile" hidden>
+    <label class="style-field">
+      Name
+      <input name="name" type="text" maxlength="200" required />
+    </label>
+    <label class="style-field">
+      Words to avoid, one a line (very, or: in order to =&gt; to)
+      <textarea name="banned" rows="4"></textarea>
+    </label>
+    <label class="style-field">
+      Required sections, one a line (Methods / Methodology takes either)
+      <textarea name="sections" rows="3"></textarea>
+    </label>
+    <label class="style-field">
+      Longest sentence, in words
+      <input name="sentenceWords" type="number" min="1" />
+    </label>
+    <label class="style-field">
+      Em dashes per 1,000 words, at most
+      <input name="emDashes" type="number" min="0" step="any" />
+    </label>
+    <label class="style-field">
+      Reference styles, separated by commas (apalike)
+      <input name="bibliographyStyles" type="text" />
+    </label>
+    <label class="style-field">
+      Document class
+      <input name="documentClass" type="text" />
+    </label>
+    <label class="style-field">
+      Class options, separated by commas (12pt, a4paper)
+      <input name="classOptions" type="text" />
+    </label>
+    <label class="style-field">
+      Guidance for the assistant, used by Check the writing
+      <textarea name="guidance" rows="4" maxlength="4000"></textarea>
+    </label>
+    <p class="style-note">
+      The checks switched off below are saved with the profile.
+    </p>
+    <div class="style-actions">
+      <button type="submit" class="style-button">Save style</button>
+      <button type="button" class="style-button style-cancel">Cancel</button>
+    </div>
+  </form>
+  <fieldset class="style-rules">
+    <legend>Checks for this document</legend>
+  </fieldset>
+  <template class="rule-template">
+    <label class="style-rule">
+      <input type="checkbox" />
+      <span></span>
+    </label>
+  </template>
+</details>

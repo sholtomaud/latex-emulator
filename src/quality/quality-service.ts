@@ -19,9 +19,11 @@ import type { Diagnostic } from '../latex/diagnostics.ts';
 import { diagnosticsFor } from '../store/diagnostics-merge.ts';
 import { diagnosticsStore } from '../store/diagnostics-store.ts';
 import { documentStore } from '../store/document-store.ts';
+import { styleStore } from '../store/style-store.ts';
 import { requestEdits, requestReveal } from '../store/editor-bridge.ts';
 import { languageClient } from '../workers/language-service.ts';
 import { clarity } from './checks/clarity.ts';
+import { houseStyle } from './checks/house-style.ts';
 import { notation } from './checks/notation.ts';
 import { numbers } from './checks/numbers.ts';
 import { ModelChecks } from './model-checks.ts';
@@ -148,7 +150,12 @@ async function analysed(source: string): Promise<Diagnostic[]> {
 }
 
 export const modelChecks = new ModelChecks({
-  checks: () => MODEL_CHECKS,
+  checks: () => {
+    const { style } = styleStore.getState();
+    return style?.guidance
+      ? [...MODEL_CHECKS, houseStyle(style)]
+      : MODEL_CHECKS;
+  },
   document: () => ({
     id: comments.store.getState().documentId ?? '',
     source: documentStore.getState().source,

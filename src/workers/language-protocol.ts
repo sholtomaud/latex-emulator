@@ -3,6 +3,8 @@ import type { Diagnostic } from '../latex/diagnostics.ts';
 import { indexLibrary } from '../references/cite-index.ts';
 import type { HunspellDictionary } from '../latex/spell/hunspell.ts';
 import type { CiteEntry } from '../references/cite-index.ts';
+import { readProfile } from '../latex/lint/style.ts';
+import type { StyleProfile } from '../latex/lint/style.ts';
 import type { Section } from '../latex/sections.ts';
 import { applyTextEdits, introduced, repair } from '../quality/repair.ts';
 import type { FlatEdit, Repair } from '../quality/repair.ts';
@@ -17,6 +19,8 @@ import type { FlatEdit, Repair } from '../quality/repair.ts';
  *   sends the entries back: typeahead and hovers match against them on the
  *   main thread, synchronously, because Monaco drops a trigger character
  *   typed while an asynchronous completion request is pending.
+ * - `style` gives the worker the document's house style (ADR 0071); the
+ *   latest text is analysed again with it.
  * - `repair` and `try` carry an id and are always answered (ADR 0050):
  *   the rules' own fixes that hold up, and what a proposed edit would
  *   make worse.
@@ -31,6 +35,12 @@ export interface LibraryRequest {
   type: 'library';
   version: number;
   sources: Record<string, string>;
+}
+
+export interface StyleRequest {
+  type: 'style';
+  /** null: none. */
+  style: StyleProfile | null;
 }
 
 export interface RepairRequest {
@@ -95,6 +105,13 @@ function isLibraryRequest(m: unknown): m is LibraryRequest {
     isRecord(m.sources) &&
     Object.values(m.sources).every((v) => typeof v === 'string')
   );
+}
+
+/** A style with only switches has no name. */
+function readStyle(v: unknown): StyleProfile | undefined {
+  if (!isRecord(v)) return undefined;
+  const profile = readProfile({ ...v, name: v.name || '-' });
+  return profile ? { ...profile, name: String(v.name ?? '') } : undefined;
 }
 
 export function isDiagnosticsResponse(m: unknown): m is DiagnosticsResponse {
@@ -171,17 +188,23 @@ export interface Responder {
 export function createResponder(): Responder {
   let dictionary: HunspellDictionary | undefined;
   let latest: AnalyzeRequest | null = null;
+  let style: StyleProfile | undefined;
   const answer = (m: AnalyzeRequest): DiagnosticsResponse => ({
     type: 'diagnostics',
     version: m.version,
-    ...analyze(m.source, { dictionary }),
+    ...analyze(m.source, { dictionary, style }),
   });
-  const check = (source: string) => analyze(source, { dictionary }).diagnostics;
+  const check = (source: string) =>
+    analyze(source, { dictionary, style }).diagnostics;
   return {
     respond(m) {
       if (isAnalyzeRequest(m)) {
         latest = m;
         return answer(m);
+      }
+      if (isRecord(m) && m.type === 'style') {
+        style = readStyle(m.style);
+        return latest && answer(latest);
       }
       if (isLibraryRequest(m))
         return {
@@ -194,7 +217,7 @@ export function createResponder(): Responder {
         return {
           type: 'repair',
           id: m.id,
-          repair: repair(m.source, (s) => analyze(s).diagnostics),
+          repair: repair(m.source, (s) => analyze(s, { style }).diagnostics),
         };
       if (isTryRequest(m)) {
         const edited = applyTextEdits(

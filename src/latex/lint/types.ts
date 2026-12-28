@@ -1,10 +1,13 @@
 import type { RootNode } from '../ast/nodes.ts';
 import type { Diagnostic, Severity } from '../diagnostics.ts';
+import type { StyleProfile } from './style.ts';
 
 /** What a rule may read besides the tree (AGENTS §8). */
 export interface LintContext {
   /** The whole source the tree was parsed from. */
   source: string;
+  /** The document's house style (ADR 0071), if it has one. */
+  style?: StyleProfile;
 }
 
 export interface LintRuleMeta {

@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { test, expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { editorReady, setSource } from '../support/editor.ts';
@@ -166,4 +167,56 @@ test('Notation table: inserted before the first section, then kept up to date', 
   await expect(table).toContainText('kg');
   await button.click();
   await expect(panel(page)).toContainText('The notation table is up to date.');
+});
+
+test('House style: write a profile, see it checked, switch a check off, and pass it on', async ({
+  page,
+}) => {
+  await start(page);
+  const style = page.locator('style-panel');
+  await style.locator('summary').click();
+  await style.getByRole('button', { name: 'New style' }).click();
+  const form = style.getByRole('form', { name: 'Style profile' });
+  await form.getByLabel('Name').fill('Lab');
+  await form.getByLabel('Words to avoid').fill('simple => plain');
+  await form.getByLabel('Required sections').fill('Ethics\nMethod');
+  await form.getByRole('button', { name: 'Save style' }).click();
+  await expect(style.locator('summary')).toContainText('Lab');
+  const front = section(page, 'Front matter');
+  await expect(front).toContainText('1 warning');
+  await front.locator('summary').click();
+  await expect(front).toContainText('Lab asks for a section called “Ethics”.');
+  const method = section(page, 'Method');
+  await expect(method).toContainText('1 warning');
+  await method.locator('summary').click();
+  await method.getByRole('button', { name: 'Fix: Change to “plain”' }).click();
+  await expect.poll(() => value(page)).toContain('something plain and sound');
+
+  // Off for this document, and remembered.
+  const box = style.getByRole('checkbox', {
+    name: 'Have the sections the style profile requires.',
+  });
+  await box.uncheck();
+  await expect(front).toContainText('Nothing found');
+
+  const download = page.waitForEvent('download');
+  await style.getByRole('button', { name: 'Export' }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toBe('Lab.style.json');
+  const path = await file.path();
+  await page.reload();
+  await editorReady(page);
+  await style.locator('summary').click();
+  await expect(
+    style.getByRole('combobox', { name: 'Style profile' })
+  ).toHaveValue('Lab');
+  await expect(box).not.toBeChecked();
+  await style.getByRole('button', { name: 'Delete' }).click();
+  await expect(style).toContainText('Deleted “Lab”.');
+  await style.locator('input[type=file]').setInputFiles({
+    name: 'Lab.style.json',
+    mimeType: 'application/json',
+    buffer: await readFile(path),
+  });
+  await expect(style).toContainText('Added “Lab”. This document uses it now.');
 });
