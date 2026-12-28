@@ -147,3 +147,28 @@
   outline: 2px solid var(--boba-accent);
   outline-offset: 1px;
 }
+
+:host .check-choice {
+  margin: 0.25rem 0;
+  font-size: 0.75rem;
+}
+
+:host .check-choice summary {
+  cursor: pointer;
+}
+
+:host .check-list {
+  margin: 0.25rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+:host .check-list li {
+  padding: 0.125rem 0;
+}
+
+:host .choice-about {
+  display: block;
+  padding-left: 1.25rem;
+  color: var(--boba-text-muted);
+}

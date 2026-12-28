@@ -20,6 +20,7 @@ const CODES: ReadonlySet<string> = new Set([
 export const notation: ModelCheck = {
   id: 'notation',
   name: 'Notation',
+  about: 'Symbols the rules find suspect',
   mayChangeProtected: true,
   instructions: `You check the notation of an academic text. A program compared its symbols and found something in the passage. You get the passage, what the program found, and other passages that use the same symbols.
 

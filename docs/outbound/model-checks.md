@@ -6,12 +6,16 @@
   document they allowed the assistant to read.
 - **Sends:** one passage at a time, never the whole document at once. An
   answer that fails a check is sent back once with the reason. A passage
-  already checked isn't sent again until it changes.
+  already checked isn't sent again until it changes. The author can switch
+  each of these off under "What to check".
   - Numbers: each passage with numbers, what the rules found in it, and up to
     five tables or other passages it refers to.
   - Notation: each passage with a symbol the rules find suspect, what they
     found, and up to five other passages that use the symbol.
   - Clarity: each paragraph.
+  - Claims: each paragraph, with its section's title. Each paragraph of the
+    abstract and the conclusion goes with the claims found in the rest of
+    the paper, in its own words, up to 150 of them.
   - House style: each paragraph, with the style profile's guidance, when the
     document's profile has any.
-- **Why it is allowed:** ADRs 0050 and 0071.
+- **Why it is allowed:** ADRs 0050, 0063 and 0071.

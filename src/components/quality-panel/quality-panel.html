@@ -11,10 +11,13 @@
   </div>
   <p class="quality-status fix-status" role="status"></p>
   <p class="quality-note">
-    Check the writing asks the assistant’s model about each paragraph, its
-    numbers with the tables it refers to, and suspect symbols. It gets those
-    passages only. Its edits are checked, then wait for you to accept.
+    Check the writing asks the assistant’s model about one passage at a time.
+    Its edits are checked, then wait for you to accept.
   </p>
+  <details class="check-choice">
+    <summary>What to check</summary>
+    <ul class="check-list"></ul>
+  </details>
   <p class="quality-status model-status" role="status"></p>
   <template class="section-template">
     <details class="quality-section">
@@ -27,6 +30,15 @@
       <ul class="findings"></ul>
       <p class="more" hidden></p>
     </details>
+  </template>
+  <template class="choice-template">
+    <li>
+      <label>
+        <input type="checkbox" />
+        <span class="choice-name"></span>
+      </label>
+      <span class="choice-about"></span>
+    </li>
   </template>
   <template class="finding-template">
     <li class="finding">

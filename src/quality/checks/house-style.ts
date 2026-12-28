@@ -9,6 +9,7 @@ import type { ModelCheck } from '../model-checks.ts';
 export const houseStyle = (style: StyleProfile): ModelCheck => ({
   id: 'house-style',
   name: 'House style',
+  about: 'What the style profile’s guidance asks for',
   instructions: `You check one paragraph of an academic text against the house style of the author's supervisor or institution.
 
 <style name="${style.name.replace(/[<>"&]/g, '')}">
