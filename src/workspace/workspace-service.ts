@@ -627,8 +627,19 @@ export const workspaceActions = {
   open: (id: string) => act((w) => w.open(id)),
   create: () => act((w) => w.create()),
   /** Open a new document that starts with this text (a cover letter). */
-  createFrom: (name: string, source: string) =>
-    act((w) => w.create(name, source)),
+  createFrom: (name: string, source: string, { withImages = false } = {}) =>
+    act(async (w) => {
+      const from = workspaceStore.getState().activeId;
+      const files = withImages && from ? await images?.filesOf(from) : [];
+      await w.create(name, source);
+      const id = workspaceStore.getState().activeId;
+      if (!images || !id || !files?.length) return;
+      await images.open(id);
+      for (const file of files)
+        await images.add(file.name, file.bytes as Uint8Array<ArrayBuffer>, {
+          keepPath: true,
+        });
+    }),
   rename: (id: string, name: string) => act((w) => w.rename(id, name)),
   delete: (id: string) =>
     act(async (w) => {

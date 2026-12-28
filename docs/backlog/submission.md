@@ -12,6 +12,12 @@ Open work on submission packages, templates, the workbench layout, project impor
   estimate with a PDF made by a venue's own style; read each pack's rules
   again when its next year is announced; leave comments out of the packed
   source; and upload a package to arXiv once to confirm it is accepted.
+- **Templates and switching format** (#109, ADR 0048). Done: the gallery,
+  switching between article, elsarticle and three venues' style files, and
+  an anonymous copy. Next: a template and a switch for each class as it
+  arrives (#51). Follow-ups: ICML's title page; splitting several names in
+  one `\author`; the preview's pages for `highlights` and
+  `graphicalabstract`.
 - **The on-ramp** (roadmap #74, step 2, agreed December 2026), in four
   PRs: ~~import Overleaf and Prism zips~~ (#53, ADR 0028; first because
   Prism deletes its data on shutdown), ~~plain-English errors with
@@ -47,3 +53,9 @@ Open work on submission packages, templates, the workbench layout, project impor
 - §11: the Download menu's arXiv report also checks a document against
   Elsevier's and four machine learning venues' rules, and drafts a cover
   letter (ADR 0047).
+- §5, add `templates/`: what a document can start from, and switching an
+  open one's format (ADR 0048); and `components/template-dialog/`.
+- §6, elsarticle: `highlights` and `graphicalabstract` are recognised and
+  left out of the preview.
+- §10, **LaTeX projects**: also compiles the cover letter, every template,
+  and every fixture switched to the other class.

@@ -107,6 +107,15 @@ describe('elsarticle (ADR 0018)', () => {
     );
   });
 
+  test('highlights and a graphical abstract are known, and not on the page', () => {
+    const front = FRONT.replace(
+      '\\end{frontmatter}',
+      '\\begin{highlights}\\item A finding\\end{highlights}\\begin{graphicalabstract}A drawing\\end{graphicalabstract}\\end{frontmatter}'
+    );
+    assert.deepEqual(render(front).diagnostics, []);
+    assert.equal(html(front), html(FRONT));
+  });
+
   test('natbib comes with the class: numbers, or authoryear', () => {
     const bib =
       '\\begin{thebibliography}{1}\\bibitem[Odum(1983)]{o} H. T. Odum.\\end{thebibliography}';

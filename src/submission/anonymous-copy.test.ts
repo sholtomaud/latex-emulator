@@ -1,0 +1,36 @@
+import { describe, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { anonymousCopy } from './anonymous-copy.ts';
+import { anonymityFindings } from './anonymity.ts';
+import { parse } from '../latex/parser/parser.ts';
+
+describe('anonymousCopy', () => {
+  test('article: no names, notes or acknowledgements', () => {
+    const copy = anonymousCopy(
+      '\\documentclass{article}\n\\title{T\\thanks{Paid by X.}}\n\\author{Ada\\thanks{Hi} \\and Bo}\n\\begin{document}\n\\maketitle\n\\section{One}\nText.\n\\section*{Acknowledgements}\nWe thank Cy.\n\\subsection{More}\nAnd Di.\n\\section{Two}\nEnd.\n\\end{document}\n'
+    );
+    assert.strictEqual(
+      copy,
+      '\\documentclass{article}\n\\title{T}\n\\author{Anonymous Authors}\n\\begin{document}\n\\maketitle\n\\section{One}\nText.\n\\section{Two}\nEnd.\n\\end{document}\n'
+    );
+  });
+  test('elsarticle: addresses, e-mails and author notes go too', () => {
+    const copy = anonymousCopy(
+      readFileSync('fixtures/elsarticle-basic/input.tex', 'utf8')
+    );
+    assert.doesNotMatch(copy, /Ada|Odum\}|Florida|example\.org|cortext/);
+    assert.strictEqual(copy.match(/\\author/g)!.length, 1);
+    assert.deepStrictEqual(parse(copy).diagnostics, []);
+    assert.deepStrictEqual(anonymityFindings(copy), []);
+  });
+  test('acknowledgements at the end leave the bibliography alone', () => {
+    const copy = anonymousCopy(
+      '\\begin{document}a\n\\section*{Acknowledgments}\nx\n\\bibliographystyle{plain}\n\\bibliography{r}\n\\end{document}'
+    );
+    assert.strictEqual(
+      copy,
+      '\\begin{document}a\n\\bibliographystyle{plain}\n\\bibliography{r}\n\\end{document}'
+    );
+  });
+});

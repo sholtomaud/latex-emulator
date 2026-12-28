@@ -9,6 +9,7 @@ import {
   chosenVenue,
   downloadPackage,
   draftCoverLetter,
+  makeAnonymousCopy,
   submissionReport,
 } from '../../submission/submission-service.ts';
 import type { SubmissionReport } from '../../submission/submission-service.ts';
@@ -53,6 +54,10 @@ export class ArxivDialogComponent extends BaseComponent {
       const pack = this.report?.pack;
       this.dialog.close();
       if (pack) void draftCoverLetter(pack);
+    });
+    this.querySelector('.arxiv-anonymous')!.addEventListener('click', () => {
+      this.dialog.close();
+      void makeAnonymousCopy();
     });
   }
 
@@ -131,6 +136,8 @@ export class ArxivDialogComponent extends BaseComponent {
     }
     this.querySelector<HTMLElement>('.arxiv-letter')!.hidden =
       !pack?.coverLetter;
+    this.querySelector<HTMLElement>('.arxiv-anonymous')!.hidden =
+      !findings.some((f) => /^anonymous\/(authors|ack)/.test(f.code));
     this.querySelector('.arxiv-download')!.textContent = findings.some(
       (f) => f.severity === 'error'
     )
