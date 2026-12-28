@@ -16,6 +16,10 @@ Open work on the preview and PDF, track changes, comments, Word files. How these
   Follow-ups: try files saved by Word itself, formatting changes, edits to a
   table's rows and columns, and sending the document's own comments along.
   Workspace backups don't hold the remembered exports yet.
+- **Accessible output** (#72, ADR 0046): done. Roles and labels for the
+  tagged PDF, an accessible web page, and checks. Follow-ups: row headers in
+  tables, contrast in PDF figures, other languages than English, and PDF/UA,
+  which Chromium's print engine can't reach.
 
 ## Deferred follow-ups
 
@@ -62,3 +66,5 @@ Open work on the preview and PDF, track changes, comments, Word files. How these
   `src/convert/symbols.ts` escapes prose for LaTeX.
 - §5: `src/docx/` also reads a `.docx` back (ADR 0045). §11: the same Import
   button takes a co-author's `.docx`.
+- §5: `src/accessible/` is the page's roles and labels, the accessible web page
+  and its checks (ADR 0046). §6: `\includegraphics` takes `alt={…}`.
