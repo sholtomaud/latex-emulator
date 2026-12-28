@@ -166,6 +166,35 @@ describe('tokenize', () => {
     assert.strictEqual(tok.unterminated, true);
   });
 
+  test('% is part of the address in \\url and \\href, not a comment', () => {
+    for (const [src, text] of [
+      ['\\url{https://a.org/x%20y} on.', ['https://a.org/x', '%', '20y']],
+      ['\\href{a%b}{c}', ['a', '%', 'b', 'c']],
+      ['\\url {a{%}b}', ['a', '%', 'b']],
+    ] as const) {
+      const toks = tokenize(src);
+      assert.ok(toks.every((t) => t.type !== 'comment'));
+      const texts = toks.filter((t) => t.type === 'text').map((t) => t.raw);
+      assert.deepStrictEqual(texts.slice(0, text.length), text);
+      assert.strictEqual(toks.map((t) => t.raw).join(''), src);
+    }
+  });
+
+  test('elsewhere % still starts a comment', () => {
+    for (const src of [
+      '\\url{a} % b',
+      '\\href{a}{b%}',
+      '\\url{a%',
+      '\\url{a%\n\nb}',
+      '\\urls{a%}',
+      '\\url a%b',
+    ])
+      assert.ok(
+        tokenize(src).some((t) => t.type === 'comment'),
+        src
+      );
+  });
+
   test('ranges are UTF-16 offsets that cover the input', () => {
     const src = 'é \\a{b}%c\n$d$';
     const toks = tokenize(src);

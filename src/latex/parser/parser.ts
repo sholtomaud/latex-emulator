@@ -1,4 +1,4 @@
-import { tokenize } from '../lexer/lexer.ts';
+import { ADDRESS, tokenize } from '../lexer/lexer.ts';
 import type { Token } from '../lexer/lexer.ts';
 import type {
   ArgNode,
@@ -46,9 +46,17 @@ interface Context {
   math: boolean;
   /** Inside a key/label/URL argument: specials are literal. */
   raw?: boolean;
+  /** Inside a command's argument, which TeX has read before the command runs. */
+  argument?: boolean;
   /** Innermost environment allows `&`. */
   alignment: boolean;
 }
+
+/** \\url and \\href read their address for themselves. */
+const argumentOf = (node: CommandNode | EnvironmentNode, ctx: Context) =>
+  node.kind === 'command' && ADDRESS.has(node.name)
+    ? ctx
+    : { ...ctx, argument: true };
 
 const CONTROL_WORD = /^[A-Za-z@]+$/;
 
@@ -217,6 +225,21 @@ class Parser {
     switch (t.type) {
       case 'text':
         this.i++;
+        // Only in a web address is % text. As part of another command's
+        // argument TeX has already read it as a comment, and pdflatex stops.
+        if (t.raw === '%' && ctx.argument)
+          this.report(
+            t.range,
+            'syntax/percent-in-url',
+            'Inside another command’s argument, % starts a comment even in a web address, and pdflatex stops here. Write \\% to print it, with \\usepackage{hyperref}.',
+            'error',
+            [
+              {
+                title: 'Write \\% in the address (with hyperref)',
+                edits: [{ range: t.range, text: '\\%' }],
+              },
+            ]
+          );
         return { kind: 'text', value: t.raw, range: t.range };
       case 'space':
         this.i++;
@@ -483,6 +506,7 @@ class Parser {
     /** Mandatory arguments are keys/labels/URLs (see CommandSpec.raw). */
     raw = false
   ) {
+    ctx = argumentOf(node, ctx);
     for (const spec of specs) {
       if (spec === 's') {
         const save = this.i;
@@ -528,6 +552,7 @@ class Parser {
    * argument: TeX only gives optional arguments to commands that define one.
    */
   parseAdjacentArgs(node: CommandNode, ctx: Context) {
+    ctx = argumentOf(node, ctx);
     for (;;) {
       const t = this.peek();
       if (

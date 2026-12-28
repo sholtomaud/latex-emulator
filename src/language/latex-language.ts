@@ -14,6 +14,11 @@ export const latexMonarch: languages.IMonarchLanguage = {
   tokenPostfix: '.latex',
   tokenizer: {
     root: [
+      // First: % is a character in a web address.
+      [
+        /(\\(?:url|nolinkurl|href))([ \t]*)(\{)([^{}]*)(\})/,
+        ['tag', '', 'delimiter.curly', '', 'delimiter.curly'],
+      ],
       [/%.*$/, 'comment'],
       [/\\\[/, { token: 'string.math', next: '@bracketMath' }],
       [/\\\(/, { token: 'string.math', next: '@parenMath' }],

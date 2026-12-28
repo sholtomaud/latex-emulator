@@ -28,6 +28,27 @@ function fixed(src: string, code: string): Record<string, string> {
 const message = (src: string, code: string) =>
   parse(src).diagnostics.find((d) => d.code === code)?.message;
 
+describe('% in a web address', () => {
+  test('is printed, as it is in pdflatex', () => {
+    const r = parse('See \\url{https://a.org/x%20y} for more.');
+    assert.deepEqual(r.diagnostics, []);
+    assert.deepEqual(r.root.children.at(-1)?.kind, 'text');
+  });
+
+  test('in another command’s argument it ends the line: escape it', () => {
+    const src = '\\footnote{See \\url{https://a.org/x%20y}.}';
+    assert.deepEqual(fixed(src, 'syntax/percent-in-url'), {
+      'Write \\% in the address (with hyperref)':
+        '\\footnote{See \\url{https://a.org/x\\%20y}.}',
+    });
+  });
+
+  test('an environment’s body is not an argument', () => {
+    const src = '\\begin{quote}\\url{a%b}\\end{quote}';
+    assert.deepEqual(parse(src).diagnostics, []);
+  });
+});
+
 describe('special characters', () => {
   test('& in text: escape it', () => {
     assert.deepEqual(fixed('Smith & Jones', 'syntax/misplaced-special'), {

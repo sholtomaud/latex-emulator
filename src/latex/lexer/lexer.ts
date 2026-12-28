@@ -40,6 +40,8 @@ const WHITESPACE = /[ \t\r\n]/;
 /** Characters that end a run of plain text (TeX catcodes other than letter/other). */
 const TEXT_STOP = /[\\{}$&#^_~% \t\r\n[\]]/;
 const SPECIALS = new Set(['&', '#', '^', '_', '~']);
+/** url.sty and hyperref read the first argument with % as a character. */
+export const ADDRESS = new Set(['url', 'nolinkurl', 'href']);
 const VERBATIM_ENVS = ['verbatim*', 'verbatim', 'lstlisting'];
 
 /**
@@ -49,6 +51,8 @@ const VERBATIM_ENVS = ['verbatim*', 'verbatim', 'lstlisting'];
 export function tokenize(src: string): Token[] {
   const tokens: Token[] = [];
   let pos = 0;
+  /** The end of the web address we are in: % is a character there. */
+  let addressEnd = 0;
 
   const push = (
     type: TokenType,
@@ -85,6 +89,8 @@ export function tokenize(src: string): Token[] {
         end++; // control symbol: exactly one character
       }
       push('command', start, end, src.slice(start + 1, end));
+      if (ADDRESS.has(src.slice(start + 1, end)))
+        addressEnd = groupEnd(src, end);
     } else if (ch === '{') {
       push('begin-group', start, start + 1);
     } else if (ch === '}') {
@@ -93,6 +99,8 @@ export function tokenize(src: string): Token[] {
       push('math-shift', start, start + 1);
     } else if (SPECIALS.has(ch)) {
       push('special', start, start + 1);
+    } else if (ch === '%' && start < addressEnd) {
+      push('text', start, start + 1);
     } else if (ch === '%') {
       // A comment eats the rest of the line, its newline, and the next
       // line's leading spaces (TeX skips them in state N).
@@ -124,6 +132,24 @@ export function tokenize(src: string): Token[] {
     }
   }
   return tokens;
+}
+
+/**
+ * Where the {…} after `from` ends, or 0 when there is none, or a blank line
+ * comes first: an argument still being typed.
+ */
+function groupEnd(src: string, from: number): number {
+  let i = from;
+  while (/[ \t]/.test(src[i] ?? '')) i++;
+  if (src[i] !== '{') return 0;
+  for (let depth = 0; i < src.length; i++) {
+    const c = src[i];
+    if (c === '\\') i++;
+    else if (c === '{') depth++;
+    else if (c === '}' && --depth === 0) return i;
+    else if (c === '\n' && src[i + 1] === '\n') return 0;
+  }
+  return 0;
 }
 
 type Push = (
