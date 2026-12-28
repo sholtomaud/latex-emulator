@@ -4,6 +4,8 @@ import { lint } from './lint/lint.ts';
 import { spellCheck } from './spell/spell.ts';
 import type { HunspellDictionary } from './spell/hunspell.ts';
 import type { Diagnostic } from './diagnostics.ts';
+import { documentSections } from './sections.ts';
+import type { Section } from './sections.ts';
 
 /**
  * What the language worker computes for a source text (AGENTS §4,
@@ -14,6 +16,8 @@ import type { Diagnostic } from './diagnostics.ts';
  */
 export interface Analysis {
   diagnostics: Diagnostic[];
+  /** The document's top-level parts, for its readiness (ADR 0050). */
+  sections: Section[];
 }
 
 export interface AnalyzeOptions {
@@ -35,5 +39,6 @@ export function analyze(
         ? spellCheck(root, source, options.dictionary)
         : []),
     ],
+    sections: documentSections(root, source),
   };
 }

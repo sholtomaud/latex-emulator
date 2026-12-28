@@ -1,0 +1,37 @@
+<section class="quality" aria-label="Readiness">
+  <h3 class="quality-title">Readiness</h3>
+  <p class="quality-empty">The checks haven’t run yet.</p>
+  <div class="quality-sections"></div>
+  <div class="quality-actions">
+    <button type="button" class="quality-button fix-certain" hidden></button>
+    <button type="button" class="quality-button model-check"></button>
+  </div>
+  <p class="quality-status fix-status" role="status"></p>
+  <p class="quality-note">
+    Check the writing asks the assistant’s model about each paragraph. It gets
+    those paragraphs only. Its edits are checked, then wait for you to accept.
+  </p>
+  <p class="quality-status model-status" role="status"></p>
+  <template class="section-template">
+    <details class="quality-section">
+      <summary>
+        <span class="light" aria-hidden="true"></span>
+        <span class="section-name"></span>
+        <span class="section-light"></span>
+        <span class="section-count"></span>
+      </summary>
+      <ul class="findings"></ul>
+      <p class="more" hidden></p>
+    </details>
+  </template>
+  <template class="finding-template">
+    <li class="finding">
+      <button type="button" class="finding-reveal">
+        <span class="finding-kind"></span>
+        <span class="finding-message"></span>
+        <span class="finding-evidence"></span>
+      </button>
+      <button type="button" class="quality-button finding-fix" hidden></button>
+    </li>
+  </template>
+</section>

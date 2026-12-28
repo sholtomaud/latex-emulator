@@ -1,0 +1,259 @@
+import { describe, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { ModelChecks } from './model-checks.ts';
+import type { ModelCheck } from './model-checks.ts';
+import type { ModelFinding } from './model-findings.ts';
+import { introduced } from './repair.ts';
+import { clarity } from './checks/clarity.ts';
+import { MemoryReviewed } from '../assistant/review/review-controller.ts';
+import type { ChatMessage } from '../assistant/providers.ts';
+import { replaceText } from '../changes/changes.ts';
+import { analyze } from '../latex/analyze.ts';
+import {
+  CommentsController,
+  MemoryThreads,
+} from '../comments/comments-controller.ts';
+
+const P1 =
+  'The model of the system that we ran in 2019 shows that this is stable \\cite{odum}.';
+const P2 =
+  'A second paragraph says quite enough for a reader to follow the argument.';
+const doc = (...p: string[]) =>
+  `\\begin{document}\n${p.join('\n\n')}\n\\end{document}\n`;
+const answer = (...findings: ModelFinding[]) => JSON.stringify({ findings });
+
+async function make(
+  o: {
+    source?: string;
+    checks?: ModelCheck[];
+    problem?: string;
+    worker?: boolean;
+    reply?: (history: ChatMessage[], n: number) => string | Promise<string>;
+  } = {}
+) {
+  let n = 0;
+  let source = o.source ?? doc(P1, P2);
+  let documentId = 'd';
+  const comments = new CommentsController({
+    store: new MemoryThreads(),
+    newId: () => `t${++n}`,
+    now: () => 1,
+  });
+  await comments.openDocument('d', source);
+  const asked: ChatMessage[][] = [];
+  const notes: string[] = [];
+  const edit = (start: number, end: number, text: string) => {
+    source = replaceText(source, [{ start, end, text }]);
+    comments.applyEdits(
+      [{ offset: start, removed: end - start, inserted: text.length }],
+      source
+    );
+  };
+  const checks = new ModelChecks({
+    checks: () => o.checks ?? [clarity],
+    document: () => ({ id: documentId, source }),
+    diagnostics: (s) => analyze(s).diagnostics,
+    comments,
+    suggest: (e, note) => {
+      edit(e.start, e.end, e.text);
+      notes.push(note);
+      return true;
+    },
+    tryEdits: async (s, edits) => {
+      if (o.worker === false) return null;
+      const after = replaceText(s, edits);
+      const found = (x: string) => analyze(x).diagnostics;
+      return introduced(found(s), s, found(after), after);
+    },
+    settled: new MemoryReviewed(),
+    problem: () => o.problem ?? null,
+    ask: async (system, history, signal) => {
+      assert.match(system, /^You check[^]*Answer with one JSON object/);
+      asked.push([...history]);
+      const reply = await (o.reply?.(history, asked.length) ?? answer());
+      if (signal.aborted) throw new Error('aborted');
+      return reply;
+    },
+  });
+  return {
+    checks,
+    comments,
+    asked,
+    notes,
+    source: () => source,
+    change: (from: string, to: string) => {
+      const start = source.indexOf(from);
+      edit(start, start + from.length, to);
+    },
+    close: () => {
+      documentId = 'other';
+      checks.documentChanged('other');
+    },
+    status: () => checks.store.getState().status,
+    threads: () =>
+      comments.store
+        .getState()
+        .threads.map((t) => [t.anchor.quote, t.messages[0].text, t.status]),
+  };
+}
+
+const VAGUE: ModelFinding = {
+  quote: 'this is stable',
+  problem: '“This” could be the model or the system.',
+};
+
+describe('ModelChecks', () => {
+  test('an edit that holds up becomes a suggested change, and is not checked again', async () => {
+    const t = await make({
+      reply: (_h, n) =>
+        n === 1
+          ? answer({ ...VAGUE, replacement: 'the system is stable' })
+          : answer(),
+    });
+    await t.checks.run();
+    assert.equal(t.asked.length, 2);
+    assert.match(t.source(), /shows that the system is stable \\cite\{odum\}/);
+    assert.deepEqual(t.notes, [
+      'Clarity: “This” could be the model or the system.',
+    ]);
+    assert.equal(
+      t.status(),
+      'Checked 2 passages: 1 suggested change, 0 comments.'
+    );
+    await t.checks.run();
+    assert.equal(t.asked.length, 2);
+    assert.match(t.status(), /2 unchanged since the last check/);
+  });
+
+  test('without an edit it is a comment, which a later run resolves once put right', async () => {
+    const t = await make({
+      reply: (h) =>
+        h[0].content.includes('this is stable') ? answer(VAGUE) : answer(),
+    });
+    await t.checks.run();
+    const text = 'Clarity: “This” could be the model or the system.';
+    assert.deepEqual(t.threads(), [['this is stable', text, 'open']]);
+    // Edited but not put right: the comment stays the only one.
+    t.change('2019', '2020');
+    await t.checks.run();
+    assert.equal(t.asked.length, 3);
+    assert.deepEqual(t.threads(), [['this is stable', text, 'open']]);
+    t.change('is stable', 'one is stable');
+    await t.checks.run();
+    t.change('this one', 'the model');
+    await t.checks.run();
+    assert.equal(t.threads()[0][2], 'resolved');
+  });
+
+  test('what fails a check goes back once with the reason, then is dropped', async () => {
+    for (const [bad, why] of [
+      [{ quote: 'not there', problem: 'x' }, /the quote is not in the text/],
+      [{ quote: 'that', problem: 'x' }, /more than once/],
+      [
+        { quote: P1, problem: 'x', replacement: 'It is stable.' },
+        /changes the citations, references and labels/,
+      ],
+      [
+        { quote: 'in 2019', problem: 'x', replacement: 'in 2091' },
+        /changes the numbers/,
+      ],
+      [
+        { quote: 'that we ran', problem: 'x', replacement: 'we ran\\emph{' },
+        /causes a new problem/,
+      ],
+    ] as [ModelFinding, RegExp][]) {
+      const t = await make({ source: doc(P1), reply: () => answer(bad) });
+      const before = t.source();
+      await t.checks.run();
+      assert.equal(t.asked.length, 2);
+      assert.match(t.asked[1].at(-1)!.content, why);
+      assert.equal(t.source(), before);
+      assert.deepEqual(t.threads(), []);
+      assert.match(t.status(), /1 finding failed the checks\./);
+    }
+  });
+
+  test('a corrected answer counts', async () => {
+    const t = await make({
+      source: doc(P1),
+      reply: (_h, n) =>
+        n === 1 ? answer({ ...VAGUE, quote: 'This is stable' }) : answer(VAGUE),
+    });
+    await t.checks.run();
+    assert.equal(t.threads().length, 1);
+    assert.equal(
+      t.status(),
+      'Checked 1 passage: 0 suggested changes, 1 comment.'
+    );
+  });
+
+  test('without the rules to confirm it, an edit is only offered in a comment', async () => {
+    const t = await make({
+      source: doc(P1),
+      worker: false,
+      reply: () => answer({ ...VAGUE, replacement: 'the system is stable' }),
+    });
+    const before = t.source();
+    await t.checks.run();
+    assert.equal(t.source(), before);
+    assert.match(t.threads()[0][1], /Perhaps: the system is stable$/);
+  });
+
+  test('a model that can’t answer in JSON stops the run, saying so', async () => {
+    const t = await make({ reply: () => 'Looks good to me!' });
+    await t.checks.run();
+    assert.equal(t.asked.length, 2);
+    assert.match(t.asked[1].at(-1)!.content, /only the JSON/);
+    assert.match(
+      t.status(),
+      /^Stopped after 0 of 2: the model didn’t answer as asked\./
+    );
+  });
+
+  test('says why it can’t run, and when there is nothing to do', async () => {
+    const t = await make({ problem: 'Add a key.' });
+    await t.checks.run();
+    assert.equal(t.status(), 'Add a key.');
+    const empty = await make({ source: 'Hi.' });
+    await empty.checks.run();
+    assert.equal(empty.status(), 'There is nothing to check yet.');
+  });
+
+  test('Stop keeps what was settled; the rest waits for the next run', async () => {
+    const t = await make({
+      reply: (_h, n) => {
+        if (n === 2) t.checks.stop();
+        return answer();
+      },
+    });
+    await t.checks.run();
+    assert.match(t.status(), /^Stopped after 1 of 2\./);
+    await t.checks.run();
+    assert.equal(t.asked.length, 3);
+    assert.match(t.status(), /^Checked 2 passages/);
+  });
+
+  test('closing the document ends the run without touching the next one', async () => {
+    const t = await make({
+      reply: () => {
+        t.close();
+        return answer(VAGUE);
+      },
+    });
+    await t.checks.run();
+    assert.deepEqual(t.checks.store.getState(), { running: false, status: '' });
+    assert.deepEqual(t.threads(), []);
+  });
+
+  test('a paragraph rewritten while the model reads gets no comment', async () => {
+    const t = await make({
+      source: doc(P1),
+      reply: () => {
+        t.change('that we ran', 'we ran');
+        return answer(VAGUE);
+      },
+    });
+    await t.checks.run();
+    assert.deepEqual(t.threads(), []);
+  });
+});

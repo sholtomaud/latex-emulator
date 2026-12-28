@@ -3,6 +3,9 @@ import type { Diagnostic } from '../latex/diagnostics.ts';
 import { indexLibrary } from '../references/cite-index.ts';
 import type { HunspellDictionary } from '../latex/spell/hunspell.ts';
 import type { CiteEntry } from '../references/cite-index.ts';
+import type { Section } from '../latex/sections.ts';
+import { applyTextEdits, introduced, repair } from '../quality/repair.ts';
+import type { FlatEdit, Repair } from '../quality/repair.ts';
 
 /**
  * Messages between the editor and the language worker (ADR 0026).
@@ -14,6 +17,9 @@ import type { CiteEntry } from '../references/cite-index.ts';
  *   sends the entries back: typeahead and hovers match against them on the
  *   main thread, synchronously, because Monaco drops a trigger character
  *   typed while an asynchronous completion request is pending.
+ * - `repair` and `try` carry an id and are always answered (ADR 0050):
+ *   the rules' own fixes that hold up, and what a proposed edit would
+ *   make worse.
  */
 export interface AnalyzeRequest {
   type: 'analyze';
@@ -27,10 +33,37 @@ export interface LibraryRequest {
   sources: Record<string, string>;
 }
 
+export interface RepairRequest {
+  type: 'repair';
+  id: number;
+  source: string;
+}
+
+export interface TryRequest {
+  type: 'try';
+  id: number;
+  source: string;
+  edits: FlatEdit[];
+}
+
 export interface DiagnosticsResponse {
   type: 'diagnostics';
   version: number;
   diagnostics: Diagnostic[];
+  sections: Section[];
+}
+
+export interface RepairResponse {
+  type: 'repair';
+  id: number;
+  repair: Repair;
+}
+
+export interface TryResponse {
+  type: 'try';
+  id: number;
+  /** The findings the edits would bring. */
+  introduced: Diagnostic[];
 }
 
 export interface LibraryResponse {
@@ -39,7 +72,8 @@ export interface LibraryResponse {
   entries: CiteEntry[];
 }
 
-export type WorkerResponse = DiagnosticsResponse | LibraryResponse;
+export type WorkerResponse =
+  DiagnosticsResponse | LibraryResponse | RepairResponse | TryResponse;
 
 const isRecord = (x: unknown): x is Record<string, unknown> =>
   typeof x === 'object' && x !== null;
@@ -68,7 +102,45 @@ export function isDiagnosticsResponse(m: unknown): m is DiagnosticsResponse {
     isRecord(m) &&
     m.type === 'diagnostics' &&
     typeof m.version === 'number' &&
-    Array.isArray(m.diagnostics)
+    Array.isArray(m.diagnostics) &&
+    Array.isArray(m.sections)
+  );
+}
+
+function isRepairRequest(m: unknown): m is RepairRequest {
+  return (
+    isRecord(m) &&
+    m.type === 'repair' &&
+    typeof m.id === 'number' &&
+    typeof m.source === 'string'
+  );
+}
+
+function isTryRequest(m: unknown): m is TryRequest {
+  return (
+    isRecord(m) &&
+    m.type === 'try' &&
+    typeof m.id === 'number' &&
+    typeof m.source === 'string' &&
+    Array.isArray(m.edits)
+  );
+}
+
+export function isRepairResponse(m: unknown): m is RepairResponse {
+  return (
+    isRecord(m) &&
+    m.type === 'repair' &&
+    typeof m.id === 'number' &&
+    isRecord(m.repair)
+  );
+}
+
+export function isTryResponse(m: unknown): m is TryResponse {
+  return (
+    isRecord(m) &&
+    m.type === 'try' &&
+    typeof m.id === 'number' &&
+    Array.isArray(m.introduced)
   );
 }
 
@@ -102,8 +174,9 @@ export function createResponder(): Responder {
   const answer = (m: AnalyzeRequest): DiagnosticsResponse => ({
     type: 'diagnostics',
     version: m.version,
-    diagnostics: analyze(m.source, { dictionary }).diagnostics,
+    ...analyze(m.source, { dictionary }),
   });
+  const check = (source: string) => analyze(source, { dictionary }).diagnostics;
   return {
     respond(m) {
       if (isAnalyzeRequest(m)) {
@@ -116,6 +189,32 @@ export function createResponder(): Responder {
           version: m.version,
           entries: indexLibrary(m.sources),
         };
+      if (isRepairRequest(m))
+        // Without the dictionary: no rule's fix changes a word.
+        return {
+          type: 'repair',
+          id: m.id,
+          repair: repair(m.source, (s) => analyze(s).diagnostics),
+        };
+      if (isTryRequest(m)) {
+        const edited = applyTextEdits(
+          m.source,
+          m.edits.map(({ start, end, text }) => ({
+            range: { start, end },
+            text,
+          }))
+        );
+        return {
+          type: 'try',
+          id: m.id,
+          introduced: introduced(
+            check(m.source),
+            m.source,
+            check(edited),
+            edited
+          ),
+        };
+      }
       return null;
     },
     setDictionary(d) {

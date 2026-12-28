@@ -1,6 +1,10 @@
 import { Store } from '../core/store.ts';
 import type { Diagnostic } from '../latex/diagnostics.ts';
+import type { Section } from '../latex/sections.ts';
 import type { SourcedDiagnostics } from './diagnostics-merge.ts';
+
+/** The language worker's findings, and the document's parts (ADR 0050). */
+export type LanguageFindings = SourcedDiagnostics & { sections: Section[] };
 
 export interface DiagnosticsState {
   /** The exact source the preview's diagnostics were computed for. */
@@ -11,7 +15,7 @@ export interface DiagnosticsState {
    */
   diagnostics: Diagnostic[];
   /** Syntax and lint findings from the language worker (ADR 0026); null without one. */
-  language: SourcedDiagnostics | null;
+  language: LanguageFindings | null;
 }
 
 /**

@@ -1,10 +1,28 @@
 import type { Diagnostic } from '../latex/diagnostics.ts';
 import type { CiteEntry } from '../references/cite-index.ts';
+import type { Section } from '../latex/sections.ts';
+import type { FlatEdit, Repair } from '../quality/repair.ts';
 import {
   isDiagnosticsResponse,
   isLibraryResponse,
+  isRepairResponse,
+  isTryResponse,
 } from './language-protocol.ts';
-import type { AnalyzeRequest, LibraryRequest } from './language-protocol.ts';
+import type {
+  AnalyzeRequest,
+  LibraryRequest,
+  RepairRequest,
+  RepairResponse,
+  TryRequest,
+  TryResponse,
+} from './language-protocol.ts';
+
+/** What the worker found in a text, and the text's parts. */
+export type ResultListener = (
+  source: string,
+  diagnostics: Diagnostic[],
+  sections: Section[]
+) => void;
 
 /** Just what we use of a Worker, so the client is tested without one. */
 export interface WorkerLike {
@@ -21,17 +39,21 @@ export interface WorkerLike {
  */
 export class LanguageClient {
   private worker: WorkerLike | null;
-  private onResult: (source: string, diagnostics: Diagnostic[]) => void;
+  private onResult: ResultListener;
   private version = 0;
   private source: string | null = null;
   private library: Record<string, string> | null = null;
   private libraryVersion = 0;
   private index: CiteEntry[] | null = null;
 
-  constructor(
-    worker: WorkerLike,
-    onResult: (source: string, diagnostics: Diagnostic[]) => void
-  ) {
+  /** Questions waiting for their answer, by id; null: there won't be one. */
+  private waiting = new Map<
+    number,
+    (answer: RepairResponse | TryResponse | null) => void
+  >();
+  private lastId = 0;
+
+  constructor(worker: WorkerLike, onResult: ResultListener) {
     this.worker = worker;
     this.onResult = onResult;
     worker.addEventListener('message', (e) => this.receive(e.data));
@@ -66,9 +88,38 @@ export class LanguageClient {
     return this.index;
   }
 
+  /** The rules' own fixes that hold up (ADR 0050); null without a worker. */
+  async repair(source: string): Promise<Repair | null> {
+    const answer = await this.ask({ type: 'repair', source });
+    return answer?.type === 'repair' ? answer.repair : null;
+  }
+
+  /** The findings these edits would bring; null without a worker. */
+  async tryEdits(
+    source: string,
+    edits: FlatEdit[]
+  ): Promise<Diagnostic[] | null> {
+    const answer = await this.ask({ type: 'try', source, edits });
+    return answer?.type === 'try' ? answer.introduced : null;
+  }
+
+  private ask(
+    question: Omit<RepairRequest, 'id'> | Omit<TryRequest, 'id'>
+  ): Promise<RepairResponse | TryResponse | null> {
+    const { worker } = this;
+    if (!worker) return Promise.resolve(null);
+    const id = ++this.lastId;
+    return new Promise((resolve) => {
+      this.waiting.set(id, resolve);
+      worker.postMessage({ ...question, id });
+    });
+  }
+
   dispose(): void {
     this.worker?.terminate();
     this.worker = null;
+    for (const resolve of this.waiting.values()) resolve(null);
+    this.waiting.clear();
   }
 
   private receive(data: unknown): void {
@@ -76,8 +127,13 @@ export class LanguageClient {
       if (data.version === this.libraryVersion) this.index = data.entries;
       return;
     }
+    if (isRepairResponse(data) || isTryResponse(data)) {
+      this.waiting.get(data.id)?.(data);
+      this.waiting.delete(data.id);
+      return;
+    }
     if (!isDiagnosticsResponse(data)) return;
     if (data.version !== this.version || this.source === null) return;
-    this.onResult(this.source, data.diagnostics);
+    this.onResult(this.source, data.diagnostics, data.sections);
   }
 }
