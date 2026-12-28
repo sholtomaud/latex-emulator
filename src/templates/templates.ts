@@ -28,6 +28,7 @@ export const FORMATS: { id: Format; name: string; pack?: string }[] = [
   { id: 'IEEEtran', name: 'IEEE journal (IEEEtran)', pack: 'ieee' },
   { id: 'acmart', name: 'ACM journal (acmart)', pack: 'acm' },
   { id: 'revtex4-2', name: 'Physical Review (revtex4-2)', pack: 'aps' },
+  { id: 'apa7', name: 'APA Style manuscript (apa7)', pack: 'apa' },
   { id: 'iclr2027_conference', name: 'ICLR 2027', pack: 'iclr-2027' },
   { id: 'neurips_2026', name: 'NeurIPS 2026', pack: 'neurips-2026' },
   { id: 'tmlr', name: 'TMLR', pack: 'tmlr' },
@@ -350,6 +351,51 @@ ${sections}
 \end{document}
 `;
 
+const apa = (
+  options: string,
+  who: string
+) => String.raw`\documentclass[${options},natbib]{apa7}
+
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{booktabs}
+
+\title{[Title]}
+${who}
+\abstract{[The problem, the participants, the method, the findings and what
+they mean, in 250 words at most.]}
+\keywords{[first], [second], [third]}
+
+\begin{document}
+\maketitle
+
+[What is the problem, and why does it matter? The introduction has no heading
+of its own.]
+
+\section{Method}
+
+\subsection{Participants}
+[Who took part, how they were chosen, and how many.]
+
+\subsection{Measures}
+[What you measured, and how.]
+
+\subsection{Transparency and Openness}
+[How the sample size was decided, what was left out, and where the data, code
+and materials are.]
+
+\section{Results}
+[What did you find?]
+
+\section{Discussion}
+[What does it mean, and what are its limits?]
+
+% To cite, add references in the References view, then uncomment this:
+% \bibliography{references}
+
+\end{document}
+`;
+
 const venue = (
   style: string,
   after: string
@@ -556,6 +602,39 @@ after the references.]
 `
     ),
     pack: 'aps',
+  },
+  {
+    id: 'apa-manuscript',
+    name: 'APA manuscript',
+    group: 'Conferences and journals',
+    description:
+      'apa7: APA Style, 7th edition, double-spaced for a journal. Tables and figures go at the end.',
+    source: apa(
+      'man',
+      String.raw`\shorttitle{[Short title, 50 characters at most]}
+\authorsnames[1,2]{[First Author], [Second Author]}
+\authorsaffiliations{{[Department, University]}, {[Department, University]}}
+\authornote{[Who paid, and any conflicts of interest.]
+
+Correspondence concerning this article should be addressed to [First Author],
+[address]. Email: [e-mail]}`
+    ),
+    pack: 'apa',
+  },
+  {
+    id: 'apa-student',
+    name: 'APA student paper',
+    group: 'Papers',
+    description:
+      'apa7’s stu option: the course and the date it is due on the title page, tables and figures in the text.',
+    source: apa(
+      'stu,floatsintext',
+      String.raw`\authorsnames{[Your name]}
+\authorsaffiliations{{[Department, University]}}
+\course{[Course number: Course name]}
+\professor{[Instructor]}
+\duedate{[Date]}`
+    ),
   },
   ...GRANTS,
   ...TENDERS,

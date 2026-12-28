@@ -1,4 +1,5 @@
 import type { CommandNode, EnvironmentNode, Node } from '../latex/ast/nodes.ts';
+import { csv } from '../latex/classes/apa7.ts';
 import { analyzeDocument } from '../latex/document/structure.ts';
 import { parse } from '../latex/parser/parser.ts';
 import type { Range } from '../latex/source.ts';
@@ -173,6 +174,12 @@ export function frontMatter(source: string): FrontMatter {
     else if (n.name === 'title' && !out.titleRange) {
       out.title = named(mandatory(n));
       out.titleRange = n.range;
+    } else if (n.name === 'abstract') {
+      // apa7's.
+      out.abstract ??= { text: textOf(mandatory(n)), range: n.range };
+    } else if (n.name === 'authorsnames') {
+      out.authorRanges.push(n.range);
+      out.authors.push(...csv(mandatory(n)).map(named));
     } else if (n.name === 'author') {
       out.authorRanges.push(n.range);
       for (const author of split(mandatory(n), 'and')) {

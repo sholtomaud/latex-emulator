@@ -9,7 +9,9 @@ import { runBibtex } from '../latex/bibtex/bibtex.ts';
 import { keyText, toLatex } from '../latex/ast/to-latex.ts';
 import { packageOptions, plainText } from '../latex/document/structure.ts';
 import type { DocumentClass } from '../latex/document/structure.ts';
+import { apaOptions } from '../latex/classes/apa7.ts';
 import { revtexNotes, revtexOptions } from '../latex/classes/revtex.ts';
+import { plainApacite } from '../latex/bibtex/apacite.ts';
 import type { CommandNode, EnvironmentNode, Node } from '../latex/ast/nodes.ts';
 import type { Diagnostic, DiagnosticFix } from '../latex/diagnostics.ts';
 import { parseBibitemLabel } from './natbib.ts';
@@ -93,6 +95,11 @@ export function scanCitations(
     else if (n.name === 'bibliographystyle') scan.style ??= n;
     else if (n.name === 'bibliography') scan.bibliography ??= n;
   });
+  if (
+    documentClass?.name === 'apa7' &&
+    apaOptions(documentClass.options).natbib
+  )
+    scan.classStyle = 'apacite';
   if (revtex && documentClass) {
     scan.classStyle = 'apsrev4-2';
     if (scan.bibliography) {
@@ -138,9 +145,11 @@ export function natbibPackageOptions(nodes: Node[]): string[] | null {
  * \providecommand set-up before the first \bibitem, and \penalty0 (a line
  * break opportunity, which the browser finds by itself). ACM's style names
  * each URL before it prints it (\urldef\tempurl); APS's writes a link to
- * nowhere where an entry has none. A link is its text.
+ * nowhere where an entry has none. A link is its text. apacite's commands
+ * become what they print.
  */
-export function cleanBbl(bbl: string): string {
+export function cleanBbl(written: string): string {
+  const bbl = plainApacite(written);
   const begin = bbl.search(/\\begin\{thebibliography\}\{[^}]*\}/);
   if (begin === -1) return '';
   const head = /^\\begin\{thebibliography\}\{[^}]*\}/.exec(

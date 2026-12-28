@@ -78,7 +78,7 @@ describe('articleGeometry (values in TeX pt, from size1x.clo)', () => {
     );
     const g12 = articleGeometry({ size: 12, paper: 'letterpaper' });
     assert.strictEqual(g12.textWidth, 390);
-    assert.strictEqual(g12.parindent, 18); // 1.5em of 12pt
+    assert.strictEqual(g12.parindent, 17.62488); // 1.5em of cmr12
   });
 
   test('10pt letter \\textheight is the classic 550pt (45 lines + topskip)', () => {

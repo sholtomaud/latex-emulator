@@ -112,3 +112,44 @@ describe('author–year details', () => {
     assert.deepStrictEqual(r.undefinedKeys, ['x']);
   });
 });
+
+describe('apacite’s labels, with natbib’s longnamesfirst and sort', () => {
+  // What pdflatex prints with \documentclass[natbib]{apa7}.
+  const library: Record<string, BibLabel> = Object.fromEntries(
+    [
+      ['a', '{Brown\\ \\BBA {} Ulgiati}(2004){Brown\\ \\BBA {} Ulgiati}'],
+      ['h', '{Hall\\ et al.}(2014){Hall, Lambert,\\ \\BBA {} Balogh}'],
+      ['p1', '{Odum}(1955a){Odum}'],
+      ['p2', '{Odum}(1955b){Odum}'],
+    ].map(([k, l], i) => [k, parseBibitemLabel(l, k, i + 1)])
+  );
+  const options = natbibOptions(['longnamesfirst', 'sort'], 'apacite');
+  const say = (command: string, keys: string[], cited?: Set<string>) =>
+    formatCitation(
+      { command, star: false, notes: [], keys },
+      new Map(Object.entries(library)),
+      'natbib',
+      options,
+      undefined,
+      cited
+    ).latex;
+
+  test('all the names the first time, whichever command', () => {
+    const cited = new Set<string>();
+    assert.strictEqual(
+      say('citet', ['h'], cited),
+      '{Hall, Lambert,\\ and Balogh} (2014)'
+    );
+    assert.strictEqual(say('citep', ['H'], cited), '({Hall\\ et al.}, 2014)');
+  });
+  test('"&" in brackets and "and" in the text', () => {
+    assert.strictEqual(say('citep', ['a']), '({Brown\\ \\& Ulgiati}, 2004)');
+    assert.strictEqual(say('citeauthor', ['a']), '{Brown\\ and Ulgiati}');
+  });
+  test('in the order of the references', () => {
+    assert.strictEqual(
+      say('citep', ['p2', 'p1', 'a', 'x']),
+      '({Brown\\ \\& Ulgiati}, 2004; {Odum}, 1955a, 1955b; \\textbf{?})'
+    );
+  });
+});

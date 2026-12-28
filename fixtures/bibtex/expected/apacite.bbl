@@ -1,0 +1,502 @@
+\providecommand{\noopsort}[1]{}
+\begin{thebibliography}{}
+
+\bibitem [\protect \citeauthoryear {%
+Anon}{%
+Anon}{%
+{\protect \APACyear {1999}}%
+}]{%
+anon_booklet_1999}
+\APACinsertmetastar {%
+anon_booklet_1999}%
+\APACrefbtitle {An Anonymous Booklet.} {An anonymous booklet.}
+\newblock
+\APACrefYearMonthDay{1999}{}{}.
+\newblock
+\APAChowpublished {Distributed at the conference}.
+\PrintBackRefs{\CurrentBib}
+
+\bibitem [\protect \citeauthoryear {%
+Aristotle%
+}{%
+Aristotle%
+}{%
+{\protect \APACyear {-350}}%
+}]{%
+aristotle_physics}
+\APACinsertmetastar {%
+aristotle_physics}%
+\begin{APACrefauthors}%
+Aristotle.%
+\end{APACrefauthors}%
+\unskip\
+\newblock
+\APACrefYearMonthDay{-350}{}{}.
+\newblock
+\APACrefbtitle {Physics.} {Physics.}
+\newblock
+\APACrefnote{Manuscript}
+\PrintBackRefs{\CurrentBib}
+
+\bibitem [\protect \citeauthoryear {%
+Brown%
+\ \BBA {} Ulgiati%
+}{%
+Brown%
+\ \BBA {} Ulgiati%
+}{%
+{\protect \APACyear {2004}}%
+}]{%
+brown_emergy_2004}
+\APACinsertmetastar {%
+brown_emergy_2004}%
+\begin{APACrefauthors}%
+Brown, M\BPBI T.%
+\BCBT {}\ \BBA {} Ulgiati, S.%
+\end{APACrefauthors}%
+\unskip\
+\newblock
+\APACrefYearMonthDay{2004}{{\APACmonth{05}}}{}.
+\newblock
+{\BBOQ}\APACrefatitle {Energy quality, emergy, and transformity: {H.T.}
+  {Odum}'s contributions to quantifying and understanding systems} {Energy
+  quality, emergy, and transformity: {H.T.} {Odum}'s contributions to
+  quantifying and understanding systems}.{\BBCQ}
+\newblock
+\APACjournalVolNumPages{Ecological Modelling}{178}{1--2}{201--213}.
+\newblock
+\begin{APACrefDOI} \doi{10.1016/j.ecolmodel.2003.12.032} \end{APACrefDOI}
+\PrintBackRefs{\CurrentBib}
+
+\bibitem [\protect \citeauthoryear {%
+de~la Fontaine%
+}{%
+de~la Fontaine%
+}{%
+{\protect \APACyear {1668}}%
+}]{%
+fontaine_fables_1668}
+\APACinsertmetastar {%
+fontaine_fables_1668}%
+\begin{APACrefauthors}%
+de~la Fontaine, J.%
+\end{APACrefauthors}%
+\unskip\
+\newblock
+\APACrefYear{1668}.
+\newblock
+\APACrefbtitle {Fables Choisies} {Fables choisies}\ (\PrintOrdinal{first}\
+  \BEd, \BVOL~1).
+\newblock
+\APACaddressPublisher{Paris}{Claude Barbin}.
+\PrintBackRefs{\CurrentBib}
+
+\bibitem [\protect \citeauthoryear {%
+Doe%
+}{%
+Doe%
+}{%
+{\protect \APACyear {2014}}%
+}]{%
+crossref_paper_2014}
+\APACinsertmetastar {%
+crossref_paper_2014}%
+\begin{APACrefauthors}%
+Doe, J.%
+\end{APACrefauthors}%
+\unskip\
+\newblock
+\APACrefYearMonthDay{2014}{}{}.
+\newblock
+{\BBOQ}\APACrefatitle {A Paper Inheriting Its Proceedings} {A paper inheriting
+  its proceedings}.{\BBCQ}
+\newblock
+\BIn{} J.~Smith\ \BBA {} J.~Doe\ (\BEDS), (\BPGS\ 5--9).
+\newblock
+\APACaddressPublisher{}{Energy Press}.
+\PrintBackRefs{\CurrentBib}
+
+\bibitem [\protect \citeauthoryear {%
+{\'e}tienne {\v{S}}koda%
+\ \protect \BOthers {.}}{%
+{\'e}tienne {\v{S}}koda%
+\ \protect \BOthers {.}}{%
+{\protect \APACyear {1750}}%
+}]{%
+von_cases}
+\APACinsertmetastar {%
+von_cases}%
+\begin{APACrefauthors}%
+{\'e}tienne {\v{S}}koda, J.%
+, {de}~Gaulle, C.%
+, Beethoven, L\BPBI v.%
+, d'Alembert, J\BPBI l\BPBI R.%
+, Charles Louis~de Secondat, B\BPBI d\BPBI M.%
+\BCBL {}\ \BBA {} Dickens, {\relax Ch}.%
+\end{APACrefauthors}%
+\unskip\
+\newblock
+\APACrefYearMonthDay{1750}{}{}.
+\newblock
+\APACrefbtitle {Von Cases.} {Von cases.}
+\PrintBackRefs{\CurrentBib}
+
+\bibitem [\protect \citeauthoryear {%
+Hall%
+, Lambert%
+\BCBL {}\ \BBA {} Balogh%
+}{%
+Hall%
+\ \protect \BOthers {.}}{%
+{\protect \APACyear {2014}}%
+}]{%
+hall_energy_2014}
+\APACinsertmetastar {%
+hall_energy_2014}%
+\begin{APACrefauthors}%
+Hall, C\BPBI A\BPBI S.%
+, Lambert, J\BPBI G.%
+\BCBL {}\ \BBA {} Balogh, S\BPBI B.%
+\end{APACrefauthors}%
+\unskip\
+\newblock
+\APACrefYearMonthDay{2014}{}{}.
+\newblock
+{\BBOQ}\APACrefatitle {{EROI} of different fuels and the implications for
+  society} {{EROI} of different fuels and the implications for society}.{\BBCQ}
+\newblock
+\BIn{} J.~Smith\ \BBA {} J.~Doe\ (\BEDS), \APACrefbtitle {Proceedings of the
+  Energy Policy Workshop} {Proceedings of the energy policy workshop}\
+  (\BPG~141-152).
+\newblock
+\begin{APACrefURL} \url{https://example.org/eroi} \end{APACrefURL}
+\PrintBackRefs{\CurrentBib}
+
+\bibitem [\protect \citeauthoryear {%
+King%
+}{%
+King%
+}{%
+{\protect \APACyear {1963}}%
+}]{%
+king_letter_1963}
+\APACinsertmetastar {%
+king_letter_1963}%
+\begin{APACrefauthors}%
+King, M\BPBI L., Jr.%
+\end{APACrefauthors}%
+\unskip\
+\newblock
+\APACrefYearMonthDay{1963}{{\APACmonth{04}}}{}.
+\newblock
+\APACrefbtitle {Letter from {Birmingham} Jail.} {Letter from {Birmingham}
+  jail.}
+\newblock
+\APAChowpublished {Pamphlet}.
+\newblock
+\APACrefnote{Widely reprinted}
+\PrintBackRefs{\CurrentBib}
+
+\bibitem [\protect \citeauthoryear {%
+Li%
+}{%
+Li%
+}{%
+{\protect \APACyear {2015}}%
+}]{%
+li_masters_2015}
+\APACinsertmetastar {%
+li_masters_2015}%
+\begin{APACrefauthors}%
+Li, W.%
+\end{APACrefauthors}%
+\unskip\
+\newblock
+\APACrefYear{2015}.
+\unskip\
+\newblock
+\APACrefbtitle {Short Names in Bibliographies} {Short names in bibliographies}\
+  \APACtypeAddressSchool {{MSc} thesis}{}{}.
+\unskip\
+\newblock
+\APACaddressSchool {}{MIT}.
+\PrintBackRefs{\CurrentBib}
+
+\bibitem [\protect \citeauthoryear {%
+Ng%
+, Jordan%
+\BCBL {}\ \protect \BOthers {.}}{%
+Ng%
+\ \protect \BOthers {.}}{%
+{\protect \APACyear {2012}}%
+}]{%
+ng_chapter_2012}
+\APACinsertmetastar {%
+ng_chapter_2012}%
+\begin{APACrefauthors}%
+Ng, A\BPBI Y.%
+, Jordan, M\BPBI I.%
+\BCBL {}\ \BOthersPeriod {.}\end{APACrefauthors}%
+\unskip\
+\newblock
+\APACrefYearMonthDay{2012}{}{}.
+\newblock
+{\BBOQ}\APACrefatitle {A Chapter on Learning} {A chapter on learning}.{\BBCQ}
+\newblock
+\BIn{} J\BHBI P.~Sartre\ (\BED), \APACrefbtitle {Advances in Learning}
+  {Advances in learning}\ (\BPGS\ 1--20).
+\newblock
+\APACaddressPublisher{}{Springer}.
+\PrintBackRefs{\CurrentBib}
+
+\bibitem [\protect \citeauthoryear {%
+Odum%
+}{%
+Odum%
+}{%
+{\protect \APACyear {1996}}%
+}]{%
+odum_energy_1996}
+\APACinsertmetastar {%
+odum_energy_1996}%
+\begin{APACrefauthors}%
+Odum, H\BPBI T.%
+\end{APACrefauthors}%
+\unskip\
+\newblock
+\APACrefYear{1996}.
+\newblock
+\APACrefbtitle {Environmental Accounting: {Emergy} and Environmental Decision
+  Making} {Environmental accounting: {Emergy} and environmental decision
+  making}.
+\newblock
+\APACaddressPublisher{New York}{John Wiley \& Sons}.
+\PrintBackRefs{\CurrentBib}
+
+\bibitem [\protect \citeauthoryear {%
+Odum%
+\ \BBA {} Pinkerton%
+}{%
+Odum%
+\ \BBA {} Pinkerton%
+}{%
+{\protect \APACyear {1955}}%
+{\protect \APACexlab {{\protect \BCnt {1}}}}}]{%
+odum_maximum_1955b}
+\APACinsertmetastar {%
+odum_maximum_1955b}%
+\begin{APACrefauthors}%
+Odum, H\BPBI T.%
+\BCBT {}\ \BBA {} Pinkerton, R\BPBI C.%
+\end{APACrefauthors}%
+\unskip\
+\newblock
+\APACrefYearMonthDay{1955{\protect \BCnt {1}}}{}{}.
+\newblock
+{\BBOQ}\APACrefatitle {A second 1955 paper} {A second 1955 paper}.{\BBCQ}
+\newblock
+\APACjournalVolNumPages{American Scientist}{}{}{}.
+\PrintBackRefs{\CurrentBib}
+
+\bibitem [\protect \citeauthoryear {%
+Odum%
+\ \BBA {} Pinkerton%
+}{%
+Odum%
+\ \BBA {} Pinkerton%
+}{%
+{\protect \APACyear {1955}}%
+{\protect \APACexlab {{\protect \BCnt {2}}}}}]{%
+odum_maximum_1955}
+\APACinsertmetastar {%
+odum_maximum_1955}%
+\begin{APACrefauthors}%
+Odum, H\BPBI T.%
+\BCBT {}\ \BBA {} Pinkerton, R\BPBI C.%
+\end{APACrefauthors}%
+\unskip\
+\newblock
+\APACrefYearMonthDay{1955{\protect \BCnt {2}}}{}{}.
+\newblock
+{\BBOQ}\APACrefatitle {Time's speed regulator: the optimum efficiency for
+  maximum power output in physical and biological systems} {Time's speed
+  regulator: the optimum efficiency for maximum power output in physical and
+  biological systems}.{\BBCQ}
+\newblock
+\APACjournalVolNumPages{American Scientist}{43}{}{331--343}.
+\PrintBackRefs{\CurrentBib}
+
+\bibitem [\protect \citeauthoryear {%
+{\O}stergaard%
+, {\l}ukasz {\'E}mile%
+, de~la {\ss}tra{\ss}e%
+, {\o}rsted%
+\BCBL {}\ \BBA {} {\oe}hman%
+}{%
+{\O}stergaard%
+\ \protect \BOthers {.}}{%
+{\protect \APACyear {2001}}%
+}]{%
+foreign_letters}
+\APACinsertmetastar {%
+foreign_letters}%
+\begin{APACrefauthors}%
+{\O}stergaard, {\AE}.%
+, {\l}ukasz {\'E}mile%
+, de~la {\ss}tra{\ss}e, X.%
+, {\o}rsted, {\i}.%
+\BCBL {}\ \BBA {} {\oe}hman, A.%
+\end{APACrefauthors}%
+\unskip\
+\newblock
+\APACrefYearMonthDay{2001}{}{}.
+\newblock
+\APACrefbtitle {{\AE}sop {\oe}uvre {\'E}cole {\ss} {\i}{\j} {\l}{\L} {\o}{\O}
+  {\aa}{\AA} {\"u}ber: {\'{E}}tude {\TeX} {\`a} la {\c C}a{\c c}a.} {{\AE}sop
+  {\oe}uvre {\'e}cole {\ss} {\i}{\j} {\l}{\l} {\o}{\o} {\aa}{\aa} {\"u}ber:
+  {\'{E}}tude {\TeX} {\`a} la {\c c}a{\c c}a.}
+\PrintBackRefs{\CurrentBib}
+
+\bibitem [\protect \citeauthoryear {%
+{\"O}zt{\"u}rk%
+}{%
+{\"O}zt{\"u}rk%
+}{%
+{\protect \APACyear {2010}}%
+}]{%
+ozturk_thesis_2010}
+\APACinsertmetastar {%
+ozturk_thesis_2010}%
+\begin{APACrefauthors}%
+{\"O}zt{\"u}rk, A.%
+\end{APACrefauthors}%
+\unskip\
+\newblock
+\APACrefYear{2010}.
+\unskip\
+\newblock
+\APACrefbtitle {Emergy Synthesis of {Turkish} Agriculture} {Emergy synthesis of
+  {Turkish} agriculture}\ \APACtypeAddressSchool {\BUPhD}{}{}.
+\unskip\
+\newblock
+\APACaddressSchool {}{University of Florida}.
+\PrintBackRefs{\CurrentBib}
+
+\bibitem [\protect \citeauthoryear {%
+\APACciteatitle {R: A Language and Environment for Statistical Computing}}{%
+\APACciteatitle {R: A Language and Environment for Statistical Computing}}{%
+{\protect \APACyear {2023}}%
+}]{%
+r_manual_2023}
+\APACinsertmetastar {%
+r_manual_2023}%
+{\BBOQ}\APACrefatitle {R: A Language and Environment for Statistical Computing}
+  {R: A language and environment for statistical computing}{\BBCQ}\
+  [\bibcomputersoftwaremanual].
+\newblock
+\APACrefYearMonthDay{2023}{}{}.
+\newblock
+\APACaddressPublisher{Vienna, Austria}{}.
+\newblock
+\begin{APACrefURL} \url{https://www.R-project.org/} \end{APACrefURL}
+\PrintBackRefs{\CurrentBib}
+
+\bibitem [\protect \citeauthoryear {%
+Smith%
+\ \BBA {} Doe%
+}{%
+Smith%
+\ \BBA {} Doe%
+}{%
+{\protect \APACyear {2014}}%
+}]{%
+energy_proc_2014}
+\APACinsertmetastar {%
+energy_proc_2014}%
+\begin{APACrefauthors}%
+Smith, J.%
+\BCBT {}\ \BBA {} Doe, J.%
+\end{APACrefauthors}%
+\ (\BEDS).
+\unskip\
+\newblock
+\APACrefYearMonthDay{2014}{}{}.
+\newblock
+\APACrefbtitle {Proceedings of the Energy Policy Workshop.} {Proceedings of the
+  energy policy workshop.}
+\newblock
+\APACaddressPublisher{}{Energy Press}.
+\PrintBackRefs{\CurrentBib}
+
+\bibitem [\protect \citeauthoryear {%
+Tufte%
+}{%
+Tufte%
+}{%
+{\protect \APACyear {1983}}%
+}]{%
+tufte_inbook_1983}
+\APACinsertmetastar {%
+tufte_inbook_1983}%
+\begin{APACrefauthors}%
+Tufte, E\BPBI R.%
+\end{APACrefauthors}%
+\unskip\
+\newblock
+\APACrefYearMonthDay{1983}{}{}.
+\newblock
+{\BBOQ}\APACrefatitle {The Visual Display of Quantitative Information} {The
+  visual display of quantitative information}.{\BBCQ}
+\newblock
+\BIn{} (\BPGS\ 13--52).
+\newblock
+\APACaddressPublisher{}{Graphics Press}.
+\PrintBackRefs{\CurrentBib}
+
+\bibitem [\protect \citeauthoryear {%
+van~der Waals%
+}{%
+van~der Waals%
+}{%
+{\protect \APACyear {1873}}%
+}]{%
+waals_continuity_1873}
+\APACinsertmetastar {%
+waals_continuity_1873}%
+\begin{APACrefauthors}%
+van~der Waals, J\BPBI D.%
+\end{APACrefauthors}%
+\unskip\
+\newblock
+\APACrefYearMonthDay{1873}{}{}.
+\newblock
+{\BBOQ}\APACrefatitle {On the Continuity of the Gaseous and Liquid States} {On
+  the continuity of the gaseous and liquid states}.{\BBCQ}
+\newblock
+\APACjournalVolNumPages{Doctoral Dissertation, " # "Leiden}{}{}{7}.
+\PrintBackRefs{\CurrentBib}
+
+\bibitem [\protect \citeauthoryear {%
+{World Health Organization}%
+}{%
+{World Health Organization}%
+}{%
+{\protect \APACyear {2020}}%
+}]{%
+who_report_2020}
+\APACinsertmetastar {%
+who_report_2020}%
+\begin{APACrefauthors}%
+{World Health Organization}.%
+\end{APACrefauthors}%
+\unskip\
+\newblock
+\APACrefYearMonthDay{2020}{}{}.
+\newblock
+\APACrefbtitle {Global Report on Energy and Health} {Global report on energy
+  and health}\ \APACbVolEdTR {}{Technical Report\ \BNUM\ WHO/123}.
+\newblock
+\APACaddressInstitution{Geneva}{WHO}.
+\PrintBackRefs{\CurrentBib}
+
+\end{thebibliography}

@@ -346,15 +346,22 @@ ${folio}}`;
  * The page as it is printed. The last line of a column needs its line box's
  * space below the baseline too, or it goes to the next column, where TeX has
  * room for it: two-column pages are that much taller, and what is in their
- * foot stays where it was.
+ * foot stays where it was. So are double-spaced pages, which would lose a
+ * line each: and their text starts higher, so that the first line of every
+ * page, not only the first, is \topskip down.
  */
 export function printedPage(g: ArticleGeometry): ArticleGeometry {
-  if (g.columnSep === undefined) return g;
+  const doubleSpaced = g.baselineskip >= 1.5 * g.fontSize;
+  if (g.columnSep === undefined && !doubleSpaced) return g;
+  const above = doubleSpaced ? g.baselineskip - g.topskip : 0;
   const below = (g.baselineskip - g.fontSize) / 2 + FONT_DESCENT * g.fontSize;
   const more = below + 0.3;
   return {
     ...g,
-    textHeight: g.textHeight + more,
+    topskip: g.topskip + above,
+    textTop: g.textTop - above,
+    headsep: g.headsep - above,
+    textHeight: g.textHeight + above + more,
     footskip: g.footskip - more,
   };
 }

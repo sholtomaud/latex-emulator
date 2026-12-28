@@ -67,6 +67,13 @@
   font-weight: bold;
 }
 
+/* A manuscript's page starts higher (printedPage), its \topskip being 10pt. */
+.latex-document.acm.manuscript .acm-title {
+  margin-top: calc(
+    0.694 * var(--bfs) - var(--blh) + var(--b) + var(--lh) - 10 * var(--pt)
+  );
+}
+
 .latex-document.acm.journal > header.maketitle {
   text-align: left;
 }

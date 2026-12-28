@@ -13,6 +13,7 @@ against byte for byte. Do not edit these files: change the emulator instead.
 | `IEEEtran.bst`                                                          | IEEEtran bundle 1.14, © 2003–2015 Michael Shell                        | LaTeX Project Public License (LPPL) 1.3                                                       |
 | `ACM-Reference-Format.bst`                                              | acmart bundle, by Nelson H. F. Beebe, Boris Veytsman and Gerald Murray | Public domain (see the file's header)                                                         |
 | `apsrev4-2.bst`                                                         | REVTeX 4.2 bundle, American Physical Society                           | LaTeX Project Public License (LPPL)                                                           |
+| `apacite.bst`                                                           | apacite bundle 6.03, © 1994–2013 Erik Meijer                           | LaTeX Project Public License (LPPL) 1.3 or later                                              |
 | `splncs04.bst`                                                          | llncs bundle, © 1994–2007 Patrick W. Daly, by Maurizio Patrignani      | LaTeX Project Public License (LPPL)                                                           |
 
 Each file's own header is its licence notice and is kept intact.

@@ -60,7 +60,7 @@ export interface ArticleGeometry {
   fontSize: number;
   baselineskip: number;
   parindent: number;
-  /** One em of the normal font (Computer/Latin Modern quad = font size). */
+  /** One em of the normal font (Computer/Latin Modern's quad). */
   em: number;
   sizes: Record<SizeName, FontSize>;
   list: {
@@ -225,7 +225,8 @@ export function articleGeometry(options: ClassOptions): ArticleGeometry {
   const sizes = SIZES[options.size];
   const [paperWidth, paperHeight] = PAPERS[options.paper];
   const { fontSize, baselineskip } = sizes.normalsize;
-  const em = fontSize;
+  // cmr12's quad is a little less than its size.
+  const em = options.size === 12 ? 0.97916 * fontSize : fontSize;
   const { twocolumn } = options;
 
   // size1x.clo, non-compatibility branch.

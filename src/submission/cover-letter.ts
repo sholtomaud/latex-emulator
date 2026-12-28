@@ -31,6 +31,7 @@ export function coverLetter(source: string, venue: string): string {
     if (n.name === 'usepackage' && MATH.test(arg()))
       packages.push(toLatex([n]));
     if (n.name === 'title') title ||= arg();
+    if (n.name === 'abstract') abstract ||= arg();
     if (n.name === 'journal') journal ||= arg();
   });
   const sender = front.authors[0]

@@ -83,6 +83,21 @@ describe('anonymousCopy', () => {
     assert.deepStrictEqual(parse(copy).diagnostics, []);
   });
 
+  test('apa7: the names, places, course and author note', () => {
+    const copy = anonymousCopy(
+      readFileSync('fixtures/apa7-manuscript/input.tex', 'utf8').replace(
+        '\\begin{document}',
+        '\\course{TIDE 101}\\professor{Mary}\\leftheader{Lovelace}\n\\begin{document}'
+      )
+    );
+    assert.doesNotMatch(
+      copy,
+      /Lovelace|Babbage|Hopper|University|example\.org|TIDE|Mary/
+    );
+    assert.match(copy, /\\abstract\{We measured/);
+    assert.deepStrictEqual(parse(copy).diagnostics, []);
+  });
+
   test('IEEEtran: the running heads and biographies go too', () => {
     const copy = anonymousCopy(
       '\\documentclass{IEEEtran}\n\\begin{document}\n\\title{T}\n\\author{Ada\\thanks{X}}\n\\markboth{J}{Ada: T}\n\\maketitle\nText.\n\\section*{Acknowledgment}\nBo.\n\\appendices\n\\section{More}\n\\begin{IEEEbiographynophoto}{Ada}was.\\end{IEEEbiographynophoto}\n\\end{document}'

@@ -69,7 +69,7 @@ const TROUBLE: Record<string, { code: string; message: string }> = {
 
 /** Classes and packages certainly in TeX Live, so not worth a mention. */
 const CLASSES = new Set(
-  'article report book letter elsarticle amsart amsbook revtex4-2 IEEEtran acmart llncs scrartcl scrreprt scrbook memoir'.split(
+  'article report book letter elsarticle amsart amsbook revtex4-2 apa7 IEEEtran acmart llncs scrartcl scrreprt scrbook memoir'.split(
     ' '
   )
 );
@@ -165,6 +165,10 @@ export function preflight(input: ArxivInput): Finding[] {
   };
   const command = (c: CommandNode) => {
     switch (c.name) {
+      // apa7's.
+      case 'abstract':
+        abstract ??= argument(c);
+        break;
       case 'documentclass': {
         const name = argument(c);
         const options = structure.documentClass?.options ?? [];

@@ -654,3 +654,80 @@ describe('revtex4-2', () => {
     );
   });
 });
+
+describe('apa7', () => {
+  const MAN = readFileSync('fixtures/apa7-manuscript/input.tex', 'utf8');
+  test('from article, and back', () => {
+    const { text } = to(ARTICLE, 'apa7');
+    assert.match(text, /^\\documentclass\[man,natbib,12pt,a4paper\]\{apa7\}\n/);
+    assert.match(
+      text,
+      /\\shorttitle\{Rivers \\& Energy\}\n\\authorsnames\{Ada Lovelace, Bo Li\}\n\\authorsaffiliations\{\{Dept of Maths, London\}\}\n\\authornote\{Corresponding author: ada@example\.org\n\nCorrespondence concerning[^\n]*\n\nFunded by X\.\}\n\\abstract\{We study \$E\$\.\}\n\\keywords\{rivers, energy\}\n/
+    );
+    assert.doesNotMatch(text, /usepackage\[[^\]]*\]\{natbib/);
+    assert.match(text, /\\bibliographystyle\{apacite\}/);
+    const front = frontMatter(text);
+    assert.deepStrictEqual(front.authors, ['Ada Lovelace', 'Bo Li']);
+    assert.strictEqual(front.abstract!.text, 'We study E.');
+    const back = to(text, 'article').text;
+    assert.match(back, /\\usepackage\[authoryear[^\]]*\]\{natbib\}/);
+    assert.match(back, /\\bibliographystyle\{plainnat\}/);
+    assert.deepStrictEqual(frontMatter(back).authors, [
+      'Ada Lovelace',
+      'Bo Li',
+    ]);
+  });
+  test('to article: numbered affiliations, notes, and what it loaded', () => {
+    const { text } = to(
+      MAN.replace('Ada Lovelace is now', '\\addORCIDlink{Ada}{0000} is now')
+        .replace('\\end{table}', '\\tablenote{By hand.}\\end{table}')
+        .replace('\\begin{document}', '\\note{Draft}\n\\begin{document}'),
+      'article'
+    );
+    assert.match(
+      text,
+      /\\thanks\{Ada, ORCID 0000 is now[^\n]*Department of Tides, University of the Bay \\and Grace Hopper\\\\ Department of Tides, University of the Bay\\\\ Harbour Office \\and Charles Babbage\\\\ Harbour Office\}/
+    );
+    assert.match(text, /\\usepackage\{booktabs\}/);
+    assert.match(text, /\\noindent\\textit\{Note\.\} By hand\./);
+    assert.match(text, /^% \\note\{Draft\}/m);
+    assert.match(text, /\\bibliographystyle\{plainnat\}\n\\bibliography/);
+  });
+  test('from elsarticle: a long title, marks, a web page, highlights', () => {
+    const { text, notes } = to(
+      '\\documentclass{elsarticle}\n\\begin{document}\n\\begin{frontmatter}\n\\title{A title that is much too long to stand at the top of every page}\n\\author[a,b]{A Li}\n\\ead[url]{https://a.org}\n\\author[b]{B Li}\n\\author{C Li}\n\\address[a]{X, Y}\n\\address[b]{Z}\n\\begin{highlights}\\item One\\end{highlights}\n\\end{frontmatter}\nHi.\n\\end{document}',
+      'apa7'
+    );
+    assert.match(text, /\\shorttitle\{\[Short title\]\}/);
+    assert.ok(notes.some((n) => n.code === 'switch/running-head'));
+    assert.match(
+      text,
+      /\\authorsnames\[\{1,2\},2,\{~\}\]\{A Li, B Li, C Li\}\n\\authorsaffiliations\{\{X, Y\}, Z\}/
+    );
+    assert.match(text, /A Li: \\url\{https:\/\/a\.org\}/);
+    assert.match(text, /^% \\item One/m);
+  });
+  test('without authors, or without a title', () => {
+    // apa7 can't compile without a running head.
+    assert.match(
+      to(
+        '\\documentclass{article}\n\\begin{document}\nHi.\n\\end{document}',
+        'apa7'
+      ).text,
+      /\{apa7\}\n\\title\{\[Title\]\}\n\\shorttitle\{\[Title\]\}\n\n\\begin/
+    );
+    const paper = (rest: string) =>
+      `\\documentclass[man]{apa7}\n${rest}\\begin{document}\n\\maketitle\nHi.\n\\end{document}`;
+    assert.match(
+      to(paper('\\title{T}\\authornote{Paid by X.}\n'), 'elsarticle').text,
+      /^% Paid by X\./m
+    );
+    assert.match(
+      to(
+        '\\documentclass{article}\n\\author{A}\n\\begin{document}\n\\maketitle\n\\end{document}',
+        'apa7'
+      ).text,
+      /\\title\{\[Title\]\}\n\\shorttitle\{\[Title\]\}\n\\authorsnames\{A\}\n\\authorsaffiliations\{\{\[Department, University\]\}\}/
+    );
+  });
+});

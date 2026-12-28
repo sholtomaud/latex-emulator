@@ -27,7 +27,7 @@ export const ARTICLE_FORMAT: ClassFormat = {
   bibliographyStyle(old, authorYear, natbib) {
     if (/^(splncs04|IEEEtran|ACM-Reference-Format|apsrev4-2)$/.test(old))
       return natbib ? 'plainnat' : 'plain';
-    if (!old.startsWith('elsarticle')) return old;
+    if (!/^(elsarticle|apacite)/.test(old)) return old;
     return authorYear ? 'plainnat' : 'unsrtnat';
   },
 

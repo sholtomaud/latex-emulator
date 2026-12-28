@@ -53,6 +53,8 @@ import { parseLength } from './lengths.ts';
 import type { TextNode, VerbNode, VerbatimNode } from '../latex/ast/nodes.ts';
 import { Roman } from '../latex/classes/numerals.ts';
 import { acmOptions } from '../latex/classes/acmart.ts';
+import { apaOptions } from '../latex/classes/apa7.ts';
+import { apaHeads, apaTitle } from './classes/apa7.ts';
 import { acmHeads, acmReceived, acmTitle } from './classes/acmart.ts';
 import { authorMark, ieeeHeads, ieeeTitle } from './classes/ieeetran.ts';
 import { elsFrontmatter, elsOptions } from '../latex/classes/elsarticle.ts';
@@ -264,6 +266,8 @@ const BLOCK_COMMANDS = new Set([
   'newpage',
   'clearpage',
   'noindent',
+  'figurenote',
+  'tablenote',
 ]);
 const IGNORED = new Set([
   'pagestyle',
@@ -292,6 +296,15 @@ const IGNORED = new Set([
   'IEEEoverridecommandlockouts',
   'IEEEpeerreviewmaketitle',
   'protect',
+  // What apa7's \\maketitle prints (apaFront).
+  'shorttitle',
+  'authorsnames',
+  'authorsaffiliations',
+  'abstract',
+  'course',
+  'professor',
+  'duedate',
+  'note',
   // What acmart's \\maketitle prints (acmFront).
   'shortauthors',
   'email',
@@ -483,6 +496,10 @@ export function renderDocument(
     structure.documentClass?.name === 'revtex4-2'
       ? revtexOptions(structure.documentClass.options)
       : null;
+  const apa =
+    structure.documentClass?.name === 'apa7'
+      ? apaOptions(structure.documentClass.options)
+      : null;
   const theorems = newTheorems(
     parsed.root.children,
     layout.theorems,
@@ -535,6 +552,7 @@ export function renderDocument(
         tidy(renderer.renderInline(nodes, renderer.rootContext()))
       )
     );
+  blocks.push(...renderer.takeFloats());
   if (renderer.footnotes.length)
     blocks.push(h('section', { class: 'footnotes' }, renderer.footnotes));
   return {
@@ -568,6 +586,7 @@ export function renderDocument(
         }
       : {}),
     ...(revtex ? { pageText: revtexHeads(parsed.root.children, revtex) } : {}),
+    ...(apa ? { pageText: apaHeads(parsed.root.children, apa) } : {}),
     ...(acm ? { pageText: acmHeads(parsed.root.children, acm, today) } : {}),
     ...(layout.titleGap ? { titleGap: layout.titleGap } : {}),
     ...(structure.documentClass?.name === 'llncs' &&
@@ -609,6 +628,16 @@ function classNatbib(layout: ClassLayout, nodes: Node[]): string[] | null {
     .map((o) => o.trim())
     .filter(Boolean);
   return [...layout.natbib, ...(loaded ?? []), ...extra];
+}
+
+/** How many \\sections follow \\appendix. */
+function countAppendices(body: Node[]): number {
+  const at = body.findIndex(
+    (n) => n.kind === 'command' && n.name === 'appendix'
+  );
+  return body
+    .slice(at + 1)
+    .filter((n) => n.kind === 'command' && n.name === 'section').length;
 }
 
 /** report.cls's \@addtoreset{…}{chapter}, and amsmath's \numberwithin. */
@@ -660,6 +689,8 @@ class Renderer {
   tocOut: TocEntry[] = [];
   /** What \label refers to here: LaTeX's \@currentlabel. */
   currentRef = '';
+  /** The keys cited so far (natbib's longnamesfirst). */
+  cited = new Set<string>();
   /** The sections open here, by number: chapter first where there are any. */
   sections: number[] = [];
   /** After \appendix, whose first level has letters. */
@@ -680,6 +711,8 @@ class Renderer {
   };
   /** The float being rendered (\\caption numbers within it). */
   float: 'table' | 'figure' | 'algorithm' | null = null;
+  /** Floats kept for the end (ClassLayout's floatsAtEnd). */
+  floatsLater: HElement[] = [];
   /** algpseudocode's noend option: no "end …" lines. */
   algNoend = false;
   /** Lengths for p{…} columns and \\includegraphics, in bp. */
@@ -941,6 +974,7 @@ class Renderer {
         case 'appendix':
         case 'appendices':
           flush();
+          blocks.push(...this.takeFloats());
           this.appendix = true;
           this.sections = [];
           this.onlyAppendix = c.star;
@@ -976,6 +1010,21 @@ class Renderer {
             after = 'heading';
             break;
           }
+          if (this.layout.css === 'apa') {
+            blocks.push(
+              ...apaTitle(
+                this.root,
+                apaOptions(this.structure.documentClass?.options ?? []),
+                {
+                  inline: (nodes) => tidy(this.renderInline(nodes, ctx)),
+                  blocks: (nodes, after) =>
+                    this.renderBlocks(nodes, ctx, after),
+                }
+              )
+            );
+            after = 'heading';
+            break;
+          }
           blocks.push(this.renderTitle(c, ctx));
           // revtex's \abstract is in it.
           if (this.layout.css?.startsWith('revtex')) {
@@ -1005,6 +1054,17 @@ class Renderer {
             ])
           );
           after = 'par';
+          break;
+        case 'figurenote':
+        case 'tablenote':
+          flush();
+          blocks.push(
+            h('p', { class: 'float-note' }, [
+              h('span', { class: 'it' }, ['Note.']),
+              ' ',
+              ...tidy(this.renderArg(lastMandatory(c), ctx)),
+            ])
+          );
           break;
         case 'caption':
           flush();
@@ -1039,16 +1099,31 @@ class Renderer {
             runIn = h('span', { class: `runin-heading ${c.name}` }, [
               ...(number ? [h('span', { class: 'secnum' }, [number])] : []),
               ...title,
-              ...(this.layout.runInEnd ? [this.layout.runInEnd] : []),
+              // apa7's \\addperi: no point after one, or after "?" or ":".
+              ...(this.layout.runInEnd &&
+              !(
+                this.layout.runInEnd === '.' &&
+                /[.?!:]$/.test(title.map(textOf).join(''))
+              )
+                ? [this.layout.runInEnd]
+                : []),
             ]);
             // Spaces after a run-in heading are skipped.
             while (nodes[i + 1]?.kind === 'space') i++;
           } else {
             flush();
-            if (c.name === 'chapter' && this.layout.chapters && blocks.length)
+            const appendix =
+              this.layout.css === 'apa' &&
+              this.appendix &&
+              c.name === 'section';
+            if (
+              appendix ||
+              (c.name === 'chapter' && this.layout.chapters && blocks.length)
+            )
               blocks.push(h('div', { class: 'pagebreak' }));
             blocks.push(this.renderSection(c, ctx));
-            after = 'heading';
+            // apa7's \\section there: \\@afterindentfalse.
+            after = appendix ? 'block' : 'heading';
           }
       }
     }
@@ -1104,9 +1179,10 @@ class Renderer {
   step(counter: string): string {
     const n = ++this.counters[counter];
     if (
-      counter === 'equation' &&
+      (counter === 'equation'
+        ? this.layout.appendixEquations
+        : this.layout.appendixFloats && /^(figure|table)$/.test(counter)) &&
       this.appendix &&
-      this.layout.appendixEquations &&
       this.sections[0]
     )
       return `${this.layout.sectionNumber([this.sections[0]], true)}${this.onlyAppendix ? '.' : ''}${n}`;
@@ -1119,8 +1195,11 @@ class Renderer {
     for (const [counter, within] of this.within)
       if (within === name) this.counters[counter] = 0;
     if (name === 'chapter') this.counters.footnote = 0;
-    if (name === 'section' && this.appendix && this.layout.appendixEquations)
-      this.counters.equation = 0;
+    if (name === 'section' && this.appendix) {
+      if (this.layout.appendixEquations) this.counters.equation = 0;
+      if (this.layout.appendixFloats)
+        this.counters.figure = this.counters.table = 0;
+    }
     this.resetTheorems(name);
   }
 
@@ -1134,6 +1213,28 @@ class Renderer {
       : [h('h2', { class: 'section' }, [title])];
   }
 
+  /** Tables, then figures, each on its own page (endfloat). */
+  takeFloats(): HElement[] {
+    const floats = this.floatsLater.splice(0);
+    const isTable = (f: HElement) => f.attrs.class?.includes(' table') ?? false;
+    return [
+      ...floats.filter(isTable),
+      ...floats.filter((f) => !isTable(f)),
+    ].flatMap((f) => [h('div', { class: 'pagebreak' }), f]);
+  }
+
+  /** apa7: "Appendix", or "Appendix A" of several, over the title. */
+  apaAppendix(c: CommandNode, title: HChild[]): HElement {
+    this.sections = [(this.sections[0] ?? 0) + 1];
+    this.currentRef = this.layout.sectionNumber(this.sections, true);
+    this.restart('section');
+    const several = countAppendices(this.structure.body) > 1;
+    return h('h2', { class: `${c.name} appendix` }, [
+      `Appendix${several ? `\u00a0${this.currentRef}` : ''}`,
+      ...(title.length ? [h('br'), ...title] : []),
+    ]);
+  }
+
   renderSection(c: CommandNode, ctx: Context): HElement {
     if (c.name === 'chapter' && !this.layout.chapters)
       this.warn(
@@ -1144,6 +1245,8 @@ class Renderer {
       );
     const { level, tag } = this.heading(c.name);
     const title = tidy(this.renderArg(lastMandatory(c), ctx));
+    if (this.layout.css === 'apa' && this.appendix && c.name === 'section')
+      return this.apaAppendix(c, title);
     if (c.star) return h(tag, { class: c.name }, title);
     // Below secnumdepth and tocdepth.
     if (level > this.layout.numberedLevels)
@@ -1321,15 +1424,16 @@ class Renderer {
         const inner = this.renderBlocks(env.children, ctx);
         this.lengths = lengths;
         this.float = outer;
-        return [
-          h(
-            'div',
-            {
-              class: `float ${env.name.replace('*', '')}${floatH(env)}${wide ? ' wide' : ''}`,
-            },
-            inner
-          ),
-        ];
+        const float = h(
+          'div',
+          {
+            class: `float ${env.name.replace('*', '')}${floatH(env)}${wide ? ' wide' : ''}`,
+          },
+          inner
+        );
+        if (!this.layout.floatsAtEnd || this.appendix) return [float];
+        this.floatsLater.push(float);
+        return [];
       }
       case 'algorithm': {
         // float.sty \\fs@ruled: the caption always comes first (\\@fs@iftopcapt).
@@ -1617,6 +1721,7 @@ class Renderer {
     const { refname } = this.layout.names;
     return [
       // revtex has a rule, thicker in the middle.
+      ...(this.layout.css === 'apa' ? [h('div', { class: 'pagebreak' })] : []),
       ...(refname
         ? this.topHeading(refname)
         : [h('div', { class: 'bib-rule' })]),
@@ -1655,7 +1760,8 @@ class Renderer {
       bibliography.labels,
       mode,
       natbib,
-      this.citeNumbers
+      this.citeNumbers,
+      this.cited
     );
     for (const key of result.undefinedKeys) {
       const { message, fixes } = bibliography.explain(key);
@@ -2525,6 +2631,12 @@ class Renderer {
         return tidy(this.renderArg(c.args.filter((a) => !a.optional)[1], ctx));
       case 'inst':
         return [h('sup', {}, arg())];
+      case 'addORCIDlink':
+        return [
+          ...this.renderArg(c.args[0], ctx),
+          ' https://orcid.org/',
+          ...arg(),
+        ];
       case 'orcidID':
         return [
           h('sup', {}, [

@@ -1,6 +1,7 @@
 import type { DocumentClass } from '../document/structure.ts';
 import type { TheoremDef } from '../theorems.ts';
 import { acmLayout } from './acmart.ts';
+import { apaLayout } from './apa7.ts';
 import { articleGeometry, classOptions } from './article.ts';
 import type { ArticleGeometry } from './article.ts';
 import { elsOptions } from './elsarticle.ts';
@@ -25,6 +26,10 @@ export interface ClassLayout {
   bibliographyStyle?: string;
   /** Equations in an appendix are numbered with its letter: (A1). */
   appendixEquations?: boolean;
+  /** Figures and tables in an appendix are too. */
+  appendixFloats?: boolean;
+  /** Tables, then figures, each on a page of its own after the text. */
+  floatsAtEnd?: boolean;
   /** report: \chapter is the first level, and other counters are within it. */
   chapters: boolean;
   /** \maketitle and the abstract have pages of their own. */
@@ -131,6 +136,8 @@ export function classLayout(cls: DocumentClass | undefined): ClassLayout {
       return { ...ARTICLE, ...acmLayout(options) };
     case 'revtex4-2':
       return { ...ARTICLE, ...revtexLayout(options) };
+    case 'apa7':
+      return { ...ARTICLE, ...apaLayout(options) };
     case 'report':
       return {
         ...ARTICLE,
