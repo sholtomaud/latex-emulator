@@ -99,3 +99,15 @@ test('booleans must be true or false', () => {
     'on must be true or false',
   ]);
 });
+
+test('an enum takes only its own values', () => {
+  const s: Schema = {
+    type: 'object',
+    properties: { place: { type: 'string', enum: ['before', 'after'] } },
+    additionalProperties: false,
+  };
+  assert.deepStrictEqual(validate(s, { place: 'after' }), []);
+  assert.deepStrictEqual(validate(s, { place: 'under' }), [
+    'place must be one of before, after',
+  ]);
+});

@@ -2,21 +2,9 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { AssistantTools } from './assistant-tools.ts';
 import type { ProposedEdit } from './edits.ts';
-import { CiteChecker } from '../references/cite-check.ts';
-import {
-  CommentsController,
-  MemoryThreads,
-} from '../comments/comments-controller.ts';
+import { fakeHost } from '../commands/fake-host.ts';
 
 const SRC = 'Energy is the currency. Energy flows. Emergy is memory.';
-
-const BIB = `@book{odum_environmental_1996, author = {Odum, Howard}, title = {Environmental Accounting}, year = {1996}}`;
-const ROSSI = {
-  type: 'book',
-  title: 'Wholes',
-  author: [{ family: 'Rossi', given: 'A.' }],
-  issued: { 'date-parts': [[2001]] },
-};
 
 async function make(
   mayRead = true,
@@ -24,47 +12,15 @@ async function make(
   editing = true
 ) {
   const proposed: ProposedEdit[] = [];
-  let n = 0;
-  const comments = new CommentsController({
-    store: new MemoryThreads(),
-    newId: () => `t${++n}`,
-    now: () => 1000,
-  });
-  await comments.openDocument('d1', SRC);
-  const zotero: { name: string; args: unknown }[] = [];
-  const tools = new AssistantTools({
+  const host = await fakeHost(SRC, {
     document: () => (mayRead ? { name: 'Paper', source: SRC } : null),
-    comments,
     scope,
-    citations: new CiteChecker({
-      sources: () => ({ references: BIB }),
-      search: async (q) =>
-        q.startsWith('offline')
-          ? null
-          : {
-              ok: true,
-              hits: q.startsWith('Rossi')
-                ? [
-                    {
-                      title: 'Wholes',
-                      creators: 'Rossi',
-                      year: '2001',
-                      csl: ROSSI,
-                    },
-                  ]
-                : [],
-            },
-      add: async () => {},
-    }),
-    ...(editing ? { propose: (e: ProposedEdit) => proposed.push(e) } : {}),
-    zotero: async (name, args) => {
-      zotero.push({ name, args });
-      return name === 'zettel_create'
-        ? { ok: true, result: { zettel: { id: '1', key: 'K', title: 'T' } } }
-        : { ok: false, message: 'Zotero: no zettel 9.' };
-    },
   });
-  return { tools, comments, zotero, proposed };
+  const tools = new AssistantTools({
+    ...host,
+    ...(editing ? { propose: (e: ProposedEdit) => proposed.push(e) } : {}),
+  });
+  return { tools, comments: host.comments, zotero: host.zoteroCalls, proposed };
 }
 
 const run = async (
@@ -301,7 +257,7 @@ describe('proposing edits (ADR 0034)', () => {
       /2 times on line 1/
     );
     assert.match(await why({ quote: 'a', replacement: 'a' }), /same/);
-    assert.match(await why({ quote: 'flows' }), /Give quote and replacement/);
+    assert.match(await why({ quote: 'flows' }), /replacement is required/);
     assert.deepEqual(proposed, []);
   });
 
@@ -353,6 +309,29 @@ describe('proposing edits (ADR 0034)', () => {
       (await run(tools, 'references_search', { query: 'nobody' })).content,
       /Try search_items/
     );
+  });
+
+  test('the chat gets the reading and checking commands; the reviewer doesn’t', async () => {
+    const names = (t: AssistantTools) => t.definitions().map((d) => d.name);
+    const chat = names((await make()).tools);
+    const reviewer = names((await make(true, undefined, false)).tools);
+    const more = [
+      'document_edit',
+      'get_outline',
+      'get_node',
+      'check',
+      'lookup_citation',
+      'verify_doi',
+    ];
+    assert.deepEqual(
+      chat.filter((n) => !reviewer.includes(n)).sort(),
+      more.sort()
+    );
+    // Agents' own ways to change things aren't the chat's.
+    for (const n of ['propose_edit', 'apply_edit', 'save_version'])
+      assert.ok(!chat.includes(n), n);
+    const r = await run((await make()).tools, 'check');
+    assert.equal(JSON.parse(r.content).counts.error, 0);
   });
 
   test('the reviewer has no edit tool', async () => {

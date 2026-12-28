@@ -1,0 +1,73 @@
+/**
+ * What the commands need from the app around them (ADR 0053).
+ * commands-service.ts wires it to the browser; tests use fake-host.ts.
+ */
+import type { CommentsController } from '../comments/comments-controller.ts';
+import type { Diagnostic } from '../latex/diagnostics.ts';
+import type { Range } from '../latex/source.ts';
+import type { CiteChecker } from '../references/cite-check.ts';
+import type { LookupResult } from '../references/lookup.ts';
+import type { HElement } from '../render/hnode.ts';
+
+export type ZoteroCall = (
+  name: string,
+  args: Record<string, unknown>
+) => Promise<{ ok: true; result: unknown } | { ok: false; message: string }>;
+
+/** An edit checked against the document as it is now. */
+export interface PreparedEdit extends Range {
+  /** The text it replaces. */
+  quote: string;
+  text: string;
+  /** Why, in the caller's words. */
+  intent: string;
+}
+
+/** How long the typeset document is, measured in the preview. */
+export interface Layout {
+  lines: number;
+  /** From its height: the browser decides the real pages when printing. */
+  estimated_pages: number;
+}
+
+export interface CommandHost {
+  /** The open document; null when there is none, or it may not be read. */
+  document(): { name: string; source: string } | null;
+  comments: CommentsController;
+  /** The references library, and whether what is cited exists (ADR 0034). */
+  citations: Pick<CiteChecker, 'search' | 'check' | 'keysIn' | 'ensure'>;
+  /** The library's .bib files by name. */
+  bibFiles(): Record<string, string>;
+  /** Look a DOI, an arXiv ID or a web address up (ADR 0008). */
+  lookup(input: string): Promise<LookupResult>;
+  /** Add an entry to the document's .bib file; that file's name. */
+  addEntry(key: string, text: string): Promise<string>;
+  zotero: ZoteroCall;
+  /**
+   * For the reviewer (ADR 0025 §3): the paragraph under review, where it
+   * is now (null once it has changed). New comments must quote it.
+   */
+  scope?: () => Range | null;
+  /**
+   * Put an edit in the document as a tracked change that waits for the
+   * author (ADR 0035); its id, or null when it can't be edited now.
+   */
+  suggest(edit: PreparedEdit, by: string): string | null;
+  /** Make an edit; false when it can't be edited now. */
+  edit(edit: PreparedEdit, by: string): boolean;
+  /** The findings on exactly this text, once they are in. */
+  findings(source: string): Promise<{
+    diagnostics: Diagnostic[];
+    /** False: they didn't come in time, or some are missing. */
+    complete: boolean;
+  }>;
+  /** The document as it would be typeset; null when it can't be. */
+  render(source: string): Promise<HElement | null>;
+  /** The preview's measurements; null when it isn't showing. */
+  layout(): Layout | null;
+  /** Save a version (ADR 0006) of the document as it is. */
+  saveVersion(bump: 'patch' | 'minor' | 'major'): Promise<{
+    version: string;
+    created: boolean;
+  } | null>;
+}

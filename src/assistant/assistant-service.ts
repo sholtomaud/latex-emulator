@@ -9,8 +9,7 @@ import type { ChatStore } from './assistant-controller.ts';
 import { KeyStore } from './key-store.ts';
 import { AssistantTools } from './assistant-tools.ts';
 import type { AssistantToolDeps } from './assistant-tools.ts';
-import { comments } from '../comments/comments-service.ts';
-import { zoteroPluginActions } from '../references/zotero-plugin-service.ts';
+import { appHost } from '../commands/commands-service.ts';
 import { documentStore } from '../store/document-store.ts';
 import { PROVIDER_IDS } from './providers.ts';
 import { appVault } from '../storage/app-vault.ts';
@@ -45,15 +44,13 @@ const chats: ChatStore = (() => {
  * the author allowed reading it; Zotero through the paired plugin.
  */
 export const toolDeps: AssistantToolDeps = {
+  ...appHost,
   document: () => {
     const s = assistant.store.getState();
     return s.mayRead
       ? { name: s.documentName, source: documentStore.getState().source }
       : null;
   },
-  comments,
-  zotero: (name, args) => zoteroPluginActions.callTool(name, args),
-  citations: citeChecker,
 };
 
 /** The edits the chat proposes, until the author decides (ADR 0034). */

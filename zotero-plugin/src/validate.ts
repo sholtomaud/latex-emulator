@@ -1,5 +1,6 @@
 /**
- * The subset of JSON Schema the plugin's tools use. Each tool publishes its
+ * The subset of JSON Schema the plugin's tools and the app's commands
+ * (ADR 0053) use. Each tool publishes its
  * schema as MCP's `inputSchema` and is checked against the same schema,
  * so the published contract and the check can't drift apart.
  */
@@ -9,6 +10,7 @@ export type Schema =
       minLength?: number;
       maxLength?: number;
       pattern?: string;
+      enum?: readonly string[];
       description?: string;
     }
   | {
@@ -22,7 +24,7 @@ export type Schema =
   | {
       type: 'object';
       properties: Record<string, Schema>;
-      required?: string[];
+      required?: readonly string[];
       additionalProperties: false;
       description?: string;
     };
@@ -54,6 +56,8 @@ function check(schema: Schema, value: unknown, name: string): string[] {
         return [`${name} must be at most ${schema.maxLength} characters`];
       if (schema.pattern && !new RegExp(schema.pattern).test(value))
         return [`${name} is not in the expected form`];
+      if (schema.enum && !schema.enum.includes(value))
+        return [`${name} must be one of ${schema.enum.join(', ')}`];
       return [];
     case 'integer':
       if (typeof value !== 'number' || !Number.isInteger(value))
