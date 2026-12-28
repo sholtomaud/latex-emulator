@@ -107,7 +107,12 @@ cmd(
   'Whether pages end where their text does, or stretch to one height. The preview’s always do the first.',
   'preamble'
 );
-cmd('title', 'm', 'Sets the document title used by \\maketitle.', 'preamble');
+cmd(
+  'title',
+  'o m',
+  'Sets the document title used by \\maketitle. acmart: \\title[Running head]{Title}.',
+  'preamble'
+);
 cmd(
   'author',
   'o m',
@@ -179,7 +184,6 @@ cmd(
 );
 cmd('inst', 'm', 'llncs: the number of an author’s \\institute.');
 cmd('orcidID', 'm', 'llncs: an author’s ORCID iD.');
-cmd('email', 'm', 'llncs: an e-mail address in \\institute.');
 cmd(
   ['titlerunning', 'authorrunning'],
   'm',
@@ -192,7 +196,11 @@ cmd(
   'llncs: the form for the volume’s contents.',
   'preamble'
 );
-cmd('keywords', 'm', 'llncs: keywords, separated by \\and, in the abstract.');
+cmd(
+  'keywords',
+  'm',
+  'Keywords: llncs separates them by \\and, in the abstract; acmart by commas, before \\maketitle.'
+);
 cmd('ackname', '', 'llncs: the heading “Acknowledgments.”');
 cmd('discintname', '', 'llncs: the heading “Disclosure of Interests.”');
 env('credits', '', 'llncs: acknowledgements and declarations, in small type.');
@@ -243,6 +251,105 @@ env(
   ['IEEEbiography', 'IEEEbiographynophoto'],
   'o m',
   'IEEEtran: an author’s biography, at the end of a journal paper.'
+);
+
+// acmart.cls (ADR 0077)
+cmd(
+  'shortauthors',
+  '',
+  'acmart: the authors in the running heads: \\renewcommand{\\shortauthors}{…}.',
+  'preamble'
+);
+cmd(
+  'email',
+  'o m',
+  'llncs: an e-mail address in \\institute. acmart: the last author’s.'
+);
+cmd(
+  'affiliation',
+  'o m',
+  'acmart: where the authors before it work: \\institution, \\city, \\country…'
+);
+cmd('additionalaffiliation', 'm', 'acmart: another affiliation, as a note.');
+cmd(['institution', 'position'], 'm', 'acmart: in an \\affiliation.');
+cmd('department', 'o m', 'acmart: in an \\affiliation.');
+cmd(
+  ['streetaddress', 'city', 'state', 'postcode', 'country'],
+  'm',
+  'acmart: in an \\affiliation. Every one needs a \\country.'
+);
+cmd(
+  'orcid',
+  'm',
+  'acmart: the last author’s ORCID, which the PDF links the name to.'
+);
+cmd('authornote', 'm', 'acmart: a note about the last author.');
+cmd('authornotemark', 'o', 'acmart: the mark of an \\authornote again.');
+cmd(['titlenote', 'subtitlenote'], 'm', 'acmart: a note about the title.');
+cmd('authorsaddresses', 'm', 'acmart: the authors’ addresses, in other words.');
+cmd(
+  'ccsdesc',
+  'o m',
+  'acmart: a concept from dl.acm.org/ccs, \\ccsdesc[500]{General~Specific}. 500 is bold and 300 italic.',
+  'preamble'
+);
+cmd('received', 'o m', 'acmart: when the paper was received.', 'preamble');
+cmd(
+  'acmConference',
+  'o m m m',
+  'acmart: \\acmConference[Short]{Name}{Date}{Place}.',
+  'preamble'
+);
+cmd('acmJournal', 'm', 'acmart: the journal, by its code: TOCHI.', 'preamble');
+cmd(
+  ['acmVolume', 'acmNumber', 'acmArticle', 'acmYear', 'acmMonth'],
+  'm',
+  'acmart: where the paper appears.',
+  'preamble'
+);
+cmd(
+  ['acmBooktitle', 'acmISBN', 'acmSubmissionID', 'acmArticleSeq'],
+  'm',
+  'acmart: where the paper appears.',
+  'preamble'
+);
+cmd(
+  'setcopyright',
+  'm',
+  'acmart: whose the copyright is: acmlicensed, acmcopyright, rightsretained, cc or none.',
+  'preamble'
+);
+cmd(
+  'acmDOI',
+  'm',
+  'acmart: the paper’s DOI, without https://doi.org/.',
+  'preamble'
+);
+cmd('setcctype', 'o m', 'acmart: which Creative Commons licence.', 'preamble');
+cmd('copyrightyear', 'm', 'acmart: the year of the copyright.', 'preamble');
+cmd(
+  'settopmatter',
+  'm',
+  'acmart: what the title page prints: printacmref, printccs, printfolios.',
+  'preamble'
+);
+cmd('citestyle', 'm', 'acmart: acmnumeric or acmauthoryear.', 'preamble');
+cmd(
+  'setcitestyle',
+  'm',
+  'natbib: how citations look: numbers, authoryear, square, round.',
+  'preamble'
+);
+cmd('Description', 'o m', 'acmart: what a figure shows, for who can’t see it.');
+cmd('grantsponsor', 'm m m', 'acmart: who paid for the work.');
+cmd('grantnum', 'o m m', 'acmart: a grant’s number.');
+env('CCSXML', '', 'acmart: the concepts, for ACM’s computers.');
+env('acks', '', 'acmart: the acknowledgments, left out of an anonymous copy.');
+env('teaserfigure', '', 'acmart: a figure across the page, under the authors.');
+env(
+  ['anonsuppress', 'printonly', 'screenonly'],
+  '',
+  'acmart: text for some copies of the paper.'
 );
 
 // Theorems: llncs defines these; elsewhere \newtheorem does
@@ -414,6 +521,22 @@ cmd(
   'm',
   'natbib: the letter distinguishing works by the same authors and year.'
 );
+cmd(
+  ['bibinfo', 'bibfield'],
+  'm m',
+  'ACM’s bibliographies: what a part of an entry is, and its text.'
+);
+cmd(
+  ['showarticletitle', 'shownote', 'showDOI', 'showURL'],
+  'm',
+  'ACM’s bibliographies: a part of an entry.'
+);
+cmd(
+  ['showISBNx', 'showISBNxiii', 'showISSN', 'showLCCN', 'showCODEN'],
+  'm',
+  'ACM’s bibliographies: a number that isn’t printed.'
+);
+cmd('showeprint', 'o m', 'ACM’s bibliographies: where the preprint is.');
 cmd('url', 'm', 'A URL, typeset in typewriter type.');
 cmd('doi', 'm', 'A DOI, as "doi: …".');
 cmd('ref', 'm', 'Number of a labelled item.');
@@ -664,6 +787,8 @@ for (const name of [
   'pageref',
   'url',
   'doi',
+  'acmDOI',
+  'orcid',
   'documentclass',
   'usepackage',
   'includegraphics',

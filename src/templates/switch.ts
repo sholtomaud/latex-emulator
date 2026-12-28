@@ -23,6 +23,7 @@ export type Format =
   | 'elsarticle'
   | 'llncs'
   | 'IEEEtran'
+  | 'acmart'
   | 'iclr2027_conference'
   | 'neurips_2026'
   | 'tmlr';
@@ -121,7 +122,7 @@ export function switchFormat(source: string, target: Format): Switched {
   const dropped = options.filter(
     (o) =>
       !kept.includes(o) &&
-      !/^(preprint|authoryear|numbers?|nonatbib|final|review|runningheads|journal|conference)$/.test(
+      !/^(preprint|authoryear|numbers?|nonatbib|final|review|runningheads|journal|conference|manuscript|acmsmall|acmlarge|acmtog|sigconf|sigplan|anonymous|nonacm)$/.test(
         o
       )
   );
@@ -153,7 +154,7 @@ export function switchFormat(source: string, target: Format): Switched {
   );
   const remove = new Set([
     ...styles,
-    ...(to.natbib === 'class' ? ['natbib'] : []),
+    ...(to.natbib === 'class' ? ['natbib', 'cite'] : []),
     ...(to !== from && affiliations ? ['authblk'] : []),
     // llncs has a proof of its own, which amsthm's collides with.
     ...(to.class === 'llncs' ? ['amsthm'] : []),

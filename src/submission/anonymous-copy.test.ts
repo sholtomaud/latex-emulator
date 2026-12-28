@@ -52,6 +52,22 @@ describe('anonymousCopy', () => {
     );
   });
 
+  test('acmart: everything that is theirs, and the acknowledgments', () => {
+    const copy = anonymousCopy(
+      readFileSync('fixtures/acm-journal/input.tex', 'utf8').replace(
+        '\\end{document}',
+        '\\begin{acks}\nBo helped.\n\\end{acks}\nThe end.\n\\end{document}'
+      )
+    );
+    assert.doesNotMatch(
+      copy,
+      /Lovelace|Babbage|Hopper|University|example\.org|0000-0002|Bo helped/
+    );
+    assert.match(copy, /\\author\{Anonymous Authors\}/);
+    assert.match(copy, /The end\./);
+    assert.deepStrictEqual(parse(copy).diagnostics, []);
+  });
+
   test('IEEEtran: the running heads and biographies go too', () => {
     const copy = anonymousCopy(
       '\\documentclass{IEEEtran}\n\\begin{document}\n\\title{T}\n\\author{Ada\\thanks{X}}\n\\markboth{J}{Ada: T}\n\\maketitle\nText.\n\\section*{Acknowledgment}\nBo.\n\\appendices\n\\section{More}\n\\begin{IEEEbiographynophoto}{Ada}was.\\end{IEEEbiographynophoto}\n\\end{document}'

@@ -37,6 +37,7 @@ export const SUPPORTED_CLASSES = [
   'elsarticle',
   'llncs',
   'IEEEtran',
+  'acmart',
 ];
 
 /** Plain text of argument content (commands contribute their mandatory arguments). */

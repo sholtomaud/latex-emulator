@@ -1,7 +1,7 @@
 import type { ArgNode, CommandNode, Node } from '../ast/nodes.ts';
 import { plainText } from '../document/structure.ts';
 import type { TheoremDef } from '../theorems.ts';
-import { articleGeometry, classOptions } from './article.ts';
+import { articleGeometry, classOptions, risen } from './article.ts';
 import type { ArticleGeometry, FontSize, PointSize } from './article.ts';
 import type { ClassLayout } from './layout.ts';
 import { splitAt } from './llncs.ts';
@@ -104,19 +104,6 @@ const PROOF: TheoremDef = {
   noteIsTitle: true,
   qed: 'filled',
 };
-
-/**
- * How far above TeX's the browser puts a line's baseline: it rounds the
- * font's ascent and descent (80.6% and 19.4%, document-css.ts) and the space
- * over them to whole pixels. In a paper this dense that shows.
- */
-function risen(fontSize: number, baselineskip: number): number {
-  const px = 96 / 72.27;
-  const [fs, line] = [fontSize * px, baselineskip * px];
-  const [up, down] = [Math.round(0.806 * fs), Math.round(0.194 * fs)];
-  const drawn = Math.floor((line - up - down) / 2) + up;
-  return ((line - fs) / 2 + 0.806 * fs - drawn) / px;
-}
 
 export function ieeeLayout(
   options: string[]

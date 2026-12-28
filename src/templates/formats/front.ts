@@ -5,6 +5,7 @@ import type {
   Node,
 } from '../../latex/ast/nodes.ts';
 import { keyText } from '../../latex/ast/to-latex.ts';
+import { classLayout } from '../../latex/classes/layout.ts';
 import { packageOptions } from '../../latex/document/structure.ts';
 import type { Range } from '../../latex/source.ts';
 import type { Severity } from '../../submission/finding.ts';
@@ -174,6 +175,10 @@ export const theoremsAt = (doc: Doc): number =>
     doc.document.range.start,
     ...doc.commands('newtheorem').map((c) => c.range.start)
   );
+
+/** The theorems a class has without \\newtheorem. */
+export const theoremsOf = (name: string) =>
+  classLayout({ name, options: [] }).theorems ?? {};
 
 /** Lines joined by \\, which takes a [ or * after it for its argument. */
 export const joinLines = (lines: string[]) =>

@@ -460,3 +460,122 @@ Text.
     assert.match(text, /A Li\\thanks\{Received in May\.\}\\thanks\{The Lis/);
   });
 });
+
+describe('acmart', () => {
+  const read = (name: string) =>
+    readFileSync(`fixtures/${name}/input.tex`, 'utf8');
+  test('from article: each author on their own, with their affiliation', () => {
+    const { text, notes } = to(
+      ARTICLE.replace('{graphicx}', '{graphicx,cite}'),
+      'acmart'
+    );
+    assert.match(
+      text,
+      /^\\documentclass\[acmsmall\]\{acmart\}\n\\usepackage\{graphicx\}\n/
+    );
+    assert.ok(
+      text.includes(String.raw`\title{Rivers \& Energy}
+\titlenote{Funded by X.}
+\author{Ada Lovelace}
+\authornote{Corresponding author: ada@example.org}
+\email{ada@example.org}
+\affiliation{%
+  \institution{Dept of Maths}
+  \city{London}
+  \country{[Country]}}`) ||
+        text.includes(String.raw`  \institution{Dept of Maths}
+  \city{[City]}
+  \country{London}}`),
+      text
+    );
+    assert.match(
+      text,
+      /\\end\{abstract\}\n\\keywords\{rivers, energy\}\n\\maketitle/
+    );
+    assert.match(text, /\\bibliographystyle\{ACM-Reference-Format\}/);
+    assert.deepStrictEqual(
+      notes.filter((n) => n.severity === 'warning').map((n) => n.code),
+      ['switch/ccs-concepts', 'switch/acm-journal']
+    );
+    const back = to(text, 'article').text;
+    assert.deepStrictEqual(frontMatter(back).authors, [
+      'Ada Lovelace',
+      'Bo Li',
+    ]);
+    assert.match(back, /\\bibliographystyle\{plainnat\}/);
+  });
+  test('a journal paper to article, IEEEtran and llncs', () => {
+    const journal = read('acm-journal');
+    const { text, notes } = to(journal, 'article');
+    assert.match(
+      text,
+      /\\usepackage\{amsthm\}\n\\newtheorem\{theorem\}\{Theorem\}\[section\]/
+    );
+    assert.match(
+      text,
+      /\\author\{Ada Lovelace\\\\ University of the Bay, Tideford, Australia\\\\ \\texttt\{ada@example\.org\}\\\\ \\url\{https:\/\/orcid\.org\/0000/
+    );
+    assert.match(text, /^% \\ccsdesc\[500\]/m);
+    assert.doesNotMatch(text, /^\\(acm|ccs|setcopyright|settop)|CCSXML|short/m);
+    assert.ok(notes.some((n) => /the CCS concepts/.test(n.message)));
+    assert.match(to(journal, 'IEEEtran').text, /Ada Lovelace is with/);
+    // llncs has theorems of its own, and so has acmart.
+    assert.doesNotMatch(to(journal, 'llncs').text, /newtheorem/);
+    assert.doesNotMatch(to(read('llncs-basic'), 'acmart').text, /newtheorem/);
+  });
+  test('what only acmart has becomes what every class has', () => {
+    const { text, notes } = to(
+      String.raw`\documentclass[sigconf]{acmart}
+\usepackage{amsthm}
+\citestyle{acmauthoryear}
+\begin{document}
+\title{T}\subtitle{S}
+\author{A Li}\authornote{Equal.}
+\author{B Li}\authornotemark[1]\authornotemark[9]
+\affiliation{\institution{U}\country{K}}
+\begin{teaserfigure}\includegraphics{a}\Description{A bay.}\end{teaserfigure}
+\maketitle
+\begin{printonly}In print.\end{printonly}
+$$\text{a}$$ \setcitestyle{square}
+\begin{lemma}L.\end{lemma}
+\begin{acks}Bo.\end{acks}
+\end{document}`,
+      'article'
+    );
+    assert.match(text, /\\title\{T: S\}/);
+    assert.match(
+      text,
+      /\\author\{A Li\\thanks\{Equal\.\}\\\\ U, K \\and B Li\\thanks\{Equal\.\}\\\\ U, K\}/
+    );
+    assert.match(
+      text,
+      /\\usepackage\{amsmath\}\n\\usepackage\{graphicx\}\n\\newtheorem\{theorem\}\{Theorem\}\[section\]\n\\newtheorem\{lemma\}\[theorem\]\{Lemma\}/
+    );
+    assert.match(
+      text,
+      /\\begin\{figure\}\\includegraphics\{a\}\\end\{figure\}/
+    );
+    assert.match(text, /\\section\*\{Acknowledgments\}Bo\./);
+    assert.doesNotMatch(text, /printonly|citestyle|Description/);
+    assert.ok(notes.some((n) => n.code === 'switch/citation-style'));
+  });
+  test('no title page, highlights, and other links', () => {
+    const { text } = to(
+      '\\documentclass{elsarticle}\n\\begin{document}\n\\begin{frontmatter}\n\\author{A Li}\n\\ead[url]{https://a.org}\n\\address{X}\n\\begin{highlights}\\item One\\end{highlights}\n\\end{frontmatter}\nHi.\n\\end{document}',
+      'acmart'
+    );
+    assert.match(
+      text,
+      /\\author\{A Li\}\n\\authornote\{\\url\{https:\/\/a\.org\}\}/
+    );
+    assert.match(text, /\\institution\{X\}\n {2}\\city\{\[City\]\}/);
+    assert.match(text, /^% \\item One/m);
+    assert.match(
+      to(
+        '\\documentclass{acmart}\n\\begin{document}\nHi.\n\\end{document}',
+        'article'
+      ).text,
+      /Hi\./
+    );
+  });
+});

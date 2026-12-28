@@ -15,7 +15,7 @@ export function anonymousCopy(source: string): string {
   const { root } = parse(source);
   let named = false;
   walk(root.children, (n) => {
-    if (n.kind === 'environment' && n.name.startsWith('IEEEbiography'))
+    if (n.kind === 'environment' && /^(IEEEbiography|acks$)/.test(n.name))
       cuts.push(line(source, n));
     if (n.kind !== 'command') return;
     if (n.name === 'author') {
@@ -29,13 +29,19 @@ export function anonymousCopy(source: string): string {
       for (const c of n.args.flatMap((a) => a.children))
         if (c.kind === 'command' && NOTES.has(c.name))
           cuts.push({ ...c.range, text: '' });
+    if (
+      n.name === 'renewcommand' &&
+      /\\shortauthors\b/.test(source.slice(n.range.start, n.range.end))
+    )
+      cuts.push(line(source, n));
     if (WHO.has(n.name)) cuts.push(line(source, n));
   });
 
   const thanks = outline(source).sections.find((s) =>
     /^acknowledge?ments?\b/i.test(s.title)
   );
-  if (thanks) {
+  // acmart's acks environment is gone already.
+  if (thanks && !source.startsWith('\\begin', thanks.range.start)) {
     const body = siblings(analyzeDocument(root).body, thanks.range.start);
     const at = body.findIndex((n) => n.range.start === thanks.range.start);
     const next = body
@@ -49,12 +55,16 @@ export function anonymousCopy(source: string): string {
     });
   }
   let out = source;
-  for (const c of cuts.sort((a, b) => b.start - a.start))
+  // Not what is inside a longer one: the \email in llncs's \institute.
+  const outer = cuts.filter(
+    (c) => !cuts.some((o) => o !== c && o.start <= c.start && c.end <= o.end)
+  );
+  for (const c of outer.sort((a, b) => b.start - a.start))
     out = out.slice(0, c.start) + c.text + out.slice(c.end);
   return out;
 }
 
-const NOTES = new Set(['thanks', 'tnoteref']);
+const NOTES = new Set(['thanks', 'tnoteref', 'titlenote']);
 const WHO = new Set([
   'address',
   'affiliation',
@@ -67,6 +77,12 @@ const WHO = new Set([
   'authorrunning',
   'tocauthor',
   'markboth',
+  'email',
+  'orcid',
+  'authornote',
+  'authornotemark',
+  'authorsaddresses',
+  'titlenote',
 ]);
 const BIBLIOGRAPHY = new Set([
   'bibliographystyle',

@@ -12,7 +12,7 @@ export interface TheoremDef {
   counter: string | null;
   /** The counter that resets it and goes before its number. */
   within?: string;
-  head: 'bf' | 'it';
+  head: 'bf' | 'it' | 'sc';
   body: 'it' | 'rm';
   /** What ends the heading. */
   end: string;

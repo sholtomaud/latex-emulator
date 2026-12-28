@@ -16,6 +16,8 @@ interface RefLine {
   yMin: number;
   xMax: number;
   yMax: number;
+  /** The baseline (fixtures made since ADR 0077). */
+  baseline?: number;
   /** yMin/yMax: the word's own box (fixtures made since ADR 0016). */
   words: {
     text: string;
@@ -43,7 +45,7 @@ const CM = 694 / 888;
 /** The same for the URW Times pdflatex uses (NimbusRomNo9L, 678/−216). */
 const TIMES = 678 / 894;
 const refBaseline = (l: RefLine, font = CM) =>
-  l.yMin + (l.yMax - l.yMin) * font;
+  l.baseline ?? l.yMin + (l.yMax - l.yMin) * font;
 /** The same for cmtt (611/−222). */
 const refBaselineTt = (l: RefLine) => l.yMin + ((l.yMax - l.yMin) * 611) / 833;
 
@@ -603,6 +605,144 @@ const FIXTURES: FixtureSpec[] = [
     secondColumn: 300,
   },
   {
+    name: 'acm-journal',
+    ready: { selector: '.acm-author', text: 'University of the Bay' },
+    checked: [
+      'Energy Flows Between',
+      'University of the Bay',
+      'We measured the energy',
+      'CCS Concepts:',
+      'Additional Key Words',
+      'ACM Reference Format:',
+      'Ada Lovelace, Charles Babbage, and',
+      'Introduction',
+      'Estuaries collect',
+      'Later paragraphs',
+      'Study Site',
+      'The Bay',
+      'The estuary is small',
+      'the mouth',
+      'the marsh',
+      'The two ends',
+      'Instruments',
+      'Limits',
+      'Results',
+      'The balance of a day',
+      'Each of the terms',
+      'Theorem',
+      'Proof',
+    ],
+    reads: {
+      Introduction: 'INTRODUCTION',
+      'Study Site': 'STUDY SITE',
+      Results: 'RESULTS',
+    },
+    headings: ['INTRODUCTION', 'STUDY SITE', 'The Bay', 'RESULTS'],
+    body: [170, 600],
+    displayLines: ['𝐸 = 𝑇 + 𝑅 + 𝑆.', '(1)'],
+    eqnos: ['(1)'],
+  },
+  {
+    name: 'acm-conference',
+    ready: { selector: '.acm-authors', text: 'Institute of Engines' },
+    checked: [
+      'Energy Flows of',
+      'Measurements of a Year',
+      'Ada Lovelace',
+      'Grace Hopper',
+      'University of the Bay',
+      'London',
+      'Abstract',
+      'We measured the energy',
+      'CCS Concepts',
+      'Applied computing',
+      'Keywords',
+      'ACM Reference Format:',
+      'Introduction',
+      'Estuaries collect',
+      'Later paragraphs',
+      'Study Site',
+      'The estuary is small',
+      'Instruments',
+      'Results',
+      'The second column',
+      'Definition 2.1',
+      'Lemma 2.2',
+      'Table 1:',
+      'Source',
+      'The table is set',
+    ],
+    reads: {
+      Abstract: 'ABSTRACT',
+      'CCS Concepts': 'CCS CONCEPTS',
+      Keywords: 'KEYWORDS',
+      Introduction: 'INTRODUCTION',
+      Results: 'RESULTS',
+    },
+    centred: [
+      'Energy Flows of',
+      'Measurements of a Year',
+      'Ada Lovelace',
+      'Grace Hopper',
+      'University of the Bay',
+      'London',
+      'Table 1:',
+      'Source',
+    ],
+    headings: [
+      'ABSTRACT',
+      'CCS CONCEPTS',
+      'KEYWORDS',
+      'INTRODUCTION',
+      'Study Site',
+      'RESULTS',
+    ],
+    body: [180, 690],
+    displayLines: ['Source', 'Flow', 'Tide', '12.5'],
+    starts: { Applied: '•' },
+    secondColumn: 300,
+  },
+  {
+    name: 'acm-manuscript',
+    ready: { selector: '.acm-author', text: 'University of the Bay' },
+    bibFiles: ['refs.bib'],
+    checked: [
+      'Energy Flows of',
+      'University of the Bay',
+      'We measured the energy',
+      'CCS Concepts:',
+      'Additional Key Words',
+      'Introduction',
+      'Estuaries collect',
+      'Later paragraphs',
+      'Study Site',
+      'The estuary is small',
+      'one rows',
+      'one reads',
+      'Instruments',
+      'Table 1.',
+      'Source',
+      'River',
+      'Acknowledgments',
+      'We thank the harbour',
+      'References',
+      'Mark T. Brown',
+      'Jorge L. Hau',
+      'Howard T. Odum',
+      'Received 20 February',
+    ],
+    reads: {
+      Introduction: 'INTRODUCTION',
+      Acknowledgments: 'ACKNOWLEDGMENTS',
+      References: 'REFERENCES',
+    },
+    centred: ['Table 1.', 'Source', 'River'],
+    headings: ['INTRODUCTION', 'Study Site', 'ACKNOWLEDGMENTS', 'REFERENCES'],
+    body: [150, 600],
+    displayLines: ['Source', 'Flow', 'Tide', '12.5', 'River', '8.1'],
+    starts: { '(1)': 'one', '(2)': 'one' },
+  },
+  {
     name: 'twocolumn-basic',
     ready: { selector: '.date', text: '28 December 2026' },
     checked: [
@@ -781,7 +921,9 @@ for (const fixture of FIXTURES) {
           }
           lines.push(line);
           for (const l of lines) {
-            const first = l.trim().split(/\s+/)[0];
+            const words = l.trim().split(/\s+/);
+            // A run-in heading's number, like the reference's.
+            const first = words.find((w) => !/^\d+(\.\d+)+$/.test(w));
             if (first) starts.push(first);
           }
         }

@@ -32,7 +32,7 @@ import {
   styleName,
 } from './bibliography.ts';
 import type { Bibliography } from './bibliography.ts';
-import { formatCitation, natbibOptions } from './natbib.ts';
+import { formatCitation, natbibOptions, setCitestyle } from './natbib.ts';
 import type { CitationMode, NatbibOptions } from './natbib.ts';
 import { keyText, toLatex } from '../latex/ast/to-latex.ts';
 import { alignmentRows, mathToMathML } from '../latex/math/mathml.ts';
@@ -52,6 +52,8 @@ import { fontClasses, inlineListing, listingLines } from './listings.ts';
 import { parseLength } from './lengths.ts';
 import type { TextNode, VerbNode, VerbatimNode } from '../latex/ast/nodes.ts';
 import { Roman } from '../latex/classes/numerals.ts';
+import { acmOptions } from '../latex/classes/acmart.ts';
+import { acmHeads, acmReceived, acmTitle } from './classes/acmart.ts';
 import { authorMark, ieeeHeads, ieeeTitle } from './classes/ieeetran.ts';
 import { elsFrontmatter, elsOptions } from '../latex/classes/elsarticle.ts';
 import type { ElsOptions } from '../latex/classes/elsarticle.ts';
@@ -288,6 +290,43 @@ const IGNORED = new Set([
   'IEEEoverridecommandlockouts',
   'IEEEpeerreviewmaketitle',
   'protect',
+  // What acmart's \\maketitle prints (acmFront).
+  'shortauthors',
+  'email',
+  'affiliation',
+  'additionalaffiliation',
+  'orcid',
+  'authornote',
+  'authornotemark',
+  'titlenote',
+  'subtitlenote',
+  'authorsaddresses',
+  'ccsdesc',
+  'received',
+  'acmConference',
+  'acmJournal',
+  'acmVolume',
+  'acmNumber',
+  'acmArticle',
+  'acmYear',
+  'acmMonth',
+  'acmBooktitle',
+  'acmISBN',
+  'acmDOI',
+  'acmSubmissionID',
+  'acmArticleSeq',
+  'setcopyright',
+  'setcctype',
+  'copyrightyear',
+  'settopmatter',
+  'citestyle',
+  'setcitestyle',
+  'showISBNx',
+  'showISBNxiii',
+  'showISSN',
+  'showLCCN',
+  'showCODEN',
+  'Description',
 ]);
 
 const LIST_TAGS: Record<string, string> = {
@@ -392,6 +431,12 @@ export function renderDocument(
       ],
     });
   const punctuation = natbibOptions(natbib ?? [], styleName(scan));
+  for (const n of [...parsed.root.children, ...structure.body])
+    if (
+      n.kind === 'command' &&
+      (n.name === 'setcitestyle' || n.name === 'citestyle')
+    )
+      setCitestyle(punctuation, toLatex(n.args[0]?.children ?? []));
   // natbib switches the whole document to numerical citations as soon as one
   // \bibitem has no author–year label.
   if ([...bibliography.labels.values()].some((l) => l.numeric))
@@ -414,6 +459,10 @@ export function renderDocument(
     // cmr10's x-height is 0.430554 of its quad.
     ex: toBp(geometry.em) * 0.430554,
   };
+  const acm =
+    structure.documentClass?.name === 'acmart'
+      ? acmOptions(structure.documentClass.options)
+      : null;
   const theorems = newTheorems(
     parsed.root.children,
     layout.theorems,
@@ -460,6 +509,12 @@ export function renderDocument(
       `The emulator doesn’t lay out ${structure.documentClass.name}’s ${layout.otherOptions.join(', ')}: the preview and the PDF show the class without. The LaTeX is right as it is.`,
       'info'
     );
+  if (acm)
+    blocks.push(
+      ...acmReceived(parsed.root.children, (nodes) =>
+        tidy(renderer.renderInline(nodes, renderer.rootContext()))
+      )
+    );
   if (renderer.footnotes.length)
     blocks.push(h('section', { class: 'footnotes' }, renderer.footnotes));
   return {
@@ -492,6 +547,7 @@ export function renderDocument(
           ),
         }
       : {}),
+    ...(acm ? { pageText: acmHeads(parsed.root.children, acm, today) } : {}),
     ...(layout.titleGap ? { titleGap: layout.titleGap } : {}),
     ...(structure.documentClass?.name === 'llncs' &&
     structure.documentClass.options.includes('runningheads')
@@ -797,6 +853,7 @@ class Renderer {
           after = 'block';
           continue;
         case 'verbatim':
+          if (n.env === 'CCSXML') continue;
           flush();
           blocks.push(
             n.env === 'lstlisting'
@@ -820,7 +877,10 @@ class Renderer {
           const vertical = tidy(inline).length === 0;
           flush();
           blocks.push(...this.renderEnvironment(n, ctx, vertical));
-          after = 'block';
+          // A float is no part of the text around it: a paragraph that
+          // starts after it is indented, unless a heading came before.
+          if (!vertical || !/^(table|figure)\*?$/.test(n.name)) after = 'block';
+          else if (after === 'block') after = 'par';
           continue;
         }
         case 'command':
@@ -885,6 +945,11 @@ class Renderer {
           break;
         case 'maketitle':
           flush();
+          if (this.layout.css?.startsWith('acm')) {
+            blocks.push(...this.acmTitle(ctx));
+            after = 'heading';
+            break;
+          }
           blocks.push(this.renderTitle(c, ctx));
           // Its page ends with it.
           if (this.layout.titlepage)
@@ -892,6 +957,8 @@ class Renderer {
           after = 'par';
           break;
         case 'keywords':
+          // \\maketitle prints them.
+          if (this.layout.css?.startsWith('acm')) break;
           flush();
           blocks.push(
             h('p', { class: 'keywords' }, [
@@ -1126,6 +1193,36 @@ class Renderer {
     ]);
   }
 
+  /** acmart's anonymous option. */
+  get anonymous(): boolean {
+    const { documentClass } = this.structure;
+    return (
+      documentClass?.name === 'acmart' &&
+      acmOptions(documentClass.options).flags.has('anonymous')
+    );
+  }
+
+  acmTitle(ctx: Context): HElement[] {
+    const { blocks, notes } = acmTitle(
+      this.root,
+      acmOptions(this.structure.documentClass?.options ?? []),
+      this.today,
+      {
+        inline: (nodes) => tidy(this.renderInline(nodes, ctx)),
+        blocks: (nodes) => this.renderBlocks(nodes, ctx, 'heading'),
+        figure: (nodes) => {
+          const outer = this.float;
+          this.float = 'figure';
+          const body = this.renderBlocks(nodes, ctx);
+          this.float = outer;
+          return body;
+        },
+      }
+    );
+    this.footnotes.push(...notes);
+    return blocks;
+  }
+
   renderEnvironment(
     env: EnvironmentNode,
     ctx: Context,
@@ -1207,7 +1304,24 @@ class Renderer {
         return body();
       case 'credits':
         return [h('div', { class: 'credits' }, body())];
+      case 'teaserfigure':
+        return [];
+      case 'screenonly':
+        return [];
+      case 'anonsuppress':
+        return this.anonymous ? [] : body();
+      case 'printonly':
+        return body();
+      case 'acks':
+        return this.anonymous
+          ? []
+          : [
+              ...this.topHeading('Acknowledgments'),
+              ...this.renderBlocks(env.children, ctx, 'heading'),
+            ];
       case 'abstract':
+        // acmart's \\maketitle prints it.
+        if (this.layout.css?.startsWith('acm')) return [];
         if (this.layout.css === 'llncs')
           return [
             h('div', { class: 'abstract' }, [
@@ -2275,10 +2389,17 @@ class Renderer {
         return [h('span', { class: 'newblock' })];
       case 'url':
         return [
-          h('span', { class: 'tt' }, [
+          h('span', { class: 'tt url' }, [
             keyText(lastMandatory(c)?.children ?? []),
           ]),
         ];
+      case 'bibinfo':
+      case 'bibfield':
+        return this.renderInline(lastMandatory(c)?.children ?? [], ctx);
+      case 'showeprint': {
+        const where = keyText(c.args.find((a) => a.optional)?.children ?? []);
+        return [/^(arxiv)?$/i.test(where) ? 'arXiv:' : `${where}:`, ...arg()];
+      }
       case 'doi':
         return ['doi: ', ...arg()];
       case 'TeX':
@@ -2318,6 +2439,9 @@ class Renderer {
       case 'MakeUppercase':
       case 'MakeLowercase':
         return [h('span', { class: c.name.slice(4).toLowerCase() }, arg())];
+      // Who paid for the work, and the number of the grant.
+      case 'grantsponsor':
+        return tidy(this.renderArg(c.args.filter((a) => !a.optional)[1], ctx));
       case 'inst':
         return [h('sup', {}, arg())];
       case 'orcidID':
@@ -2328,6 +2452,7 @@ class Renderer {
           ]),
         ];
       case 'email':
+        if (this.layout.css?.startsWith('acm')) return [];
         return [h('span', { class: 'tt' }, arg())];
       case 'qed':
         return [h('span', { class: 'qed' }, ['□'])];
@@ -2413,6 +2538,14 @@ class Renderer {
         );
         return [h('span', { class: 'unresolved' }, ['??'])];
     }
+    // acmart's running heads (see the parser); others show what they define.
+    if (
+      c.name === 'renewcommand' &&
+      c.args[0]?.children.some(
+        (n) => n.kind === 'command' && n.name === 'shortauthors'
+      )
+    )
+      return [];
     if (IGNORED.has(c.name) || BLOCK_COMMANDS.has(c.name)) return [];
     // Unknown: keep the content of its mandatory arguments.
     return c.args

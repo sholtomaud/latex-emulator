@@ -112,7 +112,7 @@ describe('the bibliography', () => {
     );
     assert.match(
       html,
-      /URL <span class="tt">https:\/\/example\.org\/eroi<\/span>\./
+      /URL <span class="tt url">https:\/\/example\.org\/eroi<\/span>\./
     );
   });
 

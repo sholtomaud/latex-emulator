@@ -1,0 +1,1996 @@
+{
+  "pages": [
+    {
+      "width": 612,
+      "height": 792,
+      "lines": [
+        {
+          "text": "Energy Flows of a Small Estuary",
+          "xMin": 180.67,
+          "yMin": 83.69,
+          "xMax": 431.79,
+          "yMax": 99.67,
+          "baseline": 95.63,
+          "words": [
+            {
+              "text": "Energy",
+              "xMin": 180.67,
+              "xMax": 236.16,
+              "yMin": 83.69,
+              "yMax": 99.67
+            },
+            {
+              "text": "Flows",
+              "xMin": 240.46,
+              "xMax": 286.24,
+              "yMin": 83.69,
+              "yMax": 99.67
+            },
+            {
+              "text": "of",
+              "xMin": 290.54,
+              "xMax": 306.59,
+              "yMin": 83.69,
+              "yMax": 99.67
+            },
+            {
+              "text": "a",
+              "xMin": 310.89,
+              "xMax": 319.77,
+              "yMin": 83.69,
+              "yMax": 99.67
+            },
+            {
+              "text": "Small",
+              "xMin": 324.08,
+              "xMax": 368.11,
+              "yMin": 83.69,
+              "yMax": 99.67
+            },
+            {
+              "text": "Estuary",
+              "xMin": 372.42,
+              "xMax": 431.79,
+              "yMin": 83.69,
+              "yMax": 99.67
+            }
+          ]
+        },
+        {
+          "text": "Measurements of a Year",
+          "xMin": 246.73,
+          "yMin": 107.36,
+          "xMax": 365.48,
+          "yMax": 118.38,
+          "baseline": 115.55,
+          "words": [
+            {
+              "text": "Measurements",
+              "xMin": 246.73,
+              "xMax": 319.52,
+              "yMin": 107.36,
+              "yMax": 118.38
+            },
+            {
+              "text": "of",
+              "xMin": 322.5,
+              "xMax": 332.24,
+              "yMin": 107.36,
+              "yMax": 118.38
+            },
+            {
+              "text": "a",
+              "xMin": 335.22,
+              "xMax": 340.97,
+              "yMin": 107.36,
+              "yMax": 118.38
+            },
+            {
+              "text": "Year",
+              "xMin": 343.96,
+              "xMax": 365.48,
+              "yMin": 107.36,
+              "yMax": 118.38
+            }
+          ]
+        },
+        {
+          "text": "Ada Lovelace",
+          "xMin": 150.58,
+          "yMin": 129.93,
+          "xMax": 215.77,
+          "yMax": 135.38,
+          "baseline": 135.35,
+          "words": [
+            {
+              "text": "Ada",
+              "xMin": 150.58,
+              "xMax": 170.26,
+              "yMin": 129.93,
+              "yMax": 135.38
+            },
+            {
+              "text": "Lovelace",
+              "xMin": 173.25,
+              "xMax": 215.77,
+              "yMin": 129.93,
+              "yMax": 135.38
+            }
+          ]
+        },
+        {
+          "text": "Grace Hopper",
+          "xMin": 395.43,
+          "yMin": 129.93,
+          "xMax": 464.02,
+          "yMax": 135.38,
+          "baseline": 135.35,
+          "words": [
+            {
+              "text": "Grace",
+              "xMin": 395.43,
+              "xMax": 423.99,
+              "yMin": 129.93,
+              "yMax": 135.38
+            },
+            {
+              "text": "Hopper",
+              "xMin": 426.98,
+              "xMax": 464.02,
+              "yMin": 129.93,
+              "yMax": 135.38
+            }
+          ]
+        },
+        {
+          "text": "ada@example.org",
+          "xMin": 146.98,
+          "yMin": 142.79,
+          "xMax": 219.79,
+          "yMax": 147.33,
+          "baseline": 147.31,
+          "words": [
+            {
+              "text": "ada@example.org",
+              "xMin": 146.98,
+              "xMax": 219.79,
+              "yMin": 142.79,
+              "yMax": 147.33
+            }
+          ]
+        },
+        {
+          "text": "University of the Bay",
+          "xMin": 140.18,
+          "yMin": 154.74,
+          "xMax": 226.85,
+          "yMax": 159.28,
+          "baseline": 159.26,
+          "words": [
+            {
+              "text": "University",
+              "xMin": 140.18,
+              "xMax": 182.76,
+              "yMin": 154.74,
+              "yMax": 159.28
+            },
+            {
+              "text": "of",
+              "xMin": 185.25,
+              "xMax": 193.36,
+              "yMin": 154.74,
+              "yMax": 159.28
+            },
+            {
+              "text": "the",
+              "xMin": 195.85,
+              "xMax": 208.82,
+              "yMin": 154.74,
+              "yMax": 159.28
+            },
+            {
+              "text": "Bay",
+              "xMin": 211.31,
+              "xMax": 226.85,
+              "yMin": 154.74,
+              "yMax": 159.28
+            }
+          ]
+        },
+        {
+          "text": "Tideford, Australia",
+          "xMin": 144.91,
+          "yMin": 166.7,
+          "xMax": 221.56,
+          "yMax": 171.24,
+          "baseline": 171.22,
+          "words": [
+            {
+              "text": "Tideford,",
+              "xMin": 144.91,
+              "xMax": 182.02,
+              "yMin": 166.7,
+              "yMax": 171.24
+            },
+            {
+              "text": "Australia",
+              "xMin": 184.51,
+              "xMax": 221.56,
+              "yMin": 166.7,
+              "yMax": 171.24
+            }
+          ]
+        },
+        {
+          "text": "grace@example.org",
+          "xMin": 389.3,
+          "yMin": 142.79,
+          "xMax": 469.92,
+          "yMax": 147.33,
+          "baseline": 147.31,
+          "words": [
+            {
+              "text": "grace@example.org",
+              "xMin": 389.3,
+              "xMax": 469.92,
+              "yMin": 142.79,
+              "yMax": 147.33
+            }
+          ]
+        },
+        {
+          "text": "Institute of Engines",
+          "xMin": 389.81,
+          "yMin": 154.74,
+          "xMax": 469.41,
+          "yMax": 159.28,
+          "baseline": 159.26,
+          "words": [
+            {
+              "text": "Institute",
+              "xMin": 389.81,
+              "xMax": 423.95,
+              "yMin": 154.74,
+              "yMax": 159.28
+            },
+            {
+              "text": "of",
+              "xMin": 426.44,
+              "xMax": 434.55,
+              "yMin": 154.74,
+              "yMax": 159.28
+            },
+            {
+              "text": "Engines",
+              "xMin": 437.04,
+              "xMax": 469.41,
+              "yMin": 154.74,
+              "yMax": 159.28
+            }
+          ]
+        },
+        {
+          "text": "London, United Kingdom",
+          "xMin": 378.07,
+          "yMin": 166.7,
+          "xMax": 481.15,
+          "yMax": 171.24,
+          "baseline": 171.22,
+          "words": [
+            {
+              "text": "London,",
+              "xMin": 378.07,
+              "xMax": 411.41,
+              "yMin": 166.7,
+              "yMax": 171.24
+            },
+            {
+              "text": "United",
+              "xMin": 413.9,
+              "xMax": 441.3,
+              "yMin": 166.7,
+              "yMax": 171.24
+            },
+            {
+              "text": "Kingdom",
+              "xMin": 443.79,
+              "xMax": 481.15,
+              "yMin": 166.7,
+              "yMax": 171.24
+            }
+          ]
+        },
+        {
+          "text": "ABSTRACT",
+          "xMin": 53.8,
+          "yMin": 183.42,
+          "xMax": 111.94,
+          "yMax": 193.73,
+          "baseline": 191.21,
+          "words": [
+            {
+              "text": "ABSTRACT",
+              "xMin": 53.8,
+              "xMax": 111.94,
+              "yMin": 183.42,
+              "yMax": 193.73
+            }
+          ]
+        },
+        {
+          "text": "2",
+          "xMin": 317.96,
+          "yMin": 183.42,
+          "xMax": 323.56,
+          "yMax": 193.73,
+          "baseline": 191.21,
+          "words": [
+            {
+              "text": "2",
+              "xMin": 317.96,
+              "xMax": 323.56,
+              "yMin": 183.42,
+              "yMax": 193.73
+            }
+          ]
+        },
+        {
+          "text": "RESULTS",
+          "xMin": 334.47,
+          "yMin": 183.42,
+          "xMax": 381.32,
+          "yMax": 193.73,
+          "baseline": 191.21,
+          "words": [
+            {
+              "text": "RESULTS",
+              "xMin": 334.47,
+              "xMax": 381.32,
+              "yMin": 183.42,
+              "yMax": 193.73
+            }
+          ]
+        },
+        {
+          "text": "We measured the energy that enters an estuary with the tide, the",
+          "xMin": 53.37,
+          "yMin": 200.83,
+          "xMax": 294.05,
+          "yMax": 204.92,
+          "baseline": 204.9,
+          "words": [
+            {
+              "text": "We",
+              "xMin": 53.37,
+              "xMax": 65.35,
+              "yMin": 200.83,
+              "yMax": 204.92
+            },
+            {
+              "text": "measured",
+              "xMin": 67.58,
+              "xMax": 103.36,
+              "yMin": 200.83,
+              "yMax": 204.92
+            },
+            {
+              "text": "the",
+              "xMin": 105.6,
+              "xMax": 117.42,
+              "yMin": 200.83,
+              "yMax": 204.92
+            },
+            {
+              "text": "energy",
+              "xMin": 119.66,
+              "xMax": 145.3,
+              "yMin": 200.83,
+              "yMax": 204.92
+            },
+            {
+              "text": "that",
+              "xMin": 147.53,
+              "xMax": 162.31,
+              "yMin": 200.83,
+              "yMax": 204.92
+            },
+            {
+              "text": "enters",
+              "xMin": 164.54,
+              "xMax": 187.38,
+              "yMin": 200.83,
+              "yMax": 204.92
+            },
+            {
+              "text": "an",
+              "xMin": 189.61,
+              "xMax": 198.69,
+              "yMin": 200.83,
+              "yMax": 204.92
+            },
+            {
+              "text": "estuary",
+              "xMin": 200.93,
+              "xMax": 228.57,
+              "yMin": 200.83,
+              "yMax": 204.92
+            },
+            {
+              "text": "with",
+              "xMin": 230.8,
+              "xMax": 247.81,
+              "yMin": 200.83,
+              "yMax": 204.92
+            },
+            {
+              "text": "the",
+              "xMin": 250.04,
+              "xMax": 261.86,
+              "yMin": 200.83,
+              "yMax": 204.92
+            },
+            {
+              "text": "tide,",
+              "xMin": 264.09,
+              "xMax": 279.99,
+              "yMin": 200.83,
+              "yMax": 204.92
+            },
+            {
+              "text": "the",
+              "xMin": 282.23,
+              "xMax": 294.05,
+              "yMin": 200.83,
+              "yMax": 204.92
+            }
+          ]
+        },
+        {
+          "text": "river and the sun, and compared it with the energy that leaves.",
+          "xMin": 53.8,
+          "yMin": 211.79,
+          "xMax": 283.71,
+          "yMax": 215.88,
+          "baseline": 215.86,
+          "words": [
+            {
+              "text": "river",
+              "xMin": 53.8,
+              "xMax": 71.29,
+              "yMin": 211.79,
+              "yMax": 215.88
+            },
+            {
+              "text": "and",
+              "xMin": 73.53,
+              "xMax": 87.03,
+              "yMin": 211.79,
+              "yMax": 215.88
+            },
+            {
+              "text": "the",
+              "xMin": 89.27,
+              "xMax": 100.93,
+              "yMin": 211.79,
+              "yMax": 215.88
+            },
+            {
+              "text": "sun,",
+              "xMin": 103.18,
+              "xMax": 118.27,
+              "yMin": 211.79,
+              "yMax": 215.88
+            },
+            {
+              "text": "and",
+              "xMin": 120.51,
+              "xMax": 134,
+              "yMin": 211.79,
+              "yMax": 215.88
+            },
+            {
+              "text": "compared",
+              "xMin": 136.24,
+              "xMax": 172.31,
+              "yMin": 211.79,
+              "yMax": 215.88
+            },
+            {
+              "text": "it",
+              "xMin": 174.55,
+              "xMax": 179.81,
+              "yMin": 211.79,
+              "yMax": 215.88
+            },
+            {
+              "text": "with",
+              "xMin": 182.05,
+              "xMax": 198.84,
+              "yMin": 211.79,
+              "yMax": 215.88
+            },
+            {
+              "text": "the",
+              "xMin": 201.08,
+              "xMax": 212.75,
+              "yMin": 211.79,
+              "yMax": 215.88
+            },
+            {
+              "text": "energy",
+              "xMin": 214.99,
+              "xMax": 240.3,
+              "yMin": 211.79,
+              "yMax": 215.88
+            },
+            {
+              "text": "that",
+              "xMin": 242.54,
+              "xMax": 257.13,
+              "yMin": 211.79,
+              "yMax": 215.88
+            },
+            {
+              "text": "leaves.",
+              "xMin": 259.37,
+              "xMax": 283.71,
+              "yMin": 211.79,
+              "yMax": 215.88
+            }
+          ]
+        },
+        {
+          "text": "The second column starts as high on the page as the first one does,",
+          "xMin": 317.69,
+          "yMin": 200.83,
+          "xMax": 559.19,
+          "yMax": 204.92,
+          "baseline": 204.9,
+          "words": [
+            {
+              "text": "The",
+              "xMin": 317.69,
+              "xMax": 331.67,
+              "yMin": 200.83,
+              "yMax": 204.92
+            },
+            {
+              "text": "second",
+              "xMin": 333.91,
+              "xMax": 358.88,
+              "yMin": 200.83,
+              "yMax": 204.92
+            },
+            {
+              "text": "column",
+              "xMin": 361.12,
+              "xMax": 388.17,
+              "yMin": 200.83,
+              "yMax": 204.92
+            },
+            {
+              "text": "starts",
+              "xMin": 390.4,
+              "xMax": 410.21,
+              "yMin": 200.83,
+              "yMax": 204.92
+            },
+            {
+              "text": "as",
+              "xMin": 412.45,
+              "xMax": 419.94,
+              "yMin": 200.83,
+              "yMax": 204.92
+            },
+            {
+              "text": "high",
+              "xMin": 422.19,
+              "xMax": 438.51,
+              "yMin": 200.83,
+              "yMax": 204.92
+            },
+            {
+              "text": "on",
+              "xMin": 440.75,
+              "xMax": 450,
+              "yMin": 200.83,
+              "yMax": 204.92
+            },
+            {
+              "text": "the",
+              "xMin": 452.24,
+              "xMax": 463.74,
+              "yMin": 200.83,
+              "yMax": 204.92
+            },
+            {
+              "text": "page",
+              "xMin": 465.98,
+              "xMax": 482.98,
+              "yMin": 200.83,
+              "yMax": 204.92
+            },
+            {
+              "text": "as",
+              "xMin": 485.22,
+              "xMax": 492.71,
+              "yMin": 200.83,
+              "yMax": 204.92
+            },
+            {
+              "text": "the",
+              "xMin": 494.95,
+              "xMax": 506.45,
+              "yMin": 200.83,
+              "yMax": 204.92
+            },
+            {
+              "text": "first",
+              "xMin": 508.69,
+              "xMax": 523.17,
+              "yMin": 200.83,
+              "yMax": 204.92
+            },
+            {
+              "text": "one",
+              "xMin": 525.41,
+              "xMax": 538.61,
+              "yMin": 200.83,
+              "yMax": 204.92
+            },
+            {
+              "text": "does,",
+              "xMin": 540.85,
+              "xMax": 559.19,
+              "yMin": 200.83,
+              "yMax": 204.92
+            }
+          ]
+        },
+        {
+          "text": "just under the authors.",
+          "xMin": 317.96,
+          "yMin": 211.79,
+          "xMax": 401.22,
+          "yMax": 215.88,
+          "baseline": 215.86,
+          "words": [
+            {
+              "text": "just",
+              "xMin": 317.96,
+              "xMax": 331.49,
+              "yMin": 211.79,
+              "yMax": 215.88
+            },
+            {
+              "text": "under",
+              "xMin": 333.73,
+              "xMax": 355.23,
+              "yMin": 211.79,
+              "yMax": 215.88
+            },
+            {
+              "text": "the",
+              "xMin": 357.47,
+              "xMax": 369.14,
+              "yMin": 211.79,
+              "yMax": 215.88
+            },
+            {
+              "text": "authors.",
+              "xMin": 371.38,
+              "xMax": 401.22,
+              "yMin": 211.79,
+              "yMax": 215.88
+            }
+          ]
+        },
+        {
+          "text": "CCS CONCEPTS",
+          "xMin": 53.8,
+          "yMin": 229.24,
+          "xMax": 134.82,
+          "yMax": 239.55,
+          "baseline": 237.03,
+          "words": [
+            {
+              "text": "CCS",
+              "xMin": 53.8,
+              "xMax": 74.7,
+              "yMin": 229.24,
+              "yMax": 239.55
+            },
+            {
+              "text": "CONCEPTS",
+              "xMin": 77.43,
+              "xMax": 134.82,
+              "yMin": 229.24,
+              "yMax": 239.55
+            }
+          ]
+        },
+        {
+          "text": "Definition 2.1 (Balance). What enters less what leaves.",
+          "xMin": 327.92,
+          "yMin": 226.06,
+          "xMax": 525.73,
+          "yMax": 234.4,
+          "baseline": 232.3,
+          "words": [
+            {
+              "text": "Definition",
+              "xMin": 327.92,
+              "xMax": 363.55,
+              "yMin": 226.06,
+              "yMax": 234.4
+            },
+            {
+              "text": "2.1",
+              "xMin": 365.79,
+              "xMax": 375.72,
+              "yMin": 226.06,
+              "yMax": 234.4
+            },
+            {
+              "text": "(Balance).",
+              "xMin": 377.96,
+              "xMax": 413.3,
+              "yMin": 226.06,
+              "yMax": 234.4
+            },
+            {
+              "text": "What",
+              "xMin": 417.78,
+              "xMax": 438.06,
+              "yMin": 228.23,
+              "yMax": 232.32
+            },
+            {
+              "text": "enters",
+              "xMin": 440.3,
+              "xMax": 462.84,
+              "yMin": 228.23,
+              "yMax": 232.32
+            },
+            {
+              "text": "less",
+              "xMin": 465.09,
+              "xMax": 478.45,
+              "yMin": 228.23,
+              "yMax": 232.32
+            },
+            {
+              "text": "what",
+              "xMin": 480.7,
+              "xMax": 499.15,
+              "yMin": 228.23,
+              "yMax": 232.32
+            },
+            {
+              "text": "leaves.",
+              "xMin": 501.39,
+              "xMax": 525.73,
+              "yMin": 228.23,
+              "yMax": 232.32
+            }
+          ]
+        },
+        {
+          "text": "• Applied computing → Environmental sciences.",
+          "xMin": 53.8,
+          "yMin": 244.33,
+          "xMax": 250.19,
+          "yMax": 252.8,
+          "baseline": 250.73,
+          "words": [
+            {
+              "text": "•",
+              "xMin": 53.8,
+              "xMax": 56.95,
+              "yMin": 246.66,
+              "yMax": 250.75
+            },
+            {
+              "text": "Applied",
+              "xMin": 59.19,
+              "xMax": 91.52,
+              "yMin": 244.33,
+              "yMax": 252.8
+            },
+            {
+              "text": "computing",
+              "xMin": 93.76,
+              "xMax": 137.77,
+              "yMin": 244.33,
+              "yMax": 252.8
+            },
+            {
+              "text": "→",
+              "xMin": 140.01,
+              "xMax": 149.19,
+              "yMin": 244.39,
+              "yMax": 252.09
+            },
+            {
+              "text": "Environmental",
+              "xMin": 151.43,
+              "xMax": 212.96,
+              "yMin": 244.33,
+              "yMax": 252.8
+            },
+            {
+              "text": "sciences.",
+              "xMin": 215.2,
+              "xMax": 250.19,
+              "yMin": 244.33,
+              "yMax": 252.8
+            }
+          ]
+        },
+        {
+          "text": "Lemma 2.2. The balance of a year is zero.",
+          "xMin": 327.92,
+          "yMin": 242.5,
+          "xMax": 475.5,
+          "yMax": 250.84,
+          "baseline": 248.74,
+          "words": [
+            {
+              "text": "Lemma",
+              "xMin": 327.92,
+              "xMax": 353.88,
+              "yMin": 244.67,
+              "yMax": 248.76
+            },
+            {
+              "text": "2.2.",
+              "xMin": 356.12,
+              "xMax": 368.4,
+              "yMin": 244.67,
+              "yMax": 248.76
+            },
+            {
+              "text": "The",
+              "xMin": 372.88,
+              "xMax": 386.01,
+              "yMin": 242.5,
+              "yMax": 250.84
+            },
+            {
+              "text": "balance",
+              "xMin": 388.25,
+              "xMax": 415.37,
+              "yMin": 242.5,
+              "yMax": 250.84
+            },
+            {
+              "text": "of",
+              "xMin": 417.61,
+              "xMax": 424.43,
+              "yMin": 242.5,
+              "yMax": 250.84
+            },
+            {
+              "text": "a",
+              "xMin": 426.67,
+              "xMax": 431.03,
+              "yMin": 242.5,
+              "yMax": 250.84
+            },
+            {
+              "text": "year",
+              "xMin": 433.27,
+              "xMax": 448.87,
+              "yMin": 242.5,
+              "yMax": 250.84
+            },
+            {
+              "text": "is",
+              "xMin": 451.11,
+              "xMax": 456.75,
+              "yMin": 242.5,
+              "yMax": 250.84
+            },
+            {
+              "text": "zero.",
+              "xMin": 458.99,
+              "xMax": 475.5,
+              "yMin": 242.5,
+              "yMax": 250.84
+            }
+          ]
+        },
+        {
+          "text": "KEYWORDS",
+          "xMin": 53.8,
+          "yMin": 264.11,
+          "xMax": 115.66,
+          "yMax": 274.42,
+          "baseline": 271.9,
+          "words": [
+            {
+              "text": "KEYWORDS",
+              "xMin": 53.8,
+              "xMax": 115.66,
+              "yMin": 264.11,
+              "yMax": 274.42
+            }
+          ]
+        },
+        {
+          "text": "Table 1: Flows in one year",
+          "xMin": 385.56,
+          "yMin": 269.58,
+          "xMax": 490.3,
+          "yMax": 278.05,
+          "baseline": 275.98,
+          "words": [
+            {
+              "text": "Table",
+              "xMin": 385.56,
+              "xMax": 407.66,
+              "yMin": 269.58,
+              "yMax": 278.05
+            },
+            {
+              "text": "1:",
+              "xMin": 409.9,
+              "xMax": 416.81,
+              "yMin": 269.58,
+              "yMax": 278.05
+            },
+            {
+              "text": "Flows",
+              "xMin": 419.05,
+              "xMax": 442.63,
+              "yMin": 269.58,
+              "yMax": 278.05
+            },
+            {
+              "text": "in",
+              "xMin": 444.87,
+              "xMax": 453.28,
+              "yMin": 269.58,
+              "yMax": 278.05
+            },
+            {
+              "text": "one",
+              "xMin": 455.52,
+              "xMax": 470.37,
+              "yMin": 269.58,
+              "yMax": 278.05
+            },
+            {
+              "text": "year",
+              "xMin": 472.61,
+              "xMax": 490.3,
+              "yMin": 269.58,
+              "yMax": 278.05
+            }
+          ]
+        },
+        {
+          "text": "energy, estuaries, tides",
+          "xMin": 53.8,
+          "yMin": 281.53,
+          "xMax": 136.78,
+          "yMax": 285.62,
+          "baseline": 285.6,
+          "words": [
+            {
+              "text": "energy,",
+              "xMin": 53.8,
+              "xMax": 80.55,
+              "yMin": 281.53,
+              "yMax": 285.62
+            },
+            {
+              "text": "estuaries,",
+              "xMin": 82.8,
+              "xMax": 117.24,
+              "yMin": 281.53,
+              "yMax": 285.62
+            },
+            {
+              "text": "tides",
+              "xMin": 119.48,
+              "xMax": 136.78,
+              "yMin": 281.53,
+              "yMax": 285.62
+            }
+          ]
+        },
+        {
+          "text": "ACM Reference Format:",
+          "xMin": 53.5,
+          "yMin": 293.71,
+          "xMax": 140.5,
+          "yMax": 301.24,
+          "baseline": 299.4,
+          "words": [
+            {
+              "text": "ACM",
+              "xMin": 53.5,
+              "xMax": 71.92,
+              "yMin": 293.71,
+              "yMax": 301.24
+            },
+            {
+              "text": "Reference",
+              "xMin": 73.91,
+              "xMax": 110.22,
+              "yMin": 293.71,
+              "yMax": 301.24
+            },
+            {
+              "text": "Format:",
+              "xMin": 112.21,
+              "xMax": 140.5,
+              "yMin": 293.71,
+              "yMax": 301.24
+            }
+          ]
+        },
+        {
+          "text": "Ada Lovelace and Grace Hopper. 2026. Energy Flows of a Small Estuary:",
+          "xMin": 53.52,
+          "yMin": 305.74,
+          "xMax": 294.98,
+          "yMax": 309.38,
+          "baseline": 309.36,
+          "words": [
+            {
+              "text": "Ada",
+              "xMin": 53.52,
+              "xMax": 66.9,
+              "yMin": 305.74,
+              "yMax": 309.38
+            },
+            {
+              "text": "Lovelace",
+              "xMin": 69.09,
+              "xMax": 98.01,
+              "yMin": 305.74,
+              "yMax": 309.38
+            },
+            {
+              "text": "and",
+              "xMin": 100.2,
+              "xMax": 112.43,
+              "yMin": 305.74,
+              "yMax": 309.38
+            },
+            {
+              "text": "Grace",
+              "xMin": 114.62,
+              "xMax": 134.04,
+              "yMin": 305.74,
+              "yMax": 309.38
+            },
+            {
+              "text": "Hopper.",
+              "xMin": 136.23,
+              "xMax": 163.19,
+              "yMin": 305.74,
+              "yMax": 309.38
+            },
+            {
+              "text": "2026.",
+              "xMin": 165.39,
+              "xMax": 182.3,
+              "yMin": 305.74,
+              "yMax": 309.38
+            },
+            {
+              "text": "Energy",
+              "xMin": 184.49,
+              "xMax": 208.33,
+              "yMin": 305.74,
+              "yMax": 309.38
+            },
+            {
+              "text": "Flows",
+              "xMin": 210.52,
+              "xMax": 229.99,
+              "yMin": 305.74,
+              "yMax": 309.38
+            },
+            {
+              "text": "of",
+              "xMin": 232.17,
+              "xMax": 238.79,
+              "yMin": 305.74,
+              "yMax": 309.38
+            },
+            {
+              "text": "a",
+              "xMin": 240.98,
+              "xMax": 244.69,
+              "yMin": 305.74,
+              "yMax": 309.38
+            },
+            {
+              "text": "Small",
+              "xMin": 246.88,
+              "xMax": 265.25,
+              "yMin": 305.74,
+              "yMax": 309.38
+            },
+            {
+              "text": "Estuary:",
+              "xMin": 267.44,
+              "xMax": 294.98,
+              "yMin": 305.74,
+              "yMax": 309.38
+            }
+          ]
+        },
+        {
+          "text": "Measurements of a Year. In Proceedings of Conference on Tides and Rivers",
+          "xMin": 53.8,
+          "yMin": 313.78,
+          "xMax": 294.04,
+          "yMax": 321.19,
+          "baseline": 319.32,
+          "words": [
+            {
+              "text": "Measurements",
+              "xMin": 53.8,
+              "xMax": 102.25,
+              "yMin": 315.71,
+              "yMax": 319.34
+            },
+            {
+              "text": "of",
+              "xMin": 104.38,
+              "xMax": 111,
+              "yMin": 315.71,
+              "yMax": 319.34
+            },
+            {
+              "text": "a",
+              "xMin": 113.12,
+              "xMax": 116.83,
+              "yMin": 315.71,
+              "yMax": 319.34
+            },
+            {
+              "text": "Year.",
+              "xMin": 118.96,
+              "xMax": 134.76,
+              "yMin": 315.71,
+              "yMax": 319.34
+            },
+            {
+              "text": "In",
+              "xMin": 136.89,
+              "xMax": 143.71,
+              "yMin": 315.71,
+              "yMax": 319.34
+            },
+            {
+              "text": "Proceedings",
+              "xMin": 145.84,
+              "xMax": 183.39,
+              "yMin": 313.78,
+              "yMax": 321.19
+            },
+            {
+              "text": "of",
+              "xMin": 185.52,
+              "xMax": 191.7,
+              "yMin": 313.78,
+              "yMax": 321.19
+            },
+            {
+              "text": "Conference",
+              "xMin": 193.83,
+              "xMax": 229.23,
+              "yMin": 313.78,
+              "yMax": 321.19
+            },
+            {
+              "text": "on",
+              "xMin": 231.35,
+              "xMax": 239.19,
+              "yMin": 313.78,
+              "yMax": 321.19
+            },
+            {
+              "text": "Tides",
+              "xMin": 241.32,
+              "xMax": 258.1,
+              "yMin": 313.78,
+              "yMax": 321.19
+            },
+            {
+              "text": "and",
+              "xMin": 260.22,
+              "xMax": 272.35,
+              "yMin": 313.78,
+              "yMax": 321.19
+            },
+            {
+              "text": "Rivers",
+              "xMin": 274.48,
+              "xMax": 294.04,
+              "yMin": 313.78,
+              "yMax": 321.19
+            }
+          ]
+        },
+        {
+          "text": "(Tides ’26). ACM, New York, NY, USA, 1 page.",
+          "xMin": 53.31,
+          "yMin": 323.74,
+          "xMax": 201.36,
+          "yMax": 331.15,
+          "baseline": 329.29,
+          "words": [
+            {
+              "text": "(Tides",
+              "xMin": 53.31,
+              "xMax": 72.19,
+              "yMin": 323.74,
+              "yMax": 331.15
+            },
+            {
+              "text": "’26).",
+              "xMin": 74.19,
+              "xMax": 87.81,
+              "yMin": 323.74,
+              "yMax": 331.15
+            },
+            {
+              "text": "ACM,",
+              "xMin": 89.8,
+              "xMax": 108.66,
+              "yMin": 325.67,
+              "yMax": 329.3
+            },
+            {
+              "text": "New",
+              "xMin": 110.65,
+              "xMax": 125.68,
+              "yMin": 325.67,
+              "yMax": 329.3
+            },
+            {
+              "text": "York,",
+              "xMin": 127.67,
+              "xMax": 144.51,
+              "yMin": 325.67,
+              "yMax": 329.3
+            },
+            {
+              "text": "NY,",
+              "xMin": 146.5,
+              "xMax": 158.25,
+              "yMin": 325.67,
+              "yMax": 329.3
+            },
+            {
+              "text": "USA,",
+              "xMin": 160.24,
+              "xMax": 176.67,
+              "yMin": 325.67,
+              "yMax": 329.3
+            },
+            {
+              "text": "1",
+              "xMin": 178.66,
+              "xMax": 182.36,
+              "yMin": 325.67,
+              "yMax": 329.3
+            },
+            {
+              "text": "page.",
+              "xMin": 184.36,
+              "xMax": 201.36,
+              "yMin": 325.67,
+              "yMax": 329.3
+            }
+          ]
+        },
+        {
+          "text": "1",
+          "xMin": 53.8,
+          "yMin": 342.12,
+          "xMax": 59.41,
+          "yMax": 352.43,
+          "baseline": 349.91,
+          "words": [
+            {
+              "text": "1",
+              "xMin": 53.8,
+              "xMax": 59.41,
+              "yMin": 342.12,
+              "yMax": 352.43
+            }
+          ]
+        },
+        {
+          "text": "INTRODUCTION",
+          "xMin": 70.31,
+          "yMin": 342.12,
+          "xMax": 156.53,
+          "yMax": 352.43,
+          "baseline": 349.91,
+          "words": [
+            {
+              "text": "INTRODUCTION",
+              "xMin": 70.31,
+              "xMax": 156.53,
+              "yMin": 342.12,
+              "yMax": 352.43
+            }
+          ]
+        },
+        {
+          "text": "Estuaries collect energy from the tide, the river and the sun, and",
+          "xMin": 53.8,
+          "yMin": 359.54,
+          "xMax": 294.05,
+          "yMax": 363.63,
+          "baseline": 363.61,
+          "words": [
+            {
+              "text": "Estuaries",
+              "xMin": 53.8,
+              "xMax": 87.92,
+              "yMin": 359.54,
+              "yMax": 363.63
+            },
+            {
+              "text": "collect",
+              "xMin": 90.24,
+              "xMax": 114.55,
+              "yMin": 359.54,
+              "yMax": 363.63
+            },
+            {
+              "text": "energy",
+              "xMin": 116.87,
+              "xMax": 142.69,
+              "yMin": 359.54,
+              "yMax": 363.63
+            },
+            {
+              "text": "from",
+              "xMin": 145.01,
+              "xMax": 163.01,
+              "yMin": 359.54,
+              "yMax": 363.63
+            },
+            {
+              "text": "the",
+              "xMin": 165.33,
+              "xMax": 177.23,
+              "yMin": 359.54,
+              "yMax": 363.63
+            },
+            {
+              "text": "tide,",
+              "xMin": 179.55,
+              "xMax": 195.56,
+              "yMin": 359.54,
+              "yMax": 363.63
+            },
+            {
+              "text": "the",
+              "xMin": 197.88,
+              "xMax": 209.78,
+              "yMin": 359.54,
+              "yMax": 363.63
+            },
+            {
+              "text": "river",
+              "xMin": 212.1,
+              "xMax": 229.94,
+              "yMin": 359.54,
+              "yMax": 363.63
+            },
+            {
+              "text": "and",
+              "xMin": 232.26,
+              "xMax": 246.02,
+              "yMin": 359.54,
+              "yMax": 363.63
+            },
+            {
+              "text": "the",
+              "xMin": 248.35,
+              "xMax": 260.24,
+              "yMin": 359.54,
+              "yMax": 363.63
+            },
+            {
+              "text": "sun,",
+              "xMin": 262.57,
+              "xMax": 277.96,
+              "yMin": 359.54,
+              "yMax": 363.63
+            },
+            {
+              "text": "and",
+              "xMin": 280.28,
+              "xMax": 294.05,
+              "yMin": 359.54,
+              "yMax": 363.63
+            }
+          ]
+        },
+        {
+          "text": "spend it on mixing and on growth.",
+          "xMin": 53.8,
+          "yMin": 370.5,
+          "xMax": 180.59,
+          "yMax": 374.58,
+          "baseline": 374.57,
+          "words": [
+            {
+              "text": "spend",
+              "xMin": 53.8,
+              "xMax": 75.42,
+              "yMin": 370.5,
+              "yMax": 374.58
+            },
+            {
+              "text": "it",
+              "xMin": 77.66,
+              "xMax": 82.92,
+              "yMin": 370.5,
+              "yMax": 374.58
+            },
+            {
+              "text": "on",
+              "xMin": 85.16,
+              "xMax": 94.54,
+              "yMin": 370.5,
+              "yMax": 374.58
+            },
+            {
+              "text": "mixing",
+              "xMin": 96.78,
+              "xMax": 122.46,
+              "yMin": 370.5,
+              "yMax": 374.58
+            },
+            {
+              "text": "and",
+              "xMin": 124.7,
+              "xMax": 138.2,
+              "yMin": 370.5,
+              "yMax": 374.58
+            },
+            {
+              "text": "on",
+              "xMin": 140.44,
+              "xMax": 149.82,
+              "yMin": 370.5,
+              "yMax": 374.58
+            },
+            {
+              "text": "growth.",
+              "xMin": 152.06,
+              "xMax": 180.59,
+              "yMin": 370.5,
+              "yMax": 374.58
+            }
+          ]
+        },
+        {
+          "text": "Later paragraphs are indented.",
+          "xMin": 63.76,
+          "yMin": 381.46,
+          "xMax": 176.05,
+          "yMax": 385.54,
+          "baseline": 385.53,
+          "words": [
+            {
+              "text": "Later",
+              "xMin": 63.76,
+              "xMax": 82.77,
+              "yMin": 381.46,
+              "yMax": 385.54
+            },
+            {
+              "text": "paragraphs",
+              "xMin": 85.01,
+              "xMax": 126.09,
+              "yMin": 381.46,
+              "yMax": 385.54
+            },
+            {
+              "text": "are",
+              "xMin": 128.33,
+              "xMax": 139.7,
+              "yMin": 381.46,
+              "yMax": 385.54
+            },
+            {
+              "text": "indented.",
+              "xMin": 141.94,
+              "xMax": 176.05,
+              "yMin": 381.46,
+              "yMax": 385.54
+            }
+          ]
+        },
+        {
+          "text": "1.1",
+          "xMin": 53.8,
+          "yMin": 398.91,
+          "xMax": 67.67,
+          "yMax": 409.22,
+          "baseline": 406.7,
+          "words": [
+            {
+              "text": "1.1",
+              "xMin": 53.8,
+              "xMax": 67.67,
+              "yMin": 398.91,
+              "yMax": 409.22
+            }
+          ]
+        },
+        {
+          "text": "Study Site",
+          "xMin": 78.58,
+          "yMin": 398.91,
+          "xMax": 127.7,
+          "yMax": 409.22,
+          "baseline": 406.7,
+          "words": [
+            {
+              "text": "Study",
+              "xMin": 78.58,
+              "xMax": 106.72,
+              "yMin": 398.91,
+              "yMax": 409.22
+            },
+            {
+              "text": "Site",
+              "xMin": 109.45,
+              "xMax": 127.7,
+              "yMin": 398.91,
+              "yMax": 409.22
+            }
+          ]
+        },
+        {
+          "text": "The estuary is small enough to be sampled in a day by two people",
+          "xMin": 53.53,
+          "yMin": 416.32,
+          "xMax": 294.05,
+          "yMax": 420.41,
+          "baseline": 420.4,
+          "words": [
+            {
+              "text": "The",
+              "xMin": 53.53,
+              "xMax": 67.64,
+              "yMin": 416.32,
+              "yMax": 420.41
+            },
+            {
+              "text": "estuary",
+              "xMin": 69.88,
+              "xMax": 97.03,
+              "yMin": 416.32,
+              "yMax": 420.41
+            },
+            {
+              "text": "is",
+              "xMin": 99.28,
+              "xMax": 105.18,
+              "yMin": 416.32,
+              "yMax": 420.41
+            },
+            {
+              "text": "small",
+              "xMin": 107.42,
+              "xMax": 126.73,
+              "yMin": 416.32,
+              "yMax": 420.41
+            },
+            {
+              "text": "enough",
+              "xMin": 128.97,
+              "xMax": 156.29,
+              "yMin": 416.32,
+              "yMax": 420.41
+            },
+            {
+              "text": "to",
+              "xMin": 158.54,
+              "xMax": 165.85,
+              "yMin": 416.32,
+              "yMax": 420.41
+            },
+            {
+              "text": "be",
+              "xMin": 168.09,
+              "xMax": 176.57,
+              "yMin": 416.32,
+              "yMax": 420.41
+            },
+            {
+              "text": "sampled",
+              "xMin": 178.81,
+              "xMax": 208.96,
+              "yMin": 416.32,
+              "yMax": 420.41
+            },
+            {
+              "text": "in",
+              "xMin": 211.2,
+              "xMax": 218.45,
+              "yMin": 416.32,
+              "yMax": 420.41
+            },
+            {
+              "text": "a",
+              "xMin": 220.7,
+              "xMax": 224.78,
+              "yMin": 416.32,
+              "yMax": 420.41
+            },
+            {
+              "text": "day",
+              "xMin": 227.02,
+              "xMax": 240.2,
+              "yMin": 416.32,
+              "yMax": 420.41
+            },
+            {
+              "text": "by",
+              "xMin": 242.44,
+              "xMax": 251.44,
+              "yMin": 416.32,
+              "yMax": 420.41
+            },
+            {
+              "text": "two",
+              "xMin": 253.68,
+              "xMax": 267.59,
+              "yMin": 416.32,
+              "yMax": 420.41
+            },
+            {
+              "text": "people",
+              "xMin": 269.83,
+              "xMax": 294.05,
+              "yMin": 416.32,
+              "yMax": 420.41
+            }
+          ]
+        },
+        {
+          "text": "in a boat.",
+          "xMin": 53.8,
+          "yMin": 427.28,
+          "xMax": 87.6,
+          "yMax": 431.37,
+          "baseline": 431.35,
+          "words": [
+            {
+              "text": "in",
+              "xMin": 53.8,
+              "xMax": 61.09,
+              "yMin": 427.28,
+              "yMax": 431.37
+            },
+            {
+              "text": "a",
+              "xMin": 63.33,
+              "xMax": 67.43,
+              "yMin": 427.28,
+              "yMax": 431.37
+            },
+            {
+              "text": "boat.",
+              "xMin": 69.67,
+              "xMax": 87.6,
+              "yMin": 427.28,
+              "yMax": 431.37
+            }
+          ]
+        },
+        {
+          "text": "1.1.1",
+          "xMin": 53.8,
+          "yMin": 441.56,
+          "xMax": 69.69,
+          "yMax": 449.92,
+          "baseline": 447.79,
+          "words": [
+            {
+              "text": "1.1.1",
+              "xMin": 53.8,
+              "xMax": 69.69,
+              "yMin": 441.56,
+              "yMax": 449.92
+            }
+          ]
+        },
+        {
+          "text": "Instruments. Two meters were moored for a year.",
+          "xMin": 78.65,
+          "yMin": 441.56,
+          "xMax": 258.45,
+          "yMax": 449.92,
+          "baseline": 447.79,
+          "words": [
+            {
+              "text": "Instruments.",
+              "xMin": 78.65,
+              "xMax": 122.56,
+              "yMin": 441.56,
+              "yMax": 449.92
+            },
+            {
+              "text": "Two",
+              "xMin": 126.05,
+              "xMax": 142.11,
+              "yMin": 443.72,
+              "yMax": 447.81
+            },
+            {
+              "text": "meters",
+              "xMin": 144.35,
+              "xMax": 169.11,
+              "yMin": 443.72,
+              "yMax": 447.81
+            },
+            {
+              "text": "were",
+              "xMin": 171.36,
+              "xMax": 189.26,
+              "yMin": 443.72,
+              "yMax": 447.81
+            },
+            {
+              "text": "moored",
+              "xMin": 191.5,
+              "xMax": 219.56,
+              "yMin": 443.72,
+              "yMax": 447.81
+            },
+            {
+              "text": "for",
+              "xMin": 221.8,
+              "xMax": 232.43,
+              "yMin": 443.72,
+              "yMax": 447.81
+            },
+            {
+              "text": "a",
+              "xMin": 234.68,
+              "xMax": 238.77,
+              "yMin": 443.72,
+              "yMax": 447.81
+            },
+            {
+              "text": "year.",
+              "xMin": 241.02,
+              "xMax": 258.45,
+              "yMin": 443.72,
+              "yMax": 447.81
+            }
+          ]
+        },
+        {
+          "text": "Tides ’26, June 3–5, 2026, Tideford, Australia",
+          "xMin": 53.8,
+          "yMin": 693.7,
+          "xMax": 176.82,
+          "yMax": 700.19,
+          "baseline": 698.56,
+          "words": [
+            {
+              "text": "Tides",
+              "xMin": 53.8,
+              "xMax": 68.18,
+              "yMin": 693.7,
+              "yMax": 700.19
+            },
+            {
+              "text": "’26,",
+              "xMin": 69.93,
+              "xMax": 79.52,
+              "yMin": 693.7,
+              "yMax": 700.19
+            },
+            {
+              "text": "June",
+              "xMin": 81.26,
+              "xMax": 94.19,
+              "yMin": 693.7,
+              "yMax": 700.19
+            },
+            {
+              "text": "3–5,",
+              "xMin": 95.93,
+              "xMax": 107.38,
+              "yMin": 693.7,
+              "yMax": 700.19
+            },
+            {
+              "text": "2026,",
+              "xMin": 109.12,
+              "xMax": 123.03,
+              "yMin": 693.7,
+              "yMax": 700.19
+            },
+            {
+              "text": "Tideford,",
+              "xMin": 124.78,
+              "xMax": 149.38,
+              "yMin": 693.7,
+              "yMax": 700.19
+            },
+            {
+              "text": "Australia",
+              "xMin": 151.12,
+              "xMax": 176.82,
+              "yMin": 693.7,
+              "yMax": 700.19
+            }
+          ]
+        },
+        {
+          "text": "2026.",
+          "xMin": 53.8,
+          "yMin": 704.16,
+          "xMax": 68.3,
+          "yMax": 707.34,
+          "baseline": 707.32,
+          "words": [
+            {
+              "text": "2026.",
+              "xMin": 53.8,
+              "xMax": 68.3,
+              "yMin": 704.16,
+              "yMax": 707.34
+            }
+          ]
+        },
+        {
+          "text": "Source",
+          "xMin": 411.74,
+          "yMin": 298.07,
+          "xMax": 436.48,
+          "yMax": 302.16,
+          "baseline": 302.14,
+          "words": [
+            {
+              "text": "Source",
+              "xMin": 411.74,
+              "xMax": 436.48,
+              "yMin": 298.07,
+              "yMax": 302.16
+            }
+          ]
+        },
+        {
+          "text": "Flow",
+          "xMin": 446.44,
+          "yMin": 298.07,
+          "xMax": 464.42,
+          "yMax": 302.16,
+          "baseline": 302.14,
+          "words": [
+            {
+              "text": "Flow",
+              "xMin": 446.44,
+              "xMax": 464.42,
+              "yMin": 298.07,
+              "yMax": 302.16
+            }
+          ]
+        },
+        {
+          "text": "Tide",
+          "xMin": 411.74,
+          "yMin": 313.54,
+          "xMax": 428.07,
+          "yMax": 317.63,
+          "baseline": 317.61,
+          "words": [
+            {
+              "text": "Tide",
+              "xMin": 411.74,
+              "xMax": 428.07,
+              "yMin": 313.54,
+              "yMax": 317.63
+            }
+          ]
+        },
+        {
+          "text": "12.5",
+          "xMin": 449.94,
+          "yMin": 313.54,
+          "xMax": 464.42,
+          "yMax": 317.63,
+          "baseline": 317.61,
+          "words": [
+            {
+              "text": "12.5",
+              "xMin": 449.94,
+              "xMax": 464.42,
+              "yMin": 313.54,
+              "yMax": 317.63
+            }
+          ]
+        },
+        {
+          "text": "The table is set where it is written.",
+          "xMin": 327.92,
+          "yMin": 339.89,
+          "xMax": 454.75,
+          "yMax": 343.98,
+          "baseline": 343.96,
+          "words": [
+            {
+              "text": "The",
+              "xMin": 327.92,
+              "xMax": 342.1,
+              "yMin": 339.89,
+              "yMax": 343.98
+            },
+            {
+              "text": "table",
+              "xMin": 344.34,
+              "xMax": 362.07,
+              "yMin": 339.89,
+              "yMax": 343.98
+            },
+            {
+              "text": "is",
+              "xMin": 364.31,
+              "xMax": 370.24,
+              "yMin": 339.89,
+              "yMax": 343.98
+            },
+            {
+              "text": "set",
+              "xMin": 372.48,
+              "xMax": 382.82,
+              "yMin": 339.89,
+              "yMax": 343.98
+            },
+            {
+              "text": "where",
+              "xMin": 385.06,
+              "xMax": 407.86,
+              "yMin": 339.89,
+              "yMax": 343.98
+            },
+            {
+              "text": "it",
+              "xMin": 410.1,
+              "xMax": 415.37,
+              "yMin": 339.89,
+              "yMax": 343.98
+            },
+            {
+              "text": "is",
+              "xMin": 417.61,
+              "xMax": 423.54,
+              "yMin": 339.89,
+              "yMax": 343.98
+            },
+            {
+              "text": "written.",
+              "xMin": 425.78,
+              "xMax": 454.75,
+              "yMin": 339.89,
+              "yMax": 343.98
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

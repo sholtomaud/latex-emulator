@@ -80,6 +80,11 @@ export function outline(source: string): Outline {
       start(1, 'References', n.range);
       continue;
     }
+    if (n.kind === 'environment' && n.name === 'acks') {
+      start(1, 'Acknowledgments', n.range);
+      open[0].nodes.push(...n.children);
+      continue;
+    }
     const level = n.kind === 'command' ? levels[n.name] : undefined;
     if (!sections.length && !level) before.push(n);
     // A heading belongs to the sections it is under.
@@ -121,6 +126,8 @@ const NOT_NAME = new Set([
   'footnote',
   'textsuperscript',
   'inst',
+  'authornote',
+  'titlenote',
   'orcidID',
   'fnmsep',
 ]);
@@ -173,9 +180,13 @@ export function frontMatter(source: string): FrontMatter {
         const name = named(split(author, '\\')[0]).split(',')[0].trim();
         if (name) out.authors.push(name);
       }
-    } else if (n.name === 'keywords')
-      out.keywords ??= split(mandatory(n), 'and').map(textOf).filter(Boolean);
-    else if (n.name === 'journal') out.journal = textOf(mandatory(n));
+    } else if (n.name === 'keywords') {
+      // \and between them in llncs, commas in acmart.
+      const parts = split(mandatory(n), 'and').map(textOf);
+      out.keywords ??= (
+        parts.length > 1 ? parts : parts[0].split(/\s*[,;]\s*/)
+      ).filter(Boolean);
+    } else if (n.name === 'journal') out.journal = textOf(mandatory(n));
   });
   const { before, sections } = outline(source);
   out.highlights ??= sectionItems(sections);

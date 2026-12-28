@@ -1,3 +1,4 @@
+import { ACMART_FORMAT } from './acmart.ts';
 import { ARTICLE_FORMAT } from './article.ts';
 import { ELSARTICLE_FORMAT } from './elsarticle.ts';
 import type { ClassFormat } from './front.ts';
@@ -10,4 +11,5 @@ export const CLASS_FORMATS: readonly ClassFormat[] = [
   ELSARTICLE_FORMAT,
   LLNCS_FORMAT,
   IEEETRAN_FORMAT,
+  ACMART_FORMAT,
 ];

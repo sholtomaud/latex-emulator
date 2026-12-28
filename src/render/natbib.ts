@@ -16,6 +16,9 @@ export interface NatbibOptions {
   numbers: boolean;
   /** Between author and year: "Odum, 1996". */
   aysep: string;
+  /** sort and compress: numbers in order, and three or more as a range. */
+  sort?: boolean;
+  compress?: boolean;
   /** Between years of the same authors: "1996, 2007". */
   yrsep: string;
 }
@@ -62,7 +65,11 @@ export function natbibOptions(
   options: string[],
   style?: string
 ): NatbibOptions {
+  const given = new Set(options);
+  const both = given.has('sort&compress');
   const o: NatbibOptions = {
+    ...(both || given.has('sort') ? { sort: true } : {}),
+    ...(both || given.has('compress') ? { compress: true } : {}),
     open: '(',
     close: ')',
     sep: ';',
@@ -71,7 +78,6 @@ export function natbibOptions(
     yrsep: ',',
   };
   let bibstyle = true;
-  const given = new Set(options);
   const run: Record<string, () => void> = {
     numbers: () => {
       o.numbers = true;
@@ -118,6 +124,55 @@ export function natbibOptions(
     [o.aysep, o.yrsep] = [punct[4], punct[5]];
   }
   return o;
+}
+
+/** \citestyle's names in acmart.cls, by their \setcitestyle. */
+const CITESTYLES: Record<string, string> = {
+  acmauthoryear: 'authoryear,open={[},close={]},citesep={;},aysep={},yysep={,}',
+  acmnumeric: 'numbers,sort&compress,open={[},close={]},citesep={,}',
+};
+
+/**
+ * natbib.sty's \setcitestyle, one setting after the other, and acmart's
+ * \citestyle. What isn't known is left alone.
+ */
+export function setCitestyle(options: NatbibOptions, settings: string) {
+  const brackets: Record<string, [string, string]> = {
+    round: ['(', ')'],
+    square: ['[', ']'],
+    angle: ['$<$', '$>$'],
+    curly: ['\\{', '\\}'],
+  };
+  const separators: Record<string, string> = {
+    semicolon: ';',
+    colon: ';',
+    comma: ',',
+  };
+  const values: Record<string, 'open' | 'close' | 'sep' | 'aysep' | 'yrsep'> = {
+    open: 'open',
+    close: 'close',
+    citesep: 'sep',
+    aysep: 'aysep',
+    yysep: 'yrsep',
+  };
+  const known = CITESTYLES[settings.trim()] ?? settings;
+  for (const [, name, braced, bare] of known.matchAll(
+    /([^,={}\s]+)\s*(?:=\s*(?:\{([^{}]*)\}|([^,]*)))?/g
+  )) {
+    const value = braced ?? bare;
+    if (value !== undefined) {
+      if (Object.hasOwn(values, name)) options[values[name]] = value;
+    } else if (Object.hasOwn(brackets, name))
+      [options.open, options.close] = brackets[name];
+    else if (Object.hasOwn(separators, name)) options.sep = separators[name];
+    else if (name === 'authoryear') options.numbers = false;
+    else if (name === 'numbers') options.numbers = true;
+    else if (name.startsWith('sort') || name.startsWith('compress')) {
+      if (name !== 'compress') options.sort = true;
+      if (name !== 'sort') options.compress = true;
+    } else if (name === 'nosort') options.sort = false;
+    else if (name === 'nocompress') options.compress = false;
+  }
 }
 
 export interface BibLabel {
@@ -277,7 +332,15 @@ export function formatCitation(
 
   if (opts.numbers) {
     const num = (l: BibLabel) => (l.numeric ? l.short : String(l.number));
-    const nums = found.map((l) => (l ? num(l) : UNDEFINED)).join(sep);
+    const nums = joinNumbers(
+      found.map((l) => (l ? num(l) : UNDEFINED)),
+      {
+        between: sep,
+        dash: '--',
+        ranges: opts.compress,
+        sort: opts.sort,
+      }
+    );
     switch (name) {
       case 'citenum':
         return result(nums);

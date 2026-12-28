@@ -40,7 +40,7 @@ const WHITESPACE = /[ \t\r\n]/;
 /** Characters that end a run of plain text (TeX catcodes other than letter/other). */
 const TEXT_STOP = /[\\{}$&#^_~% \t\r\n[\]]/;
 const SPECIALS = new Set(['&', '#', '^', '_', '~']);
-const VERBATIM_ENVS = ['verbatim*', 'verbatim', 'lstlisting'];
+const VERBATIM_ENVS = ['verbatim*', 'verbatim', 'lstlisting', 'CCSXML'];
 
 /**
  * Split LaTeX source into tokens. Lossless: concatenating every token's `raw`
