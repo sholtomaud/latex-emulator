@@ -7,5 +7,7 @@
 - **Sends:** one passage at a time, never the whole document at once. An
   answer that fails a check is sent back once with the reason. A passage
   already checked isn't sent again until it changes.
+  - Notation: each passage with a symbol the rules find suspect, what they
+    found, and up to five other passages that use the symbol.
   - Clarity: each paragraph.
 - **Why it is allowed:** ADR 0050.

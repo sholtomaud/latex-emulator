@@ -14,6 +14,10 @@ import { undefinedSymbol } from './rules/undefined-symbol.ts';
 import { symbolNotation } from './rules/symbol-notation.ts';
 import { subscriptFont } from './rules/subscript-font.ts';
 import { symbolRedefined } from './rules/symbol-redefined.ts';
+import { symbolUnit } from './rules/symbol-unit.ts';
+import { unitSpacing } from './rules/unit-spacing.ts';
+import { unitNotation } from './rules/unit-notation.ts';
+import { unitFont } from './rules/unit-font.ts';
 import { testStatistic } from './rules/test-statistic.ts';
 import { percentageOf } from './rules/percentage-of.ts';
 import { sampleSize } from './rules/sample-size.ts';
@@ -36,6 +40,10 @@ export const LINT_RULES: readonly LintRule[] = [
   symbolNotation,
   subscriptFont,
   symbolRedefined,
+  symbolUnit,
+  unitSpacing,
+  unitNotation,
+  unitFont,
   testStatistic,
   percentageOf,
   sampleSize,

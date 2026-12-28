@@ -1,6 +1,7 @@
 import { BaseComponent } from '../../core/base-component.ts';
 import {
   fixCertain,
+  makeNotationTable,
   modelChecks,
   qualityStore,
 } from '../../quality/quality-service.ts';
@@ -43,6 +44,9 @@ export class QualityPanelComponent extends BaseComponent {
     const check = $<HTMLButtonElement>('.model-check');
 
     fix.addEventListener('click', () => void fixCertain());
+    const table = $<HTMLButtonElement>('.notation-table');
+    table.title = 'List the symbols the text defines, before the first section';
+    table.addEventListener('click', makeNotationTable);
     check.addEventListener('click', () => {
       if (modelChecks.store.getState().running) modelChecks.stop();
       else void modelChecks.run();

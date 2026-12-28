@@ -15,20 +15,23 @@ import { runToolLoop, withHint } from '../assistant/run-tools.ts';
 import { changes } from '../changes/changes-service.ts';
 import { comments } from '../comments/comments-service.ts';
 import type { CommentsState } from '../comments/comments-controller.ts';
+import type { Diagnostic } from '../latex/diagnostics.ts';
 import { diagnosticsFor } from '../store/diagnostics-merge.ts';
 import { diagnosticsStore } from '../store/diagnostics-store.ts';
 import { documentStore } from '../store/document-store.ts';
-import { requestEdits } from '../store/editor-bridge.ts';
+import { requestEdits, requestReveal } from '../store/editor-bridge.ts';
 import { languageClient } from '../workers/language-service.ts';
 import { clarity } from './checks/clarity.ts';
+import { notation } from './checks/notation.ts';
 import { ModelChecks } from './model-checks.ts';
 import type { ModelCheck } from './model-checks.ts';
+import { notationTable } from './notation-table.ts';
 import { isCertain } from './repair.ts';
 import { readiness } from './readiness.ts';
 import type { SectionReadiness } from './readiness.ts';
 
 /** Every model check, in the order they run. */
-const MODEL_CHECKS: readonly ModelCheck[] = [clarity];
+const MODEL_CHECKS: readonly ModelCheck[] = [notation, clarity];
 
 export interface QualityState {
   /** null until the document has been analysed (or without a worker). */
@@ -101,6 +104,26 @@ export async function fixCertain(): Promise<void> {
   say(`Fixed ${plural(result.fixed, 'problem')}. Undo takes it back.${left}`);
 }
 
+/** Insert the notation table, or add what is new to it (ADR 0051). */
+export function makeNotationTable(): void {
+  const say = (status: string) => qualityStore.setState({ status });
+  const { source } = documentStore.getState();
+  const table = notationTable(source);
+  if (!table)
+    return say(
+      'The text doesn’t say what any symbol is yet. Write, for example, “where $m$ is the mass”.'
+    );
+  const { edit, rows, missing } = table;
+  if (source.slice(edit.start, edit.end) === edit.text)
+    return say('The notation table is up to date.');
+  if (!requestEdits([edit])) return say('The document can’t be edited now.');
+  requestReveal({ start: edit.start, end: edit.start + edit.text.length });
+  const unexplained = missing.map((m) => `$${m}$`).join(', ');
+  say(
+    `The notation table has ${plural(rows.length, 'symbol')}.${missing.length ? ` The text never explains ${unexplained}.` : ''}`
+  );
+}
+
 let ready: Promise<ReviewedStore> | null = null;
 const settled = () =>
   (ready ??= import('../storage/reviewed-db.ts')
@@ -113,14 +136,23 @@ const config = () =>
 /** The model that answered last, for the AI-use record (ADR 0040). */
 let answered: AiSource | null = null;
 
+/** The findings for this text, once the checks have caught up with it. */
+async function analysed(source: string): Promise<Diagnostic[]> {
+  for (let waited = 0; waited < 5000; waited += 100) {
+    const found = diagnosticsFor(diagnosticsStore.getState(), source);
+    if (found) return found;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  return [];
+}
+
 export const modelChecks = new ModelChecks({
   checks: () => MODEL_CHECKS,
   document: () => ({
     id: comments.store.getState().documentId ?? '',
     source: documentStore.getState().source,
   }),
-  diagnostics: (source) =>
-    diagnosticsFor(diagnosticsStore.getState(), source) ?? [],
+  diagnostics: analysed,
   comments,
   suggest: (edit, note) =>
     aiUse.record({ by: answered, via: 'edit' }, () =>
