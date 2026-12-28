@@ -66,18 +66,20 @@ export const setOpenAlexKey = (key: string) => {
   openAlexKey = key.trim();
 };
 
+export const indexKeys = () => (openAlexKey ? { openAlexKey } : {});
+
+/** To the library; its abstract joins the index at once (its text later). */
+export async function addAndIndex(paper: Paper): Promise<string> {
+  const problem = await addPaper(paper);
+  if (!problem)
+    void paperIndex.remember(libraryKey(paper), paper.abstract).catch(() => {});
+  return problem;
+}
+
 export const paperFinder = new PaperFinder({
   fetch: (url, init) => fetch(url, init),
-  keys: () => (openAlexKey ? { openAlexKey } : {}),
+  keys: indexKeys,
   model: modelName,
   ask: askModel,
-  add: async (paper) => {
-    const problem = await addPaper(paper);
-    // Its abstract joins the index at once; its text when it is indexed.
-    if (!problem)
-      void paperIndex
-        .remember(libraryKey(paper), paper.abstract)
-        .catch(() => {});
-    return problem;
-  },
+  add: addAndIndex,
 });

@@ -1,0 +1,84 @@
+<details class="radar">
+  <summary>Related work</summary>
+  <p class="radar-note">
+    Finds published work close to this document, and people working on it. Only
+    search words made from its title and abstract go to OpenAlex, Crossref and
+    Semantic Scholar. The assistant’s model compares the papers with your title,
+    abstract and claims, if you let it read this document.
+  </p>
+  <label class="radar-switch">
+    <input type="checkbox" class="radar-on" />
+    Keep looking as I write
+  </label>
+  <label class="radar-stance-label">
+    This paper is
+    <select class="radar-stance" aria-label="This paper is">
+      <option value="new">new work</option>
+      <option value="replication">a replication</option>
+      <option value="extension">an extension of earlier work</option>
+    </select>
+  </label>
+  <div class="radar-actions">
+    <button type="button" class="radar-button primary radar-look">
+      Look now
+    </button>
+    <button type="button" class="radar-button radar-stop" hidden>Stop</button>
+  </div>
+  <p class="radar-status" role="status"></p>
+  <p class="radar-note radar-searched"></p>
+  <section class="radar-original" aria-label="The original study" hidden>
+    <h3 class="radar-heading">The original study</h3>
+    <a
+      class="radar-title radar-original-title"
+      target="_blank"
+      rel="noopener noreferrer"
+    ></a>
+    <p class="radar-note radar-materials-status"></p>
+    <ul class="radar-materials" aria-label="Its data and code"></ul>
+    <p class="radar-text">
+      Replications are worth publishing. Many journals accept them as a
+      <a
+        href="https://www.cos.io/initiatives/registered-reports"
+        target="_blank"
+        rel="noopener noreferrer"
+        >Registered Report</a
+      >: the introduction, methods and analysis plan are reviewed before the data
+      are collected, and publication doesn’t depend on the result. If you have
+      no data yet, submit the plan first.
+    </p>
+    <div class="radar-actions radar-framings"></div>
+  </section>
+  <ol class="radar-found" aria-label="Related papers"></ol>
+  <section class="radar-people" aria-label="People working on this" hidden>
+    <h3 class="radar-heading">People working on this</h3>
+    <p class="radar-note radar-groups"></p>
+    <ul class="radar-people-list"></ul>
+  </section>
+  <template class="radar-item-template">
+    <li class="radar-item">
+      <span class="radar-badge"></span>
+      <a class="radar-title" target="_blank" rel="noopener noreferrer"></a>
+      <span class="radar-meta"></span>
+      <p class="radar-why"></p>
+      <blockquote class="radar-quote" hidden></blockquote>
+      <div class="radar-actions">
+        <button type="button" class="radar-button radar-add">Add</button>
+        <button type="button" class="radar-button radar-replicate"></button>
+        <span class="radar-have"></span>
+      </div>
+    </li>
+  </template>
+  <template class="radar-material-template">
+    <li>
+      <span class="radar-kind"></span>
+      <a target="_blank" rel="noopener noreferrer"></a>
+    </li>
+  </template>
+  <template class="radar-person-template">
+    <li class="radar-person">
+      <span class="radar-name"></span>
+      <a class="radar-orcid" target="_blank" rel="noopener noreferrer">ORCID</a>
+      <span class="radar-meta"></span>
+    </li>
+  </template>
+</details>

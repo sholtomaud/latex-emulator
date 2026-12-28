@@ -65,6 +65,9 @@ function fromInvertedIndex(index: unknown): string {
 
 const withTitle = (papers: Paper[]) => papers.filter((p) => p.title);
 
+/** Types worth telling apart from an article. */
+const KINDS = new Set(['preprint', 'dataset', 'review', 'dissertation']);
+
 /** developers.openalex.org: /works?search=, at most 100 per page. */
 export const openAlex: PaperIndex = {
   name: 'OpenAlex',
@@ -74,7 +77,7 @@ export const openAlex: PaperIndex = {
       search: query,
       per_page: String(LIMIT),
       select:
-        'id,doi,display_name,publication_year,cited_by_count,is_retracted,authorships,primary_location,open_access,abstract_inverted_index',
+        'id,doi,display_name,type,publication_year,cited_by_count,is_retracted,authorships,primary_location,open_access,abstract_inverted_index',
       ...(openAlexKey ? { api_key: openAlexKey } : {}),
     })}`,
   }),
@@ -82,7 +85,9 @@ export const openAlex: PaperIndex = {
     withTitle(
       list(obj(answer).results).map((w) => {
         const location = obj(w.primary_location);
+        const kind = String(w.type);
         return {
+          ...(KINDS.has(kind) ? { kind } : {}),
           title: plainText(w.display_name ?? w.title),
           authors: list(w.authorships)
             .map((a) =>
@@ -189,5 +194,14 @@ export const semanticScholar: PaperIndex = {
       })
     ),
 };
+
+/** OpenAlex again, for works published after a year (developers.openalex.org). */
+export const openAlexAfter = (after: number): PaperIndex => ({
+  ...openAlex,
+  many: false,
+  request: (query, keys) => ({
+    url: `${openAlex.request(query, keys).url}&${new URLSearchParams({ filter: `publication_year:>${after}` })}`,
+  }),
+});
 
 export const INDEXES: PaperIndex[] = [openAlex, crossref, semanticScholar];
