@@ -77,6 +77,16 @@ test('typing \\includegraphics{ offers the host’s figures', async ({
     document.querySelector('latex-workbench')!.value =
       '\\documentclass{article}\n\\usepackage{graphicx}\n\\begin{document}\n\n\\end{document}\n';
   });
+  // Monaco closes a brace only once the lines above have been read for
+  // highlighting, which it does in idle time after a new text.
+  const lines = page.locator('.view-line');
+  await expect(lines).toHaveCount(6);
+  await expect(
+    lines
+      .filter({ hasText: '\\end{document}' })
+      .locator('span[class^="mtk"]')
+      .nth(1)
+  ).toBeVisible();
   await page.getByRole('textbox', { name: 'LaTeX source' }).focus();
   await page.keyboard.press('ControlOrMeta+Home');
   for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowDown');
