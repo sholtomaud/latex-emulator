@@ -5,6 +5,7 @@ import type {
   Node,
 } from '../../latex/ast/nodes.ts';
 import { keyText } from '../../latex/ast/to-latex.ts';
+import { packageOptions } from '../../latex/document/structure.ts';
 import type { Range } from '../../latex/source.ts';
 import type { Severity } from '../../submission/finding.ts';
 
@@ -156,6 +157,14 @@ export const notesOf = (a: Author) => [
 ];
 
 export const thanksOf = (text: string) => `\\thanks{${text}}`;
+
+/** What \url needs, when the title page has one and nothing loads it. */
+export const urlPackage = (front: Front, doc: Doc): string[] =>
+  front.authors.some((a) => a.urls.length) &&
+  packageOptions(doc.top, 'url') === null &&
+  packageOptions(doc.top, 'hyperref') === null
+    ? ['\\usepackage{url}']
+    : [];
 
 /** Lines joined by \\, which takes a [ or * after it for its argument. */
 export const joinLines = (lines: string[]) =>

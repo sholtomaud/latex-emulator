@@ -317,6 +317,7 @@ We study $E$.
       text
     );
     assert.match(text, /\\title\{T: S\}/);
+    assert.match(text, /\\usepackage\{url\}/);
     assert.match(text, /\\newtheorem\*\{claim\}\{Claim\}/);
   });
   test('one institute is everybody’s; with no title page, nothing is made', () => {

@@ -14,6 +14,7 @@ import {
   optional,
   split,
   thanksOf,
+  urlPackage,
   withoutThanks,
 } from './front.ts';
 import type { Author, ClassFormat, Doc } from './front.ts';
@@ -77,6 +78,7 @@ export const ARTICLE_FORMAT: ClassFormat = {
 
   write(front, doc) {
     const preamble = [
+      ...urlPackage(front, doc),
       `\\title{${front.title ?? ''}${front.titleNotes.map(thanksOf).join('')}}`,
       `\\author{${front.authors.map(writeAuthor).join(' \\and ')}}`,
       // article prints today's date without one.
