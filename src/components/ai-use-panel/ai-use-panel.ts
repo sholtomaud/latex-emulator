@@ -72,6 +72,8 @@ export class AiUsePanelComponent extends BaseComponent {
     uiStore.addEventListener('change', showLater);
 
     write.addEventListener('click', () => {
+      // A redraw still waiting for a new document would close the statement.
+      show();
       const { source, blocks } = aiUse.store.getState();
       text.value = disclosure(source, blocks);
       statement.hidden = false;
