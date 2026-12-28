@@ -2,6 +2,7 @@ import { BaseComponent } from '../../core/base-component.ts';
 import { assistant, assistantKeys } from '../../assistant/assistant-service.ts';
 import type { AssistantState } from '../../assistant/assistant-controller.ts';
 import { PROVIDER_IDS, PROVIDERS } from '../../assistant/providers.ts';
+import { bridge } from '../../commands/bridge-service.ts';
 import { appVault } from '../../storage/app-vault.ts';
 import { rememberWhere } from '../../storage/vault.ts';
 import type { ProviderId } from '../../assistant/providers.ts';
@@ -43,6 +44,7 @@ export class AssistantSetupComponent extends BaseComponent {
     unlock.addEventListener('click', async () => {
       unlock.disabled = true;
       const found = await assistantKeys.unlock();
+      void bridge.check();
       unlock.disabled = false;
       unlock.hidden = found;
       if (!found) keysNote.textContent = 'No saved keys were found.';

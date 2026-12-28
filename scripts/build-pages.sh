@@ -15,6 +15,8 @@ rm -rf "$OUT"
 npx vite build --base "$BASE" --outDir "$SITE" --emptyOutDir
 # The Zotero plugin and its update manifest, served from zotero/ (ADR 0024).
 node scripts/build-zotero-plugin.ts "$SITE"
+# The local MCP bridge for agents, served from bridge/ (ADR 0055).
+node scripts/build-bridge.ts "$SITE"
 # Offline support: the build's file list into sw.js (ADR 0021).
 node scripts/precache.ts "$SITE"
 # The embeddable components, for other pages on this origin and for hosts to
