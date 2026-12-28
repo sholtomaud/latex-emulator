@@ -59,7 +59,8 @@ const TAGS: Record<string, string> = {
   scp: '\\textsc',
 };
 
-const decode = (s: string) =>
+/** HTML entities as the characters they stand for. */
+export const decodeEntities = (s: string) =>
   s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e: string) =>
     e[0] === '#'
       ? String.fromCodePoint(
@@ -76,7 +77,7 @@ const escapeSpecials = (s: string) => s.replace(/([&%$#_{}])/g, '\\$1');
  * lower-case titles keep them.
  */
 function plain(text: string, protect = false): string {
-  return decode(text)
+  return decodeEntities(text)
     .split(/(\s+)/)
     .map((w) => {
       if (!w || /^\s+$/.test(w)) return w;
