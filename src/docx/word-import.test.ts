@@ -6,7 +6,7 @@ import type { ZipFile } from '../util/zip.ts';
 import { buildDocx, exportedText } from './docx.ts';
 import type { DocxInput } from './docx.ts';
 import { readWord } from './reader.ts';
-import { importWord } from './word-import.ts';
+import { importWord, importMessage } from './word-import.ts';
 import type { WordImport } from './word-import.ts';
 
 const wrap = (body: string) =>
@@ -463,4 +463,33 @@ test('another document is not taken for a copy', () => {
     importWord({ source, ...exportedText(input(source)) }, other, source),
     null
   );
+});
+
+test('what came of it, in words', () => {
+  const none = {
+    changes: [],
+    threads: [],
+    formatting: 0,
+    equationsLost: false,
+  } as unknown as Parameters<typeof importMessage>[1];
+  const nothing = { threads: 0, byHand: 0 };
+  assert.equal(
+    importMessage('Paper', none, nothing, true),
+    'Nothing new in the Word file for “Paper”.'
+  );
+  const some = {
+    ...none,
+    changes: [{}, {}],
+    formatting: 1,
+    equationsLost: true,
+  } as unknown as typeof none;
+  const said = importMessage('Paper', some, { threads: 1, byHand: 1 }, false);
+  assert.match(
+    said,
+    /^Added 2 tracked changes and 1 comment from the Word file to “Paper”\./
+  );
+  assert.match(said, /1 change could not be made in the LaTeX/);
+  assert.match(said, /no equations left/);
+  assert.match(said, /1 change to formatting only stayed in Word/);
+  assert.match(said, /no record of that export/);
 });
