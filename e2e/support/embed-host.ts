@@ -8,7 +8,14 @@ import { extname, join, normalize } from 'node:path';
  * nothing but its own origin. The page's inline styles and the images the
  * host itself supplies are its only exceptions.
  *   node e2e/support/embed-host.ts <port>
+ *
+ * /workbench is a page with a <latex-workbench>. /framed is one that has it
+ * in an iframe from another origin (127.0.0.1 instead of localhost) and
+ * drives it with the client module alone (ADR 0056).
  */
+const PORT = Number(process.argv[2]);
+const HOST_ORIGIN = `http://localhost:${PORT}`;
+const FRAME_ORIGIN = `http://127.0.0.1:${PORT}`;
 const DIST = join(import.meta.dirname, '../../dist-embed');
 const BASE = '/vendor/latex/';
 const CSP = [
@@ -33,6 +40,50 @@ const PAGE = `<!doctype html>
 </html>
 `;
 
+const page = (title: string, head: string, body: string) => `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>${title}</title>
+    <link rel="icon" href="data:," />
+    ${head}
+  </head>
+  <body style="margin: 0">${body}</body>
+</html>
+`;
+
+const PACKAGE = `<link rel="stylesheet" href="${BASE}monaco.css" />
+    <script type="module" src="${BASE}latex-emulator.js"></script>`;
+const FULL = 'style="display: block; width: 100%; height: 100vh; border: 0"';
+
+const PAGES: Record<string, string> = {
+  '/': PAGE,
+  '/workbench': page(
+    'A workbench',
+    PACKAGE,
+    `<latex-workbench style="height: 100vh"></latex-workbench>`
+  ),
+  '/frame': page(
+    'A workbench for other sites',
+    `${PACKAGE}\n    <script type="module" src="/frame.js"></script>`,
+    `<latex-workbench style="height: 100vh"></latex-workbench>`
+  ),
+  '/framed': page(
+    'A host with an iframe',
+    '<script type="module" src="/framed.js"></script>',
+    `<iframe title="Paper" src="${FRAME_ORIGIN}/frame" ${FULL}></iframe>`
+  ),
+};
+
+const SCRIPTS: Record<string, string> = {
+  '/frame.js': `import { serveFrame } from '${BASE}latex-emulator.js';
+serveFrame(document.querySelector('latex-workbench'), { hosts: ['${HOST_ORIGIN}'] });
+`,
+  '/framed.js': `import { connectFrame } from '${BASE}latex-emulator-client.js';
+window.paper = connectFrame(document.querySelector('iframe'), '${FRAME_ORIGIN}');
+`,
+};
+
 const TYPES: Record<string, string> = {
   '.js': 'text/javascript',
   '.css': 'text/css',
@@ -42,10 +93,15 @@ const TYPES: Record<string, string> = {
 
 createServer((req, res) => {
   const path = normalize(new URL(req.url ?? '/', 'http://host').pathname);
-  const headers = { 'Content-Security-Policy': CSP };
-  if (path === '/') {
-    res.writeHead(200, { ...headers, 'Content-Type': 'text/html' });
-    res.end(PAGE);
+  const headers = {
+    'Content-Security-Policy':
+      path === '/framed' ? `${CSP}; frame-src ${FRAME_ORIGIN}` : CSP,
+  };
+  const own = PAGES[path] ?? SCRIPTS[path];
+  if (own) {
+    const type = path in PAGES ? 'text/html' : 'text/javascript';
+    res.writeHead(200, { ...headers, 'Content-Type': type });
+    res.end(own);
     return;
   }
   const file = join(DIST, path.slice(BASE.length));
@@ -61,4 +117,4 @@ createServer((req, res) => {
     'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream',
   });
   createReadStream(file).pipe(res);
-}).listen(Number(process.argv[2]));
+}).listen(PORT);

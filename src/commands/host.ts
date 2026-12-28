@@ -31,24 +31,16 @@ export interface Layout {
   estimated_pages: number;
 }
 
-export interface CommandHost {
+/** What reading, checking and editing a document takes: also an embed's host (ADR 0056). */
+export interface DocumentHost {
   /** The open document; null when there is none, or it may not be read. */
   document(): { name: string; source: string } | null;
-  comments: CommentsController;
   /** The references library, and whether what is cited exists (ADR 0034). */
   citations: Pick<CiteChecker, 'search' | 'check' | 'keysIn' | 'ensure'>;
+  /** What to do about a citation that doesn't exist, where it isn't the app's. */
+  citationHelp?: string;
   /** The library's .bib files by name. */
   bibFiles(): Record<string, string>;
-  /** Look a DOI, an arXiv ID or a web address up (ADR 0008). */
-  lookup(input: string): Promise<LookupResult>;
-  /** Add an entry to the document's .bib file; that file's name. */
-  addEntry(key: string, text: string): Promise<string>;
-  zotero: ZoteroCall;
-  /**
-   * For the reviewer (ADR 0025 §3): the paragraph under review, where it
-   * is now (null once it has changed). New comments must quote it.
-   */
-  scope?: () => Range | null;
   /**
    * Put an edit in the document as a tracked change that waits for the
    * author (ADR 0035); its id, or null when it can't be edited now.
@@ -66,6 +58,20 @@ export interface CommandHost {
   render(source: string): Promise<HElement | null>;
   /** The preview's measurements; null when it isn't showing. */
   layout(): Layout | null;
+}
+
+export interface CommandHost extends DocumentHost {
+  comments: CommentsController;
+  /** Look a DOI, an arXiv ID or a web address up (ADR 0008). */
+  lookup(input: string): Promise<LookupResult>;
+  /** Add an entry to the document's .bib file; that file's name. */
+  addEntry(key: string, text: string): Promise<string>;
+  zotero: ZoteroCall;
+  /**
+   * For the reviewer (ADR 0025 §3): the paragraph under review, where it
+   * is now (null once it has changed). New comments must quote it.
+   */
+  scope?: () => Range | null;
   /** Save a version (ADR 0006) of the document as it is. */
   saveVersion(bump: 'patch' | 'minor' | 'major'): Promise<{
     version: string;

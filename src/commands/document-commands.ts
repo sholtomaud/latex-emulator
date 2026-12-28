@@ -2,11 +2,11 @@
 import { buildProject } from '../workspace/project.ts';
 import type { CiteCheck } from '../references/cite-check.ts';
 import { checkResult } from './check.ts';
-import { CommandError, command } from './command.ts';
-import type { Infer } from './command.ts';
+import { CommandError, command, documentCommand } from './command.ts';
+import type { Command, Infer } from './command.ts';
 import { placeEdit } from './edit-target.ts';
 import type { EditTarget } from './edit-target.ts';
-import type { CommandHost, PreparedEdit } from './host.ts';
+import type { DocumentHost, PreparedEdit } from './host.ts';
 import { buildOutline, nodeDetail, revOf } from './outline.ts';
 import type { OutlineNode } from './outline.ts';
 
@@ -17,7 +17,7 @@ const NONE = {
 } as const;
 
 /** The open document, or why there is none. */
-export function openDocument(host: CommandHost) {
+export function openDocument(host: DocumentHost) {
   const doc = host.document();
   if (!doc) throw new CommandError('unavailable', 'No document is open.');
   return doc;
@@ -42,9 +42,10 @@ const outlined = (n: OutlineNode): Record<string, unknown> => ({
 });
 
 /** Why a key can't be cited, and what is close to it. */
-function citationProblem(c: CiteCheck): string {
-  const why =
-    c.state === 'missing'
+function citationProblem(c: CiteCheck, app: boolean): string {
+  const why = !app
+    ? 'is not in the bibliography.'
+    : c.state === 'missing'
       ? 'is not in the references library or Zotero.'
       : 'is not in the references library, and Zotero couldn’t be searched.';
   const close = c.candidates
@@ -58,7 +59,7 @@ function citationProblem(c: CiteCheck): string {
  * (ADR 0034), and its target must be there as the caller read it.
  */
 export async function prepareEdit(
-  host: CommandHost,
+  host: DocumentHost,
   target: EditTarget,
   replacement: string,
   intent: string
@@ -82,7 +83,7 @@ export async function prepareEdit(
   if (bad.length)
     throw new CommandError(
       'refused',
-      `No edit proposed. ${bad.map(citationProblem).join(' ')} Cite only references that exist: find one with references_search or search_items, or leave the citation out and tell the author what needs a source.`
+      `No edit proposed. ${bad.map((c) => citationProblem(c, !host.citationHelp)).join(' ')} ${host.citationHelp ?? 'Cite only references that exist: find one with references_search or search_items, or leave the citation out and tell the author what needs a source.'}`
     );
   // Placed again: the author may have typed during the lookup.
   const now = openDocument(host).source;
@@ -143,7 +144,7 @@ const EDIT = {
 
 /** Make an edit one way or the other, then say what it did. */
 async function makeEdit(
-  host: CommandHost,
+  host: DocumentHost,
   args: Infer<typeof EDIT>,
   make: (e: PreparedEdit) => Record<string, unknown> | null
 ) {
@@ -164,11 +165,11 @@ async function makeEdit(
 }
 
 async function check(
-  host: CommandHost,
+  host: DocumentHost,
   o: {
     spelling?: boolean;
     before?: string;
-    layoutBefore?: ReturnType<CommandHost['layout']>;
+    layoutBefore?: ReturnType<DocumentHost['layout']>;
   } = {}
 ) {
   const { source } = openDocument(host);
@@ -195,8 +196,9 @@ async function check(
   });
 }
 
-export const DOCUMENT_COMMANDS = [
-  command({
+/** What any host with a document has. */
+export const DOCUMENT_COMMANDS: readonly Command<DocumentHost>[] = [
+  documentCommand({
     name: 'get_outline',
     title: 'Outline the document',
     description:
@@ -217,7 +219,7 @@ export const DOCUMENT_COMMANDS = [
       };
     },
   }),
-  command({
+  documentCommand({
     name: 'get_node',
     title: 'Read a part of the document',
     description:
@@ -251,7 +253,7 @@ export const DOCUMENT_COMMANDS = [
       };
     },
   }),
-  command({
+  documentCommand({
     name: 'get_source',
     title: 'Read the source',
     description:
@@ -270,7 +272,7 @@ export const DOCUMENT_COMMANDS = [
       return numbered(openDocument(host).source, from_line, to_line);
     },
   }),
-  command({
+  documentCommand({
     name: 'check',
     title: 'Check the document',
     description:
@@ -290,7 +292,7 @@ export const DOCUMENT_COMMANDS = [
     },
     run: (host, { spelling }) => check(host, { spelling }),
   }),
-  command({
+  documentCommand({
     name: 'export_project',
     title: 'Export the project',
     description:
@@ -315,7 +317,7 @@ export const DOCUMENT_COMMANDS = [
       };
     },
   }),
-  command({
+  documentCommand({
     name: 'propose_edit',
     title: 'Propose an edit',
     description:
@@ -329,7 +331,7 @@ export const DOCUMENT_COMMANDS = [
         return id ? { status: 'proposed', change_id: id } : null;
       }),
   }),
-  command({
+  documentCommand({
     name: 'apply_edit',
     title: 'Edit the document',
     description:
@@ -342,6 +344,10 @@ export const DOCUMENT_COMMANDS = [
         host.edit(e, caller.name) ? { status: 'applied' } : null
       ),
   }),
+];
+
+/** What takes the app's store of versions. */
+export const VERSION_COMMANDS: readonly Command[] = [
   command({
     name: 'save_version',
     title: 'Save a version',

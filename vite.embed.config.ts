@@ -46,6 +46,12 @@ function declarations(): Plugin {
           'utf8'
         ),
       });
+      this.emitFile({
+        type: 'asset',
+        fileName: 'latex-emulator-client.d.ts',
+        source:
+          "export { connectFrame } from './latex-emulator.js';\nexport type * from './latex-emulator.js';\n",
+      });
     },
   };
 }
@@ -69,9 +75,15 @@ export default defineConfig({
     // Monaco's CSS loads with Monaco, when the editor first opens.
     cssCodeSplit: true,
     lib: {
-      entry: resolve(import.meta.dirname, 'src/embed/index.ts'),
+      entry: {
+        'latex-emulator': resolve(import.meta.dirname, 'src/embed/index.ts'),
+        // What a host page needs to drive one in an iframe (ADR 0056).
+        'latex-emulator-client': resolve(
+          import.meta.dirname,
+          'src/embed/client.ts'
+        ),
+      },
       formats: ['es'],
-      fileName: 'latex-emulator',
     },
   },
   worker: { format: 'es' },

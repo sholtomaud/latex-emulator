@@ -6,7 +6,7 @@
  */
 import { validate } from '../../zotero-plugin/src/validate.ts';
 import type { Schema } from '../../zotero-plugin/src/validate.ts';
-import type { CommandHost } from './host.ts';
+import type { CommandHost, DocumentHost } from './host.ts';
 
 /**
  * The commands' own version, for callers outside the app. Removing or
@@ -60,7 +60,8 @@ type InferObject<P, R> = {
   -readonly [K in keyof P as K extends R ? never : K]?: Infer<P[K]>;
 };
 
-export interface Command {
+/** `H`: what it needs around it; by default, the whole app. */
+export interface Command<H = CommandHost> {
   name: string;
   title: string;
   /** For the model or the person calling it. */
@@ -69,11 +70,7 @@ export interface Command {
   on: 'document' | 'library';
   access: Exclude<Access, 'none'>;
   input: ObjectSchema;
-  run(
-    host: CommandHost,
-    args: Record<string, unknown>,
-    caller: Caller
-  ): Promise<unknown>;
+  run(host: H, args: Record<string, unknown>, caller: Caller): Promise<unknown>;
 }
 
 /** Define a command; `run` gets its arguments typed from the schema. */
@@ -84,6 +81,16 @@ export function command<const S extends ObjectSchema>(
   }
 ): Command {
   return c as unknown as Command;
+}
+
+/** The same, for one that needs only a document: an embed has it too. */
+export function documentCommand<const S extends ObjectSchema>(
+  c: Omit<Command, 'input' | 'run'> & {
+    input: S;
+    run(host: DocumentHost, args: Infer<S>, caller: Caller): Promise<unknown>;
+  }
+): Command<DocumentHost> {
+  return c as unknown as Command<DocumentHost>;
 }
 
 /** Why a command wasn't done; stable, for callers that act on it. */
@@ -119,9 +126,9 @@ const DOING: Record<Command['access'], string> = {
 };
 
 /** Check the caller and the arguments, then run it. Never throws. */
-export async function runCommand(
-  commands: readonly Command[],
-  host: CommandHost,
+export async function runCommand<H = CommandHost>(
+  commands: readonly Command<H>[],
+  host: H,
   caller: Caller,
   name: string,
   args: unknown = {}
