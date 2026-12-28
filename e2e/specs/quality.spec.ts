@@ -140,3 +140,27 @@ test('Check the writing: a verified edit is suggested, a bad one is sent back', 
   await page.getByRole('button', { name: 'Reject all' }).first().click();
   await expect.poll(() => value(page)).toBe(SOURCE);
 });
+
+test('Notation table: inserted before the first section, then kept up to date', async ({
+  page,
+}) => {
+  await start(page);
+  const button = panel(page).getByRole('button', { name: 'Notation table' });
+  await button.click();
+  await expect(panel(page)).toContainText('doesn’t say what any symbol is');
+  const defines = SOURCE.replace(
+    GOOD,
+    () => 'Let $m$ be the mass of the body (kg). It grows.'
+  );
+  await setSource(page, defines);
+  await button.click();
+  await expect(panel(page)).toContainText('The notation table has 1 symbol.');
+  const table = page
+    .frameLocator('latex-preview iframe')
+    .getByRole('table')
+    .first();
+  await expect(table).toContainText('mass of the body');
+  await expect(table).toContainText('kg');
+  await button.click();
+  await expect(panel(page)).toContainText('The notation table is up to date.');
+});

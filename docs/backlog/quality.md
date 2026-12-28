@@ -11,10 +11,11 @@ Open work on lint rules, spelling, the language worker, the editor, the reviewin
   Google Scholar and university library access (#63), primary sources
   where a review is cited, better passage finding for long papers, and
   forgetting a deleted document's hashes.
-- **Notation and number checks** (#83, #61, ADR 0041): twelve lint rules
-  are done. Follow-ups: a notation table to insert (needs a command in the
-  app), units, numbers in the text against the tables, GRIMMER, and the
-  model passes (after #56).
+- **Notation checks** (#83, ADRs 0041 and 0051): done, with units, the
+  notation table and the model's part. Follow-ups: Greek symbols in
+  `lint/symbol-unit`, and siunitx once the emulator supports it.
+- **Number checks** (#61, ADR 0041): six lint rules are done. Next: numbers
+  in the text against the tables, GRIMMER, and the model pass.
 
 ## Next
 
@@ -55,6 +56,8 @@ Open work on lint rules, spelling, the language worker, the editor, the reviewin
   section, checked fixes, model checks; pure and tested, and its browser
   wiring), `src/latex/sections.ts` and `quality-panel/` (Readiness, in the
   Comments view).
+- §8: add the unit rules (ADR 0051): a space before a unit, one way to
+  write it, upright, and one quantity for one symbol.
 - §8: a fix that a lint rule offers alone may be applied without asking
   (ADR 0050), so a rule with doubts about its fix offers it with another
   or not at all.

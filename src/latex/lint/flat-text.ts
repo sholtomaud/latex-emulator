@@ -41,6 +41,9 @@ const LOOKS = new Set([
 const PRINTS: Record<string, string> = {
   '%': '%',
   chi: 'χ',
+  mu: 'µ',
+  circ: '°',
+  textdegree: '°',
   lt: '<',
   gt: '>',
   left: '',

@@ -63,7 +63,7 @@ export interface ModelChecksDeps {
   checks(): readonly ModelCheck[];
   document(): { id: string; source: string };
   /** The findings for this text, from the language worker. */
-  diagnostics(source: string): Diagnostic[];
+  diagnostics(source: string): Diagnostic[] | Promise<Diagnostic[]>;
   comments: CommentsController;
   /** Make an edit that waits for the author to accept it; false if it can't be. */
   suggest(edit: FlatEdit, note: string): boolean;
@@ -146,7 +146,7 @@ export class ModelChecks {
     signal: AbortSignal,
     say: (status: string) => void
   ): Promise<string> {
-    const diagnostics = this.deps.diagnostics(source);
+    const diagnostics = await this.deps.diagnostics(source);
     const all = this.deps
       .checks()
       .flatMap((check) =>
