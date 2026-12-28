@@ -12,4 +12,6 @@
   - Notation: each passage with a symbol the rules find suspect, what they
     found, and up to five other passages that use the symbol.
   - Clarity: each paragraph.
-- **Why it is allowed:** ADR 0050.
+  - House style: each paragraph, with the style profile's guidance, when the
+    document's profile has any.
+- **Why it is allowed:** ADRs 0050 and 0071.

@@ -2,6 +2,7 @@ import { LanguageClient } from './language-client.ts';
 import { documentStore } from '../store/document-store.ts';
 import { diagnosticsStore } from '../store/diagnostics-store.ts';
 import { bibStore } from '../store/bib-store.ts';
+import { styleStore } from '../store/style-store.ts';
 import { debounce } from '../util/debounce.ts';
 
 /**
@@ -42,6 +43,9 @@ export function startLanguageService(): void {
     () => client?.analyze(documentStore.getState().source),
     SEND_MS
   );
+  const style = () => client?.setStyle(styleStore.getState().style);
+  style();
+  styleStore.addEventListener('change', style);
   send();
   documentStore.addEventListener('change', send);
   // The references library, for citation typeahead and hovers.

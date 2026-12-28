@@ -1,5 +1,6 @@
 import type { Diagnostic } from '../latex/diagnostics.ts';
 import type { CiteEntry } from '../references/cite-index.ts';
+import type { StyleProfile } from '../latex/lint/style.ts';
 import type { Section } from '../latex/sections.ts';
 import type { FlatEdit, Repair } from '../quality/repair.ts';
 import {
@@ -13,6 +14,7 @@ import type {
   LibraryRequest,
   RepairRequest,
   RepairResponse,
+  StyleRequest,
   TryRequest,
   TryResponse,
 } from './language-protocol.ts';
@@ -68,6 +70,12 @@ export class LanguageClient {
       source,
     };
     this.worker.postMessage(request);
+  }
+
+  /** The document's house style; its findings follow for the latest text. */
+  setStyle(style: StyleProfile | null): void {
+    const request: StyleRequest = { type: 'style', style };
+    this.worker?.postMessage(request);
   }
 
   /** The references library, indexed in the worker; sent when it changes. */

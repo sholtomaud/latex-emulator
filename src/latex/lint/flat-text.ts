@@ -53,6 +53,17 @@ const PRINTS: Record<string, string> = {
   centering: '',
 };
 
+/** Commands that begin a new paragraph. */
+const STARTS = new Set([
+  'chapter',
+  'section',
+  'subsection',
+  'subsubsection',
+  'paragraph',
+  'item',
+  'par',
+]);
+
 /** One paragraph, table or argument at a time. */
 export function flatten(nodes: Node[]): FlatText[] {
   const out: FlatText[] = [];
@@ -107,6 +118,7 @@ export function flatten(nodes: Node[]): FlatText[] {
           end();
           break;
         case 'command': {
+          if (STARTS.has(n.name)) end();
           if (LOOKS.has(n.name)) {
             for (const a of n.args) walk(a.children);
             break;

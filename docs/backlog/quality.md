@@ -18,13 +18,13 @@ Open work on lint rules, spelling, the language worker, the editor, the reviewin
   quoted from tables, and the model's part. Follow-up: recomputing results
   from data files needs Python in the browser (#94).
 
+- **Style profiles** (#62, ADR 0071): done. Follow-ups: profiles in
+  workspace backups and project folders, updating a profile from a web
+  address, line spacing and margins as rules (they need setspace and
+  geometry), sentence rhythm, and rules on quotations.
+
 ## Next
 
-- **Local style rules** (ADR 0023, tier a; the lint framework they plug
-  into is done, ADR 0026): lint rules with no model, set
-  by a style profile. They cover `Supervisor++`'s mechanical rules:
-  banned constructions, fillers, the quotation protocol, rhythm, and
-  em-dash density.
 - Steps 12–13 of AGENTS §14. Done: the language worker, the first six
   lint rules, the syntax diagnostics and typeahead index in it (ADR 0026),
   and spell checking (ADR 0027). Spelling follow-ups: per-document and
@@ -60,6 +60,12 @@ Open work on lint rules, spelling, the language worker, the editor, the reviewin
 - §8: add the unit rules (ADR 0051): a space before a unit, one way to
   write it, upright, and one quantity for one symbol.
 - §8: add GRIMMER and numbers quoted from tables (ADR 0052).
+- §5: add `style-panel/` (House style, in the Comments view).
+- §8: rules can be switched off or made more or less serious by a style
+  profile, which also sets the style rules' limits (ADR 0071): words to
+  avoid, long sentences, em dashes, required sections, and the class and
+  reference style. A rule reads it from `ctx.style`.
+- §14: step 14's “Next: style rules, profiles, audits” are done; Z3 is left.
 - §8: a fix that a lint rule offers alone may be applied without asking
   (ADR 0050), so a rule with doubts about its fix offers it with another
   or not at all.

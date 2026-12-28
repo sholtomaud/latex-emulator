@@ -2,6 +2,7 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { LanguageClient } from './language-client.ts';
 import type { WorkerLike } from './language-client.ts';
+import { NO_STYLE } from '../latex/lint/style.ts';
 import { createResponder } from './language-protocol.ts';
 import type { Diagnostic } from '../latex/diagnostics.ts';
 
@@ -127,6 +128,31 @@ describe('LanguageClient', () => {
       (await tried)?.map((d) => d.code),
       ['lint/ellipsis']
     );
+  });
+
+  test('a new house style gives the latest text new findings', () => {
+    const w = fakeWorker();
+    const codes: string[][] = [];
+    const client = new LanguageClient(w.worker, (_s, d) =>
+      codes.push(d.map((x) => x.code))
+    );
+    client.setStyle(null); // before there is any text: no answer
+    assert.equal(createResponder().respond(w.sent[0]), null);
+    client.analyze('a very...');
+    w.answer(1);
+    client.setStyle({
+      ...NO_STYLE,
+      rules: { 'lint/ellipsis': 'off' },
+      banned: [{ phrase: 'very', instead: '' }],
+    });
+    w.answer(2);
+    client.setStyle(null);
+    w.answer(3);
+    assert.deepEqual(codes, [
+      ['lint/ellipsis'],
+      ['lint/banned-phrase'],
+      ['lint/ellipsis'],
+    ]);
   });
 
   test('without a worker, a question is answered with null', async () => {
