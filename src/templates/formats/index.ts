@@ -1,3 +1,4 @@
+import { ACL_FORMAT } from './acl.ts';
 import { ACMART_FORMAT } from './acmart.ts';
 import { APA7_FORMAT } from './apa7.ts';
 import { ARTICLE_FORMAT } from './article.ts';
@@ -17,3 +18,6 @@ export const CLASS_FORMATS: readonly ClassFormat[] = [
   REVTEX_FORMAT,
   APA7_FORMAT,
 ];
+
+/** Conferences whose style file has a title page or packages of its own. */
+export const VENUE_FORMATS: readonly ClassFormat[] = [ACL_FORMAT];

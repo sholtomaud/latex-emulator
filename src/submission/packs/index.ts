@@ -1,4 +1,5 @@
 import type { SubmissionPack } from '../pack.ts';
+import { ACL } from './acl.ts';
 import { ACM } from './acm.ts';
 import { APA } from './apa.ts';
 import { APS } from './aps.ts';
@@ -25,6 +26,7 @@ export const PACKS: readonly SubmissionPack[] = [
   ACM,
   APS,
   APA,
+  ACL,
   ICML,
   ICLR,
   NEURIPS,

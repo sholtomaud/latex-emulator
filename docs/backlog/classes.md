@@ -13,7 +13,8 @@ The classes #51 and #109 still need, one pull request each, stacked:
 - **acmart**, done (ADR 0077).
 - **revtex4-2**, done (ADR 0078).
 - **apa7**, done (ADR 0079).
-- Then the ACL and ICML pages.
+- **ACL**, done (ADR 0080).
+- Then ICML's page.
 
 ## Next
 
@@ -42,6 +43,10 @@ The classes #51 and #109 still need, one pull request each, stacked:
 - **apa7 (ADR 0079):** the `jou` and `doc` modes; citations with biblatex
   and biber, or with apacite's own commands (`\citeA`); Times and the other
   fonts; author notes' ORCID icon; `\maskcite`.
+- **ACL (ADR 0080):** the ruler of a review copy; `\citeposs`; compare the
+  page with one that `acl.sty` makes, when someone has it at hand.
+- **Springer's journals:** `sn-jnl` and `svjour3` aren't in TeX Live, so
+  there is no reference to measure against.
 - **Displays after a short line:** TeX puts less space round them
   (`\abovedisplayshortskip`), in every class.
 - **amsthm:** `\newtheoremstyle`, `\swapnumbers`, `\qedhere`.
@@ -84,6 +89,8 @@ The classes #51 and #109 still need, one pull request each, stacked:
 - §6: `apa7`, the manuscript and the student paper (ADR 0079: title page,
   author note, abstract, masked copies, APA's headings and captions, floats at
   the end, appendices, and `apacite.bst` with the `natbib` option).
+- §6: conferences whose format is a style file for article: `acl` (ADR 0080),
+  from the measures ACL publishes, with no pdflatex reference.
 - §7, Paged media: double-spaced pages start higher and end lower, as
   two-column ones end lower, so that each has as many lines as TeX's
   (`printedPage`).

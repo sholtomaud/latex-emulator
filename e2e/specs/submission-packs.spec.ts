@@ -191,6 +191,43 @@ test('the pages measured are the pages printed', async ({ page }, testInfo) => {
   }
 });
 
+test('an ACL paper is measured in the columns it is printed in', async ({
+  page,
+}, testInfo) => {
+  test.skip(
+    testInfo.project.name !== 'functional-dev',
+    'imports the measuring module, which only the dev server serves'
+  );
+  const text = 'Some words to fill a page with, again and again. '.repeat(14);
+  const section = `\\section{One}\n${`${text}\n\n`.repeat(3)}`;
+  await setSource(
+    page,
+    `\\documentclass[11pt]{article}\n\\usepackage[review]{acl}\n\\title{T}\\author{A}\n\\begin{document}\n\\maketitle\n\\begin{abstract}S.\\end{abstract}\n${section.repeat(9)}\\end{document}`
+  );
+  const frame = page.frameLocator('latex-preview iframe');
+  await expect(frame.locator('.acl.twocolumn > h2')).toHaveCount(9);
+  await expect(frame.locator('header')).toContainText(
+    'Anonymous ACL submission'
+  );
+  const measured = await page.evaluate(
+    async ([measure, packs]) => {
+      const { measurePages } = await import(measure);
+      const { findPack } = await import(packs);
+      const source = (
+        document.querySelector('latex-editor') as unknown as { value: string }
+      ).value;
+      const { layout } = findPack('acl').pages;
+      return (await measurePages({ source, bibFiles: {}, images: {} }, layout))
+        .pages;
+    },
+    ['/src/submission/measure.ts', '/src/submission/packs/index.ts']
+  );
+  const printed = await printedPages(page);
+  console.log(`measured ${measured}, printed ${printed}`);
+  expect(measured).toBeGreaterThan(printed - 1);
+  expect(measured).toBeLessThanOrEqual(printed + 0.05);
+});
+
 test('a grant: each part’s pages, the margins, and the budget', async ({
   page,
 }) => {

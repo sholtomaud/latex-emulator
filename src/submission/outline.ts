@@ -205,7 +205,9 @@ export function frontMatter(source: string): FrontMatter {
 function split(nodes: Node[], command: string): Node[][] {
   const parts: Node[][] = [[]];
   for (const n of nodes)
-    if (n.kind === 'command' && n.name === command) parts.push([]);
+    // \And and \AND are conferences' \and.
+    if (n.kind === 'command' && n.name.toLowerCase() === command)
+      parts.push([]);
     else parts.at(-1)!.push(n);
   return parts;
 }

@@ -29,6 +29,7 @@ export const FORMATS: { id: Format; name: string; pack?: string }[] = [
   { id: 'acmart', name: 'ACM journal (acmart)', pack: 'acm' },
   { id: 'revtex4-2', name: 'Physical Review (revtex4-2)', pack: 'aps' },
   { id: 'apa7', name: 'APA Style manuscript (apa7)', pack: 'apa' },
+  { id: 'acl', name: 'ACL (ACL Rolling Review)', pack: 'acl' },
   { id: 'iclr2027_conference', name: 'ICLR 2027', pack: 'iclr-2027' },
   { id: 'neurips_2026', name: 'NeurIPS 2026', pack: 'neurips-2026' },
   { id: 'tmlr', name: 'TMLR', pack: 'tmlr' },
@@ -398,14 +399,14 @@ and materials are.]
 
 const venue = (
   style: string,
-  after: string
-) => String.raw`\documentclass{article}
+  after: string,
+  { size = '', review = '', natbib = true } = {}
+) => String.raw`\documentclass${size}{article}
 \usepackage{amsmath}
 \usepackage{graphicx}
 \usepackage{booktabs}
-\usepackage{natbib}
-% From the venue's page: put ${style}.sty beside this file to compile it.
-\usepackage{${style}}
+${natbib ? '\\usepackage{natbib}\n' : ''}% From the venue's page: put ${style}.sty beside this file to compile it.
+\usepackage${review}{${style}}
 
 \title{[Title]}
 % The style prints no names while the paper is under review.
@@ -420,8 +421,7 @@ const venue = (
 
 ${SECTIONS}
 ${after}
-% To cite, add references in the References view, then uncomment these:
-% \bibliographystyle{plainnat}
+% To cite, add references in the References view, then uncomment ${natbib ? 'these:\n% \\bibliographystyle{plainnat}' : 'this:'}
 % \bibliography{references}
 
 \end{document}
@@ -458,6 +458,22 @@ export const TEMPLATES: readonly Template[] = [
       'elsarticle, with highlights and the declarations it asks for.',
     source: ELSEVIER,
     pack: 'elsevier',
+  },
+  {
+    id: 'acl',
+    name: 'ACL paper',
+    group: 'Conferences and journals',
+    description:
+      'For ACL Rolling Review (ACL, EMNLP, NAACL…): 8 pages in two columns, reviewed without names.',
+    source: venue(
+      'acl',
+      String.raw`\section*{Limitations}
+[What the work can’t show, and what it assumes. Every paper must have this.]
+`,
+      { size: '[11pt]', review: '[review]', natbib: false }
+    ),
+    pack: 'acl',
+    styleFile: 'acl.sty',
   },
   {
     id: 'iclr-2027',
