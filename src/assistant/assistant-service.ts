@@ -9,7 +9,9 @@ import type { ChatStore } from './assistant-controller.ts';
 import { KeyStore } from './key-store.ts';
 import { AssistantTools } from './assistant-tools.ts';
 import type { AssistantToolDeps } from './assistant-tools.ts';
+import { agents } from '../commands/agents-service.ts';
 import { appHost } from '../commands/commands-service.ts';
+import { ZOTERO_COMMANDS } from '../commands/reference-commands.ts';
 import { documentStore } from '../store/document-store.ts';
 import { PROVIDER_IDS } from './providers.ts';
 import { appVault } from '../storage/app-vault.ts';
@@ -39,6 +41,10 @@ const chats: ChatStore = (() => {
   };
 })();
 
+const writesToZotero = new Set(
+  ZOTERO_COMMANDS.filter((c) => c.access !== 'read').map((c) => c.name)
+);
+
 /**
  * The model's tools (ADR 0025): the document and its comments only where
  * the author allowed reading it; Zotero through the paired plugin.
@@ -50,6 +56,18 @@ export const toolDeps: AssistantToolDeps = {
     return s.mayRead
       ? { name: s.documentName, source: documentStore.getState().source }
       : null;
+  },
+  async zotero(name, args) {
+    const r = await appHost.zotero(name, args);
+    if (writesToZotero.has(name))
+      void agents.noteAssistant(
+        name,
+        args,
+        r.ok
+          ? { ok: true, value: r.result }
+          : { ok: false, code: 'failed', message: r.message }
+      );
+    return r;
   },
 };
 

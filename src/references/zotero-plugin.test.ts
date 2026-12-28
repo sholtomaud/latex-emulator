@@ -6,6 +6,7 @@ import {
   zoteroPluginInfo,
   pluginStatusText,
   searchViaPlugin,
+  callPlugin,
   callPluginTool,
 } from './zotero-plugin.ts';
 import type { FetchLike } from './zotero-plugin.ts';
@@ -59,11 +60,11 @@ test('every request is a CORS "simple request": POST, text/plain, no other heade
     jsonrpc: '2.0',
     id: 1,
     method: 'pair/request',
-    // Read and write zettels: the assistant makes them (ADR 0025).
+    // The assistant makes zettels, suggests changes and adds items.
     params: {
       name: 'LaTeX Emulator',
       code: '4719',
-      scopes: ['read', 'write-notes'],
+      scopes: ['read', 'write-notes', 'suggest', 'write-items'],
     },
   });
 });
@@ -337,6 +338,30 @@ test('search: an older plugin (no include_csl) says to update it; failures say w
   });
 });
 
+test('pairing with a plugin from before 0.5.0 asks for what it knows', async () => {
+  const { fetch, seen } = fakeFetch(({ params }) => ({
+    status: 200,
+    json: params.scopes.includes('suggest')
+      ? { jsonrpc: '2.0', id: 1, error: { code: -32602, message: 'scopes' } }
+      : { jsonrpc: '2.0', id: 1, result: { token: 'old' } },
+  }));
+  assert.deepStrictEqual(await pairWithZotero(fetch, '1234'), {
+    ok: true,
+    token: 'old',
+  });
+  assert.deepStrictEqual(seen[1].body.params.scopes, ['read', 'write-notes']);
+});
+
+test('a method an older plugin doesn’t have: update it', async () => {
+  const { fetch } = fakeFetch(() => ({
+    status: 200,
+    json: { jsonrpc: '2.0', id: 1, error: { code: -32601, message: 'no' } },
+  }));
+  const r = await callPlugin(fetch, 'tok', 'items/add', { csl: {} });
+  assert.ok(!r.ok);
+  assert.match(r.message, /Update the LaTeX Emulator plugin/);
+});
+
 test('callPluginTool: the tool’s result, its error text, or what to do', async () => {
   const done = fakeFetch(() => ({
     status: 200,
@@ -386,7 +411,10 @@ test('callPluginTool: the tool’s result, its error text, or what to do', async
   }));
   const r = await callPluginTool(readOnly.fetch, 'tok', 'zettel_create', {});
   assert.strictEqual(r.ok, false);
-  assert.match(!r.ok ? r.message : '', /read only.*Disconnect.*Connect/s);
+  assert.match(
+    !r.ok ? r.message : '',
+    /doesn’t allow that.*Disconnect.*Connect/s
+  );
 
   const down = fakeFetch(() => new TypeError('Failed to fetch'));
   const r2 = await callPluginTool(down.fetch, 'tok', 'zettel_list', {});

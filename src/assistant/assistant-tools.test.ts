@@ -322,6 +322,13 @@ describe('proposing edits (ADR 0034)', () => {
       'check',
       'lookup_citation',
       'verify_doi',
+      'suggest_fix',
+      'suggest_merge',
+      'note_add',
+      'item_tag',
+      'collections_list',
+      'collection_add',
+      'item_add',
     ];
     assert.deepEqual(
       chat.filter((n) => !reviewer.includes(n)).sort(),

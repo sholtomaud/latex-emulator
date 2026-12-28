@@ -3,6 +3,7 @@ import assert from 'node:assert';
 import {
   parseClients,
   parseOrigins,
+  parseSuggestions,
   tokenFromBytes,
   pairingPrompt,
   mcpCommand,
@@ -97,7 +98,7 @@ test('the pairing dialog says who asks, from where, for what, and the code', () 
       code: '1234',
       scopes: ['read', 'write-notes'],
     }),
-    /^“Agent”, a program on this computer, wants.*\n\nIt will be able to: search and read your library; create and change zettels \(notes in your Zettelkasten\)\./s
+    /^“Agent”, a program on this computer, wants.*\n\nIt will be able to: search and read your library; create and change zettels \(notes in your Zettelkasten\), and add notes to items\./s
   );
   assert.match(
     pairingPrompt({
@@ -106,8 +107,21 @@ test('the pairing dialog says who asks, from where, for what, and the code', () 
       code: '1234',
       scopes: ['write-items'],
     }),
-    /create and change items and collections/
+    /add items, tags and collections/
   );
+});
+
+test('suggestions: what was kept, without what can’t be read', () => {
+  const fix = { id: '1', key: 'K', kind: 'fix', changes: [] };
+  const merge = { id: '2', key: 'K', kind: 'merge', duplicates: [] };
+  assert.deepStrictEqual(
+    parseSuggestions(
+      JSON.stringify([fix, null, 3, { ...fix, changes: 1 }, { id: '4' }, merge])
+    ),
+    [fix, merge]
+  );
+  for (const raw of [undefined, '', '{', '{}'])
+    assert.deepStrictEqual(parseSuggestions(raw), []);
 });
 
 test('the MCP command to paste into Claude Code', () => {

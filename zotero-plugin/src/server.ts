@@ -12,16 +12,20 @@
  * standard MCP with a bearer token. Both get the same JSON-RPC.
  */
 import {
+  ADD_ITEM_METHOD,
+  DECIDE_METHOD,
   PAIR_METHOD,
   PROTOCOL_VERSIONS,
   RPC,
   SCOPES,
+  SUGGESTIONS_METHOD,
   TOKEN_META_KEY,
   ZOTERO_PORT,
   ZOTERO_VERSION_META_KEY,
 } from './protocol.ts';
 import type { PairResult, Scope } from './protocol.ts';
 import type { ZoteroPort } from './port.ts';
+import { addItem, decide } from './library-tools.ts';
 import { ToolError, runTool, toolsFor } from './tools.ts';
 
 export interface HttpRequest {
@@ -203,6 +207,18 @@ export function createServer(deps: ServerDeps) {
         });
       case 'tools/call':
         return call(id, params, client);
+      case SUGGESTIONS_METHOD:
+        return forApp(id, client, 'suggest', async () => ({
+          suggestions: deps.port.suggestions(),
+        }));
+      case DECIDE_METHOD:
+        return forApp(id, client, 'write-items', () =>
+          decide(deps.port, String(params.id), params.accept === true)
+        );
+      case ADD_ITEM_METHOD:
+        return forApp(id, client, 'write-items', () =>
+          addItem(deps.port, params)
+        );
       default:
         return error(
           id,
@@ -212,30 +228,42 @@ export function createServer(deps: ServerDeps) {
     }
   }
 
+  /** What the user clicked in the app: an outside agent can't do it. */
+  async function forApp(
+    id: Id,
+    client: Client,
+    scope: Scope,
+    work: () => Promise<object>
+  ) {
+    if (client.origin === null || !client.scopes.includes(scope))
+      return error(id, RPC.forbidden, 'This client may not do that.');
+    try {
+      return result(id, { structuredContent: await work() });
+    } catch (e) {
+      return failed(id, e);
+    }
+  }
+
   async function call(id: Id, params: Record<string, unknown>, client: Client) {
     const name = params.name;
-    const known = toolsFor(['read', 'write-notes', 'write-items']).find(
-      (t) => t.name === name
-    );
+    const known = toolsFor(SCOPES).find((t) => t.name === name);
     if (!known)
       return error(id, RPC.invalidParams, `Unknown tool ${String(name)}.`);
     if (!client.scopes.includes(known.scope))
       return error(id, RPC.forbidden, `This client may not use ${known.name}.`);
     try {
-      const out = await runTool(deps.port, known.name, params.arguments ?? {});
+      const out = await runTool(
+        deps.port,
+        known.name,
+        params.arguments ?? {},
+        client.name
+      );
       return result(id, {
         content: [{ type: 'text', text: JSON.stringify(out, null, 2) }],
         structuredContent: out,
       });
     } catch (e) {
-      const message =
-        e instanceof ToolError
-          ? e.message
-          : `Zotero could not do that: ${e instanceof Error ? e.message : String(e)}`;
-      return result(id, {
-        content: [{ type: 'text', text: message }],
-        isError: true,
-      });
+      return failed(id, e);
     }
   }
 
@@ -306,6 +334,19 @@ const result = (id: Id, value: unknown) => ({
   id,
   result: value,
 });
+const failed = (id: Id, e: unknown) =>
+  result(id, {
+    content: [
+      {
+        type: 'text',
+        text:
+          e instanceof ToolError
+            ? e.message
+            : `Zotero could not do that: ${e instanceof Error ? e.message : String(e)}`,
+      },
+    ],
+    isError: true,
+  });
 const error = (id: Id, code: number, message: string) => ({
   jsonrpc: '2.0',
   id,

@@ -69,7 +69,7 @@ function init(root: Element) {
     if (!name.value.trim()) return;
     const command = $<HTMLTextAreaElement>('.le-command');
     const scopes = $<HTMLInputElement>('.le-write').checked
-      ? ['read', 'write-notes']
+      ? ['read', 'write-notes', 'suggest', 'write-items']
       : ['read'];
     command.value = api.addAgent(name.value.trim().slice(0, 60), scopes);
     command.hidden = false;

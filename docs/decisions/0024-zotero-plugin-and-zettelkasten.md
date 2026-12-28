@@ -200,7 +200,7 @@ So:
 
 **Write** (`write-items` scope), later phases:
 
-- `collection_from_keys`: a document's cited entries (ADR 0020) as a
+- `collection_from_keys` (`collection_add` does it with item keys): a document's cited entries (ADR 0020) as a
   Zotero collection;
 - `preprint_save_version`: a labelled version (ADR 0006) becomes or
   updates a `preprint` item with the project zip attached, and the PDF if
@@ -380,6 +380,45 @@ the app's client, and published as MCP `inputSchema`/`outputSchema`.
    - Still to do: `collection_from_keys`.
 4. **Preprint versions.** `preprint_save_version` and linked project
    files.
+
+### 8. Agents working on the library (#106, December 2026, plugin 0.5.0)
+
+| Tool               | Scope         | Does                                                                                         |
+| ------------------ | ------------- | -------------------------------------------------------------------------------------------- |
+| `suggest_fix`      | `suggest`     | new values for an item's fields, with a reason                                               |
+| `suggest_merge`    | `suggest`     | duplicates to merge into one item, with a reason                                             |
+| `note_add`         | `write-notes` | a note under an item, or a reply to an annotation, which it quotes and links to              |
+| `item_tag`         | `write-items` | add tags                                                                                     |
+| `collections_list` | `read`        | the collections, with their keys                                                             |
+| `collection_add`   | `write-items` | put items in a collection, made if missing                                                   |
+| `item_add`         | `write-items` | a work by its DOI, ISBN, arXiv ID or PubMed ID; the item that is there if the DOI already is |
+
+- **What is there already changes only by the user's click.** A suggestion
+  is kept in Zotero's preferences with the old value beside the new. The
+  user accepts or rejects it in the app, under References → Zotero plugin.
+  If the field has changed since, accepting is refused. A merge is Zotero's
+  own, which moves the duplicates to the trash.
+- **Adding is done at once,** because it loses nothing: notes, tags,
+  collection members, items. No tool removes a tag, a member or an item.
+- **What an agent adds is marked:** items and notes are tagged
+  `added-by-ai`, and a note's heading names the client. An annotation's own
+  comment is never edited; a reply is a note beside it.
+- **Agents give an identifier, not a record.** Zotero looks the work up as
+  its "Add Item by Identifier" does, so a model can't invent the details.
+- **The user's clicks aren't tools.** Answering a suggestion and adding an
+  item from the app (`items/add`, for the related-work radar, #76) are
+  methods of our own: not in `tools/list`, and refused to any client that
+  isn't a website the user allowed. No agent can accept its own suggestion.
+- **The record of AI use.** The assistant's writes to Zotero are in the
+  same log as outside agents' calls (Assistant setup → Agents, ADR 0054).
+  The AI-use statement (ADR 0040) covers the document's text only, so it
+  doesn't mention them.
+- An outside agent that comes through the app needs "propose" to suggest
+  and "edit" to add.
+- Connections made before 0.5.0 keep their old scopes; the app says how to
+  connect again.
+- Not done: an item's authors and type can't be corrected this way yet, and
+  only the user's own library is reached, not groups.
 
 ## Consequences
 

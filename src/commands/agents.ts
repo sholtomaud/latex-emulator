@@ -19,6 +19,8 @@ import type { CommandHost } from './host.ts';
 
 /** Agents in the browser itself, which come through WebMCP. */
 export const BROWSER = 'browser';
+/** The app's own assistant, in the log only. */
+const ASSISTANT = 'assistant';
 
 export interface Agent {
   id: string;
@@ -218,8 +220,8 @@ export class AgentsController {
     return {
       name: this.agent(agentId)?.name ?? '',
       document: access,
-      // Proposing is for the document; writing to Zotero takes "edit".
-      library: access === 'propose' ? 'read' : access,
+      // Proposing in Zotero is suggesting a change; writing takes "edit".
+      library: access,
       denied: DENIED,
     };
   }
@@ -267,6 +269,20 @@ export class AgentsController {
     return result;
   }
 
+  /**
+   * What the app's own assistant did in Zotero, in the same log: it needs
+   * no permission here, but the author should be able to see it.
+   */
+  async noteAssistant(
+    command: string,
+    args: unknown,
+    result: CommandResult
+  ): Promise<void> {
+    const documentId = this.deps.openDocumentId();
+    if (documentId)
+      await this.log(ASSISTANT, documentId, command, args, result);
+  }
+
   private async log(
     agentId: string,
     documentId: string,
@@ -283,7 +299,10 @@ export class AgentsController {
       id: this.deps.newId(),
       at: this.deps.now(),
       agentId,
-      agent: this.agent(agentId)?.name ?? 'An agent you removed',
+      agent:
+        agentId === ASSISTANT
+          ? 'The assistant'
+          : (this.agent(agentId)?.name ?? 'An agent you removed'),
       documentId,
       command: command.slice(0, 100),
       args: rest,

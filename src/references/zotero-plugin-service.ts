@@ -9,11 +9,18 @@
  */
 import { appVault } from '../storage/app-vault.ts';
 import { zoteroPluginStore } from '../store/zotero-plugin-store.ts';
-import type { PluginStatus } from './zotero-plugin.ts';
+import {
+  ADD_ITEM_METHOD,
+  DECIDE_METHOD,
+  SUGGESTIONS_METHOD,
+} from '../../zotero-plugin/src/protocol.ts';
+import type { Suggestion } from '../../zotero-plugin/src/protocol.ts';
+import type { PluginResult, PluginStatus } from './zotero-plugin.ts';
 import {
   pairWithZotero,
   pairingCode,
   searchViaPlugin,
+  callPlugin,
   callPluginTool,
   zoteroPluginInfo,
 } from './zotero-plugin.ts';
@@ -43,6 +50,24 @@ async function savedTokenSilently(): Promise<string | null> {
   return token;
 }
 
+const tokenNow = async () => sessionToken ?? (await savedTokenSilently());
+
+const NOT_CONNECTED = {
+  ok: false,
+  message:
+    'Zotero isn’t connected. To connect it: References → Zotero plugin → Connect.',
+} as const;
+
+function showSuggestions(r: PluginResult) {
+  const list = r.ok && (r.result as { suggestions?: unknown })?.suggestions;
+  if (Array.isArray(list))
+    zoteroPluginStore.setState({
+      suggestions: list as Suggestion[],
+      suggestionProblem: '',
+    });
+  else if (!r.ok) zoteroPluginStore.setState({ suggestionProblem: r.message });
+}
+
 const show = (status: PluginStatus) => zoteroPluginStore.setState({ status });
 
 async function forget(): Promise<void> {
@@ -53,7 +78,11 @@ async function forget(): Promise<void> {
     // password manager may make the browser ask.
     await appVault.put(TOKEN, null).catch(() => {});
   }
-  zoteroPluginStore.setState({ remember: false });
+  zoteroPluginStore.setState({
+    remember: false,
+    suggestions: [],
+    suggestionProblem: '',
+  });
 }
 
 async function refresh(token: string): Promise<void> {
@@ -65,6 +94,9 @@ async function refresh(token: string): Promise<void> {
       zoteroVersion: info.zoteroVersion,
       pluginVersion: info.pluginVersion,
     });
+    // An older plugin, or an older connection, has none to show.
+    const r = await callPlugin(fetch, token, SUGGESTIONS_METHOD, {});
+    if (r.ok) showSuggestions(r);
     return;
   }
   // Removed in Zotero: this token will never work again.
@@ -123,19 +155,52 @@ export const zoteroPluginActions = {
     const token = sessionToken ?? (await savedTokenSilently());
     if (!token) return null;
     return searchViaPlugin(fetch, token, query);
-  } /** One of the plugin's tools, for the assistant (ADR 0025). */,
+  },
+  /** One of the plugin's tools, for the assistant (ADR 0025). */
   async callTool(
     name: string,
     args: Record<string, unknown>
-  ): Promise<{ ok: true; result: unknown } | { ok: false; message: string }> {
-    const token = sessionToken ?? (await savedTokenSilently());
-    if (!token)
-      return {
-        ok: false,
-        message:
-          'Zotero isn’t connected. To connect it: References → Zotero plugin → Connect.',
-      };
-    return callPluginTool(fetch, token, name, args);
+  ): Promise<PluginResult> {
+    const token = await tokenNow();
+    if (!token) return NOT_CONNECTED;
+    const r = await callPluginTool(fetch, token, name, args);
+    if (r.ok && name.startsWith('suggest_')) void this.suggestions();
+    return r;
+  },
+  /** The changes agents suggest, for the plugin section. */
+  async suggestions(): Promise<void> {
+    const token = await tokenNow();
+    if (token)
+      showSuggestions(await callPlugin(fetch, token, SUGGESTIONS_METHOD, {}));
+  },
+  /** The user's answer to one. */
+  async decide(id: string, accept: boolean): Promise<void> {
+    const token = await tokenNow();
+    showSuggestions(
+      token
+        ? await callPlugin(fetch, token, DECIDE_METHOD, { id, accept })
+        : NOT_CONNECTED
+    );
+  },
+  /**
+   * The user adds a work to their Zotero: a CSL-JSON record, with tags and
+   * a collection by name (made if missing). `existed`: an item with its DOI
+   * was there, so none was added. `message` is for the user.
+   */
+  async addItem(item: {
+    csl: Record<string, unknown>;
+    tags?: string[];
+    collection?: string;
+  }): Promise<
+    { ok: true; key: string; existed: boolean } | { ok: false; message: string }
+  > {
+    const token = await tokenNow();
+    const r = token
+      ? await callPlugin(fetch, token, ADD_ITEM_METHOD, { ...item })
+      : NOT_CONNECTED;
+    return r.ok
+      ? { ok: true, ...(r.result as { key: string; existed: boolean }) }
+      : r;
   },
 
   async disconnect(): Promise<void> {

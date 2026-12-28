@@ -11,6 +11,8 @@ to the LaTeX Emulator and to AI agents such as Claude Code. The design is in
 - **0.3.0:** the Zettelkasten tools (below).
 - **0.4.0:** what a source says: `get_annotations` and `get_fulltext`
   (below).
+- **0.5.0:** suggest fixes and merges, add notes, tags, collections and
+  items (below).
 - **Later:** literature notes; preprint versions.
 
 ## Install
@@ -45,8 +47,9 @@ References → Zotero plugin → **Connect**.
    claude mcp add --transport http zotero http://127.0.0.1:23119/latex-emulator/mcp --header "Authorization: Bearer <token>"
    ```
 
-Tick **Also let it create and change zettels** first to let the agent
-write zettels; otherwise its token can only read.
+Tick **Also let it write** first to let the agent write zettels, notes,
+tags, collections and items, and suggest changes; otherwise its token can
+only read.
 
 The endpoint speaks MCP's streamable HTTP with JSON responses only: no
 SSE, no sessions. `GET` answers 405, as the spec allows.
@@ -85,6 +88,20 @@ zettels, and from a zettel to the sources it draws on, are Zotero's
 New zettels are tagged `zk/inbox`. Removing that tag, in Zotero or with
 `zettel_tag`, accepts one into the Zettelkasten. Nothing is ever deleted.
 
+## The library itself
+
+| Tool                           | Scope         | Does                                                                                                                       |
+| ------------------------------ | ------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `suggest_fix`, `suggest_merge` | `suggest`     | a correction to an item's fields, or duplicates to merge. You accept or reject each in the app: References → Zotero plugin |
+| `note_add`                     | `write-notes` | a note under an item, or a reply to one of your annotations                                                                |
+| `item_tag`                     | `write-items` | adds tags                                                                                                                  |
+| `collections_list`             | `read`        | your collections                                                                                                           |
+| `collection_add`               | `write-items` | puts items in a collection, made if missing                                                                                |
+| `item_add`                     | `write-items` | adds a work by its DOI, ISBN, arXiv ID or PubMed ID; Zotero looks it up                                                    |
+
+Items and notes an agent adds are tagged `added-by-ai`. Nothing is deleted:
+a merge you accept moves the duplicates to Zotero's trash.
+
 ## Settings (Zotero → Settings → LaTeX Emulator)
 
 - **Connected:** every paired client, with its site (or "a program on this
@@ -107,11 +124,12 @@ New zettels are tagged `zk/inbox`. Removing that tag, in Zotero or with
   - Every call needs a token.
   - A token works only from the site it was paired from.
   - Pairing always asks you in Zotero, with Deny as the default.
-- **Writes:** only with the `write-notes` scope, which a client gets only
-  if you allow it (the pairing dialog or the checkbox says so). They go
-  through Zotero's own API, never the database file. They only create and
-  change zettel notes, their tags and their Related links; new zettels are
-  tagged `zk/inbox`, and nothing is deleted.
+- **Writes:** only with the `write-notes`, `suggest` and `write-items`
+  scopes, which a client gets only if you allow it (the pairing dialog or
+  the checkbox says so). They go through Zotero's own API, never the
+  database file. An agent changes zettels, and adds to the rest; to change
+  an item it can only suggest, and only the app can pass on your answer.
+  Nothing is deleted.
 - **Storage:** tokens are kept in Zotero's preferences in your Zotero
   profile.
 
@@ -124,6 +142,7 @@ New zettels are tagged `zk/inbox`. Removing that tag, in Zotero or with
 | `src/tools.ts`, `validate.ts` | the tools and their argument schemas                           | unit, against `fake-port.ts`                     |
 | `src/source-tools.ts`         | annotations and full text                                      | unit, and `npm run test:zotero`                  |
 | `src/zettel-tools.ts`         | the Zettelkasten tools                                         | unit, and `npm run test:zotero`                  |
+| `src/library-tools.ts`        | suggestions, notes, tags, collections, new items               | unit, and `npm run test:zotero`                  |
 | `src/luhmann.ts`              | Luhmann IDs: parse, order, siblings, children                  | unit                                             |
 | `src/zettel-note.ts`          | a zettel's note HTML: ID, title, body                          | unit                                             |
 | `src/config.ts`               | settings read back, tokens, the dialog text                    | unit                                             |
@@ -153,8 +172,10 @@ Headless Zotero can't click dialogs, so check these yourself:
    check says the connection was removed.
 4. Add an MCP client, run the command it shows, and in Claude Code ask it
    to search Zotero.
-5. Add another with **Also let it create and change zettels** ticked; the
-   list shows `read, write-notes`. Ask it to make a zettel: it appears in
-   the Zettelkasten collection, tagged `zk/inbox`.
+5. Add another with **Also let it write** ticked; the list shows all four
+   scopes. Ask it to make a zettel: it appears in the Zettelkasten
+   collection, tagged `zk/inbox`. Ask it to add a paper by its DOI, which CI
+   doesn't try because it needs the network: the item appears, tagged
+   `added-by-ai`.
 6. Rename the Zettelkasten collection in the settings and Save; the next
    zettel goes to (or makes) the new collection.

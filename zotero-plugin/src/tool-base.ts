@@ -11,6 +11,21 @@ import type { Schema } from './validate.ts';
 /** A failure the caller should read: returned as an MCP tool error. */
 export class ToolError extends Error {}
 
+export const ITEM_KEY: Schema = {
+  type: 'string',
+  pattern: '^[A-Z0-9]{8}$',
+  description: 'A Zotero item key, as returned by search_items.',
+};
+
+// Writes one at a time, so two can't pick the same Luhmann ID or both add
+// an item that wasn't there.
+let queue: Promise<unknown> = Promise.resolve();
+export function serial<T>(work: () => Promise<T>): Promise<T> {
+  const run = queue.then(work, work);
+  queue = run.catch(() => undefined);
+  return run;
+}
+
 export interface Tool {
   name: string;
   title: string;
@@ -18,7 +33,12 @@ export interface Tool {
   scope: Scope;
   inputSchema: Schema & { type: 'object' };
   annotations: { readOnlyHint: boolean };
-  run(port: ZoteroPort, args: Record<string, unknown>): Promise<unknown>;
+  /** `by`: the client's name, for what it leaves in the library. */
+  run(
+    port: ZoteroPort,
+    args: Record<string, unknown>,
+    by: string
+  ): Promise<unknown>;
 }
 
 /** An item as tools report it. */

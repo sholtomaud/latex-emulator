@@ -63,8 +63,25 @@ describe('what each agent may do (#92)', () => {
     assert.ok(
       !(await agents.call(BROWSER, 'zettel_create', { title: 'T' })).ok
     );
+    // In Zotero too: a suggestion waits for the author.
+    assert.ok(names().includes('suggest_fix') && !names().includes('item_add'));
     await agents.allow(BROWSER, 'edit');
     assert.ok((await agents.call(BROWSER, 'zettel_create', { title: 'T' })).ok);
+  });
+
+  test('what the assistant does in Zotero is in the log too', async () => {
+    const { agents, switchTo } = await make();
+    await agents.noteAssistant(
+      'item_tag',
+      { keys: ['ABCD2345'], tags: ['x'] },
+      { ok: true, value: {} }
+    );
+    const [call] = agents.store.getState().calls;
+    assert.equal(call.agent, 'The assistant');
+    assert.equal(call.command, 'item_tag');
+    await switchTo(null);
+    await agents.noteAssistant('item_tag', {}, { ok: true, value: {} });
+    assert.equal(agents.store.getState().calls.length, 1);
   });
 
   test('allowed again after a reload; forgotten with the document', async () => {

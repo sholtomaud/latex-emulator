@@ -8,6 +8,7 @@ interface ZoteroItem {
   id: number;
   key: string;
   itemType: string;
+  itemTypeID: number;
   libraryID: number;
   deleted: boolean;
   parentKey: string | false;
@@ -15,17 +16,20 @@ interface ZoteroItem {
   relatedItems: string[];
   isRegularItem(): boolean;
   isNote(): boolean;
+  isAnnotation(): boolean;
   getNote(): string;
   setNote(html: string): boolean;
   getTags(): { tag: string }[];
   addTag(name: string): boolean;
   removeTag(name: string): boolean;
   setCollections(ids: number[]): void;
+  addToCollection(id: number): void;
   addRelatedItem(item: ZoteroItem): boolean;
   removeRelatedItem(item: ZoteroItem): Promise<boolean>;
   save(): Promise<unknown>;
   saveTx(): Promise<unknown>;
   getField(name: string): string;
+  setField(name: string, value: string): boolean;
   getAttachments(): number[];
   attachmentContentType: string;
   /** A PDF, EPUB or snapshot kept as a file (not a link to a web page). */
@@ -43,6 +47,8 @@ interface ZoteroItem {
 
 interface ZoteroCollection {
   id: number;
+  key: string;
+  parentKey: string | false;
   name: string;
   libraryID: number;
   parentID: number | false;
@@ -81,7 +87,11 @@ declare const Zotero: {
   Item: new (itemType: string) => ZoteroItem;
   Collection: new () => ZoteroCollection;
   Collections: {
-    getByLibrary(libraryID: number): ZoteroCollection[];
+    getByLibrary(libraryID: number, recursive?: boolean): ZoteroCollection[];
+    getByLibraryAndKey(
+      libraryID: number,
+      key: string
+    ): ZoteroCollection | false;
   };
   DB: { executeTransaction<T>(fn: () => Promise<T>): Promise<T> };
   Search: new () => {
@@ -96,9 +106,20 @@ declare const Zotero: {
       libraryID: number,
       key: string
     ): Promise<ZoteroItem | false>;
+    /** Merge into `item`, and trash the others. */
+    merge(item: ZoteroItem, others: ZoteroItem[]): Promise<void>;
+  };
+  ItemFields: {
+    getID(name: string): number | false;
+    isValidForType(fieldID: number, itemTypeID: number): boolean;
   };
   Utilities: {
-    Item: { itemToCSLJSON(item: ZoteroItem): Record<string, unknown> };
+    Item: {
+      itemToCSLJSON(item: ZoteroItem): Record<string, unknown>;
+      itemFromCSLJSON(item: ZoteroItem, csl: Record<string, unknown>): void;
+    };
+    /** DOIs, ISBNs, arXiv IDs and PMIDs in a text, as { DOI: '…' } etc. */
+    extractIdentifiers(text: string): Record<string, string>[];
   };
   Translators: { init(): Promise<void> };
   Translate: {
@@ -107,6 +128,15 @@ declare const Zotero: {
       setTranslator(id: string): void;
       translate(): Promise<void>;
       string: string;
+    };
+    Search: new () => {
+      setIdentifier(identifier: Record<string, string>): void;
+      getTranslators(): Promise<unknown[]>;
+      setTranslator(translators: unknown[]): void;
+      translate(options: {
+        libraryID: number;
+        saveAttachments: boolean;
+      }): Promise<ZoteroItem[]>;
     };
   };
   Server: {

@@ -1,20 +1,14 @@
 import type { ItemDetail, Scope } from './protocol.ts';
 import type { ZoteroPort } from './port.ts';
 import { validate } from './validate.ts';
-import type { Schema } from './validate.ts';
-import { ToolError, itemSummary } from './tool-base.ts';
+import { ITEM_KEY as KEY, ToolError, itemSummary } from './tool-base.ts';
 import type { Tool } from './tool-base.ts';
+import { LIBRARY_TOOLS } from './library-tools.ts';
 import { SOURCE_TOOLS } from './source-tools.ts';
 import { ZETTEL_TOOLS } from './zettel-tools.ts';
 
 export { ToolError } from './tool-base.ts';
 export type { Tool } from './tool-base.ts';
-
-const KEY: Schema = {
-  type: 'string',
-  pattern: '^[A-Z0-9]{8}$',
-  description: 'A Zotero item key, as returned by search_items.',
-};
 
 export const TOOLS: Tool[] = [
   {
@@ -79,6 +73,7 @@ export const TOOLS: Tool[] = [
   },
   ...SOURCE_TOOLS,
   ...ZETTEL_TOOLS,
+  ...LIBRARY_TOOLS,
 ];
 
 export function toolsFor(scopes: readonly Scope[]): Tool[] {
@@ -89,12 +84,13 @@ export function toolsFor(scopes: readonly Scope[]): Tool[] {
 export async function runTool(
   port: ZoteroPort,
   name: string,
-  args: unknown
+  args: unknown,
+  by = ''
 ): Promise<unknown> {
   const tool = TOOLS.find((t) => t.name === name);
   if (!tool) throw new ToolError(`Unknown tool ${name}.`);
   const problems = validate(tool.inputSchema, args);
   if (problems.length)
     throw new ToolError(`Invalid arguments: ${problems.join('; ')}.`);
-  return tool.run(port, args as Record<string, unknown>);
+  return tool.run(port, args as Record<string, unknown>, by);
 }

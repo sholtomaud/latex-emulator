@@ -49,6 +49,7 @@ test('read tools for read; write tools only with write-notes', () => {
     'zettel_list',
     'zettel_get',
     'zettel_search',
+    'collections_list',
   ]);
   const write = toolsFor(['write-notes']).map((t) => t.name);
   assert.deepStrictEqual(write, [
@@ -57,6 +58,7 @@ test('read tools for read; write tools only with write-notes', () => {
     'zettel_link',
     'zettel_unlink',
     'zettel_tag',
+    'note_add',
   ]);
   for (const t of TOOLS)
     assert.strictEqual(t.annotations.readOnlyHint, t.scope === 'read', t.name);

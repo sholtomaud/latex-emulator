@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert';
 import { TOOLS, toolsFor, runTool, ToolError } from './tools.ts';
+import { SCOPES } from './protocol.ts';
 import { fakePort, ODUM, IPCC } from './fake-port.ts';
 
 const port = () => fakePort([ODUM, IPCC]);
@@ -21,10 +22,17 @@ test('the item tools and the zettel tools, published with schemas; read-only hin
       'zettel_link',
       'zettel_unlink',
       'zettel_tag',
+      'suggest_fix',
+      'suggest_merge',
+      'note_add',
+      'item_tag',
+      'collections_list',
+      'collection_add',
+      'item_add',
     ]
   );
   for (const tool of TOOLS) {
-    assert.ok(['read', 'write-notes'].includes(tool.scope), tool.name);
+    assert.ok((SCOPES as readonly string[]).includes(tool.scope), tool.name);
     assert.strictEqual(tool.annotations.readOnlyHint, tool.scope === 'read');
     assert.strictEqual(tool.inputSchema.type, 'object');
     assert.ok(tool.description.length > 20);
@@ -32,9 +40,9 @@ test('the item tools and the zettel tools, published with schemas; read-only hin
 });
 
 test('a client sees only the tools its scopes allow', () => {
-  assert.strictEqual(toolsFor(['read']).length, 7);
-  assert.strictEqual(toolsFor(['write-notes']).length, 5);
-  assert.strictEqual(toolsFor(['write-items']).length, 0);
+  assert.strictEqual(toolsFor(['read']).length, 8);
+  assert.strictEqual(toolsFor(['write-notes']).length, 6);
+  assert.strictEqual(toolsFor(['write-items']).length, 3);
 });
 
 test('search_items: summaries with keys, creators, year, citation key and a zotero link', async () => {

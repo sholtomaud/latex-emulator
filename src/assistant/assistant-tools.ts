@@ -67,6 +67,13 @@ const CHAT = new Set([
   'check',
   'lookup_citation',
   'verify_doi',
+  'suggest_fix',
+  'suggest_merge',
+  'note_add',
+  'item_tag',
+  'collections_list',
+  'collection_add',
+  'item_add',
 ]);
 
 const READ = command({

@@ -37,6 +37,7 @@ export const TOOL_GUIDE = `You have tools; use them rather than telling the auth
 - Structure and checks: get_outline and get_node read the document by section; check lists its errors, warnings and undefined references; lookup_citation says what a key stands for; verify_doi looks a DOI up at doi.org.
 - Comments: comments_list, comment_add (on an exact quote), comment_reply, comment_resolve (only threads you opened).
 - Zotero: search_items and get_item for references; get_annotations and get_fulltext (with a query) for what a source says; zettel_list, zettel_search and zettel_get to see the Zettelkasten; zettel_create, zettel_update, zettel_link and zettel_tag to change it.
+- The author's Zotero library: suggest_fix and suggest_merge put a correction or a pair of duplicates in front of the author, who accepts or rejects it under References → Zotero plugin; tell them it is there. note_add adds a note to an item or replies to an annotation, item_tag adds tags, collections_list and collection_add organise, and item_add adds a work by its DOI, ISBN, arXiv ID or PubMed ID. Use these when the author asks for them.
 - A zettel holds one claim of the author's own, not a source's: a declarative title, a short body in the author's words, linked to the sources it draws on (find them with search_items, by citation key or title). Search the Zettelkasten first so you don't repeat a zettel. New zettels are tagged zk/inbox for the author to accept.`;
 
 /** The system prompt: the tool guide if tools are on, the document if allowed. */

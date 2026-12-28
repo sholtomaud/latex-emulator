@@ -4,7 +4,7 @@
  * checked, because preferences can be edited by hand (ADR 0024 §3).
  */
 import { MCP_URL, SCOPES } from './protocol.ts';
-import type { Scope } from './protocol.ts';
+import type { Scope, Suggestion } from './protocol.ts';
 import type { Client, PairingRequest } from './server.ts';
 
 const isScope = (s: unknown): s is Scope =>
@@ -67,9 +67,30 @@ export function tokenFromBytes(bytes: Uint8Array): string {
 
 const ABILITIES: Record<Scope, string> = {
   read: 'search and read your library',
-  'write-notes': 'create and change zettels (notes in your Zettelkasten)',
-  'write-items': 'create and change items and collections',
+  'write-notes':
+    'create and change zettels (notes in your Zettelkasten), and add notes to items',
+  suggest: 'suggest changes to items, for you to accept or reject',
+  'write-items': 'add items, tags and collections',
 };
+
+/** Suggestions waiting for the user; what can't be read is dropped. */
+export function parseSuggestions(raw: unknown): Suggestion[] {
+  let list: unknown;
+  try {
+    list = JSON.parse(String(raw || '[]'));
+  } catch {
+    return [];
+  }
+  return Array.isArray(list)
+    ? list.filter(
+        (s): s is Suggestion =>
+          typeof s?.id === 'string' &&
+          typeof s.key === 'string' &&
+          ((s.kind === 'fix' && Array.isArray(s.changes)) ||
+            (s.kind === 'merge' && Array.isArray(s.duplicates)))
+      )
+    : [];
+}
 
 /** The text of Zotero's pairing dialog. */
 export function pairingPrompt(r: PairingRequest): string {
