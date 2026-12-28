@@ -5,8 +5,8 @@ Open work on the preview and PDF, track changes, comments, Word files. How these
 ## In progress
 
 - **Track changes and the review margin** (#55, #131, ADR 0035): done.
-  Follow-ups: marks on the rendered page (#132), the agent pass that
-  proposes tracked changes (#111), changes in project folders and shared
+  Marks for both on the rendered page (#132, ADR 0043): done.
+  Follow-ups: the agent pass that proposes tracked changes (#111), changes in project folders and shared
   links, and undo for Accept.
 - **Word round trip** (#52, ADR 0038): the `.docx` download is done. Next:
   bring a co-author's tracked changes and comments back as changes and
@@ -49,3 +49,9 @@ Open work on the preview and PDF, track changes, comments, Word files. How these
   only ever placed where written.
 - Fidelity gaps declared in `print-fidelity.spec.ts`: `natbib-basic` line
   breaks (needs Knuth–Plass), `math-basic` after a `\sqrt` display.
+
+## For AGENTS.md
+
+- §10: in an e2e test, find and measure text in the editor in one step
+  (`selectWord()` in `e2e/support/editor.ts`): Monaco may redraw a line
+  between two.
