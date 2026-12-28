@@ -1,0 +1,144 @@
+<dialog class="proof" aria-labelledby="proof-title">
+  <header class="proof-head">
+    <h2 class="proof-title" id="proof-title"></h2>
+    <button type="button" class="proof-close">Close</button>
+  </header>
+
+  <section aria-labelledby="proof-time-title">
+    <h3 class="proof-subtitle" id="proof-time-title">Trusted timestamp</h3>
+    <p class="proof-time"></p>
+    <div class="proof-actions">
+      <button type="button" class="proof-stamp">Timestamp this version</button>
+      <button type="button" class="proof-evidence">
+        Download the evidence
+      </button>
+    </div>
+    <label class="proof-check">
+      <input type="checkbox" class="proof-every" />
+      Timestamp every version I save
+    </label>
+    <p class="proof-note">
+      The text’s SHA-256 goes to timestamp.sigstore.dev, which signs it with the
+      time. The text itself is not sent.
+    </p>
+  </section>
+
+  <section aria-labelledby="proof-zenodo-title">
+    <h3 class="proof-subtitle" id="proof-zenodo-title">Zenodo and a DOI</h3>
+    <p class="proof-deposit"></p>
+    <form class="proof-details" aria-label="Zenodo deposit">
+      <label
+        >Title <input type="text" class="proof-name" autocomplete="off"
+      /></label>
+      <label
+        >Authors
+        <textarea
+          class="proof-authors"
+          rows="2"
+          spellcheck="false"
+          placeholder="Odum, Howard T.; ORCID iD; affiliation"
+          aria-describedby="proof-authors-note"
+        ></textarea>
+      </label>
+      <p class="proof-note" id="proof-authors-note">
+        One to a line: name; ORCID iD; affiliation.
+      </p>
+      <label
+        >Abstract
+        <textarea class="proof-abstract" rows="4"></textarea>
+      </label>
+      <label
+        >Keywords <input type="text" class="proof-keywords" autocomplete="off"
+      /></label>
+      <div class="proof-row">
+        <label
+          >Kind
+          <select class="proof-kind"></select
+        ></label>
+        <label
+          >Licence
+          <select class="proof-licence"></select
+        ></label>
+      </div>
+      <label
+        >Communities
+        <input
+          type="text"
+          class="proof-communities"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="As in zenodo.org/communities/name"
+      /></label>
+      <label class="proof-keep"
+        >DOI of the published article
+        <input
+          type="text"
+          class="proof-article"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="If there is one"
+      /></label>
+      <label class="proof-keep"
+        >Zenodo token
+        <input
+          type="password"
+          class="proof-token"
+          autocomplete="off"
+          aria-describedby="proof-token-note"
+      /></label>
+      <p class="proof-note proof-keep" id="proof-token-note">
+        Make one at
+        <a class="proof-token-link" target="_blank" rel="noopener noreferrer"
+          >Zenodo, Applications</a
+        >
+        with the scopes deposit:write and deposit:actions.
+      </p>
+      <label class="proof-check proof-remember proof-keep">
+        <input type="checkbox" />
+        <span></span>
+      </label>
+      <label class="proof-check">
+        <input type="checkbox" class="proof-sandbox" />
+        Try it on Zenodo Sandbox, where DOIs aren’t real
+      </label>
+      <div class="proof-actions">
+        <button type="submit" class="proof-draft primary"></button>
+        <button type="button" class="proof-files">Download the files</button>
+      </div>
+    </form>
+    <div class="proof-finish" hidden>
+      <ol class="proof-steps">
+        <li>
+          <button type="button" class="proof-print">
+            Save the PDF with its DOI
+          </button>
+        </li>
+        <li>
+          <label
+            >Add that PDF to the draft
+            <input type="file" class="proof-pdf" accept="application/pdf,.pdf"
+          /></label>
+        </li>
+        <li>
+          <label class="proof-check">
+            <input type="checkbox" class="proof-sure" />
+            I know that a published deposit can’t be deleted or its files
+            changed
+          </label>
+          <button type="button" class="proof-publish primary" disabled>
+            Publish on Zenodo
+          </button>
+        </li>
+      </ol>
+    </div>
+    <div class="proof-actions proof-done" hidden>
+      <button type="button" class="proof-cite">Add to my references</button>
+      <button type="button" class="proof-link">
+        Link the published article
+      </button>
+    </div>
+  </section>
+
+  <p class="proof-status" role="status"></p>
+  <p class="proof-problem" role="alert"></p>
+</dialog>
