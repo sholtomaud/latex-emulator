@@ -6,6 +6,7 @@ import {
   firstPageFooterCss,
   geometryCss,
   preprintCss,
+  printedPage,
   PREPRINT_FONTS,
 } from './document-css.ts';
 import type { ArticleGeometry } from '../latex/classes/article.ts';
@@ -352,14 +353,13 @@ export class PreviewFrame extends EventTarget {
     }
     const result = this.document(src, this.marking);
     this.geometry = result.geometry;
+    const page = printedPage(result.geometry);
     const css =
       geometryCss(result.geometry) +
       (result.firstPageFooter
-        ? `\n${firstPageFooterCss(result.firstPageFooter, result.geometry)}`
+        ? `\n${firstPageFooterCss(result.firstPageFooter, page)}`
         : '') +
-      (result.pageText
-        ? `\n${pageTextCss(result.pageText, result.geometry)}`
-        : '');
+      (result.pageText ? `\n${pageTextCss(result.pageText, page)}` : '');
     if (this.geometryStyle && this.geometryStyle.textContent !== css) {
       this.geometryStyle.textContent = css;
       queueMicrotask(() => this.fitToPane());
@@ -417,7 +417,10 @@ export class PreviewFrame extends EventTarget {
       await this.markUp(job.compare, job.source ?? this.inputs().source);
     }
     if (job.stamp && this.geometry && this.preprintStyle)
-      this.preprintStyle.textContent = preprintCss(job.stamp, this.geometry);
+      this.preprintStyle.textContent = preprintCss(
+        job.stamp,
+        printedPage(this.geometry)
+      );
     doc.title = job.title ?? this.title;
     if (job.stamp)
       await Promise.all(

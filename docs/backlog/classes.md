@@ -8,6 +8,7 @@ The classes #51 and #109 still need, one pull request each, stacked:
 
 - **llncs**, done (ADR 0073).
 - **report**, for theses, done (ADR 0074).
+- **article in two columns**, done (ADR 0075).
 - Then IEEEtran, acmart, revtex4-2, apa7, and the ACL and ICML pages.
 
 ## Next
@@ -21,6 +22,9 @@ The classes #51 and #109 still need, one pull request each, stacked:
 - **Theses (ADR 0074):** page numbers in the contents, `\part`, the `book`
   class and two-sided pages. Word (`src/docx/`) has no style for the fifth
   heading, a report's `\subsubsection`.
+- **Two columns (ADR 0075):** `\twocolumn` and `\onecolumn` in the text,
+  multicol, `\setlength{\columnsep}`, a report in two columns, and columns
+  that end together (`\flushbottom`).
 - **amsthm:** `\newtheoremstyle`, `\swapnumbers`, `\qedhere`.
 
 ## For AGENTS.md
@@ -39,3 +43,8 @@ The classes #51 and #109 still need, one pull request each, stacked:
   `\appendix`, `\listoffigures`, `\listoftables`, `\numberwithin`). Take
   `report` out of Tier 3.
 - §7, Fonts: LM Roman 9 sets 9pt text.
+- §6: article's `twocolumn` option, with `figure*` and `table*` across the
+  columns (ADR 0075). Take `twocolumn` out of Tier 2, and its "later" out of
+  Tier 1.
+- §7, Pagination: two-column text is shown page by page on screen, where the
+  browser has `column-wrap`.

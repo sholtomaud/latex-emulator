@@ -4,8 +4,10 @@
  */
 
 export interface LengthContext {
-  /** \textwidth (= \linewidth, \columnwidth in one-column text), in bp. */
+  /** \textwidth, in bp. */
   textwidth: number;
+  /** \linewidth and \columnwidth, where the text is in two columns. */
+  linewidth?: number;
   em: number;
   ex: number;
 }
@@ -23,7 +25,7 @@ const UNITS: Record<string, number> = {
   sp: 72 / 72.27 / 65536,
 };
 
-const WIDTHS = new Set(['textwidth', 'linewidth', 'columnwidth', 'hsize']);
+const LINE_WIDTHS = new Set(['linewidth', 'columnwidth', 'hsize']);
 
 /** A length in bp, or null when `text` isn't one. */
 export function parseLength(text: string, ctx: LengthContext): number | null {
@@ -34,8 +36,11 @@ export function parseLength(text: string, ctx: LengthContext): number | null {
   if (!m) return null;
   const factor =
     m[1] === '' || m[1] === '+' ? 1 : m[1] === '-' ? -1 : Number(m[1]);
+  if (m[3] === 'textwidth') return factor * ctx.textwidth;
   if (m[3] !== undefined)
-    return WIDTHS.has(m[3]) ? factor * ctx.textwidth : null;
+    return LINE_WIDTHS.has(m[3])
+      ? factor * (ctx.linewidth ?? ctx.textwidth)
+      : null;
   if (m[1] === '') return null; // a unit needs a number
   const unit = m[2].toLowerCase();
   if (unit === 'em') return factor * ctx.em;

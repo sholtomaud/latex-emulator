@@ -103,6 +103,8 @@ interface FixtureSpec {
   knownLineBreakGap?: string;
   /** Reference lines that are display math, not paragraph text. */
   displayLines?: string[];
+  /** Where the second column starts (pt), in two-column text. */
+  secondColumn?: number;
   /** Equation numbers, checked against the .eqno elements in order. */
   eqnos?: string[];
   /**
@@ -472,6 +474,56 @@ const FIXTURES: FixtureSpec[] = [
     displayLines: ['Source Flow', 'Tide', '12.5', 'River', '8.1'],
   },
   {
+    name: 'twocolumn-basic',
+    ready: { selector: '.date', text: '28 December 2026' },
+    checked: [
+      'Tides Drive the Energy',
+      'Ada Lovelace',
+      '28 December 2026',
+      'Abstract',
+      'We measured the energy',
+      'Introduction',
+      'Estuaries collect',
+      'Later paragraphs',
+      'Study site',
+      'the mouth',
+      'the marsh',
+      'The balance of a day',
+      'Each of the terms',
+      'Results',
+      'The second column',
+      'Table 1:',
+      'Source',
+      'Discussion',
+      'The tide brings most',
+    ],
+    centred: [
+      'Tides Drive the Energy',
+      'Ada Lovelace',
+      '28 December 2026',
+      'Table 1:',
+      'Source',
+    ],
+    headings: [
+      'Abstract',
+      'Introduction',
+      'Study site',
+      'Results',
+      'Discussion',
+    ],
+    body: [230, 700],
+    displayLines: [
+      'E = T + R + S.',
+      'Source Flow',
+      'Tide',
+      '12.5',
+      'River',
+      '8.1',
+    ],
+    eqnos: ['(1)'],
+    secondColumn: 300,
+  },
+  {
     name: 'geometry-basic',
     ready: { selector: '.date', text: '28 December 2026' },
     checked: [
@@ -615,16 +667,23 @@ for (const fixture of FIXTURES) {
       const merged: RefLine[] = [];
       const display = new Set(fixture.displayLines ?? []);
       const code = (fixture.codeLines ?? []).map((c) => c.start);
+      const column = (l: RefLine) =>
+        Number(l.xMin >= (fixture.secondColumn ?? Infinity));
       for (const l of reference.pages[0].lines.filter(
         (x) => !display.has(x.text) && !code.some((c) => x.text.startsWith(c))
       )) {
-        const same = merged.find((m) => Math.abs(m.yMin - l.yMin) < 2);
+        const same = merged.find(
+          (m) => Math.abs(m.yMin - l.yMin) < 2 && column(m) === column(l)
+        );
         if (same) {
           if (l.xMin < same.xMin)
             Object.assign(same, { ...l, text: `${l.text} ${same.text}` });
           else same.text = `${same.text} ${l.text}`;
         } else merged.push({ ...l });
       }
+      // One column after the other, as the text runs.
+      if (fixture.secondColumn !== undefined)
+        merged.sort((a, b) => column(a) - column(b) || a.yMin - b.yMin);
       const inAlgorithm = (l: RefLine) =>
         (fixture.algBodies ?? []).some(([a, b]) => l.yMin > a && l.yMin < b);
       const expected = merged

@@ -231,9 +231,17 @@ body {
   margin-left: 1em;
 }
 
-/* {\large \@date} ends before \par, so the line uses the normal \baselineskip. */
+/*
+ * {\large \@date} ends before \par, so the line uses the normal
+ * \baselineskip; but \lineskip (1pt) when it doesn't fit under the author's
+ * tabular, whose strut is 0.3\baselineskip deep (10pt and 12pt documents).
+ */
 .latex-document .date {
   --bfs: var(--fs-large);
+  --blh: max(
+    var(--lh),
+    0.3 * var(--lh-large) + 0.694 * var(--fs-large) + var(--lineskip)
+  );
   --before: var(--date-before);
   font-family: 'LM Roman 12', serif;
 }
@@ -471,6 +479,77 @@ body {
         var(--first-line-offset)
     );
   }
+}
+
+/* ------------------------------------------------------------ two columns */
+
+/*
+ * \columnsep apart. Printed, the columns fill one after the other, page by
+ * page. On screen a row of columns is as tall as a page's, and the next
+ * page's row comes below it, so the text reads as it does on paper.
+ */
+.latex-document.twocolumn {
+  columns: 2;
+  column-gap: var(--columnsep);
+  column-fill: auto;
+}
+
+@media screen {
+  .latex-document.twocolumn {
+    column-height: var(--text-height);
+    column-wrap: wrap;
+    row-gap: calc(2 * var(--lh));
+  }
+
+  /* Browsers without column-wrap: one column, as wide as each is on paper. */
+  @supports not (column-wrap: wrap) {
+    .latex-document.twocolumn {
+      columns: auto;
+    }
+
+    .latex-document.twocolumn > :not(.maketitle, .wide) {
+      max-width: var(--columnwidth);
+    }
+  }
+}
+
+.latex-document.twocolumn > :is(.maketitle, .titlepage, .wide) {
+  column-span: all;
+}
+
+.latex-document .columnbreak {
+  break-after: column;
+}
+
+/* \twocolumn[\@maketitle]: a box as wide as the page, then the columns. */
+.latex-document.twocolumn > header.maketitle {
+  --title-before: calc(2 * var(--fs));
+  padding-bottom: var(--title-after);
+}
+
+/* The skip below what is as wide as the page is above both columns. */
+.latex-document.twocolumn > .wide {
+  padding-bottom: var(--intextsep);
+}
+
+/* A column starts as a page does: no skip, and a baseline at \topskip. */
+.latex-document.twocolumn
+  > :is(
+    :first-child:not(header),
+    :is(header.maketitle, .wide, .columnbreak, .pagebreak) + *
+  ) {
+  --before: 0pt;
+  --prev-after: 0pt;
+  margin-top: calc(var(--topskip) - var(--lh));
+}
+
+.latex-document.twocolumn
+  > :is(p, h2, h3, h4):is(
+    :first-child,
+    :is(header.maketitle, .wide, .columnbreak, .pagebreak) + *
+  ) {
+  --clearance: max(0px, 0.694 * var(--bfs) + 1px - var(--topskip));
+  margin-top: calc(var(--topskip) - var(--blh) + var(--b) + var(--clearance));
 }
 
 /* ------------------------------------------------------------ fonts */
