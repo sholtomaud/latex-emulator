@@ -103,6 +103,17 @@ describe('parseProvenance', () => {
   });
 });
 
+test('an archive.org item is kept by a name that can only be a name', () => {
+  const read = (archive: unknown) =>
+    parseProvenance({ documentId: 'd', versions: { a: { archive } } })!.versions
+      .a.archive;
+  const item = { id: 'light-v1.0.0', at: 3, same: ['a.tex'] };
+  assert.deepEqual(read(item), item);
+  assert.deepEqual(read({ ...item, same: 1 })?.same, []);
+  assert.equal(read({ ...item, id: '../evil' }), undefined);
+  assert.equal(read({ id: 'light' }), undefined);
+});
+
 describe('ProvenanceRecords', () => {
   test('changes made at once are all kept', async () => {
     const db = new MemoryProvenance();

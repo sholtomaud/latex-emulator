@@ -824,6 +824,12 @@ export const workspaceActions = {
     await library.addEntry(citedFile(), text);
     return key;
   },
+  /** Set fields of an entry in the references library. */
+  setBibFields: async (
+    file: string,
+    key: string,
+    fields: Record<string, string>
+  ) => library?.setFields(file, key, fields),
   cleanBib: async (name: string) => {
     if (!library) return;
     const changes = await library.cleanFile(name);
