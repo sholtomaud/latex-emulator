@@ -1,0 +1,62 @@
+<details class="lit">
+  <summary>Find papers</summary>
+  <form class="lit-form" aria-label="Find papers">
+    <textarea
+      class="lit-question"
+      rows="2"
+      aria-label="Research question"
+      placeholder="Ask in your own words: do scaling laws still hold under sparse attention?"
+      required
+    ></textarea>
+    <label class="lit-model">
+      <input type="checkbox" class="lit-model-input" />
+      <span class="lit-model-text"></span>
+    </label>
+    <div class="lit-actions">
+      <button type="submit" class="lit-button primary lit-go">
+        Find papers
+      </button>
+      <button type="button" class="lit-button lit-stop" hidden>Stop</button>
+    </div>
+  </form>
+  <p class="lit-note">
+    Your question’s words go to OpenAlex, Crossref and Semantic Scholar when you
+    click. Your document is never sent.
+  </p>
+  <details class="lit-options">
+    <summary>OpenAlex key (optional)</summary>
+    <form class="lit-key-form">
+      <input
+        class="lit-key"
+        type="password"
+        aria-label="OpenAlex API key"
+        placeholder="Kept for this session only"
+        autocomplete="off"
+      />
+    </form>
+    <p class="lit-note">
+      OpenAlex answers a few searches a day without one. A free key from
+      openalex.org/settings/api allows many more.
+    </p>
+  </details>
+  <p class="lit-status" role="status"></p>
+  <ol class="lit-results" aria-label="Papers found"></ol>
+  <button type="button" class="lit-button lit-more" hidden></button>
+  <template class="lit-item-template">
+    <li class="lit-item">
+      <a class="lit-title" target="_blank" rel="noopener noreferrer"></a>
+      <span class="lit-meta"></span>
+      <span class="lit-retracted" hidden>Retracted</span>
+      <meter class="lit-relevance" min="0" max="100"></meter>
+      <p class="lit-why"></p>
+      <details class="lit-abstract">
+        <summary>Abstract</summary>
+        <p></p>
+      </details>
+      <div class="lit-actions">
+        <button type="button" class="lit-button lit-add">Add</button>
+        <span class="lit-have"></span>
+      </div>
+    </li>
+  </template>
+</details>

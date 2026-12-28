@@ -20,6 +20,7 @@ import '../storage-panel/storage-panel.ts';
 import '../assistant-setup/assistant-setup.ts';
 import '../comments-panel/comments-panel.ts';
 import '../ai-use-panel/ai-use-panel.ts';
+import '../literature-search/literature-search.ts';
 import '../zotero-plugin-panel/zotero-plugin-panel.ts';
 import template from './document-explorer.html?raw';
 import style from './document-explorer.css?raw';
