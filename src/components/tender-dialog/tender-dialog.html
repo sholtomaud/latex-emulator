@@ -1,0 +1,50 @@
+<dialog class="tender" aria-labelledby="tender-title">
+  <h2 class="tender-title" id="tender-title">Answer a tender</h2>
+  <p class="tender-note">
+    Choose the buyer’s documents (.docx or .txt), or paste their text. For a
+    PDF, open it, select all, and paste. Nothing leaves this browser.
+  </p>
+  <div class="tender-row">
+    <button type="button" class="tender-choose">Choose files…</button>
+    <input
+      class="tender-input"
+      type="file"
+      accept=".docx,.txt,.md,.csv,text/plain"
+      aria-label="Tender documents"
+      multiple
+      hidden
+    />
+    <input
+      class="tender-name"
+      type="text"
+      aria-label="Name of the tender"
+      placeholder="Name of the tender"
+    />
+  </div>
+  <textarea
+    class="tender-text"
+    rows="7"
+    aria-label="Text of the tender"
+    placeholder="3.1 The supplier must …"
+  ></textarea>
+  <button type="button" class="tender-find">Find requirements</button>
+  <p class="tender-status" role="status"></p>
+  <ul class="tender-list" aria-label="Requirements"></ul>
+  <div class="tender-actions">
+    <button type="button" class="tender-close">Close</button>
+    <button type="button" class="tender-add" hidden>
+      Add the matrix to this document
+    </button>
+    <button type="button" class="tender-start" hidden>Start a response</button>
+  </div>
+  <template class="tender-item-template">
+    <li>
+      <label class="tender-item">
+        <input type="checkbox" checked />
+        <span class="tender-id"></span>
+        <span class="tender-words"></span>
+        <span class="tender-kind"></span>
+      </label>
+    </li>
+  </template>
+</dialog>

@@ -10,10 +10,12 @@ export interface SubmissionPack {
   /** As the report names it: "Ready for ICLR 2027". */
   name: string;
   group: PackGroup;
-  /** The venue's own page with these rules, shown with the report. */
-  url: string;
-  /** When that page was read: "December 2026". */
-  read: string;
+  /**
+   * The venue's own page with these rules, shown with the report, and when
+   * it was read: "December 2026". A tender's rules are in its documents.
+   */
+  url?: string;
+  read?: string;
   /** How this venue takes a submission, in a sentence or two. */
   upload: string;
   class?: { name: string; severity: Severity; message: string };
@@ -32,6 +34,8 @@ export interface SubmissionPack {
   format?: FormatRule;
   /** Costs are explained in this section (budget.ts). */
   budget?: RegExp;
+  /** The compliance matrix is checked (src/tender/). */
+  compliance?: boolean;
   /** What else to send, or to know, said in the report. */
   notes?: string[];
   figures?: { minDpi: number };
@@ -41,7 +45,7 @@ export interface SubmissionPack {
   coverLetter: boolean;
 }
 
-export type PackGroup = 'Journals' | 'Conferences' | 'Grants';
+export type PackGroup = 'Journals' | 'Conferences' | 'Grants' | 'Tenders';
 
 /** A style file the venue supplies, which this app can't lay out. */
 export interface StyleRule {

@@ -242,6 +242,22 @@ describe('page limits', () => {
   });
 });
 
+test('a limit for the whole document is a comment at its start', () => {
+  const doc = (limit: string) =>
+    `\\documentclass{article}\\begin{document}\n% limit: ${limit}\n\\section{A}One two three.\\end{document}`;
+  const said = (limit: string, input: Partial<PackInput> = {}) =>
+    check({}, doc(limit), input)
+      .filter((f) => f.code === 'pack/document-length')
+      .map((f) => [f.severity, f.message]);
+  const measured = { pages: 3.5, footnotes: 0.1, sections: [] };
+  assert.deepStrictEqual(said('3 pages, 9 words', { measured }), [
+    ['error', 'The document is 3.6 pages; it can be at most 3.'],
+    ['info', 'The document is 4 words, and 9 are allowed.'],
+  ]);
+  assert.deepStrictEqual(said('3 pages'), []);
+  assert.deepStrictEqual(said('5 characters')[0][0], 'error');
+});
+
 test('what a template left to write is pointed out', () => {
   const source =
     '\\documentclass{article}\\title{[Title]}\\begin{document}\\section{A}[Who\npaid.] See \\cite[Section 2]{a} and x[1].\\end{document}';

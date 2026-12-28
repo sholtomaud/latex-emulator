@@ -129,10 +129,10 @@ export class ArxivDialogComponent extends BaseComponent {
     unused.textContent = `Left out, because the document doesn’t use them: ${files.unusedImages.join(', ')}.`;
     this.querySelector<HTMLElement>('.arxiv-note-arxiv')!.hidden = !!pack;
     const note = this.querySelector<HTMLElement>('.arxiv-note-venue')!;
-    note.hidden = !pack;
-    if (pack) {
+    note.hidden = !pack?.url;
+    if (pack?.url) {
       note.querySelector('a')!.href = pack.url;
-      note.querySelector('.arxiv-read')!.textContent = pack.read;
+      note.querySelector('.arxiv-read')!.textContent = pack.read ?? '';
     }
     this.querySelector<HTMLElement>('.arxiv-letter')!.hidden =
       !pack?.coverLetter;

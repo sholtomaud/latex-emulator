@@ -25,6 +25,10 @@ Open work on submission packages, templates, the workbench layout, project impor
   Follow-ups: ERC Advanced and Synergy; NIH career and fellowship awards;
   the ERC's page header (`fancyhdr`); a download per part; read the rules
   again when each funder's next guide comes out.
+- **Tenders** (#78, ADR 0072). Done: the compliance matrix from a tender's
+  `.docx` or text, a response or a quotation from a template, and the report
+  of what is unanswered. Follow-ups: read PDFs; Word's automatic clause
+  numbers; the matrix as a spreadsheet for portals that ask for one.
 - **The on-ramp** (roadmap #74, step 2, agreed December 2026), in four
   PRs: ~~import Overleaf and Prism zips~~ (#53, ADR 0028; first because
   Prism deletes its data on shutdown), ~~plain-English errors with
@@ -73,3 +77,7 @@ Open work on submission packages, templates, the workbench layout, project impor
   with `plain` and `empty`.
 - §11: the report also covers grant proposals, with a limit for each part, and
   reads limits from comments such as `% limit: 750 words` (ADR 0049).
+- §5, add `tender/`: a tender's requirements, the compliance matrix and its
+  check (ADR 0072); and `components/tender-dialog/`.
+- §11: Templates and formats also answers a tender: its requirements become a
+  compliance matrix whose `\ref`s name the answers (ADR 0072).
