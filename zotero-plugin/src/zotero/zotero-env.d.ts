@@ -93,6 +93,16 @@ declare const Zotero: {
       key: string
     ): ZoteroCollection | false;
   };
+  Notifier: {
+    registerObserver(
+      observer: {
+        notify(event: string, type: string, ids: (number | string)[]): void;
+      },
+      types: string[],
+      id: string
+    ): string;
+    unregisterObserver(id: string): void;
+  };
   DB: { executeTransaction<T>(fn: () => Promise<T>): Promise<T> };
   Search: new () => {
     libraryID: number;

@@ -142,6 +142,35 @@ async function fileAttachment(key: string): Promise<ZoteroItem | null> {
   return item.isFileAttachment() ? item : null;
 }
 
+/**
+ * Runs `work`, and returns once it is done or these items are in the trash.
+ * Zotero's own promise also waits for its window to redraw the trash, which
+ * just after it starts sometimes never finishes (found in CI). The event
+ * comes only after the change is saved, so there is nothing left to wait for.
+ */
+async function untilTrashed(ids: number[], work: () => Promise<unknown>) {
+  const left = new Set(ids);
+  let observer = '';
+  const trashed = new Promise<void>((resolve) => {
+    observer = Zotero.Notifier.registerObserver(
+      {
+        notify(event, _type, changed) {
+          if (event !== 'trash') return;
+          for (const id of changed) left.delete(Number(id));
+          if (!left.size) resolve();
+        },
+      },
+      ['item'],
+      'latex-emulator'
+    );
+  });
+  try {
+    await Promise.race([work(), trashed]);
+  } finally {
+    Zotero.Notifier.unregisterObserver(observer);
+  }
+}
+
 export const zoteroPort: ZoteroPort = {
   async search(query, limit) {
     const search = new Zotero.Search();
@@ -250,10 +279,12 @@ export const zoteroPort: ZoteroPort = {
     await item.saveTx();
   },
   async merge(key, others) {
-    // What the Duplicate Items pane calls: it trashes the others.
-    await Zotero.Items.merge(
-      await mustBeRegular(key),
-      await Promise.all(others.map(mustBeRegular))
+    const keep = await mustBeRegular(key);
+    const items = await Promise.all(others.map(mustBeRegular));
+    await untilTrashed(
+      items.map((i) => i.id),
+      // What the Duplicate Items pane calls: it trashes the others.
+      () => Zotero.Items.merge(keep, items)
     );
   },
   async tagItem(key, tags) {
