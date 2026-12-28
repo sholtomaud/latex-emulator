@@ -93,10 +93,18 @@ export async function submissionReport(
     package: buildVenuePackage(input, pack.id, highlights),
     findings: checkPack(pack, {
       ...input,
-      measured: pack.pages && (await measure(input, pack)),
+      measured: needsLayout(pack, input.source)
+        ? await measure(input, pack)
+        : undefined,
     }),
   };
 }
+
+/** Only a limit in pages or lines needs the document laid out. */
+const needsLayout = (pack: SubmissionPack, source: string) =>
+  !!pack.pages ||
+  pack.sections.some((s) => s.maxPages || s.maxLines) ||
+  /%\s*limit:.*\d\s*(page|line)/i.test(source);
 
 async function measure(input: ArxivInput, pack: SubmissionPack) {
   const urls = new ImageUrls();

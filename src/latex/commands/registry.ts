@@ -72,6 +72,13 @@ cmd(
   'preamble'
 );
 cmd('usepackage', 'o m', 'Loads a package.', 'preamble');
+cmd('geometry', 'm', 'Sets the page margins (geometry package).', 'preamble');
+cmd(
+  'pagestyle',
+  'm',
+  'What heads and foots each page: plain (the page number) or empty.',
+  'preamble'
+);
 cmd('title', 'm', 'Sets the document title used by \\maketitle.', 'preamble');
 cmd(
   'author',

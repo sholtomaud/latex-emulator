@@ -9,11 +9,13 @@ import { anonymityFindings } from './anonymity.ts';
 import type { ArxivInput } from './arxiv-package.ts';
 import { bySeverity, number } from './finding.ts';
 import type { Finding, Severity } from './finding.ts';
-import { frontMatter, outline } from './outline.ts';
-import type { DocSection } from './outline.ts';
+import { budgetFindings } from './budget.ts';
+import { formatFindings } from './format.ts';
+import { frontMatter } from './outline.ts';
+import { sectionFindings } from './sections.ts';
 import type { Measured, PageRule, SubmissionPack } from './pack.ts';
 import { compileProblems } from './preflight.ts';
-import { characters, countWords, textOf } from './text.ts';
+import { characters, countWords } from './text.ts';
 import type { Range } from '../latex/source.ts';
 
 /**
@@ -44,7 +46,6 @@ export function checkPack(pack: SubmissionPack, input: PackInput): Finding[] {
 
   const structure = analyzeDocument(parse(input.source).root);
   const front = frontMatter(input.source);
-  const { sections } = outline(input.source);
 
   const cls = structure.documentClass?.name;
   if (pack.class && cls && cls !== pack.class.name)
@@ -113,53 +114,10 @@ export function checkPack(pack: SubmissionPack, input: PackInput): Finding[] {
     }
   }
 
-  const environments = new Set(
-    structure.body.flatMap((n) => (n.kind === 'environment' ? [n.name] : []))
-  );
-  for (const rule of pack.sections) {
-    const section = sections.find((s) => rule.match.test(s.title));
-    if (!section) {
-      if (rule.env && environments.has(rule.env)) continue;
-      add(
-        rule.missing,
-        'section',
-        `There is no “${rule.name}” section. ${rule.why}`,
-        undefined,
-        rule.text === undefined
-          ? undefined
-          : {
-              title: 'Add it',
-              edit: insertion(
-                input.source,
-                sections,
-                `\\section*{${rule.name}}\n${rule.text}\n\n`
-              ),
-            }
-      );
-      continue;
-    }
-    const text = textOf(section.nodes);
-    if (!text) {
-      add(
-        rule.missing,
-        'empty-section',
-        `“${section.title}” is empty. ${rule.why}`,
-        section.range
-      );
-      continue;
-    }
-    const limit = (n: number, max: number | undefined, unit: string) => {
-      if (max !== undefined && n > max)
-        add(
-          'error',
-          'long-section',
-          `“${section.title}” is ${number(n)} ${unit}; it can be at most ${number(max)}.`,
-          section.range
-        );
-    };
-    limit(countWords(text), rule.maxWords, 'words');
-    limit(characters(text), rule.maxCharacters, 'characters with spaces');
-  }
+  found.push(...sectionFindings(pack.sections, input.source, input.measured));
+  if (pack.format) found.push(...formatFindings(pack.format, input.source));
+  if (pack.budget) found.push(...budgetFindings(pack.budget, input.source));
+  for (const note of pack.notes ?? []) add('info', 'note', note);
 
   const left = placeholders(input.source);
   if (left.length)
@@ -219,22 +177,6 @@ function packagesOf(source: string): string[] {
       );
   });
   return names;
-}
-
-/** Before the references and any appendix, or at the end of the document. */
-function insertion(source: string, sections: DocSection[], text: string) {
-  const { root } = parse(source);
-  let at = sections.find((s) => s.title === 'References')?.range.start;
-  const style = /\\bibliographystyle\s*\{[^}]*\}\s*$/.exec(
-    source.slice(0, at ?? 0)
-  );
-  if (style) at = style.index;
-  const doc = root.children.find(
-    (n) => n.kind === 'environment' && n.name === 'document'
-  );
-  at ??= doc ? doc.range.end - '\\end{document}'.length : source.length;
-  const newline = at > 0 && source[at - 1] !== '\n' ? '\n\n' : '';
-  return { start: at, end: at, text: newline + text };
 }
 
 /** Bitmaps that print at fewer dots per inch than this, at their set size. */

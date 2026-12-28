@@ -7,6 +7,7 @@ import {
 import type { DocumentStructure } from '../latex/document/structure.ts';
 import { articleGeometry, classOptions } from '../latex/classes/article.ts';
 import type { ArticleGeometry } from '../latex/classes/article.ts';
+import { applyPreamblePage } from '../latex/classes/geometry-package.ts';
 import { lookupCommand } from '../latex/commands/registry.ts';
 import { closestName } from '../latex/suggest.ts';
 import type {
@@ -237,6 +238,7 @@ const BLOCK_COMMANDS = new Set([
   'noindent',
 ]);
 const IGNORED = new Set([
+  'pagestyle',
   'documentclass',
   'usepackage',
   'title',
@@ -303,10 +305,15 @@ export function renderDocument(
     structure.documentClass?.name === 'elsarticle'
       ? elsOptions(structure.documentClass.options)
       : null;
-  const geometry = articleGeometry(
+  const classGeometry = articleGeometry(
     els
       ? { size: els.size, paper: els.paper }
       : classOptions(structure.documentClass?.options ?? [])
+  );
+  const { geometry, diagnostics: geometryDiagnostics } = applyPreamblePage(
+    classGeometry,
+    parsed.root.children,
+    structure.documentClass?.options ?? []
   );
   const natbib = elsNatbib(els, parsed.root.children);
   const scan = scanCitations(structure.body);
@@ -416,10 +423,15 @@ export function renderDocument(
     diagnostics: [
       ...parsed.diagnostics,
       ...structure.diagnostics,
+      ...geometryDiagnostics,
       ...bibliography.diagnostics,
       ...renderer.diagnostics,
     ],
-    renderDiagnostics: [...bibliography.diagnostics, ...renderer.diagnostics],
+    renderDiagnostics: [
+      ...geometryDiagnostics,
+      ...bibliography.diagnostics,
+      ...renderer.diagnostics,
+    ],
     title: plainText(structure.metadata.title ?? []).trim(),
     graphics: {
       used: [...renderer.graphicsUsed],

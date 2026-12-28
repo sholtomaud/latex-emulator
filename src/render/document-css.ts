@@ -242,11 +242,10 @@ export function geometryCss(g: ArticleGeometry): string {
     `  --em-normal: ${pt(em)};`,
   ].join('\n');
 
-  return `:root {\n${vars}\n}
-@page {
-  size: ${pt(g.paperWidth)} ${pt(g.paperHeight)};
-  margin: ${pt(g.textTop)} ${pt(right)} ${pt(bottom)} ${pt(g.textLeft)};
-  @bottom-center {
+  const folio =
+    g.folio === false
+      ? ''
+      : `  @bottom-center {
     content: counter(page);
     vertical-align: top;
     padding-top: ${pt(g.footskip - footBaselineInLine)};
@@ -254,7 +253,13 @@ export function geometryCss(g: ArticleGeometry): string {
     font-size: ${pt(g.fontSize)};
     line-height: ${pt(g.baselineskip)};
   }
-}`;
+`;
+
+  return `:root {\n${vars}\n}
+@page {
+  size: ${pt(g.paperWidth)} ${pt(g.paperHeight)};
+  margin: ${pt(g.textTop)} ${pt(right)} ${pt(bottom)} ${pt(g.textLeft)};
+${folio}}`;
 }
 
 /** Stamp printed on preprints (see Workspace.preprintOf). */

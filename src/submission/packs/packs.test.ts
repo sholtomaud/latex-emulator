@@ -86,4 +86,20 @@ describe('the packs', () => {
       errors('tmlr', paper('amsmath', '')).includes('anonymous/authors')
     );
   });
+
+  test('the funders: a proposal without its parts, and in small type', () => {
+    const bare =
+      '\\documentclass{article}\\begin{document}\\section{Idea}Text.\\end{document}';
+    const count = (id: string, code: string) =>
+      errors(id, bare).filter((c) => c === `pack/${code}`).length;
+    assert.strictEqual(count('nih-r01', 'section'), 2);
+    assert.strictEqual(count('nih-r01', 'font'), 1);
+    assert.strictEqual(count('nsf', 'section'), 3);
+    assert.strictEqual(count('nsf', 'margins'), 0);
+    assert.strictEqual(count('erc-2027-b1', 'section'), 2);
+    assert.strictEqual(count('erc-2027-b2', 'section'), 2);
+    assert.strictEqual(count('ukri', 'section'), 6);
+    assert.strictEqual(count('ukri', 'font'), 0);
+    assert.strictEqual(count('arc-dp27', 'section'), 2);
+  });
 });

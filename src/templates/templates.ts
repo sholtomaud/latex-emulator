@@ -1,4 +1,5 @@
 import { NEW_DOCUMENT_SOURCE } from '../workspace/workspace.ts';
+import { GRANTS } from './grants.ts';
 import type { Format } from './switch.ts';
 
 /**
@@ -10,7 +11,7 @@ import type { Format } from './switch.ts';
 export interface Template {
   id: string;
   name: string;
-  group: 'Papers' | 'Conferences and journals';
+  group: 'Papers' | 'Conferences and journals' | 'Grants';
   description: string;
   source: string;
   /** The submission pack that checks it (ADR 0047). */
@@ -225,4 +226,5 @@ after the references.]
     pack: 'tmlr',
     styleFile: 'tmlr.sty',
   },
+  ...GRANTS,
 ];

@@ -1,6 +1,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { TEMPLATES } from './templates.ts';
+import { renderDocument } from '../render/render-document.ts';
 import { parse } from '../latex/parser/parser.ts';
 import { findPack } from '../submission/packs/index.ts';
 import { checkPack } from '../submission/check-pack.ts';
@@ -15,8 +16,10 @@ describe('the templates', () => {
       assert.deepStrictEqual(parse(t.source).diagnostics, [], t.id);
       // LaTeX takes a [ after \\ for a length.
       assert.doesNotMatch(t.source, /\\\\\s*\[/, t.id);
-      // Nor does \item, whose [ starts a label.
+      // Nor does \\item, whose [ starts a label.
       assert.doesNotMatch(t.source, /\\item\s*\[/, t.id);
+      if (t.group === 'Grants')
+        assert.deepStrictEqual(renderDocument(t.source).diagnostics, [], t.id);
       if (t.pack) assert.ok(findPack(t.pack), t.id);
     }
   });
