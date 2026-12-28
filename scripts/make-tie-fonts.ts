@@ -15,7 +15,7 @@
 import { writeFileSync } from 'node:fs';
 
 export const TIE_WIDTHS = [
-  302, 326, 333, 343, 350, 358, 367, 375, 378, 383, 394, 414,
+  250, 302, 326, 333, 343, 350, 358, 367, 375, 378, 383, 394, 414,
 ];
 
 class Writer {

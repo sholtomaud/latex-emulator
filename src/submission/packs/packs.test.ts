@@ -133,4 +133,30 @@ describe('the packs', () => {
       'pack/section',
     ]);
   });
+
+  test('IEEE: its class, and the index terms', () => {
+    const codes = (source: string) =>
+      checkPack(findPack('ieee')!, {
+        name: 'P',
+        source,
+        bibFiles: {},
+        images: [],
+        bstStyles: {},
+      })
+        .filter((f) => f.severity !== 'info')
+        .map((f) => f.code);
+    const abstract = '\\begin{abstract}A.\\end{abstract}';
+    assert.deepStrictEqual(
+      codes(
+        `\\documentclass{IEEEtran}\\begin{document}${abstract}\\begin{IEEEkeywords}a, b, c.\\end{IEEEkeywords}\\end{document}`
+      ),
+      []
+    );
+    assert.deepStrictEqual(
+      codes(
+        `\\documentclass{article}\\begin{document}${abstract}\\end{document}`
+      ),
+      ['pack/class', 'pack/keywords']
+    );
+  });
 });

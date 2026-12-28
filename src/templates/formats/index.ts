@@ -1,6 +1,7 @@
 import { ARTICLE_FORMAT } from './article.ts';
 import { ELSARTICLE_FORMAT } from './elsarticle.ts';
 import type { ClassFormat } from './front.ts';
+import { IEEETRAN_FORMAT } from './ieeetran.ts';
 import { LLNCS_FORMAT } from './llncs.ts';
 
 /** The classes a document can be switched between (ADR 0048). */
@@ -8,4 +9,5 @@ export const CLASS_FORMATS: readonly ClassFormat[] = [
   ARTICLE_FORMAT,
   ELSARTICLE_FORMAT,
   LLNCS_FORMAT,
+  IEEETRAN_FORMAT,
 ];

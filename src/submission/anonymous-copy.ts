@@ -1,4 +1,4 @@
-import type { CommandNode, Node } from '../latex/ast/nodes.ts';
+import type { CommandNode, EnvironmentNode, Node } from '../latex/ast/nodes.ts';
 import { analyzeDocument } from '../latex/document/structure.ts';
 import { parse } from '../latex/parser/parser.ts';
 import { walk } from '../render/bibliography.ts';
@@ -15,6 +15,8 @@ export function anonymousCopy(source: string): string {
   const { root } = parse(source);
   let named = false;
   walk(root.children, (n) => {
+    if (n.kind === 'environment' && n.name.startsWith('IEEEbiography'))
+      cuts.push(line(source, n));
     if (n.kind !== 'command') return;
     if (n.name === 'author') {
       cuts.push(
@@ -64,12 +66,14 @@ const WHO = new Set([
   'institute',
   'authorrunning',
   'tocauthor',
+  'markboth',
 ]);
 const BIBLIOGRAPHY = new Set([
   'bibliographystyle',
   'bibliography',
   'thebibliography',
   'appendix',
+  'appendices',
 ]);
 
 const nameOf = (n: Node) =>
@@ -94,7 +98,7 @@ function ends(n: Node, level: number, body: Node[]): boolean {
 }
 
 /** The command, with its line break when it is all there is on the line. */
-function line(source: string, n: CommandNode) {
+function line(source: string, n: CommandNode | EnvironmentNode) {
   const { start, end } = n.range;
   const alone = /(^|\n)$/.test(source.slice(0, start)) && source[end] === '\n';
   return { start, end: alone ? end + 1 : end, text: '' };

@@ -55,6 +55,8 @@ export interface ArticleGeometry {
   footskip: number;
   /** False when \pagestyle{empty} leaves out the page number. */
   folio?: false;
+  /** The text's font, when it isn't Latin Modern. */
+  family?: string;
   fontSize: number;
   baselineskip: number;
   parindent: number;

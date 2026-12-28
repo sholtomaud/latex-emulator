@@ -9,7 +9,8 @@ The classes #51 and #109 still need, one pull request each, stacked:
 - **llncs**, done (ADR 0073).
 - **report**, for theses, done (ADR 0074).
 - **article in two columns**, done (ADR 0075).
-- Then IEEEtran, acmart, revtex4-2, apa7, and the ACL and ICML pages.
+- **IEEEtran**, done (ADR 0076).
+- Then acmart, revtex4-2, apa7, and the ACL and ICML pages.
 
 ## Next
 
@@ -25,6 +26,10 @@ The classes #51 and #109 still need, one pull request each, stacked:
 - **Two columns (ADR 0075):** `\twocolumn` and `\onecolumn` in the text,
   multicol, `\setlength{\columnsep}`, a report in two columns, and columns
   that end together (`\flushbottom`).
+- **IEEEtran (ADR 0076):** the one-column drafts (`draftcls`, `peerreview`),
+  `compsoc`, `transmag` and `technote`; biographies with their photograph;
+  `\IEEEeqnarray` and the `IEEEtran` list options; `\thanks` at the foot of
+  the first column.
 - **amsthm:** `\newtheoremstyle`, `\swapnumbers`, `\qedhere`.
 
 ## For AGENTS.md
@@ -46,5 +51,11 @@ The classes #51 and #109 still need, one pull request each, stacked:
 - §6: article's `twocolumn` option, with `figure*` and `table*` across the
   columns (ADR 0075). Take `twocolumn` out of Tier 2, and its "later" out of
   Tier 1.
+- §6: `IEEEtran`, `journal` and `conference` (ADR 0076: its title pages,
+  running heads, abstract and index terms, `\IEEEPARstart`, headings,
+  appendices, captions, theorems and `IEEEtran.bst`); `cite` sorts and joins
+  numbers in every class.
+- §7, Fonts: TeX Gyre Termes sets Times (Termes Caps its small capitals,
+  made as ptmrc7t makes them), with `text-rendering: geometricPrecision`.
 - §7, Pagination: two-column text is shown page by page on screen, where the
   browser has `column-wrap`.

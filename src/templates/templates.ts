@@ -25,6 +25,7 @@ export const FORMATS: { id: Format; name: string; pack?: string }[] = [
   { id: 'article', name: 'Article (LaTeX’s own)' },
   { id: 'elsarticle', name: 'Elsevier (elsarticle)', pack: 'elsevier' },
   { id: 'llncs', name: 'Springer LNCS (llncs)', pack: 'lncs' },
+  { id: 'IEEEtran', name: 'IEEE journal (IEEEtran)', pack: 'ieee' },
   { id: 'iclr2027_conference', name: 'ICLR 2027', pack: 'iclr-2027' },
   { id: 'neurips_2026', name: 'NeurIPS 2026', pack: 'neurips-2026' },
   { id: 'tmlr', name: 'TMLR', pack: 'tmlr' },
@@ -230,6 +231,45 @@ declare that are relevant to the content of this article.]
 \end{document}
 `;
 
+const ieee = (
+  option: string,
+  title: string,
+  start: string
+) => String.raw`\documentclass[${option}]{IEEEtran}
+\usepackage{cite}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+
+\begin{document}
+
+\title{[Title]}
+${title}
+\maketitle
+
+\begin{abstract}
+[What you asked, what you did, what you found, and what it means, in one
+paragraph of up to 250 words, with no abbreviations, equations or citations.]
+\end{abstract}
+
+\begin{IEEEkeywords}
+[First], [second], [third].
+\end{IEEEkeywords}
+
+\section{Introduction}
+${start}
+
+${SECTIONS.slice(SECTIONS.indexOf('\\section{Methods}'))}
+\section*{Acknowledgment}
+[Who helped, and who paid.]
+
+% To cite, add references in the References view, then uncomment these:
+% \bibliographystyle{IEEEtran}
+% \bibliography{references}
+
+\end{document}
+`;
+
 const venue = (
   style: string,
   after: string
@@ -342,6 +382,43 @@ after the references.]
       'llncs, the class of the Lecture Notes in Computer Science proceedings.',
     source: LNCS,
     pack: 'lncs',
+  },
+  {
+    id: 'ieee-journal',
+    name: 'IEEE journal',
+    group: 'Conferences and journals',
+    description: 'IEEEtran, the class of IEEE’s Transactions, in two columns.',
+    source: ieee(
+      'journal',
+      String.raw`\author{[Name] and [Name]%
+\thanks{[Name] is with [Department, University, City, Country]
+(e-mail: [e-mail]).}%
+\thanks{Manuscript received [date].}}
+\markboth{[Journal], Vol.~[1], No.~[1], [Month Year]}%
+{[Author]: [Short title]}`,
+      String.raw`\IEEEPARstart{W}{hat} [is the question, and why does it matter?]`
+    ),
+    pack: 'ieee',
+  },
+  {
+    id: 'ieee-conference',
+    name: 'IEEE conference',
+    group: 'Conferences and journals',
+    description: 'IEEEtran’s conference layout, with the authors in columns.',
+    source: ieee(
+      'conference',
+      String.raw`\author{\IEEEauthorblockN{[Name]}
+\IEEEauthorblockA{[Department]\\
+{}[University, City, Country]\\
+{}[e-mail]}
+\and
+\IEEEauthorblockN{[Name]}
+\IEEEauthorblockA{[Department]\\
+{}[University, City, Country]\\
+{}[e-mail]}}`,
+      '[What is the question, and why does it matter?]'
+    ),
+    pack: 'ieee',
   },
   ...GRANTS,
   ...TENDERS,

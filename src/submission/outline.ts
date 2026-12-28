@@ -68,7 +68,7 @@ export function outline(source: string): Outline {
     open.push(section);
   };
   for (const n of body) {
-    if (n.kind === 'command' && n.name === 'appendix') {
+    if (n.kind === 'command' && /^append(ix|ices)$/.test(n.name)) {
       appendix = true;
       open = [];
       continue;
@@ -152,6 +152,12 @@ export function frontMatter(source: string): FrontMatter {
       };
     else if (e.name === 'keyword')
       out.keywords ??= split(e.children, 'sep').map(textOf).filter(Boolean);
+    else if (e.name === 'IEEEkeywords')
+      out.keywords ??= textOf(e.children)
+        .replace(/\.$/, '')
+        .split(/[,;]/)
+        .map((k) => k.trim())
+        .filter(Boolean);
     else if (e.name === 'highlights') out.highlights ??= items(e.children);
   };
   walk(root.children, (n) => {

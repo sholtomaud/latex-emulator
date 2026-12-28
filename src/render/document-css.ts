@@ -155,6 +155,24 @@ export const FONT_FACES: FontFace[] = [
   },
 ];
 
+/** The URW Times that TeX's ptm is, for classes set in Times. */
+const TERMES = (['regular', 'italic', 'bold', 'bolditalic'] as const).map(
+  (cut): FontFace => ({
+    file: `termes-${cut}`,
+    family: 'Termes',
+    weight: cut.startsWith('bold') ? 700 : 400,
+    style: cut.endsWith('italic') ? 'italic' : 'normal',
+    tie: 250,
+  })
+);
+FONT_FACES.push(...TERMES, {
+  file: 'termescaps-regular',
+  family: 'Termes Caps',
+  weight: 400,
+  style: 'normal',
+  tie: 250,
+});
+
 /** @font-face rules; `urls` maps a face's `file` to its served URL. */
 export function fontFaceCss(urls: Record<string, string>): string {
   const face = (f: FontFace, extra: string, url: string, format: string) =>
@@ -227,7 +245,7 @@ export function geometryCss(geometry: ArticleGeometry): string {
     // shift the text block up by \baselineskip − \topskip.
     `  --first-line-offset: ${pt(g.columnSep === undefined ? g.topskip - g.baselineskip : 0)};`,
     sizeVars,
-    `  --rm-family: '${g.options.size === 12 ? 'LM Roman 12' : 'LM Roman 10'}';`,
+    `  --rm-family: '${g.family ?? (g.options.size === 12 ? 'LM Roman 12' : 'LM Roman 10')}';`,
     `  --section-before: ${pt(3.5 * ex)};`,
     `  --section-after: ${pt(2.3 * ex)};`,
     `  --subsection-before: ${pt(3.25 * ex)};`,

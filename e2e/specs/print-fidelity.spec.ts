@@ -39,7 +39,11 @@ function locate(
 }
 
 /** Computer Modern FontDescriptor ascent/descent (694/−194): poppler's box → baseline. */
-const refBaseline = (l: RefLine) => l.yMin + ((l.yMax - l.yMin) * 694) / 888;
+const CM = 694 / 888;
+/** The same for the URW Times pdflatex uses (NimbusRomNo9L, 678/−216). */
+const TIMES = 678 / 894;
+const refBaseline = (l: RefLine, font = CM) =>
+  l.yMin + (l.yMax - l.yMin) * font;
 /** The same for cmtt (611/−222). */
 const refBaselineTt = (l: RefLine) => l.yMin + ((l.yMax - l.yMin) * 611) / 833;
 
@@ -92,6 +96,12 @@ interface FixtureSpec {
    * The CI browser rounds text widths to device pixels, which moves them.
    */
   centred?: string[];
+  /** The text font's share of poppler's boxes above the baseline. */
+  font?: number;
+  /** What poppler reads for a checked line, where it isn't the line's text. */
+  reads?: Record<string, string>;
+  /** The same for the first words of lines, from poppler's to the line's. */
+  starts?: Record<string, string>;
   /** Heading lines, which the line-break check skips. */
   headings: string[];
   /** Vertical range (pt) of the body text whose line breaks are checked. */
@@ -474,6 +484,125 @@ const FIXTURES: FixtureSpec[] = [
     displayLines: ['Source Flow', 'Tide', '12.5', 'River', '8.1'],
   },
   {
+    name: 'ieee-journal',
+    ready: { selector: 'ul.thebibliography li', text: 'Odum' },
+    font: TIMES,
+    checked: [
+      'Energy Flows Between',
+      'and the River',
+      'Ada Lovelace',
+      'Abstract',
+      'Index Terms',
+      'Introduction',
+      'Later paragraphs',
+      'Study Site',
+      'The Bay',
+      'The estuary is small',
+      'the mouth',
+      'the marsh',
+      'The two ends',
+      'Instruments',
+      'Results',
+      'The balance of a day',
+      'Each of the terms',
+      'TABLE I',
+      'Flows measured',
+      'Source',
+      'River',
+      'Theorem 1:',
+      'Proof',
+      'The meter is described',
+      'Acknowledgment',
+      'We thank the harbour',
+      'References',
+      'H. T. Odum',
+    ],
+    reads: {
+      Introduction: 'I NTRODUCTION',
+      'Study Site': 'S TUDY S ITE',
+      Results: 'R ESULTS',
+      'Flows measured': 'F LOWS MEASURED',
+      Acknowledgment: 'A CKNOWLEDGMENT',
+      References: 'R EFERENCES',
+    },
+    centred: [
+      'Energy Flows Between',
+      'and the River',
+      'Ada Lovelace',
+      'Introduction',
+      'Study Site',
+      'Results',
+      'TABLE I',
+      'Flows measured',
+      'Source',
+      'River',
+      'Acknowledgment',
+      'References',
+    ],
+    headings: [
+      'I. I NTRODUCTION',
+      'II. S TUDY S ITE',
+      'A. The Bay',
+      'III. R ESULTS',
+      'A PPENDIX A',
+      'T HE M ETER',
+      'A CKNOWLEDGMENT',
+      'R EFERENCES',
+    ],
+    body: [170, 600],
+    displayLines: [
+      'E',
+      'E = T + R + S.',
+      '(1)',
+      'Source',
+      'Flow',
+      'Tide',
+      '12.5',
+      'River',
+      '8.1',
+    ],
+    starts: { STUARIES: 'Estuaries', F: 'Flows' },
+    secondColumn: 306,
+  },
+  {
+    name: 'ieee-conference',
+    ready: { selector: '.ieee-columns', text: 'Harbour Office' },
+    font: TIMES,
+    checked: [
+      'Energy Flows of',
+      'Ada Lovelace',
+      'Grace Hopper',
+      'Department of Tides',
+      'University of the Bay',
+      'Email: ada',
+      'Harbour Office',
+      'Abstract',
+      'Index Terms',
+      'Introduction',
+      'Estuaries collect',
+      'Study Site',
+      'The estuary is small',
+      'Results',
+      'The second column',
+      'Limits',
+    ],
+    reads: { Introduction: 'I NTRODUCTION', Results: 'R ESULTS' },
+    centred: [
+      'Energy Flows of',
+      'Ada Lovelace',
+      'Grace Hopper',
+      'Department of Tides',
+      'University of the Bay',
+      'Email: ada',
+      'Harbour Office',
+      'Introduction',
+      'Results',
+    ],
+    headings: ['I. I NTRODUCTION', 'A. Study Site', 'II. R ESULTS'],
+    body: [180, 700],
+    secondColumn: 300,
+  },
+  {
     name: 'twocolumn-basic',
     ready: { selector: '.date', text: '28 December 2026' },
     checked: [
@@ -695,7 +824,8 @@ for (const fixture of FIXTURES) {
           return words.length > 0 && !headings.has(words.join(' '));
         })
         .map((l) => l.text.split(' ').find((w) => !isLabelOrNumber(w)))
-        .filter((w): w is string => !!w);
+        .filter((w): w is string => !!w)
+        .map((w) => fixture.starts?.[w] ?? w);
       expect(ours.map(norm)).toEqual(expected.map(norm));
     });
 
@@ -772,13 +902,13 @@ for (const fixture of FIXTURES) {
 
         const lines = reference.pages[0].lines;
         const rows = group.needles.map((needle) => {
-          const { line, x } = locate(lines, needle);
+          const { line, x } = locate(lines, fixture.reads?.[needle] ?? needle);
           const ours = measured[needle];
           expect(ours, `"${needle}" not found in the preview`).not.toBeNull();
           return {
             needle,
             dx: ours!.x - x,
-            dy: ours!.baseline - refBaseline(line),
+            dy: ours!.baseline - refBaseline(line, fixture.font),
           };
         });
         console.log(

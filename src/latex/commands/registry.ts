@@ -100,6 +100,7 @@ cmd(
   'What heads and foots each page: plain (the page number) or empty.',
   'preamble'
 );
+cmd('protect', '', 'Keeps the next command whole in a caption or a \\thanks.');
 cmd(
   ['raggedbottom', 'flushbottom'],
   '',
@@ -196,6 +197,54 @@ cmd('ackname', '', 'llncs: the heading “Acknowledgments.”');
 cmd('discintname', '', 'llncs: the heading “Disclosure of Interests.”');
 env('credits', '', 'llncs: acknowledgements and declarations, in small type.');
 
+// IEEEtran.cls (ADR 0076)
+cmd(
+  'markboth',
+  'm m',
+  'IEEEtran: the running heads, \\markboth{Journal, volume, date}{Author: Title}.',
+  'preamble'
+);
+cmd(
+  'IEEEauthorblockN',
+  'm',
+  'IEEEtran: authors’ names, in a conference paper.'
+);
+cmd(
+  'IEEEauthorblockA',
+  'm',
+  'IEEEtran: their affiliation, in a conference paper.'
+);
+cmd('IEEEmembership', 'm', 'IEEEtran: an author’s grade of membership.');
+cmd(
+  'IEEEauthorrefmark',
+  'm',
+  'IEEEtran: a mark joining an author to an affiliation.'
+);
+cmd(
+  'IEEEcompsocitemizethanks',
+  'm',
+  'IEEEtran: affiliations, an \\IEEEcompsocthanksitem each.'
+);
+cmd('IEEEcompsocthanksitem', 'o', 'IEEEtran: one affiliation.');
+cmd(
+  'IEEEPARstart',
+  'm m',
+  'IEEEtran: the first word, \\IEEEPARstart{T}{his}, with a first letter two lines tall.'
+);
+cmd(
+  ['IEEEoverridecommandlockouts', 'IEEEpeerreviewmaketitle'],
+  '',
+  'IEEEtran: for the class; nothing to see here.',
+  'preamble'
+);
+env('IEEEkeywords', '', 'IEEEtran: the index terms, after the abstract.');
+env('IEEEproof', 'o', 'IEEEtran: a proof, which ends with a filled box.');
+env(
+  ['IEEEbiography', 'IEEEbiographynophoto'],
+  'o m',
+  'IEEEtran: an author’s biography, at the end of a journal paper.'
+);
+
 // Theorems: llncs defines these; elsewhere \newtheorem does
 cmd(
   'newtheorem',
@@ -220,9 +269,10 @@ env(
 cmd('chapter', 's o m', 'report: starts a numbered chapter on a new page.');
 cmd(
   'appendix',
-  '',
-  'Letters the chapters or sections after it: Appendix A, B…'
+  'o',
+  'Letters the chapters or sections after it: Appendix A, B… IEEEtran: the paper’s only appendix, \\appendix[Title].'
 );
+cmd('appendices', '', 'IEEEtran: each \\section after it is an appendix.');
 cmd(
   'section',
   's o m',
@@ -244,6 +294,8 @@ cmd('textrm', 'm', 'Roman (serif) text.');
 cmd('textsf', 'm', 'Sans-serif text.');
 cmd('textup', 'm', 'Upright text.');
 cmd('textmd', 'm', 'Medium-weight text.');
+cmd('MakeUppercase', 'm', 'Text in capitals.');
+cmd('MakeLowercase', 'm', 'Text without capitals.');
 cmd('textnormal', 'm', 'Text in the document’s normal font.');
 cmd('underline', 'm', 'Underlined text.');
 

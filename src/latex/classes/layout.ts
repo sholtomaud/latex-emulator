@@ -3,7 +3,9 @@ import type { TheoremDef } from '../theorems.ts';
 import { articleGeometry, classOptions } from './article.ts';
 import type { ArticleGeometry } from './article.ts';
 import { elsOptions } from './elsarticle.ts';
+import { ieeeLayout } from './ieeetran.ts';
 import { llncsLayout } from './llncs.ts';
+import { Alph } from './numerals.ts';
 
 /**
  * What a document class decides, as data (ADR 0073): the page, how headings,
@@ -32,6 +34,8 @@ export interface ClassLayout {
   numberedLevels: number;
   /** Headings set in the line of the text after them. */
   runIn: ReadonlySet<string>;
+  /** What ends such a heading, before the space. */
+  runInEnd?: string;
   /** Text after a heading keeps its indent (a positive \@startsection skip). */
   indentAfterHeading: boolean;
   captions: {
@@ -39,16 +43,43 @@ export interface ClassLayout {
     table: string;
     /** Between the number and the text. */
     end: string;
+    /** The same for a table's, when it differs. */
+    tableEnd?: string;
   };
+  /** \thefigure and \thetable, when they aren't 1, 2, 3. */
+  floatNumber?(float: 'figure' | 'table' | 'algorithm', n: number): string;
   /** \@biblabel. */
   bibLabel(n: string): string;
-  /** Without natbib: runs of three or more numbers become 1–3. */
-  citeRanges: boolean;
+  /** How \cite sets several numbers, when not as latex.ltx does. */
+  citeNumbers?: CiteNumbers;
   itemizeLabels: readonly string[];
+  /** \labelenumi and so on, from depth 1; article's when missing. */
+  enumerateLabel?(depth: number, n: number): string;
   /** Theorem-like environments the class defines. */
   theorems: Record<string, TheoremDef>;
+  /** How \newtheorem's look, when not as latex.ltx has them. */
+  theoremStyle?: Pick<TheoremDef, 'head' | 'body' | 'end'>;
+  /** The section's number in a theorem's, when not \thesection. */
+  theoremSection?(counters: number[], appendix: boolean): string;
   /** Words the class names with a command, such as \ackname. */
   names: Record<string, string>;
+  /**
+   * The space under the title is near `nominal` and at least `min` (TeX
+   * points), so that the text starts a whole number of lines down the page.
+   */
+  titleGap?: { nominal: number; min: number };
+  /** Options that ask for a layout the emulator doesn't have. */
+  otherOptions?: string[];
+}
+
+/** How \cite sets several numbers, without natbib. */
+export interface CiteNumbers {
+  between: string;
+  /** In a run of three or more, which `ranges` asks for: 1--3 (\@citeo). */
+  dash: string;
+  ranges?: boolean;
+  /** cite.sty puts them in order. */
+  sort?: boolean;
 }
 
 export const ARTICLE: Omit<ClassLayout, 'geometry'> = {
@@ -57,7 +88,7 @@ export const ARTICLE: Omit<ClassLayout, 'geometry'> = {
   chapters: false,
   titlepage: false,
   sectionNumber: ([first, ...rest], appendix) =>
-    [appendix ? letter(first) : first, ...rest].join('.'),
+    [appendix ? Alph(first) : first, ...rest].join('.'),
   numberedLevels: 3,
   runIn: new Set(['paragraph', 'subparagraph']),
   // article's headings have a negative \@startsection beforeskip, which
@@ -65,14 +96,10 @@ export const ARTICLE: Omit<ClassLayout, 'geometry'> = {
   indentAfterHeading: false,
   captions: { figure: 'Figure\u00a0', table: 'Table\u00a0', end: ': ' },
   bibLabel: (n) => `[${n}]`,
-  citeRanges: false,
   itemizeLabels: ['•', '–', '∗', '·'],
   theorems: {},
   names: { refname: 'References' },
 };
-
-/** \@Alph */
-const letter = (n: number) => (n ? String.fromCharCode(64 + n) : '');
 
 export function classLayout(cls: DocumentClass | undefined): ClassLayout {
   const options = cls?.options ?? [];
@@ -92,6 +119,8 @@ export function classLayout(cls: DocumentClass | undefined): ClassLayout {
     }
     case 'llncs':
       return { ...ARTICLE, ...llncsLayout(options) };
+    case 'IEEEtran':
+      return { ...ARTICLE, ...ieeeLayout(options) };
     case 'report':
       return {
         ...ARTICLE,

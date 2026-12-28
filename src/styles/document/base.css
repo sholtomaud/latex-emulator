@@ -297,6 +297,14 @@ body {
   --prev-after: var(--subsection-after);
 }
 
+/*
+ * A heading right after another has no space of its own: \@startsection
+ * skips \addvspace while \if@nobreak. In every class, hence !important.
+ */
+.latex-document :is(h2, h3, h4) + :is(h2, h3, h4, p.runin) {
+  --before: 0pt !important;
+}
+
 /* ------------------------------------------------------------ lists */
 
 .latex-document :is(ul, ol) {

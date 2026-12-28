@@ -22,8 +22,8 @@ export interface TheoremDef {
   noteFont?: 'rm';
   /** Skips smaller than usual: remarks' are half, a proof's is 6pt. */
   skip?: 'plain' | 'remark' | 'proof';
-  /** The environment ends with \qed. */
-  qed?: true;
+  /** The environment ends with \qed; IEEEtran's box is filled. */
+  qed?: true | 'filled';
 }
 
 /** amsthm.sty's \theoremstyle's: \th@plain, \th@definition, \th@remark. */
@@ -55,12 +55,13 @@ const mandatory = (c: CommandNode) => c.args.filter((a) => !a.optional);
  */
 export function newTheorems(
   nodes: Node[],
-  defined: Record<string, TheoremDef>
+  defined: Record<string, TheoremDef>,
+  look: Pick<TheoremDef, 'head' | 'body' | 'end'> = { ...STYLES.plain, end: '' }
 ): Record<string, TheoremDef> {
   const out = { ...defined };
   const amsthm = 'proof' in defined ? null : packageOptions(nodes, 'amsthm');
   if (amsthm) out.proof = PROOF;
-  let style = STYLES.plain;
+  let style: (typeof STYLES)[string] = amsthm ? STYLES.plain : look;
   for (const n of nodes) {
     if (n.kind === 'environment' && n.name === 'document') break;
     if (n.kind !== 'command') continue;
@@ -86,7 +87,7 @@ export function newTheorems(
       ...style,
       ...(amsthm
         ? { skip: style.skip ?? 'plain', end: '.', noteFont: 'rm' }
-        : { end: '' }),
+        : { end: look.end }),
     };
   }
   return out;

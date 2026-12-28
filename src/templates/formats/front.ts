@@ -65,6 +65,8 @@ export interface Doc {
   /** The preamble and the document environment. */
   top: Node[];
   document: EnvironmentNode;
+  /** The class it is going to. */
+  to: string;
   edit: Editor;
   note(severity: Severity, code: string, message: string): void;
   /** A list of nodes as it is written. */
@@ -165,6 +167,13 @@ export const urlPackage = (front: Front, doc: Doc): string[] =>
   packageOptions(doc.top, 'hyperref') === null
     ? ['\\usepackage{url}']
     : [];
+
+/** Where amsthm goes: before what it changes, the document's \newtheorem's. */
+export const theoremsAt = (doc: Doc): number =>
+  Math.min(
+    doc.document.range.start,
+    ...doc.commands('newtheorem').map((c) => c.range.start)
+  );
 
 /** Lines joined by \\, which takes a [ or * after it for its argument. */
 export const joinLines = (lines: string[]) =>

@@ -1,0 +1,345 @@
+/*
+ * IEEEtran.cls (IEEE's journals and conferences, ADR 0076). Skips are
+ * IEEEtran.cls 1.8b's; its 1ex is Times's, 0.45em.
+ */
+
+.latex-document.ieee {
+  --ex: calc(0.45 * var(--fs));
+  /* \intextsep 0.85\baselineskip */
+  --intextsep: calc(0.85 * var(--lh-normalsize));
+  --abovecaptionskip: calc(0.5 * var(--lh-normalsize));
+  --displayskip: calc(1.5 * var(--ex));
+  /* \@IEEEinterspaceratioM: .35em between words, where Times has .25. */
+  word-spacing: 0.1em;
+  /* Glyphs at their own widths: Times's, rounded to pixels, add up wide. */
+  text-rendering: geometricPrecision;
+}
+
+/*
+ * It shrinks to .23em, and columns this narrow need most of that: Times's
+ * own .25em is where justified lines start (0.01 to -0.015em all break the
+ * fixtures' lines as pdflatex does).
+ */
+.latex-document.ieee p {
+  word-spacing: normal;
+}
+
+.latex-document.ieee
+  :is(.center, .flushleft, .flushright, .centering, .raggedright, .raggedleft)
+  p {
+  word-spacing: 0.1em;
+}
+
+/* Small capitals aren't in the class's list: their .25em stays. */
+.latex-document.ieee :is(.sc, h2, .float.table .caption) {
+  font-family: 'Termes Caps', serif;
+  word-spacing: normal;
+}
+
+.latex-document .uppercase {
+  text-transform: uppercase;
+}
+
+.latex-document .lowercase {
+  text-transform: lowercase;
+}
+
+/* ------------------------------------------------------------ title page */
+
+/*
+ * The space under it is PreviewFrame's, measured (\IEEEquantizevspace). The
+ * title itself ends with the depth of its last line, \sublargesize's .217em,
+ * and half a line.
+ */
+.latex-document.ieee.twocolumn > header.maketitle {
+  --title-after: calc(2.387 * var(--pt) + 0.5 * var(--lh));
+  margin-bottom: var(--title-gap, var(--lh));
+}
+
+/*
+ * \IEEEtitletopspace (0.5\baselineskip) and 0.2em over the letters of a
+ * line in \Huge, .683em tall: nothing here is \topskip or a \baselineskip.
+ */
+.latex-document .ieee-title {
+  --bfs: var(--fs-Huge);
+  --blh: var(--lh-Huge);
+  margin-top: calc(
+    0.5 * var(--lh) + 0.2 * var(--fs) + 0.683 * var(--bfs) - var(--blh) +
+      var(--b)
+  );
+}
+
+/* \vskip1.0em\par, then \sublargesize. */
+.latex-document .ieee-authors {
+  --bfs: calc(11 * var(--pt));
+  --blh: calc(13.4 * var(--pt));
+  --before: var(--fs);
+}
+
+.latex-document.ieee .fm-line {
+  word-spacing: 0.1em;
+}
+
+/*
+ * Columns, with an \hfill before, between and after them. Their lines are
+ * rows with a strut 2.6ex (names) or 2.75ex tall, .3 of it depth, and each
+ * column ends with an empty row.
+ */
+.latex-document.ieee.conference > header.maketitle {
+  --title-after: calc(1.3 * 2.75 * var(--ex) + 0.5 * var(--lh));
+}
+
+.latex-document .ieee-columns {
+  display: flex;
+  justify-content: space-evenly;
+  /* An empty line, \@IEEEauthorblockconfadjspace (-.25em), and the line. */
+  margin-top: calc(0.75 * var(--fs) + 2 * var(--lh) - 12.87 * var(--pt));
+}
+
+.latex-document .ieee-columns .author {
+  display: block;
+  margin: 0;
+  padding: 0;
+}
+
+.latex-document .ieee-columns p {
+  text-indent: 0;
+  word-spacing: 0.1em;
+}
+
+.latex-document .ieee-name {
+  --bfs: calc(11 * var(--pt));
+  --blh: calc(2.6 * 0.45 * var(--bfs));
+}
+
+.latex-document .ieee-affiliation {
+  --blh: calc(2.75 * var(--ex));
+}
+
+.latex-document .ieee-name + .ieee-affiliation {
+  --before: calc(0.3 * (12.87 * var(--pt) - var(--blh)));
+}
+
+/* ------------------------------------------------------------ abstract */
+
+/* \small, bold, and run in: \textit{Abstract}--- */
+.latex-document.ieee .abstract {
+  font-weight: bold;
+}
+
+.latex-document.ieee .abstract p {
+  text-indent: var(--parindent);
+}
+
+.latex-document.ieee .abstract .abstract-label {
+  margin-right: 0;
+}
+
+/* A skip after each, added to what comes next's. */
+.latex-document.ieee .abstract {
+  padding-bottom: calc(1.34 * var(--ex));
+}
+
+.latex-document.ieee.conference .abstract {
+  padding-bottom: 0;
+}
+
+.latex-document.ieee .abstract.keywords {
+  padding-bottom: calc(0.67 * var(--ex));
+}
+
+/*
+ * \IEEEPARstart: a bold letter from the top of this line's capitals (.662em)
+ * to 1.1\baselineskip under its baseline, and two lines indented past it.
+ * Termes Bold's capitals are .676em tall.
+ */
+.latex-document .dropcap {
+  --drop: calc((0.662 * var(--fs) + 1.1 * var(--lh)) / 0.676);
+  float: left;
+  font-size: var(--drop);
+  line-height: calc(3.2 * var(--lh) + 0.612 * (var(--fs) - var(--drop)));
+  height: calc(2 * var(--lh));
+  margin-right: calc(0.15 * var(--fs));
+  font-weight: bold;
+}
+
+.latex-document.ieee p:has(> .dropcap) {
+  text-indent: 0;
+}
+
+/* ------------------------------------------------------------ headings */
+
+/* \section 3ex/0.7ex, in small capitals, centred. */
+.latex-document.ieee h2 {
+  --bfs: var(--fs);
+  --blh: var(--lh);
+  --before: calc(3 * var(--ex));
+  font-weight: normal;
+  text-align: center;
+}
+
+.latex-document.ieee h3 {
+  --bfs: var(--fs);
+  --blh: var(--lh);
+  --before: calc(3.5 * var(--ex));
+  font-family: var(--rm-family), serif;
+  font-weight: normal;
+  font-style: italic;
+}
+
+.latex-document.ieee.conference :is(h2, h3) {
+  --before: calc(1.5 * var(--ex));
+}
+
+.latex-document.ieee :is(h2, h3) + * {
+  --prev-after: calc(0.7 * var(--ex));
+}
+
+.latex-document.ieee .secnum {
+  margin-right: 0.5em;
+}
+
+/* 1) Title: and a) Title:, in the line of the text. */
+.latex-document.ieee p.runin {
+  --before: 0pt;
+  text-indent: 1em;
+}
+
+.latex-document.ieee p.runin:has(> :is(.paragraph, .subparagraph)) {
+  text-indent: 2em;
+}
+
+.latex-document.ieee .runin-heading {
+  margin-right: 0.5em;
+  font-weight: normal;
+  font-style: italic;
+}
+
+/* ------------------------------------------------------------ lists */
+
+/* \IEEElabelindent 1em, the label's own width, \IEEElabelsep .6em. */
+.latex-document.ieee :is(ul, ol):not(.thebibliography) {
+  --lm: 2em;
+}
+
+/* ------------------------------------------------------------ floats */
+
+.latex-document.ieee .caption {
+  word-spacing: 0.1em;
+  --bfs: var(--fs-footnotesize);
+  --blh: var(--lh-footnotesize);
+  text-align: left;
+}
+
+/* Fig. 1. and two spaces. */
+.latex-document.ieee .caption-label {
+  margin-right: 0.35em;
+}
+
+.latex-document.ieee.conference .caption {
+  text-align: center;
+}
+
+/* TABLE I, then the title in small capitals on its own line. */
+.latex-document.ieee .float.table .caption {
+  text-align: center;
+}
+
+.latex-document.ieee .float.table .caption-label {
+  display: block;
+  font-family: var(--rm-family), serif;
+  word-spacing: 0.1em;
+  margin-right: 0;
+}
+
+.latex-document.ieee .float.table {
+  --fs: var(--fs-footnotesize);
+  --lh: var(--lh-footnotesize);
+  font-size: var(--fs);
+}
+
+/* Times's descenders are .217em deep (base.css has Latin Modern's). */
+.latex-document.ieee .float:not(.H) {
+  --before: calc(var(--intextsep) + 0.217 * var(--fs-normalsize));
+}
+
+/* \@IEEEtabletopskipstrut: the caption's first line is \topskip tall. */
+.latex-document.ieee
+  :is(.float.table, .float.table > .centering)
+  > .caption:first-child {
+  --before: calc(var(--topskip) - var(--blh));
+}
+
+/*
+ * After the caption, \addvspace{0.5\baselineskip} and \abovecaptionskip;
+ * the table is a box with no line's space above it.
+ */
+.latex-document.ieee .float.table .caption + .tabular,
+.latex-document.ieee .float.table .caption + .centering > .tabular:first-child {
+  --prev-after: calc(0.5 * var(--lh) + var(--abovecaptionskip));
+}
+
+/* ------------------------------------------------------------ theorems */
+
+/* \@begintheorem's list has no skips. */
+.latex-document.ieee .theorem {
+  --topsep: 0pt;
+}
+
+.latex-document.ieee .theorem + * {
+  --prev-after: 0pt;
+}
+
+.latex-document.ieee .theorem > p:first-child {
+  text-indent: 1em;
+}
+
+.latex-document.ieee .theorem:has(.qed) > p:first-child {
+  text-indent: 2em;
+}
+
+/* ------------------------------------------------------------ back matter */
+
+.latex-document.ieee ul.thebibliography {
+  --fs: var(--fs-footnotesize);
+  --lh: var(--lh-footnotesize);
+  /* \labelsep is article's here. */
+  --labelsep: calc(5 * var(--pt));
+  font-size: var(--fs);
+}
+
+/* \section*{References}'s skip, and 0.3\baselineskip. */
+.latex-document.ieee h2 + ul.thebibliography {
+  --prev-after: calc(0.7 * var(--ex) + 0.3 * var(--lh));
+}
+
+/* Digits are .5em wide in Times, and brackets .333em. */
+.latex-document.ieee ul.thebibliography[class*='labels-'] {
+  --lm: calc(var(--label-chars) * 0.5em + 0.666em + var(--labelsep));
+}
+
+.latex-document.ieee section.footnotes {
+  font-family: var(--rm-family), serif;
+}
+
+/* \let\footnoterule\relax */
+.latex-document.ieee section.footnotes::before {
+  border: 0;
+}
+
+.latex-document.ieee section.footnotes p.thanks {
+  text-indent: 1em;
+}
+
+.latex-document .biography {
+  --fs: var(--fs-footnotesize);
+  --lh: var(--lh-footnotesize);
+  --before: calc(2 * var(--lh));
+  display: flow-root;
+  margin-top: var(--before);
+  font-size: var(--fs);
+}
+
+.latex-document .biography > p:first-child {
+  text-indent: 0;
+}

@@ -31,7 +31,13 @@ export interface DocumentStructure {
 }
 
 /** Classes whose layout the emulator implements. */
-export const SUPPORTED_CLASSES = ['article', 'report', 'elsarticle', 'llncs'];
+export const SUPPORTED_CLASSES = [
+  'article',
+  'report',
+  'elsarticle',
+  'llncs',
+  'IEEEtran',
+];
 
 /** Plain text of argument content (commands contribute their mandatory arguments). */
 export function plainText(nodes: Node[]): string {

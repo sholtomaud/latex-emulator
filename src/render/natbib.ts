@@ -5,6 +5,8 @@
  * Without natbib, classic LaTeX numbered citations ("[1, p. 5]").
  */
 
+import type { CiteNumbers } from '../latex/classes/layout.ts';
+
 export interface NatbibOptions {
   open: string;
   close: string;
@@ -208,18 +210,26 @@ function capitalise(s: string): string {
   return s.replace(/[A-Za-z]/, (c) => c.toUpperCase());
 }
 
-/** Numbers that follow each other, three or more, as 1--3 (\\@citeo). */
-function numberRanges(labels: string[]): string {
+function joinNumbers(all: string[], how: CiteNumbers): string {
+  const number = (l: string) => (/^\d+$/.test(l) ? Number(l) : Infinity);
+  const labels = how.sort
+    ? all.toSorted((a, b) => (number(a) < number(b) ? -1 : 1))
+    : all;
   const runs: string[][] = [];
   for (const l of labels) {
     const last = runs.at(-1);
-    if (last && /^\d+$/.test(l) && Number(last.at(-1)) + 1 === Number(l))
+    if (
+      how.ranges &&
+      last &&
+      /^\d+$/.test(l) &&
+      Number(last.at(-1)) + 1 === Number(l)
+    )
       last.push(l);
     else runs.push([l]);
   }
   return runs
-    .flatMap((r) => (r.length > 2 ? [`${r[0]}--${r.at(-1)}`] : r))
-    .join(',\\,');
+    .flatMap((r) => (r.length > 2 ? [`${r[0]}${how.dash}${r.at(-1)}`] : r))
+    .join(how.between);
 }
 
 export function formatCitation(
@@ -227,8 +237,7 @@ export function formatCitation(
   labels: Map<string, BibLabel>,
   mode: CitationMode,
   opts: NatbibOptions,
-  /** llncs's \\@citex: "1, 3–5" for 1,3,4,5. */
-  ranges = false
+  numbers: CiteNumbers = { between: ', ', dash: '--' }
 ): CitationResult {
   const undefinedKeys: string[] = [];
   const found = req.keys.map((k) => {
@@ -244,15 +253,15 @@ export function formatCitation(
     `${pre ? `${pre} ` : ''}${s}${post ? `, ${post}` : ''}`;
   const result = (latex: string): CitationResult => ({ latex, undefinedKeys });
 
-  if (mode === 'classic' && ranges)
-    return result(
-      `[${withNotes(numberRanges(found.map((l) => l?.text ?? UNDEFINED)))}]`
-    );
-
   // Classic LaTeX: \cite[note]{a,b} → [label, label, note].
   if (mode === 'classic')
     return result(
-      `[${withNotes(found.map((l) => (l ? l.text : UNDEFINED)).join(', '))}]`
+      `[${withNotes(
+        joinNumbers(
+          found.map((l) => l?.text ?? UNDEFINED),
+          numbers
+        )
+      )}]`
     );
 
   const sep = `${opts.sep} `;
