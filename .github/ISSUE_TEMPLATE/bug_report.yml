@@ -1,0 +1,28 @@
+name: Something is wrong
+description: The app misbehaves, or its page or PDF differs from pdflatex's
+labels: ['bug']
+body:
+  - type: textarea
+    id: source
+    attributes:
+      label: LaTeX that shows it
+      description: The shortest document that does. Leave out anything private; issues are public.
+      render: latex
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happens
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What should happen
+      description: For a layout problem, what pdflatex does. A screenshot of both helps.
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and system
+      placeholder: Chrome 143 on Windows 11

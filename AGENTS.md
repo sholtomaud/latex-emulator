@@ -678,6 +678,14 @@ deploys to **GitHub Pages** with `actions/deploy-pages`, then runs the `pages`
 suite against the live URL (`PAGES_URL`). See ADR 0002. One-time setup: in the
 repo's Settings → Pages, set the source to **GitHub Actions**.
 
+**`uplift.yml`** (push to `main`, every six hours, or manual) audits how
+safely agents can work here and uploads the report (ADR 0042). It only reads.
+
+In every workflow: pin actions to a full commit SHA with the version in a
+comment, declare `permissions:`, and check out with
+`persist-credentials: false` unless the job pushes. `.npmrc` turns install
+scripts off, which also turns off `pre`/`post` scripts around `npm run`.
+
 When Rust crates arrive, a **Rust** job (fmt, clippy, test, wasm build) joins
 them. `visual-baselines.yml` is a manual (`workflow_dispatch`) workflow that
 regenerates snapshot baselines in the pinned image and commits them to the
@@ -751,6 +759,9 @@ chosen branch.
 
 - Branch from `main`; one focused change per PR; conventional, descriptive
   commit messages explaining _why_.
+- Open a pull request with the template's headings. Work by an agent says so:
+  its commits end with a `Co-Authored-By:` line naming the model, and its
+  pull request says who asked for it. Keep those lines when rewording.
 - Architectural choices (new dependency, Rust migration, CSP change, a
   rendering trade-off like footnote placement) get a short ADR in
   `docs/decisions/NNNN-kebab-title.md`: Context, Decision, Consequences.
