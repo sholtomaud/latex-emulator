@@ -4,6 +4,7 @@
  */
 import { parseBibCached } from '../latex/bibtex/bib-cache.ts';
 import { entryFromCsl } from '../references/lookup.ts';
+import { zoteroPluginActions } from '../references/zotero-plugin-service.ts';
 import { bibliographyFiles } from '../render/bibliography.ts';
 import { bibStore } from '../store/bib-store.ts';
 import { documentStore } from '../store/document-store.ts';
@@ -15,7 +16,7 @@ import { askModel, modelName } from './ask-model.ts';
 import { PaperFinder } from './finder.ts';
 import { libraryKeyOf } from './paper.ts';
 import type { Paper } from './paper.ts';
-import { paperToCsl } from './paper-entry.ts';
+import { paperToCsl, zoteroRecord } from './paper-entry.ts';
 import { paperIndex } from './recall/recall-service.ts';
 
 /** Where a found paper goes: the document's first .bib in the library. */
@@ -76,10 +77,20 @@ export async function addAndIndex(paper: Paper): Promise<string> {
   return problem;
 }
 
+/** Its record in the library is the fuller one, so that is what is sent. */
+async function addToZotero(paper: Paper) {
+  const key = libraryKey(paper);
+  const entry = Object.values(bibStore.getState().sources)
+    .flatMap((source) => parseBibCached(source).entries)
+    .find((e) => e.key === key);
+  return zoteroPluginActions.addItem({ csl: zoteroRecord(paper, entry) });
+}
+
 export const paperFinder = new PaperFinder({
   fetch: (url, init) => fetch(url, init),
   keys: indexKeys,
   model: modelName,
   ask: askModel,
   add: addAndIndex,
+  addToZotero,
 });
