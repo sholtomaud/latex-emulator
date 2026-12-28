@@ -709,3 +709,38 @@ describe('where each paper is, in backups (ADR 0062)', () => {
     assert.equal(bad.ok, false);
   });
 });
+
+test('communication kits come back with their documents', async () => {
+  const kit = (updatedAt: number, documentId = 'd1') => ({
+    documentId,
+    notes: '',
+    pieces: { x: { text: 'Light matters' } },
+    updatedAt,
+  });
+  const documents = snapshot().documents.slice(0, 1);
+  const [{ id }] = documents;
+  const files = backupFiles(
+    { ...snapshot(), outreach: [kit(30, id), kit(30, 'gone')] },
+    CREATED
+  );
+  const r = await readBackup(files);
+  assert.ok(r.ok);
+  const now = {
+    documents: [],
+    versionIds: new Set<string>(),
+    bibFiles: [],
+    images: [],
+    blobShas: new Set<string>(),
+  };
+  const plan = planRestore(now, r.backup);
+  assert.deepEqual(plan.outreach, [kit(30, id)]);
+  assert.match(restoreSummary(plan), /the communication kits of 1 document/);
+  const newer = { ...now, outreach: [kit(40, id)] };
+  assert.deepEqual(planRestore(newer, r.backup).outreach, []);
+  const manifest = JSON.parse(new TextDecoder().decode(files[0].bytes));
+  const bytes = new TextEncoder().encode(
+    JSON.stringify({ ...manifest, outreach: [{}] })
+  );
+  const bad = [{ path: 'workspace.json', bytes }, ...files.slice(1)];
+  assert.equal((await readBackup(bad)).ok, false);
+});

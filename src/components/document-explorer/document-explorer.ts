@@ -20,6 +20,7 @@ import '../storage-panel/storage-panel.ts';
 import '../assistant-setup/assistant-setup.ts';
 import '../comments-panel/comments-panel.ts';
 import '../cv-dialog/cv-dialog.ts';
+import '../outreach-dialog/outreach-dialog.ts';
 import '../submissions-panel/submissions-panel.ts';
 import '../ai-use-panel/ai-use-panel.ts';
 import '../provenance-dialog/provenance-dialog.ts';

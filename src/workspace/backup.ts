@@ -17,6 +17,8 @@ import { parseAiUseRecord } from '../ai-use/provenance.ts';
 import type { AiUseRecord } from '../ai-use/provenance.ts';
 import { parseProfile } from '../career/profile.ts';
 import type { Profile } from '../career/profile.ts';
+import { parseKit } from '../outreach/kit-store.ts';
+import type { KitRecord } from '../outreach/kit-store.ts';
 import { parsePaper } from '../career/submissions.ts';
 import type { PaperRecord } from '../career/submissions.ts';
 import { parseProvenance } from '../provenance/record.ts';
@@ -61,6 +63,7 @@ export interface WorkspaceSnapshot {
   provenance?: ProvenanceRecord[];
   papers?: PaperRecord[];
   profile?: Profile | null;
+  outreach?: KitRecord[];
 }
 
 export interface Backup extends Omit<WorkspaceSnapshot, 'blobs'> {
@@ -81,6 +84,7 @@ export interface CurrentWorkspace {
   provenance?: ProvenanceRecord[];
   papers?: PaperRecord[];
   profile?: Profile | null;
+  outreach?: KitRecord[];
   /**
    * Starter items nobody has edited (the sample document and references.bib
    * a fresh browser creates). They give way to the backup's copies.
@@ -105,6 +109,7 @@ export interface RestorePlan {
   provenance: ProvenanceRecord[];
   papers: PaperRecord[];
   profile: Profile | null;
+  outreach: KitRecord[];
   /** Items left alone because this browser's copy is the same or newer. */
   unchanged: number;
 }
@@ -136,6 +141,7 @@ export function backupFiles(
     provenance: s.provenance ?? [],
     papers: s.papers ?? [],
     profile: s.profile ?? null,
+    outreach: s.outreach ?? [],
   };
   const files: ZipFile[] = [
     {
@@ -325,6 +331,15 @@ export async function readBackup(files: ZipFile[]): Promise<Result> {
           });
     const profile = m.profile ? parseProfile(m.profile) : null;
     if (m.profile && !profile) throw new Damaged();
+    // And what was drafted to make the papers known.
+    const outreach: KitRecord[] =
+      m.outreach === undefined
+        ? []
+        : list(m.outreach).map((r) => {
+            const record = parseKit(r);
+            if (!record) throw new Damaged();
+            return record;
+          });
 
     // A version's hash is what its preprint stamp prints: it must be right.
     for (const v of versions)
@@ -373,6 +388,7 @@ export async function readBackup(files: ZipFile[]): Promise<Result> {
         provenance,
         papers,
         profile,
+        outreach,
       },
     };
   } catch (e) {
@@ -486,6 +502,12 @@ export function planRestore(current: CurrentWorkspace, b: Backup): RestorePlan {
     b.profile && newer(current.profile ?? undefined, b.profile)
       ? b.profile
       : null;
+  const mineOutreach = new Map(
+    (current.outreach ?? []).map((r) => [r.documentId, r])
+  );
+  const outreach = (b.outreach ?? []).filter(
+    (r) => known.has(r.documentId) && newer(mineOutreach.get(r.documentId), r)
+  );
   return {
     remove,
     documents,
@@ -498,6 +520,7 @@ export function planRestore(current: CurrentWorkspace, b: Backup): RestorePlan {
     provenance,
     papers,
     profile,
+    outreach,
     unchanged,
   };
 }
@@ -522,6 +545,8 @@ export function restoreSummary(plan: RestorePlan): string {
     plan.papers.length &&
       `where ${count(plan.papers.length, 'paper is', 'papers are')}`,
     plan.profile && 'your CV details',
+    plan.outreach.length &&
+      `the communication kits of ${count(plan.outreach.length, 'document')}`,
   ].filter((p): p is string => Boolean(p));
   if (!parts.length)
     return `Nothing to restore: everything in the backup is already here (${count(plan.unchanged, 'item')}).`;

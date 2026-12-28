@@ -1,0 +1,48 @@
+<section class="kit-panel" aria-labelledby="kit-panel-title">
+  <h2 class="kit-panel-title" id="kit-panel-title">Make it known</h2>
+  <p class="kit-panel-note">
+    Summaries, posts, emails, a plan and a talk about the open document. The
+    assistant drafts, you edit, and you send them yourself.
+  </p>
+  <button type="button" class="kit-open">Communication kit</button>
+</section>
+<dialog class="kit" aria-labelledby="kit-title">
+  <header class="kit-head">
+    <h2 class="kit-title" id="kit-title">Communication kit</h2>
+    <button type="button" class="kit-close">Close</button>
+  </header>
+  <p class="kit-note kit-for"></p>
+  <p class="kit-note kit-link"></p>
+  <label
+    >Who should hear of it, and anything else the drafts should know
+    <textarea
+      class="kit-notes"
+      rows="2"
+      placeholder="Wetland managers in Queensland; I post on Bluesky"
+    ></textarea>
+  </label>
+  <p class="kit-note">
+    “Draft” sends the document and these notes to the assistant’s model.
+  </p>
+  <p class="kit-problem" role="alert"></p>
+  <div class="kit-pieces"></div>
+  <p class="kit-status" role="status"></p>
+</dialog>
+<template class="kit-piece-template">
+  <details class="kit-piece">
+    <summary>
+      <span class="kit-name"></span> <span class="kit-state"></span>
+    </summary>
+    <p class="kit-note kit-about"></p>
+    <textarea class="kit-text"></textarea>
+    <p class="kit-length"></p>
+    <p class="kit-check"></p>
+    <div class="kit-actions">
+      <button type="button" class="kit-draft"></button>
+      <button type="button" class="kit-swap">Swap with the last draft</button>
+      <button type="button" class="kit-copy">Copy</button>
+      <a class="kit-compose" target="_blank" rel="noopener noreferrer"></a>
+      <button type="button" class="kit-make"></button>
+    </div>
+  </details>
+</template>

@@ -2,6 +2,7 @@
  * The career records in the browser (ADR 0062), kept in IndexedDB (in
  * memory when unavailable).
  */
+import { KitStore } from '../outreach/kit-store.ts';
 import { MemoryCareer, Papers } from './papers.ts';
 import type { CareerStore } from './papers.ts';
 import { ProfileRecord } from './profile-record.ts';
@@ -20,3 +21,5 @@ export const careerStore: CareerStore = {
 
 export const papers = new Papers(careerStore, () => Date.now());
 export const profileRecord = new ProfileRecord(careerStore, () => Date.now());
+
+export const kits = new KitStore(careerStore);
