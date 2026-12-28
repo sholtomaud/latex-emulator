@@ -9,6 +9,8 @@ import {
   startFrom,
 } from '../../templates/template-service.ts';
 import type { SwitchPlan } from '../../templates/template-service.ts';
+import '../tender-dialog/tender-dialog.ts';
+import type { TenderDialogComponent } from '../tender-dialog/tender-dialog.ts';
 import template from './template-dialog.html?raw';
 import style from './template-dialog.css?raw';
 
@@ -56,6 +58,10 @@ export class TemplateDialogComponent extends BaseComponent {
         this.say(
           'The document changed, or can’t be edited here. Look at the changes again.'
         );
+    });
+    this.querySelector('.templates-answer')!.addEventListener('click', () => {
+      this.dialog.close();
+      this.querySelector<TenderDialogComponent>('tender-dialog')!.open();
     });
     this.querySelector('.templates-close')!.addEventListener('click', () =>
       this.dialog.close()

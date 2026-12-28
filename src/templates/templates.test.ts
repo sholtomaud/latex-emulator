@@ -18,7 +18,7 @@ describe('the templates', () => {
       assert.doesNotMatch(t.source, /\\\\\s*\[/, t.id);
       // Nor does \\item, whose [ starts a label.
       assert.doesNotMatch(t.source, /\\item\s*\[/, t.id);
-      if (t.group === 'Grants')
+      if (t.group === 'Grants' || t.group === 'Tenders')
         assert.deepStrictEqual(renderDocument(t.source).diagnostics, [], t.id);
       if (t.pack) assert.ok(findPack(t.pack), t.id);
     }

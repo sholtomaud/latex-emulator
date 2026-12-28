@@ -15,7 +15,9 @@ import { frontMatter } from './outline.ts';
 import { sectionFindings } from './sections.ts';
 import type { Measured, PageRule, SubmissionPack } from './pack.ts';
 import { compileProblems } from './preflight.ts';
-import { characters, countWords } from './text.ts';
+import { characters, countWords, textOf } from './text.ts';
+import { statedLimits } from './limits.ts';
+import { complianceFindings } from '../tender/compliance.ts';
 import type { Range } from '../latex/source.ts';
 
 /**
@@ -117,6 +119,8 @@ export function checkPack(pack: SubmissionPack, input: PackInput): Finding[] {
   found.push(...sectionFindings(pack.sections, input.source, input.measured));
   if (pack.format) found.push(...formatFindings(pack.format, input.source));
   if (pack.budget) found.push(...budgetFindings(pack.budget, input.source));
+  if (pack.compliance) found.push(...complianceFindings(input.source));
+  documentLimits(input, add);
   for (const note of pack.notes ?? []) add('info', 'note', note);
 
   const left = placeholders(input.source);
@@ -147,6 +151,40 @@ export function checkPack(pack: SubmissionPack, input: PackInput): Finding[] {
   if (pack.pages && input.measured)
     pageFinding(pack.pages, input.measured, add);
   return bySeverity(found);
+}
+
+/** "% limit: 20 pages" under \\begin{document} is the whole document's. */
+function documentLimits(
+  { source, measured }: PackInput,
+  add: (severity: Severity, code: string, message: string) => void
+) {
+  const { root } = parse(source);
+  const doc = root.children.find(
+    (n) => n.kind === 'environment' && n.name === 'document'
+  );
+  if (!doc) return;
+  const limits = statedLimits(
+    source,
+    doc.range.start + '\\begin{document}'.length
+  );
+  if (!limits) return;
+  const check = (n: number, max: number | undefined, unit: string) => {
+    if (max === undefined) return;
+    const over = n > max + 0.005;
+    const shown = unit === 'pages' ? n.toFixed(1) : number(n);
+    add(
+      over ? 'error' : 'info',
+      'document-length',
+      over
+        ? `The document is ${shown} ${unit}; it can be at most ${number(max)}.`
+        : `The document is ${shown} ${unit}, and ${number(max)} are allowed.`
+    );
+  };
+  if (measured)
+    check(measured.pages + measured.footnotes, limits.maxPages, 'pages');
+  const text = textOf(analyzeDocument(root).body);
+  check(countWords(text), limits.maxWords, 'words');
+  check(characters(text), limits.maxCharacters, 'characters with spaces');
 }
 
 /** What the templates and "Add it" leave for the author: "[Who paid.]". */
