@@ -18,6 +18,8 @@ import '../quality-panel/quality-panel.ts';
 import '../style-panel/style-panel.ts';
 import { uiStore } from '../../store/ui-store.ts';
 import type { UiState } from '../../store/ui-store.ts';
+import { originality } from '../../quality/originality/originality-service.ts';
+import type { OriginalityState } from '../../quality/originality/originality.ts';
 import template from './comments-panel.html?raw';
 import style from './comments-panel.css?raw';
 
@@ -76,6 +78,21 @@ export class CommentsPanelComponent extends BaseComponent {
     citationChecks.store.addEventListener('change', ((
       e: CustomEvent<CitationCheckState>
     ) => showCheck(e.detail)) as EventListener);
+
+    // Words shared with other papers (ADR 0064).
+    const compare = $<HTMLButtonElement>('.originality-button');
+    compare.addEventListener('click', () => {
+      if (originality.store.getState().running) originality.stop();
+      else void originality.run();
+    });
+    const showOriginality = ({ running, status }: OriginalityState) => {
+      compare.textContent = running ? 'Stop checking' : 'Check originality';
+      $('.originality-status').textContent = status;
+    };
+    showOriginality(originality.store.getState());
+    originality.store.addEventListener('change', ((
+      e: CustomEvent<OriginalityState>
+    ) => showOriginality(e.detail)) as EventListener);
 
     // Tracked changes, for when the margin is hidden (ADR 0035).
     const margin = $<HTMLInputElement>('.margin-check');

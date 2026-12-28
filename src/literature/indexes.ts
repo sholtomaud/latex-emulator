@@ -112,6 +112,17 @@ export const openAlex: PaperIndex = {
     ),
 };
 
+/** The works with these DOIs, at most 100 (developers.openalex.org: OR filters). */
+export const openAlexByDoi = (dois: string[], { openAlexKey }: IndexKeys) => ({
+  url: `https://api.openalex.org/works?${new URLSearchParams({
+    filter: `doi:${dois.join('|')}`,
+    per_page: String(dois.length),
+    select: 'id,doi,display_name,publication_year,abstract_inverted_index',
+    ...(openAlexKey ? { api_key: openAlexKey } : {}),
+  })}`,
+  parse: openAlex.parse,
+});
+
 /** Its public pool allows one request at a time, one a second. */
 export const crossref: PaperIndex = {
   name: 'Crossref',

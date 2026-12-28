@@ -12,6 +12,9 @@ Open work on the checks that need a model to read the paper: claims, flow, argum
 - **Argument checker** (#59, ADR 0063): the argument's structure is done.
   Waiting on SM: whether to add Z3 (contradictions between statements) and
   whether Lean (formal proofs) is wanted at all.
+- **Originality check** (#111, ADR 0064): done, on this device. Follow-ups:
+  Crossref Similarity Check and Turnitin (each needs an institution's
+  contract), and words split by a hyphen at a line's end in a PDF's text.
 
 ## For AGENTS.md
 
@@ -20,3 +23,5 @@ Open work on the checks that need a model to read the paper: claims, flow, argum
   view).
 - §14: step 14: ✅ the claim checker, and the flow checker with its
   reverse outline, and the argument checker (ADR 0063).
+- §8: the originality check (ADR 0064) compares the document on this device;
+  its findings are comments.
