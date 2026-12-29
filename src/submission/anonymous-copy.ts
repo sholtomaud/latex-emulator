@@ -15,7 +15,10 @@ export function anonymousCopy(source: string): string {
   const { root } = parse(source);
   let named = false;
   walk(root.children, (n) => {
-    if (n.kind === 'environment' && /^(IEEEbiography|acks$)/.test(n.name))
+    if (
+      n.kind === 'environment' &&
+      /^(IEEEbiography|(acks|acknowledge?ments)$)/.test(n.name)
+    )
       cuts.push(line(source, n));
     if (n.kind !== 'command') return;
     if (n.name === 'author') {
@@ -83,6 +86,9 @@ const WHO = new Set([
   'authornotemark',
   'authorsaddresses',
   'titlenote',
+  'altaffiliation',
+  'homepage',
+  'collaboration',
 ]);
 const BIBLIOGRAPHY = new Set([
   'bibliographystyle',

@@ -579,3 +579,78 @@ $$\text{a}$$ \setcitestyle{square}
     );
   });
 });
+
+describe('revtex4-2', () => {
+  const read = (name: string) =>
+    readFileSync(`fixtures/${name}/input.tex`, 'utf8');
+  test('from article, and back', () => {
+    const { text, notes } = to(ARTICLE, 'revtex4-2');
+    assert.match(
+      text,
+      /^\\documentclass\[aps,prb,reprint,superscriptaddress[^\]]*\]\{revtex4-2\}\n/
+    );
+    assert.match(
+      text,
+      /\\author\{Ada Lovelace\}\n\\email\{ada@example\.org\}\n\\thanks\{Corresponding[^\n]*\n\\affiliation\{Dept of Maths, London\}/
+    );
+    assert.match(
+      text,
+      /\\keywords\{rivers, energy\}\n\\maketitle\n% Funded by X\./
+    );
+    assert.match(text, /\\bibliographystyle\{apsrev4-2\}/);
+    assert.ok(notes.some((n) => n.code === 'switch/aps-journal'));
+    const back = to(text, 'article').text;
+    assert.deepStrictEqual(frontMatter(back).authors, [
+      'Ada Lovelace',
+      'Bo Li',
+    ]);
+  });
+  test('a paper to article: its style is named, and its own environments go', () => {
+    const { text } = to(
+      read('revtex-article')
+        .replace('[aps,', '[aps,amsmath,')
+        .replace('\\appendix', '\\appendix*')
+        .replace('\\title', '\\preprint{P-1}\\title')
+        .replace(
+          'We thank',
+          '\\squeezetable\\textcite{a} \\onlinecite[p.~2]{b} We thank'
+        ),
+      'article'
+    );
+    assert.match(
+      text,
+      /\\bibliographystyle\{unsrtnat\}\n\\bibliography\{refs\}|\\bibliographystyle\{plainnat\}\n\\bibliography\{refs\}/
+    );
+    assert.match(text, /\\usepackage\{amsmath\}/);
+    assert.match(text, /\\section\*\{Acknowledgments\}/);
+    assert.match(text, /\\citet\{a\} \\citealp\[p\.~2\]\{b\} We thank/);
+    assert.match(text, /^% \\preprint\{P-1\}/m);
+    assert.doesNotMatch(
+      text,
+      /ruledtabular|squeezetable|appendix\*|\\affiliation/
+    );
+    assert.deepStrictEqual(frontMatter(text).authors, [
+      'Ada Lovelace',
+      'Charles Babbage',
+      'Grace Hopper',
+    ]);
+  });
+  test('from elsarticle: highlights are kept as a comment', () => {
+    const { text } = to(
+      '\\documentclass{elsarticle}\n\\begin{document}\n\\begin{frontmatter}\n\\title{T}\n\\author{A Li}\n\\ead[url]{https://a.org}\n\\begin{highlights}\\item One\\end{highlights}\n\\end{frontmatter}\nHi.\n\\end{document}',
+      'revtex4-2'
+    );
+    assert.match(
+      text,
+      /\\author\{A Li\}\n\\homepage\{https:\/\/a\.org\}\n\\noaffiliation\n\\maketitle/
+    );
+    assert.match(text, /^% \\item One/m);
+    assert.match(
+      to(
+        '\\documentclass{revtex4-2}\n\\begin{document}\nHi.\n\\end{document}',
+        'llncs'
+      ).text,
+      /Hi\./
+    );
+  });
+});

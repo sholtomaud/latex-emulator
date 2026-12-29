@@ -127,7 +127,7 @@ export function preflight(input: ArxivInput): Finding[] {
       'There is no \\documentclass, so pdflatex can’t compile this document.'
     );
 
-  const scan = scanCitations(structure.body);
+  const scan = scanCitations(structure.body, structure.documentClass);
   if (scan.bibliography && pack.bibliography === 'bib') {
     const style = styleName(scan);
     if (style)
@@ -135,7 +135,7 @@ export function preflight(input: ArxivInput): Finding[] {
         'warning',
         'arxiv/no-bbl',
         `The app doesn’t have the bibliography style “${style}”, so the package holds the .bib entries and arXiv runs BibTeX on them. If ${style}.bst came with a journal’s template, add it to the zip.`,
-        scan.style!.range
+        (scan.style ?? scan.bibliography).range
       );
     else
       add(

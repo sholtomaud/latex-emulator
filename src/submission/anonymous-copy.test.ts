@@ -68,6 +68,21 @@ describe('anonymousCopy', () => {
     assert.deepStrictEqual(parse(copy).diagnostics, []);
   });
 
+  test('revtex4-2: affiliations, notes and the acknowledgments', () => {
+    const copy = anonymousCopy(
+      readFileSync('fixtures/revtex-article/input.tex', 'utf8').replace(
+        '\\date',
+        '\\altaffiliation{Elsewhere}\\homepage{ada.org}\\collaboration{The Bay}\n\\date'
+      )
+    );
+    assert.doesNotMatch(
+      copy,
+      /Lovelace|Babbage|Hopper|University|example\.org|Elsewhere|ada\.org|The Bay|harbour office/
+    );
+    assert.match(copy, /The meter is described here\./);
+    assert.deepStrictEqual(parse(copy).diagnostics, []);
+  });
+
   test('IEEEtran: the running heads and biographies go too', () => {
     const copy = anonymousCopy(
       '\\documentclass{IEEEtran}\n\\begin{document}\n\\title{T}\n\\author{Ada\\thanks{X}}\n\\markboth{J}{Ada: T}\n\\maketitle\nText.\n\\section*{Acknowledgment}\nBo.\n\\appendices\n\\section{More}\n\\begin{IEEEbiographynophoto}{Ada}was.\\end{IEEEbiographynophoto}\n\\end{document}'

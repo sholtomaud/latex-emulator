@@ -191,6 +191,22 @@ export interface BibLabel {
   text: string;
 }
 
+/** Where the brace that opens `text` closes. */
+function closes(text: string): number {
+  let depth = 0;
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] === '{') depth++;
+    else if (text[i] === '}' && --depth === 0) return i;
+  }
+  return -1;
+}
+
+/** revtex4-2.cls's names for natbib's commands. */
+const ALIASES: Record<string, string> = {
+  onlinecite: 'citealp',
+  textcite: 'citet',
+};
+
 /** Split a natbib \bibitem label "Short(Year)Long" (at brace level 0). */
 export function parseBibitemLabel(
   label: string | undefined,
@@ -207,6 +223,9 @@ export function parseBibitemLabel(
     text: label ?? String(number),
   });
   if (label === undefined) return numeric();
+  // APS's style braces the whole label.
+  if (/^\{[^]*\}$/.test(label) && closes(label) === label.length - 1)
+    label = label.slice(1, -1);
   let depth = 0;
   let open = -1;
   let close = -1;
@@ -320,7 +339,7 @@ export function formatCitation(
     );
 
   const sep = `${opts.sep} `;
-  const name = req.command.toLowerCase();
+  const name = ALIASES[req.command] ?? req.command.toLowerCase();
   const capital = req.command.startsWith('C');
   const author = (l: BibLabel, first: boolean) => {
     if (l.numeric) return NO_AUTHOR;

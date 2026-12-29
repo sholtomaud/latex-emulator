@@ -154,6 +154,26 @@ describe('the packs', () => {
     assert.ok(bad.includes('info pack/section'), `${bad}`);
   });
 
+  test('APS: its class, and the acknowledgments', () => {
+    const codes = (source: string) =>
+      checkPack(findPack('aps')!, {
+        name: 'P',
+        source,
+        bibFiles: {},
+        images: [],
+        bstStyles: {},
+      }).map((f) => `${f.severity} ${f.code}`);
+    const good = codes(
+      '\\documentclass{revtex4-2}\\begin{document}\\title{T}\\author{A}\\begin{abstract}S.\\end{abstract}\\maketitle\\begin{acknowledgments}X.\\end{acknowledgments}\\end{document}'
+    );
+    assert.ok(!good.some((c) => /^(warning|error)|section/.test(c)), `${good}`);
+    const bad = codes(
+      '\\documentclass{article}\\begin{document}Hi.\\end{document}'
+    );
+    assert.ok(bad.includes('warning pack/class'), `${bad}`);
+    assert.ok(bad.includes('info pack/section'), `${bad}`);
+  });
+
   test('IEEE: its class, and the index terms', () => {
     const codes = (source: string) =>
       checkPack(findPack('ieee')!, {

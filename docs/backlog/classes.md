@@ -11,7 +11,8 @@ The classes #51 and #109 still need, one pull request each, stacked:
 - **article in two columns**, done (ADR 0075).
 - **IEEEtran**, done (ADR 0076).
 - **acmart**, done (ADR 0077).
-- Then revtex4-2, apa7, and the ACL and ICML pages.
+- **revtex4-2**, done (ADR 0078).
+- Then apa7, and the ACL and ICML pages.
 
 ## Next
 
@@ -34,6 +35,9 @@ The classes #51 and #109 still need, one pull request each, stacked:
 - **acmart (ADR 0077):** `acmlarge`, `acmtog` and `sigplan`; the line
   numbers of `review`, the colours of `screen`, and `authordraft`; ORCID
   links; the permission block at the foot of the first column.
+- **revtex4-2 (ADR 0078):** `widetext` across the page; the references
+  across the page, in columns that end together; `rmp` and its
+  `apsrmp4-2.bst`; the AIP's journals (`aip4-2.rtx`).
 - **amsthm:** `\newtheoremstyle`, `\swapnumbers`, `\qedhere`.
 
 ## For AGENTS.md
@@ -68,5 +72,8 @@ The classes #51 and #109 still need, one pull request each, stacked:
   theorems and `ACM-Reference-Format.bst`); natbib's `\setcitestyle`.
 - §7, Fonts: Linux Libertine, Biolinum, Inconsolata and Libertinus Math for
   acmart, under the OFL (`src/assets/fonts/OFL-LIBERTINE.TXT`).
+- §6: `revtex4-2` for Physical Review (ADR 0078: affiliations by group or by
+  number, `ruledtabular`, `acknowledgments`, appendices, footnotes among the
+  references, and `apsrev4-2.bst`).
 - §10: `reference-lines.json` has each line's `baseline`, from
   `pdftocairo -svg`; the fidelity spec uses it where there is one.
