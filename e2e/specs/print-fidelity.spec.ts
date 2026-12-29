@@ -16,6 +16,8 @@ interface RefLine {
   yMin: number;
   xMax: number;
   yMax: number;
+  /** The baseline (fixtures made since ADR 0077). */
+  baseline?: number;
   /** yMin/yMax: the word's own box (fixtures made since ADR 0016). */
   words: {
     text: string;
@@ -39,12 +41,18 @@ function locate(
 }
 
 /** Computer Modern FontDescriptor ascent/descent (694/−194): poppler's box → baseline. */
-const refBaseline = (l: RefLine) => l.yMin + ((l.yMax - l.yMin) * 694) / 888;
+const CM = 694 / 888;
+/** The same for the URW Times pdflatex uses (NimbusRomNo9L, 678/−216). */
+const TIMES = 678 / 894;
+const refBaseline = (l: RefLine, font = CM) =>
+  l.baseline ?? l.yMin + (l.yMax - l.yMin) * font;
 /** The same for cmtt (611/−222). */
 const refBaselineTt = (l: RefLine) => l.yMin + ((l.yMax - l.yMin) * 611) / 833;
 
 interface FixtureSpec {
   name: string;
+  /** The page compared, from 1 (the default). It follows a page break. */
+  page?: number;
   /** Text that shows the preview has rendered the fixture. */
   ready: { selector: string; text: string };
   /** .bib files to import into the references library first. */
@@ -92,6 +100,12 @@ interface FixtureSpec {
    * The CI browser rounds text widths to device pixels, which moves them.
    */
   centred?: string[];
+  /** The text font's share of poppler's boxes above the baseline. */
+  font?: number;
+  /** What poppler reads for a checked line, where it isn't the line's text. */
+  reads?: Record<string, string>;
+  /** The same for the first words of lines, from poppler's to the line's. */
+  starts?: Record<string, string>;
   /** Heading lines, which the line-break check skips. */
   headings: string[];
   /** Vertical range (pt) of the body text whose line breaks are checked. */
@@ -103,6 +117,10 @@ interface FixtureSpec {
   knownLineBreakGap?: string;
   /** Reference lines that are display math, not paragraph text. */
   displayLines?: string[];
+  /** Where the second column starts (pt), in two-column text. */
+  secondColumn?: number;
+  /** Where both columns end and start again (pt): REVTeX's references. */
+  columnsAgain?: number;
   /** Equation numbers, checked against the .eqno elements in order. */
   eqnos?: string[];
   /**
@@ -370,6 +388,668 @@ const FIXTURES: FixtureSpec[] = [
     body: [240, 640],
   },
   {
+    name: 'llncs-basic',
+    ready: { selector: '.thebibliography', text: 'Emergy-based' },
+    bibFiles: ['refs.bib'],
+    checked: [
+      'Energy Flows',
+      'Ada Lovelace',
+      'Department of Systems',
+      'Marine Science',
+      'Abstract.',
+      'and compare them',
+      'Keywords:',
+      'Introduction',
+      'Estuaries',
+      'the method of Odum',
+      'Later paragraphs',
+      'Study Site',
+      'The estuary is',
+      'Sampling.',
+      'the mouth of',
+      'the open water',
+      'They were kept',
+      'Table 1.',
+      'Source',
+      'Tide',
+      'River',
+      'Theorem 1',
+      'the energy that leaves',
+      'Proof.',
+    ],
+    centred: [
+      'Energy Flows',
+      'Ada Lovelace',
+      'Department of Systems',
+      'Marine Science',
+      'Table 1.',
+    ],
+    headings: ['Introduction', 'Study Site'],
+    body: [225, 660],
+    displayLines: ['Source Flow', 'Tide', '12.5', 'River', '8.1'],
+  },
+  {
+    name: 'amsthm-basic',
+    ready: { selector: '.theorem', text: 'steady' },
+    checked: [
+      'Balance',
+      'Every system',
+      'Definition 1.',
+      'Theorem 1.1',
+      'energy that leaves',
+      'Proof.',
+      'Lemma 1.2.',
+      'Proof of the lemma.',
+      'Remark.',
+      'The text after',
+    ],
+    centred: [],
+    headings: ['Balance'],
+    body: [120, 660],
+  },
+  {
+    // Page 1 is the title page, and report-chapter has the rest.
+    name: 'report-basic',
+    ready: { selector: '.thebibliography', text: 'Odum' },
+    bibFiles: ['refs.bib'],
+    checked: ['Energy Flows', 'Ada Lovelace', '4 November'],
+    centred: ['Energy Flows', 'Ada Lovelace', '4 November'],
+    headings: ['Energy Flows in a Small Estuary', 'Ada Lovelace'],
+    body: [600, 660],
+  },
+  {
+    name: 'report-chapter',
+    ready: { selector: '.chapter', text: 'Introduction' },
+    checked: [
+      'Chapter 1',
+      'Introduction',
+      'Estuaries collect',
+      'uses the method',
+      'Later paragraphs',
+      'Study site',
+      'The estuary is',
+      'Sampling',
+      'We took samples',
+      'Instruments',
+      'Each sample',
+      'Table 1.1:',
+      'Tide',
+      'Balance',
+      'The energy that',
+    ],
+    centred: ['Table 1.1:', 'Tide'],
+    headings: [
+      'Chapter',
+      'Introduction',
+      'Study site',
+      'Sampling',
+      'Instruments',
+      'Balance',
+    ],
+    body: [130, 700],
+    displayLines: ['Source Flow', 'Tide', '12.5', 'River', '8.1'],
+  },
+  {
+    name: 'ieee-journal',
+    ready: { selector: 'ul.thebibliography li', text: 'Odum' },
+    font: TIMES,
+    checked: [
+      'Energy Flows Between',
+      'and the River',
+      'Ada Lovelace',
+      'Abstract',
+      'Index Terms',
+      'Introduction',
+      'Later paragraphs',
+      'Study Site',
+      'The Bay',
+      'The estuary is small',
+      'the mouth',
+      'the marsh',
+      'The two ends',
+      'Instruments',
+      'Results',
+      'The balance of a day',
+      'Each of the terms',
+      'TABLE I',
+      'Flows measured',
+      'Source',
+      'River',
+      'Theorem 1:',
+      'Proof',
+      'The meter is described',
+      'Acknowledgment',
+      'We thank the harbour',
+      'References',
+      'H. T. Odum',
+    ],
+    reads: {
+      Introduction: 'I NTRODUCTION',
+      'Study Site': 'S TUDY S ITE',
+      Results: 'R ESULTS',
+      'Flows measured': 'F LOWS MEASURED',
+      Acknowledgment: 'A CKNOWLEDGMENT',
+      References: 'R EFERENCES',
+    },
+    centred: [
+      'Energy Flows Between',
+      'and the River',
+      'Ada Lovelace',
+      'Introduction',
+      'Study Site',
+      'Results',
+      'TABLE I',
+      'Flows measured',
+      'Source',
+      'River',
+      'Acknowledgment',
+      'References',
+    ],
+    headings: [
+      'I. I NTRODUCTION',
+      'II. S TUDY S ITE',
+      'A. The Bay',
+      'III. R ESULTS',
+      'A PPENDIX A',
+      'T HE M ETER',
+      'A CKNOWLEDGMENT',
+      'R EFERENCES',
+    ],
+    body: [170, 600],
+    displayLines: [
+      'E',
+      'E = T + R + S.',
+      '(1)',
+      'Source',
+      'Flow',
+      'Tide',
+      '12.5',
+      'River',
+      '8.1',
+    ],
+    starts: { STUARIES: 'Estuaries', F: 'Flows' },
+    secondColumn: 306,
+  },
+  {
+    name: 'ieee-conference',
+    ready: { selector: '.ieee-columns', text: 'Harbour Office' },
+    font: TIMES,
+    checked: [
+      'Energy Flows of',
+      'Ada Lovelace',
+      'Grace Hopper',
+      'Department of Tides',
+      'University of the Bay',
+      'Email: ada',
+      'Harbour Office',
+      'Abstract',
+      'Index Terms',
+      'Introduction',
+      'Estuaries collect',
+      'Study Site',
+      'The estuary is small',
+      'Results',
+      'The second column',
+      'Limits',
+    ],
+    reads: { Introduction: 'I NTRODUCTION', Results: 'R ESULTS' },
+    centred: [
+      'Energy Flows of',
+      'Ada Lovelace',
+      'Grace Hopper',
+      'Department of Tides',
+      'University of the Bay',
+      'Email: ada',
+      'Harbour Office',
+      'Introduction',
+      'Results',
+    ],
+    headings: ['I. I NTRODUCTION', 'A. Study Site', 'II. R ESULTS'],
+    body: [180, 700],
+    secondColumn: 300,
+  },
+  {
+    name: 'acm-journal',
+    ready: { selector: '.acm-author', text: 'University of the Bay' },
+    checked: [
+      'Energy Flows Between',
+      'University of the Bay',
+      'We measured the energy',
+      'CCS Concepts:',
+      'Additional Key Words',
+      'ACM Reference Format:',
+      'Ada Lovelace, Charles Babbage, and',
+      'Introduction',
+      'Estuaries collect',
+      'Later paragraphs',
+      'Study Site',
+      'The Bay',
+      'The estuary is small',
+      'the mouth',
+      'the marsh',
+      'The two ends',
+      'Instruments',
+      'Limits',
+      'Results',
+      'The balance of a day',
+      'Each of the terms',
+      'Theorem',
+      'Proof',
+    ],
+    reads: {
+      Introduction: 'INTRODUCTION',
+      'Study Site': 'STUDY SITE',
+      Results: 'RESULTS',
+    },
+    headings: ['INTRODUCTION', 'STUDY SITE', 'The Bay', 'RESULTS'],
+    body: [170, 600],
+    displayLines: ['𝐸 = 𝑇 + 𝑅 + 𝑆.', '(1)'],
+    eqnos: ['(1)'],
+  },
+  {
+    name: 'acm-conference',
+    ready: { selector: '.acm-authors', text: 'Institute of Engines' },
+    checked: [
+      'Energy Flows of',
+      'Measurements of a Year',
+      'Ada Lovelace',
+      'Grace Hopper',
+      'University of the Bay',
+      'London',
+      'Abstract',
+      'We measured the energy',
+      'CCS Concepts',
+      'Applied computing',
+      'Keywords',
+      'ACM Reference Format:',
+      'Introduction',
+      'Estuaries collect',
+      'Later paragraphs',
+      'Study Site',
+      'The estuary is small',
+      'Instruments',
+      'Results',
+      'The second column',
+      'Definition 2.1',
+      'Lemma 2.2',
+      'Table 1:',
+      'Source',
+      'The table is set',
+    ],
+    reads: {
+      Abstract: 'ABSTRACT',
+      'CCS Concepts': 'CCS CONCEPTS',
+      Keywords: 'KEYWORDS',
+      Introduction: 'INTRODUCTION',
+      Results: 'RESULTS',
+    },
+    centred: [
+      'Energy Flows of',
+      'Measurements of a Year',
+      'Ada Lovelace',
+      'Grace Hopper',
+      'University of the Bay',
+      'London',
+      'Table 1:',
+      'Source',
+    ],
+    headings: [
+      'ABSTRACT',
+      'CCS CONCEPTS',
+      'KEYWORDS',
+      'INTRODUCTION',
+      'Study Site',
+      'RESULTS',
+    ],
+    body: [180, 690],
+    displayLines: ['Source', 'Flow', 'Tide', '12.5'],
+    starts: { Applied: '•' },
+    secondColumn: 300,
+  },
+  {
+    name: 'acm-manuscript',
+    ready: { selector: '.acm-author', text: 'University of the Bay' },
+    bibFiles: ['refs.bib'],
+    checked: [
+      'Energy Flows of',
+      'University of the Bay',
+      'We measured the energy',
+      'CCS Concepts:',
+      'Additional Key Words',
+      'Introduction',
+      'Estuaries collect',
+      'Later paragraphs',
+      'Study Site',
+      'The estuary is small',
+      'one rows',
+      'one reads',
+      'Instruments',
+      'Table 1.',
+      'Source',
+      'River',
+      'Acknowledgments',
+      'We thank the harbour',
+      'References',
+      'Mark T. Brown',
+      'Jorge L. Hau',
+      'Howard T. Odum',
+      'Received 20 February',
+    ],
+    reads: {
+      Introduction: 'INTRODUCTION',
+      Acknowledgments: 'ACKNOWLEDGMENTS',
+      References: 'REFERENCES',
+    },
+    centred: ['Table 1.', 'Source', 'River'],
+    headings: ['INTRODUCTION', 'Study Site', 'ACKNOWLEDGMENTS', 'REFERENCES'],
+    body: [150, 600],
+    displayLines: ['Source', 'Flow', 'Tide', '12.5', 'River', '8.1'],
+    starts: { '(1)': 'one', '(2)': 'one' },
+  },
+  {
+    name: 'revtex-article',
+    ready: { selector: '.revtex-authors', text: 'Ada Lovelace' },
+    bibFiles: ['refs.bib'],
+    checked: [
+      'Energy flows of',
+      'Ada Lovelace',
+      'Department of Tides',
+      'Institute of Engines',
+      '(Dated: 28',
+      'We measured the energy',
+      'Introduction',
+      'Estuaries collect',
+      'Later paragraphs',
+      'Study site',
+      'The bay',
+      'The estuary is small',
+      'The two ends',
+      'Instruments',
+      'Two meters',
+      'Limits.',
+      'Results',
+      'The balance of a day',
+      'Each of the terms',
+      'TABLE I.',
+      'Source',
+      'River',
+      'Acknowledgments',
+      'We thank the harbour',
+      'Appendix A:',
+      'The meter is described',
+    ],
+    centred: [
+      'Energy flows of',
+      'Ada Lovelace',
+      'Department of Tides',
+      'Institute of Engines',
+      '(Dated: 28',
+      'Introduction',
+      'Study site',
+      'The bay',
+      'Instruments',
+      'Results',
+      'TABLE I.',
+      'Acknowledgments',
+      'Appendix A:',
+    ],
+    reads: {
+      Introduction: 'INTRODUCTION',
+      'Study site': 'STUDY SITE',
+      Results: 'RESULTS',
+      Acknowledgments: 'ACKNOWLEDGMENTS',
+    },
+    headings: [
+      'I. INTRODUCTION',
+      'II. STUDY SITE',
+      'A. The bay',
+      'Instruments',
+      'III. RESULTS',
+      'ACKNOWLEDGMENTS',
+      'Appendix A: The meter',
+    ],
+    body: [170, 620],
+    displayLines: [
+      'E = T + R + S.',
+      '(1)',
+      'Source',
+      'Flow',
+      'Tide',
+      '12.5',
+      'River',
+      '8.1',
+      '∗ ada@example.org',
+    ],
+    eqnos: ['(1)'],
+    secondColumn: 300,
+    columnsAgain: 560,
+  },
+  {
+    name: 'revtex-letter',
+    ready: { selector: '.revtex-authors', text: 'Ada Lovelace' },
+    checked: [
+      'Energy flows of',
+      'Ada Lovelace',
+      'Department of Tides',
+      'Grace Hopper',
+      '(Dated: 28',
+      'We measured the energy',
+      'Estuaries collect',
+      'Later paragraphs',
+      'Study site.',
+      'Results',
+      'The second column',
+      'We thank the harbour',
+    ],
+    centred: [
+      'Energy flows of',
+      'Ada Lovelace',
+      'Department of Tides',
+      'Grace Hopper',
+      '(Dated: 28',
+      'Results',
+    ],
+    reads: {
+      Results: 'RESULTS',
+    },
+    headings: ['RESULTS'],
+    body: [190, 280],
+    secondColumn: 300,
+  },
+  {
+    name: 'revtex-preprint',
+    ready: { selector: '.revtex-authors', text: 'Ada Lovelace' },
+    checked: [
+      'Energy flows of',
+      'Ada Lovelace and',
+      'Department of Tides',
+      '(Dated: 28',
+      'Abstract',
+      'We measured the energy',
+      'Introduction',
+      'Estuaries collect',
+      'the growth of plants',
+    ],
+    centred: [
+      'Energy flows of',
+      'Ada Lovelace and',
+      'Department of Tides',
+      '(Dated: 28',
+      'Abstract',
+    ],
+    reads: {
+      Introduction: 'INTRODUCTION',
+    },
+    headings: ['I. INTRODUCTION'],
+    body: [250, 600],
+  },
+  {
+    name: 'twocolumn-basic',
+    ready: { selector: '.date', text: '28 December 2026' },
+    checked: [
+      'Tides Drive the Energy',
+      'Ada Lovelace',
+      '28 December 2026',
+      'Abstract',
+      'We measured the energy',
+      'Introduction',
+      'Estuaries collect',
+      'Later paragraphs',
+      'Study site',
+      'the mouth',
+      'the marsh',
+      'The balance of a day',
+      'Each of the terms',
+      'Results',
+      'The second column',
+      'Table 1:',
+      'Source',
+      'Discussion',
+      'The tide brings most',
+    ],
+    centred: [
+      'Tides Drive the Energy',
+      'Ada Lovelace',
+      '28 December 2026',
+      'Table 1:',
+      'Source',
+    ],
+    headings: [
+      'Abstract',
+      'Introduction',
+      'Study site',
+      'Results',
+      'Discussion',
+    ],
+    body: [230, 700],
+    displayLines: [
+      'E = T + R + S.',
+      '(1)',
+      'Source Flow',
+      'Tide',
+      '12.5',
+      'River',
+      '8.1',
+    ],
+    eqnos: ['(1)'],
+    secondColumn: 300,
+  },
+  {
+    name: 'apa7-manuscript',
+    page: 1,
+    ready: { selector: '.apa-title', text: 'Energy Flows' },
+    bibFiles: ['refs.bib'],
+    checked: [
+      'Energy Flows of a Small',
+      'Department of Tides',
+      'Harbour Office',
+      'Author Note',
+      'Ada Lovelace is now',
+      'Correspondence concerning',
+      'email at ada',
+    ],
+    centred: [
+      'Energy Flows of a Small',
+      'Department of Tides',
+      'Harbour Office',
+      'Author Note',
+    ],
+    headings: ['Author Note'],
+    // The author note is part of the title page, which isn't body text.
+    body: [735, 740],
+  },
+  {
+    name: 'apa7-manuscript',
+    page: 2,
+    ready: { selector: '.apa-title', text: 'Energy Flows' },
+    bibFiles: ['refs.bib'],
+    checked: ['Abstract', 'We measured the energy', 'leaves it.', 'Keywords:'],
+    centred: ['Abstract'],
+    headings: ['Abstract'],
+    body: [90, 720],
+  },
+  {
+    name: 'apa7-manuscript',
+    page: 3,
+    ready: { selector: '.apa-title', text: 'Energy Flows' },
+    bibFiles: ['refs.bib'],
+    checked: [
+      'Energy Flows of a Small',
+      'Estuaries collect',
+      'Method',
+      'The first paragraph',
+      'Study Site',
+      'The estuary is small',
+      'Instruments',
+      'Two meters were',
+      'months.',
+      'Limits.',
+      'We looked at',
+      'Weather.',
+      'It was an ordinary',
+      'Table 1',
+      'Flows Measured',
+      'Source',
+      'Tide',
+      'River',
+      'The tide comes',
+      'The river comes',
+    ],
+    centred: ['Energy Flows of a Small', 'Method'],
+    headings: [
+      'Energy Flows of a Small Estuary',
+      'Method',
+      'Study Site',
+      'Instruments',
+    ],
+    body: [75, 720],
+    displayLines: ['Source', 'Flow', 'Tide', '12.5', 'River', '8.1'],
+  },
+  {
+    name: 'apa7-manuscript',
+    page: 4,
+    ready: { selector: '.apa-title', text: 'Energy Flows' },
+    bibFiles: ['refs.bib'],
+    checked: ['References', 'Brown,', 'Hau,', 'Odum,'],
+    centred: ['References'],
+    headings: ['References'],
+    // A line that starts with a volume: 9(1).
+    starts: { '(1),': '9(1),' },
+    body: [90, 720],
+  },
+  {
+    name: 'apa7-manuscript',
+    page: 5,
+    ready: { selector: '.apa-title', text: 'Energy Flows' },
+    bibFiles: ['refs.bib'],
+    checked: ['Appendix', 'The Meters', 'Each meter'],
+    centred: ['Appendix', 'The Meters'],
+    headings: ['Appendix', 'The Meters'],
+    body: [90, 720],
+  },
+  {
+    name: 'apa7-student',
+    ready: { selector: '.apa-title', text: 'Energy Flows' },
+    checked: [
+      'Energy Flows of a Small',
+      'Ada Lovelace',
+      'Department of Tides',
+      'TIDE 101',
+      'Grace Hopper',
+      '28 December 2026',
+    ],
+    centred: [
+      'Energy Flows of a Small',
+      'Ada Lovelace',
+      'Department of Tides',
+      'TIDE 101',
+      'Grace Hopper',
+      '28 December 2026',
+    ],
+    headings: [],
+    body: [735, 740],
+  },
+  {
     name: 'geometry-basic',
     ready: { selector: '.date', text: '28 December 2026' },
     checked: [
@@ -396,6 +1076,8 @@ for (const fixture of FIXTURES) {
   const reference = JSON.parse(
     fs.readFileSync(`fixtures/${fixture.name}/reference-lines.json`, 'utf8')
   ) as { pages: { lines: RefLine[] }[] };
+  const pageNumber = fixture.page ?? 1;
+  reference.pages.splice(0, pageNumber - 1);
   const CHECKED = fixture.checked;
 
   /** Open the app with the fixture's .bib files and source, and wait for it. */
@@ -431,12 +1113,25 @@ for (const fixture of FIXTURES) {
         .locator(fixture.ready.selector)
         .first()
     ).toContainText(fixture.ready.text);
-    return (await (await page
+    const frame = (await (await page
       .locator('latex-preview iframe')
       .elementHandle())!.contentFrame())!;
+    // The page to compare comes first.
+    await frame.evaluate((pages) => {
+      const article = document.querySelector('article')!;
+      while (pages && article.firstElementChild)
+        if (article.firstElementChild.matches('.pagebreak')) {
+          article.firstElementChild.remove();
+          pages--;
+        } else article.firstElementChild.remove();
+    }, pageNumber - 1);
+    return frame;
   }
 
-  test.describe(`print fidelity: ${fixture.name}`, () => {
+  const name = fixture.page
+    ? `${fixture.name}, page ${pageNumber}`
+    : fixture.name;
+  test.describe(`print fidelity: ${name}`, () => {
     test.use({ viewport: { width: 1900, height: 1200 } });
 
     test('every line breaks where pdflatex breaks it', async ({ page }) => {
@@ -452,8 +1147,16 @@ for (const fixture of FIXTURES) {
         // Listing lines are code (codeLines); elsarticle's addresses and
         // the title-page notes sit outside the checked body range.
         for (const para of document.querySelectorAll(
-          'article p:not(.lst-line, .els-addresses p, .footnotes p)'
+          'article p:not(.lst-line, .els-addresses p, .footnotes p, header.maketitle p)'
         )) {
+          // Only page 1 is compared (a fixture's \\newpage ends it).
+          const newPage = document.querySelector('.pagebreak');
+          if (
+            newPage &&
+            newPage.compareDocumentPosition(para) &
+              Node.DOCUMENT_POSITION_FOLLOWING
+          )
+            continue;
           const walker = document.createTreeWalker(para, NodeFilter.SHOW_TEXT, {
             // Labels aren't text; inline math is one box (its fraction
             // denominators are not new lines).
@@ -463,6 +1166,7 @@ for (const fixture of FIXTURES) {
                 : NodeFilter.FILTER_ACCEPT,
           });
           let lastTop: number | null = null;
+          let lastRight = 0;
           let line = '';
           const lines: string[] = [];
           for (let n = walker.nextNode(); n; n = walker.nextNode()) {
@@ -478,13 +1182,19 @@ for (const fixture of FIXTURES) {
                 lines.push(line);
                 line = '';
               }
+              // A run-in heading's margin stands for a space.
+              else if (i === 0 && line && rect.left > lastRight + 2)
+                line += ' ';
               line += text[i];
               lastTop = rect.top;
+              lastRight = rect.right;
             }
           }
           lines.push(line);
           for (const l of lines) {
-            const first = l.trim().split(/\s+/)[0];
+            const words = l.trim().split(/\s+/);
+            // A run-in heading's number, like the reference's.
+            const first = words.find((w) => !/^\d+(\.\d+)+$/.test(w));
             if (first) starts.push(first);
           }
         }
@@ -493,23 +1203,35 @@ for (const fixture of FIXTURES) {
 
       const norm = (w: string) => w.replace(/[^\p{L}\p{N}]/gu, '');
       const isLabelOrNumber = (w: string) =>
-        /^(\d+(\.\d+)*\.?|\[\d+\]|\x88|•)$/.test(w);
+        /^(\d+(\.\d+)*\.?|\[\d+\]|\x88|•|–)$/.test(w);
       const headings = new Set(fixture.headings);
       const [top, bottom] = fixture.body;
       // poppler splits a line at font changes: merge fragments on one baseline.
       const merged: RefLine[] = [];
       const display = new Set(fixture.displayLines ?? []);
       const code = (fixture.codeLines ?? []).map((c) => c.start);
+      const column = (l: RefLine) =>
+        Number(l.xMin >= (fixture.secondColumn ?? Infinity));
+      const part = (l: RefLine) =>
+        Number(l.yMin >= (fixture.columnsAgain ?? Infinity));
       for (const l of reference.pages[0].lines.filter(
         (x) => !display.has(x.text) && !code.some((c) => x.text.startsWith(c))
       )) {
-        const same = merged.find((m) => Math.abs(m.yMin - l.yMin) < 2);
+        const same = merged.find(
+          (m) => Math.abs(m.yMin - l.yMin) < 2 && column(m) === column(l)
+        );
         if (same) {
           if (l.xMin < same.xMin)
             Object.assign(same, { ...l, text: `${l.text} ${same.text}` });
           else same.text = `${same.text} ${l.text}`;
         } else merged.push({ ...l });
       }
+      // One column after the other, as the text runs.
+      if (fixture.secondColumn !== undefined)
+        merged.sort(
+          (a, b) =>
+            part(a) - part(b) || column(a) - column(b) || a.yMin - b.yMin
+        );
       const inAlgorithm = (l: RefLine) =>
         (fixture.algBodies ?? []).some(([a, b]) => l.yMin > a && l.yMin < b);
       const expected = merged
@@ -520,7 +1242,8 @@ for (const fixture of FIXTURES) {
           return words.length > 0 && !headings.has(words.join(' '));
         })
         .map((l) => l.text.split(' ').find((w) => !isLabelOrNumber(w)))
-        .filter((w): w is string => !!w);
+        .filter((w): w is string => !!w)
+        .map((w) => fixture.starts?.[w] ?? w);
       expect(ours.map(norm)).toEqual(expected.map(norm));
     });
 
@@ -568,18 +1291,28 @@ for (const fixture of FIXTURES) {
               const range = document.createRange();
               range.setStart(n, i);
               range.setEnd(n, i + 1);
-              const rect = range.getClientRects()[0];
-              const fs = parseFloat(
-                getComputedStyle(n.parentElement!).fontSize
-              );
-              // Inline content box = ascent + descent = 1em (font metric overrides).
+              const { left } = range.getClientRects()[0];
+              // The baseline exactly: an empty inline-block stands on it. (A
+              // glyph's rect is rounded to whole pixels, up to 1pt off.) It
+              // must stay on the word's line, not end the one before.
+              const word = document.createElement('span');
+              word.style.whiteSpace = 'nowrap';
+              const end = n.textContent!.slice(i).search(/\s/);
+              range.setEnd(n, end < 0 ? n.textContent!.length : i + end);
+              range.surroundContents(word);
+              const probe = document.createElement('span');
+              probe.style.cssText = 'display:inline-block;width:0;height:0';
+              word.prepend(probe);
+              const { bottom } = probe.getBoundingClientRect();
+              probe.remove();
+              word.replaceWith(...word.childNodes);
               found = {
-                x: ((rect.left - pageBox.left) / zoom) * PX_TO_PT,
-                baseline:
-                  ((rect.top - pageBox.top) / zoom + 0.806 * fs) * PX_TO_PT,
+                x: ((left - pageBox.left) / zoom) * PX_TO_PT,
+                baseline: ((bottom - pageBox.top) / zoom) * PX_TO_PT,
               };
               break;
             }
+            document.querySelector('article')!.normalize();
             out[needle] = found;
           }
           return out;
@@ -587,13 +1320,13 @@ for (const fixture of FIXTURES) {
 
         const lines = reference.pages[0].lines;
         const rows = group.needles.map((needle) => {
-          const { line, x } = locate(lines, needle);
+          const { line, x } = locate(lines, fixture.reads?.[needle] ?? needle);
           const ours = measured[needle];
           expect(ours, `"${needle}" not found in the preview`).not.toBeNull();
           return {
             needle,
             dx: ours!.x - x,
-            dy: ours!.baseline - refBaseline(line),
+            dy: ours!.baseline - refBaseline(line, fixture.font),
           };
         });
         console.log(

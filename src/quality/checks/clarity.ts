@@ -9,6 +9,7 @@ import type { ModelCheck } from '../model-checks.ts';
 export const clarity: ModelCheck = {
   id: 'clarity',
   name: 'Clarity',
+  about: 'Sentences a reader has to read twice',
   instructions: `You check one paragraph of an academic text for sentences a careful reader has to read twice: an ambiguous “this” or “it”, a sentence that says two things at once, a noun pile, a dangling modifier, a grammatical slip that changes or hides the meaning.
 
 - Leave correct sentences alone, however you would have written them. Matters of taste are not findings.

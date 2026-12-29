@@ -1,0 +1,179 @@
+/* CVs, bios and biosketch text (ADR 0062). */
+:host .cv {
+  width: min(34rem, calc(100vw - 2rem));
+  max-height: calc(100vh - 4rem);
+  margin: auto;
+  padding: 1.25rem;
+  overflow-y: auto;
+  border: 1px solid var(--boba-border);
+  border-radius: 0.5rem;
+  background: var(--boba-bg);
+  color: var(--boba-text);
+  font-size: 0.875rem;
+}
+
+:host .cv::backdrop {
+  background: rgb(0 0 0 / 0.4);
+}
+
+:host .cv-head,
+:host .cv-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+:host .cv-title {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+:host .cv-subtitle {
+  margin: 1rem 0 0.25rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--boba-border);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+:host .cv p {
+  margin: 0.25rem 0 0.5rem;
+}
+
+:host .cv .cv-note {
+  color: var(--boba-text-muted);
+  font-size: 0.8125rem;
+}
+
+:host .cv label {
+  display: block;
+  margin-top: 0.5rem;
+}
+
+:host .cv :is(input, textarea, select) {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 0.125rem;
+  padding: 0.375rem 0.5rem;
+  border: 1px solid var(--boba-border);
+  border-radius: 0.375rem;
+  background: var(--boba-bg);
+  color: var(--boba-text);
+  font: inherit;
+}
+
+:host .cv textarea {
+  resize: vertical;
+}
+
+:host .cv-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0 0.75rem;
+}
+
+:host .cv-more {
+  margin-top: 0.75rem;
+}
+
+:host .cv-more > summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+
+:host .cv-works {
+  max-height: 14rem;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+:host .cv .cv-works label {
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+  margin-top: 0.25rem;
+}
+
+:host .cv .cv-works input {
+  width: auto;
+}
+
+:host .cv button {
+  padding: 0.375rem 0.875rem;
+  border: 1px solid var(--boba-border);
+  border-radius: 0.375rem;
+  background: var(--boba-surface);
+  color: var(--boba-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+:host .cv button.primary {
+  border-color: var(--boba-primary);
+  background: var(--boba-primary);
+  color: var(--boba-bg);
+  font-weight: 600;
+}
+
+:host .cv :is(button, input, textarea, select):focus-visible {
+  outline: 2px solid var(--boba-accent);
+  outline-offset: 2px;
+}
+
+:host .cv-actions {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+:host .cv-status {
+  font-weight: 600;
+}
+
+:host .cv-status:empty {
+  display: none;
+}
+
+:host .cv-panel {
+  padding: 0.75rem;
+  font-size: 0.8rem;
+}
+
+:host .cv-panel-title {
+  margin: 0;
+  color: var(--boba-text-muted);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+:host .cv-panel-note {
+  margin: 0.375rem 0;
+  color: var(--boba-text-muted);
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+:host .cv-open {
+  padding: 0.125rem 0.5rem;
+  border: 1px solid var(--boba-border);
+  border-radius: 0.25rem;
+  background: var(--boba-bg);
+  color: var(--boba-text);
+  font: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+:host .cv-open:focus-visible {
+  outline: 2px solid var(--boba-accent);
+  outline-offset: 1px;
+}

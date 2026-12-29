@@ -1,0 +1,408 @@
+/*
+ * acmart.cls (ACM's journals and conferences, ADR 0077). Skips are acmart.cls
+ * 2.03's and amsart.cls's, in parts of \baselineskip. Linux Libertine's
+ * descenders are .236em deep, and its ascenders .694em tall, for the boxes
+ * TeX sets one under the other without \baselineskip.
+ */
+
+.latex-document.acm {
+  /* \medskipamount and \bigskipamount */
+  --medskip: calc(0.35 * var(--lh-normalsize));
+  --bigskip: calc(0.7 * var(--lh-normalsize));
+  --displayskip: var(--medskip);
+  --jot: calc(0.25 * var(--lh-normalsize));
+  --tabcolsep: calc(5 * var(--pt));
+  --abovecaptionskip: calc(12 * var(--pt));
+  --intextsep: calc(12 * var(--pt));
+  /* Glyphs at their own widths, as in ieee.css. */
+  text-rendering: geometricPrecision;
+}
+
+/*
+ * A space of .25em shrinks to .167em, and microtype gives the letters 2%
+ * more: the space lines are filled from.
+ */
+.latex-document.acm p {
+  word-spacing: -0.06em;
+}
+
+.latex-document.acm .sc {
+  font-family: inherit;
+  font-variant-caps: small-caps;
+}
+
+.latex-document.acm .sf {
+  font-family: 'Biolinum', sans-serif;
+}
+
+.latex-document.acm :is(.tt, code.verb, pre) {
+  font-family: 'Inconsolata', monospace;
+}
+
+/* \urlstyle{rm} */
+.latex-document.acm .url {
+  font-family: inherit;
+}
+
+.latex-document.acm math,
+.latex-document.acm .qed {
+  font-family: 'Libertinus Math', math;
+}
+
+.latex-document.acm a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* ------------------------------------------------------------ title page */
+
+/* The title's box is as tall as its letters: \topskip has no part in it. */
+.latex-document .acm-title {
+  --bfs: var(--fs-LARGE);
+  --blh: var(--lh-LARGE);
+  margin-top: calc(
+    0.694 * var(--bfs) - var(--blh) + var(--b) - var(--first-line-offset)
+  );
+  font-family: 'Biolinum', sans-serif;
+  font-weight: bold;
+}
+
+/* A manuscript's page starts higher (printedPage), its \topskip being 10pt. */
+.latex-document.acm.manuscript .acm-title {
+  margin-top: calc(
+    0.694 * var(--bfs) - var(--blh) + var(--b) + var(--lh) - 10 * var(--pt)
+  );
+}
+
+.latex-document.acm.journal > header.maketitle {
+  text-align: left;
+}
+
+.latex-document.acm header.maketitle {
+  --title-font: var(--fs-LARGE);
+}
+
+.latex-document .acm-subtitle {
+  font-family: 'Biolinum', sans-serif;
+}
+
+/* \bigskip and \medskip between two boxes, with no line between them. */
+.latex-document .acm-authors {
+  --above: calc(0.236 * var(--title-font) + var(--bigskip) + var(--medskip));
+  display: flow-root;
+}
+
+.latex-document .acm-authors.level {
+  --above: calc(var(--bigskip) + var(--medskip));
+}
+
+.latex-document .acm-author {
+  --name: var(--fs-large);
+  --bfs: var(--fs-small);
+  --blh: var(--lh-large);
+}
+
+.latex-document .acm-author:first-child {
+  --before: calc(var(--above) + 0.657 * var(--name) - var(--blh));
+}
+
+.latex-document .acm-author .acm-name {
+  font-family: 'Biolinum', sans-serif;
+  font-size: var(--name);
+  line-height: 0;
+}
+
+/* A manuscript's are larger. */
+.latex-document.acm.manuscript .acm-author {
+  --name: var(--fs-Large);
+  --bfs: var(--fs-normalsize);
+  --blh: var(--lh-Large);
+}
+
+/* The skip after the authors, from the depth of their last line. */
+.latex-document.acm.journal > header.maketitle + * {
+  --prev-after: calc(var(--medskip) + 2.5 * var(--pt));
+}
+
+.latex-document.acm.manuscript > header.maketitle + * {
+  --prev-after: calc(var(--medskip) + 3 * var(--pt));
+}
+
+.latex-document.acm.journal .abstract p:first-child {
+  text-indent: 0;
+}
+
+.latex-document.acm.journal .abstract {
+  margin-top: var(--prev-after);
+}
+
+.latex-document.acm :is(.acm-topmatter, .acm-reference, .acm-received) {
+  --bfs: var(--fs-small);
+  --blh: var(--lh-small);
+  text-indent: 0;
+}
+
+.latex-document.acm .acm-topmatter {
+  --before: var(--medskip);
+}
+
+/* The heading after it all has no skip of its own (\@afterheading). */
+.latex-document.acm .acm-last + * {
+  --before: 0pt !important;
+  --prev-after: var(--bigskip) !important;
+}
+
+.latex-document.acm .acm-received {
+  --before: var(--bigskip);
+}
+
+.latex-document .acm-bullet {
+  word-spacing: normal;
+}
+
+/* newtxmath's arrow is wider. */
+.latex-document .acm-arrow {
+  margin-right: 0.112em;
+  font-family: 'Libertinus Math', math;
+}
+
+/* ------------------------------------------------------- a conference's */
+
+.latex-document.acm.conference .acm-title {
+  --bfs: var(--fs-Huge);
+  --blh: var(--lh-Huge);
+}
+
+.latex-document.acm.conference header.maketitle {
+  --title-font: var(--fs-Huge);
+  text-align: center;
+}
+
+/* Its line is the title's. */
+.latex-document.acm.conference .acm-subtitle {
+  --bfs: var(--fs-LARGE);
+  --blh: var(--lh-Huge);
+}
+
+.latex-document.acm.conference header.maketitle:has(.acm-subtitle) {
+  --title-font: var(--fs-LARGE);
+}
+
+/* Boxes \author@bx@wd wide, 1pc apart, in rows 1pc apart. */
+.latex-document.acm.conference .acm-authors {
+  --columns: 3;
+  --gap: calc(12 * var(--pt));
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--gap);
+  margin-top: var(--above);
+  /* \leavevmode's \parindent and \hspace*{-1em}. */
+  margin-left: calc(var(--parindent) - var(--fs));
+}
+
+.latex-document.acm.conference .groups-1 {
+  --columns: 1;
+}
+
+.latex-document.acm.conference :is(.groups-2, .groups-4) {
+  --columns: 2;
+}
+
+.latex-document .acm-box {
+  width: calc((var(--text-width) - var(--gap)) / var(--columns) - var(--gap));
+}
+
+.latex-document.acm.conference .acm-authors .acm-name {
+  --bfs: var(--fs-LARGE);
+  --blh: var(--lh-LARGE);
+}
+
+.latex-document.acm.conference .acm-authors .acm-name:first-child {
+  --before: calc(0.694 * var(--bfs) - var(--blh));
+  --prev-after: var(--before);
+}
+
+.latex-document .acm-affiliation {
+  --bfs: var(--fs-large);
+  --blh: var(--lh-large);
+}
+
+.latex-document.acm.twocolumn > header.maketitle {
+  --title-after: calc(var(--bigskip) + 0.236 * var(--fs-large));
+}
+
+/* ------------------------------------------------------------ headings */
+
+.latex-document.acm h2,
+.latex-document.acm h3 {
+  --bfs: var(--fs);
+  --blh: var(--lh);
+  --before: calc(0.75 * var(--lh-normalsize));
+  font-family: 'Biolinum', sans-serif;
+}
+
+.latex-document.acm h2 {
+  text-transform: uppercase;
+}
+
+.latex-document.acm.conference :is(h2, h3) {
+  --bfs: var(--fs-Large);
+  --blh: var(--lh-Large);
+  font-family: var(--rm-family), serif;
+}
+
+.latex-document.acm :is(h2, h3) + * {
+  --prev-after: calc(0.25 * var(--lh-normalsize));
+}
+
+.latex-document.acm .secnum {
+  margin-right: 1em;
+}
+
+.latex-document.acm p.runin {
+  --before: calc(0.5 * var(--lh-normalsize));
+}
+
+.latex-document.acm p.runin:has(> .paragraph) {
+  text-indent: var(--parindent);
+}
+
+/* A space of 3.5pt after it. */
+.latex-document.acm .runin-heading {
+  margin-right: calc(3.5 * var(--pt));
+  font-weight: normal;
+  font-style: italic;
+}
+
+.latex-document.acm .runin-heading.subsubsection {
+  font-family: 'Biolinum', sans-serif;
+}
+
+/* microtype lets a line's last ")" stick out by a fifth of its width. */
+.latex-document.acm .eqno {
+  margin-right: -0.0596em;
+}
+
+/* ------------------------------------------------------------ lists */
+
+/* newtxmath's \bullet is wider than Libertine's. */
+.latex-document.acm ul.itemize > li > p > .item-label {
+  letter-spacing: 0.144em;
+}
+
+/* .5\labelsep and \@ACM@labelwidth (6.5pt). */
+.latex-document.acm :is(ul, ol) :is(ul, ol) {
+  --lm: calc(8.5 * var(--pt));
+}
+
+/* ------------------------------------------------------------ floats */
+
+.latex-document.acm.journal .caption {
+  --bfs: var(--fs-small);
+  --blh: var(--lh-small);
+  font-family: 'Biolinum', sans-serif;
+}
+
+.latex-document.acm.conference .caption {
+  font-weight: bold;
+}
+
+/* One line at its own width, not a justified paragraph's. */
+.latex-document.acm .caption {
+  word-spacing: normal;
+}
+
+.latex-document.acm .caption-label {
+  margin-right: 0;
+}
+
+/* The space after its full stop is a sentence's (\sfcode). */
+.latex-document.acm.journal .caption-label {
+  margin-right: 0.25em;
+}
+
+/*
+ * caption.sty: a caption's lines have a strut, .7 and .3 of their height
+ * over and under the baseline. A table's is over it (position=top), with
+ * \abovecaptionskip between them.
+ */
+.latex-document.acm :is(.float, .float > .centering) > .caption:first-child {
+  --before: calc(-0.3 * var(--blh));
+  --prev-after: var(--before);
+}
+
+.latex-document.acm .caption + .tabular,
+.latex-document.acm .caption + .centering > .tabular:first-child {
+  --caption-lh: var(--lh-normalsize);
+  --before: calc(var(--abovecaptionskip) + 0.3 * var(--caption-lh));
+}
+
+.latex-document.acm.journal .caption + .tabular,
+.latex-document.acm.journal .caption + .centering > .tabular:first-child {
+  --caption-lh: var(--lh-small);
+}
+
+/* The class centres what is in a float (\@floatboxreset). */
+.latex-document.acm .float {
+  --before: calc(var(--intextsep) + 0.236em);
+  text-align: center;
+}
+
+.latex-document.acm .theorem + .float {
+  --before: calc(var(--intextsep) + 0.236em + 0.5 * var(--lh));
+}
+
+.latex-document.acm .float + * {
+  --prev-after: calc(var(--intextsep) - 0.236em);
+}
+
+/* setspace.sty: floats and footnotes are single-spaced. */
+.latex-document.acm.manuscript .float {
+  --lh-normalsize: calc(11 * var(--pt));
+  --lh-small: calc(10 * var(--pt));
+  --lh: var(--lh-normalsize);
+}
+
+.latex-document.acm.manuscript section.footnotes {
+  --lh: calc(8 * var(--pt));
+}
+
+/* ------------------------------------------------------------ theorems */
+
+.latex-document.acm .theorem:not(.proof-skip) {
+  --before: calc(0.5 * var(--lh));
+}
+
+.latex-document.acm .theorem:not(.proof-skip) + * {
+  --prev-after: calc(0.5 * var(--lh));
+}
+
+.latex-document.acm .theorem > p:first-child {
+  text-indent: var(--parindent);
+}
+
+.latex-document.acm .theorem-head {
+  margin-right: 0.5em;
+}
+
+/* ------------------------------------------------------------ back matter */
+
+.latex-document.acm ul.thebibliography {
+  --fs: var(--fs-footnotesize);
+  --lh: var(--lh-footnotesize);
+  font-size: var(--fs);
+}
+
+/* Digits are .465em wide, and brackets .298em. */
+.latex-document.acm ul.thebibliography[class*='labels-'] {
+  --lm: calc(var(--label-chars) * 0.465em + 0.596em + var(--labelsep));
+}
+
+.latex-document.acm section.footnotes {
+  font-family: var(--rm-family), serif;
+}
+
+.latex-document.acm section.footnotes .thanks + p:not(.thanks) {
+  --before: calc(0.6 * var(--lh));
+}

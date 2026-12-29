@@ -1,5 +1,8 @@
 import { imageInfo } from '../images/header.ts';
-import { analyzeDocument } from '../latex/document/structure.ts';
+import {
+  analyzeDocument,
+  packageOptions,
+} from '../latex/document/structure.ts';
 import { keyText } from '../latex/ast/to-latex.ts';
 import { parse } from '../latex/parser/parser.ts';
 import { walk } from '../render/bibliography.ts';
@@ -62,7 +65,7 @@ export function checkPack(pack: SubmissionPack, input: PackInput): Finding[] {
       'style',
       loaded!.length
         ? `The document loads ${loaded![0]}, an earlier style. ${pack.name} needs \\usepackage{${style.package}}.`
-        : `${pack.name} needs its own style file: add \\usepackage{${style.package}} and put ${style.package}.sty beside the .tex. This app can’t lay it out, so the preview will still look like article.`
+        : `${pack.name} needs its own style file: add \\usepackage${style.hides ? `[${style.hides}]` : ''}{${style.package}} and put ${style.package}.sty beside the .tex.${style.shown ? '' : ' This app can’t lay it out, so the preview will still look like article.'}`
     );
 
   if (pack.abstract) {
@@ -87,8 +90,12 @@ export function checkPack(pack: SubmissionPack, input: PackInput): Finding[] {
     const { max } = pack.keywords;
     const n = front.keywords?.length ?? 0;
     if (!n)
-      add('warning', 'keywords', `There are no keywords. Give up to ${max}.`);
-    else if (n > max)
+      add(
+        'warning',
+        'keywords',
+        `There are no keywords. Give ${max ? `up to ${max}` : 'a few'}.`
+      );
+    else if (max && n > max)
       add(
         'warning',
         'keywords',
@@ -136,7 +143,13 @@ export function checkPack(pack: SubmissionPack, input: PackInput): Finding[] {
       ...anonymityFindings(
         input.source,
         style && {
-          hides: loaded!.includes(style.package),
+          hides:
+            loaded!.includes(style.package) &&
+            (!style.hides ||
+              !!packageOptions(
+                parse(input.source).root.children,
+                style.package
+              )?.includes(style.hides)),
           reveals: style.reveals ?? [],
         }
       )

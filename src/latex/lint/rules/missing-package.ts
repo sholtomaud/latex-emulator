@@ -17,6 +17,7 @@ import { walkAll } from '../walk.ts';
  *   \tfrac, \binom, \operatorname (amsopn.sty, which amsmath loads)
  * - amsfonts.sty (amssymb.sty loads it): \mathbb, \mathfrak
  * - algpseudocode.sty: algorithmic; algorithm.sty: algorithm
+ * - amsthm.sty: \theoremstyle
  * - natbib.sty: \citep, \citet and the rest of its author–year commands;
  *   elsarticle.cls loads it (\RequirePackage{natbib})
  * - hyperref.sty: \href; url.sty or hyperref.sty: \url
@@ -52,10 +53,12 @@ const NEEDS: Record<string, readonly string[]> = {
   tfrac: ['amsmath'],
   binom: ['amsmath'],
   operatorname: ['amsmath'],
+  numberwithin: ['amsmath'],
   mathbb: ['amssymb', 'amsfonts'],
   mathfrak: ['amssymb', 'amsfonts'],
   algorithmic: ['algpseudocode'],
   algorithm: ['algorithm'],
+  theoremstyle: ['amsthm'],
   citep: ['natbib'],
   citet: ['natbib'],
   citealt: ['natbib'],

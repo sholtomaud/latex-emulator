@@ -75,6 +75,7 @@
       <ul class="version-list"></ul>
       <datalist id="version-status-options"></datalist>
     </section>
+    <provenance-dialog></provenance-dialog>
     <ai-use-panel></ai-use-panel>
   </div>
   <div
@@ -129,6 +130,7 @@
         </div>
       </form>
       <literature-search></literature-search>
+      <cited-links></cited-links>
       <details class="zotero">
         <summary>Zotero</summary>
         <form class="zotero-settings" aria-label="Zotero settings">
@@ -208,6 +210,18 @@
   </div>
   <div
     class="side-view"
+    id="side-view-career"
+    role="tabpanel"
+    data-view="career"
+    aria-label="Career"
+    hidden
+  >
+    <submissions-panel></submissions-panel>
+    <cv-dialog></cv-dialog>
+    <outreach-dialog></outreach-dialog>
+  </div>
+  <div
+    class="side-view"
     id="side-view-assistant"
     role="tabpanel"
     data-view="assistant"
@@ -277,6 +291,9 @@
         </button>
         <button type="button" class="icon-button version-preprint">
           <span aria-hidden="true">⎙</span>
+        </button>
+        <button type="button" class="icon-button version-proof">
+          <span aria-hidden="true">◷</span>
         </button>
         <button type="button" class="icon-button version-ai-use">
           <span aria-hidden="true">✦</span>

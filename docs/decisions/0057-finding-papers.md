@@ -37,6 +37,11 @@ backend, so whatever is searched must answer a web page directly.
   complete than an index's. Only a paper without a DOI is made from the
   index's record, and the app says to check it. It goes to the document's
   first `.bib` file in the library.
+- **Zotero too** (`items/add`, ADR 0024 §8), while "Add papers to Zotero" is
+  ticked: it is once the plugin is connected, until the author says
+  otherwise. Zotero gets the library entry's details and the index's
+  abstract, and an item with the same DOI isn't added twice. If Zotero
+  refuses, the paper stays in the library and can be sent again.
 - **CSP:** `connect-src` gains `https://api.openalex.org` and
   `https://api.semanticscholar.org`.
 - A retracted work (OpenAlex's flag) is marked and put last.
@@ -62,10 +67,12 @@ author now and for the assistant later (`src/literature/recall/`).
   `latex-emulator-literature`. Backups leave it out, since it can be made
   again. A record whose entry has left the library, or is now another work,
   is never recalled, and the next run deletes it.
-- **For the assistant:** `recall-tool.ts` has the tool, `recall_papers`. It
-  is offered once the command layer (#92) has landed. Its passages would
-  then go to the chat's provider, so that step needs its own note in
-  `docs/outbound/`.
+- **For the assistant, the reviewer and agents:** the command
+  `recall_papers` (ADR 0053) gives the passages that bear on a claim, with
+  the key to cite and the page. It takes permission to read the library, as
+  `get_fulltext` does, so an outside agent has it only if the author lets
+  it read. Embedding hosts don't have it. The passages then go to the
+  model's provider (`docs/outbound/paper-index.md`).
 
 ## Consequences
 

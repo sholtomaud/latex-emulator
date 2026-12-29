@@ -1,5 +1,5 @@
 import type { ArticleGeometry, SizeName } from '../latex/classes/article.ts';
-import { toBp } from '../latex/classes/article.ts';
+import { columnWidth, toBp } from '../latex/classes/article.ts';
 import { formatToday } from './typeset-text.ts';
 import { stampHeading } from '../workspace/versions.ts';
 
@@ -62,6 +62,28 @@ export const FONT_FACES: FontFace[] = [
     weight: 700,
     style: 'italic',
     tie: 414,
+  },
+  // cmr9: what TeX sets 9pt text in, wider than cmr10.
+  {
+    file: 'lmroman9-regular',
+    family: 'LM Roman 9',
+    weight: 400,
+    style: 'normal',
+    tie: 343,
+  },
+  {
+    file: 'lmroman9-italic',
+    family: 'LM Roman 9',
+    weight: 400,
+    style: 'italic',
+    tie: 367,
+  },
+  {
+    file: 'lmroman9-bold',
+    family: 'LM Roman 9',
+    weight: 700,
+    style: 'normal',
+    tie: 394,
   },
   {
     file: 'lmroman12-regular',
@@ -133,6 +155,54 @@ export const FONT_FACES: FontFace[] = [
   },
 ];
 
+/** The URW Times that TeX's ptm is, for classes set in Times. */
+const TERMES = (['regular', 'italic', 'bold', 'bolditalic'] as const).map(
+  (cut): FontFace => ({
+    file: `termes-${cut}`,
+    family: 'Termes',
+    weight: cut.startsWith('bold') ? 700 : 400,
+    style: cut.endsWith('italic') ? 'italic' : 'normal',
+    tie: 250,
+  })
+);
+FONT_FACES.push(...TERMES, {
+  file: 'termescaps-regular',
+  family: 'Termes Caps',
+  weight: 400,
+  style: 'normal',
+  tie: 250,
+});
+
+/** Linux Libertine and the fonts that go with it, for ACM's papers. */
+FONT_FACES.push(
+  ...(['regular', 'italic', 'bold', 'bolditalic'] as const).map(
+    (cut): FontFace => ({
+      file: `libertine-${cut}`,
+      family: 'Libertine',
+      weight: cut.startsWith('bold') ? 700 : 400,
+      style: cut.endsWith('italic') ? 'italic' : 'normal',
+    })
+  ),
+  ...(['regular', 'italic', 'bold'] as const).map((cut): FontFace => ({
+    file: `biolinum-${cut}`,
+    family: 'Biolinum',
+    weight: cut === 'bold' ? 700 : 400,
+    style: cut === 'italic' ? 'italic' : 'normal',
+  })),
+  {
+    file: 'inconsolata-regular',
+    family: 'Inconsolata',
+    weight: 400,
+    style: 'normal',
+  },
+  {
+    file: 'libertinus-math',
+    family: 'Libertinus Math',
+    weight: 400,
+    style: 'normal',
+  }
+);
+
 /** @font-face rules; `urls` maps a face's `file` to its served URL. */
 export function fontFaceCss(urls: Record<string, string>): string {
   const face = (f: FontFace, extra: string, url: string, format: string) =>
@@ -164,7 +234,8 @@ const ABOVE_DISPLAY: Record<number, number> = { 10: 10, 11: 11, 12: 12 };
  * Custom properties and @page rules derived from the class geometry. The
  * static rules in styles/document/*.css consume these variables.
  */
-export function geometryCss(g: ArticleGeometry): string {
+export function geometryCss(geometry: ArticleGeometry): string {
+  const g = printedPage(geometry);
   const ex = EX * g.fontSize;
   const em = g.em;
   const { list } = g;
@@ -182,20 +253,29 @@ export function geometryCss(g: ArticleGeometry): string {
     (g.baselineskip - g.fontSize) / 2 + FONT_ASCENT * g.fontSize;
 
   const vars = [
+    // One TeX point, for lengths in the classes' own style sheets.
+    `  --pt: ${pt(1)};`,
     `  --paper-width: ${pt(g.paperWidth)};`,
     `  --paper-height: ${pt(g.paperHeight)};`,
     `  --text-left: ${pt(g.textLeft)};`,
     `  --text-top: ${pt(g.textTop)};`,
     `  --text-width: ${pt(g.textWidth)};`,
     `  --text-height: ${pt(g.textHeight)};`,
+    ...(g.columnSep === undefined
+      ? []
+      : [
+          `  --columnsep: ${pt(g.columnSep)};`,
+          `  --columnwidth: ${pt(columnWidth(g))};`,
+          `  --topskip: ${pt(g.topskip)};`,
+        ]),
     `  --fs: ${pt(g.fontSize)};`,
     `  --lh: ${pt(g.baselineskip)};`,
     `  --parindent: ${pt(g.parindent)};`,
     // Blocks add their own leading above the first baseline (see base.css), so
     // shift the text block up by \baselineskip − \topskip.
-    `  --first-line-offset: ${pt(g.topskip - g.baselineskip)};`,
+    `  --first-line-offset: ${pt(g.columnSep === undefined ? g.topskip - g.baselineskip : 0)};`,
     sizeVars,
-    `  --rm-family: '${g.options.size === 12 ? 'LM Roman 12' : 'LM Roman 10'}';`,
+    `  --rm-family: '${g.family ?? (g.options.size === 12 ? 'LM Roman 12' : 'LM Roman 10')}';`,
     `  --section-before: ${pt(3.5 * ex)};`,
     `  --section-after: ${pt(2.3 * ex)};`,
     `  --subsection-before: ${pt(3.25 * ex)};`,
@@ -262,6 +342,30 @@ export function geometryCss(g: ArticleGeometry): string {
 ${folio}}`;
 }
 
+/**
+ * The page as it is printed. The last line of a column needs its line box's
+ * space below the baseline too, or it goes to the next column, where TeX has
+ * room for it: two-column pages are that much taller, and what is in their
+ * foot stays where it was. So are double-spaced pages, which would lose a
+ * line each: and their text starts higher, so that the first line of every
+ * page, not only the first, is \topskip down.
+ */
+export function printedPage(g: ArticleGeometry): ArticleGeometry {
+  const doubleSpaced = g.baselineskip >= 1.5 * g.fontSize;
+  if (g.columnSep === undefined && !doubleSpaced) return g;
+  const above = doubleSpaced ? g.baselineskip - g.topskip : 0;
+  const below = (g.baselineskip - g.fontSize) / 2 + FONT_DESCENT * g.fontSize;
+  const more = below + 0.3;
+  return {
+    ...g,
+    topskip: g.topskip + above,
+    textTop: g.textTop - above,
+    headsep: g.headsep - above,
+    textHeight: g.textHeight + above + more,
+    footskip: g.footskip - more,
+  };
+}
+
 /** Stamp printed on preprints (see Workspace.preprintOf). */
 export interface PreprintStampInput {
   version: string;
@@ -270,6 +374,9 @@ export interface PreprintStampInput {
   sha256: string;
   /** Heads the stamp instead of "Preprint" (e.g. "Submitted"). */
   label?: string;
+  /** On a second line: its DOI, and when it was timestamped (ADR 0060). */
+  doi?: string;
+  timestampedAt?: number;
 }
 
 /**
@@ -280,12 +387,13 @@ export interface PreprintStampInput {
 export const PREPRINT_FONTS = ["8pt 'LM Mono 10'", "72pt 'LM Roman 17'"];
 
 /** A CSS string literal; quotes, backslashes and newlines escaped. */
-const cssString = (s: string) =>
+export const cssString = (s: string) =>
   `"${s.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, '\\A ')}"`;
 
 /**
  * Footer stamp for preprints: version and date bottom-left, short SHA-256
- * bottom-right, on the page number's baseline in \footnotesize. App-level
+ * bottom-right, on the page number's baseline in \footnotesize, with the
+ * DOI and the timestamp under them when there are any. App-level
  * only; the document's LaTeX is not changed (AGENTS.md §14 rule).
  */
 export function preprintCss(
@@ -302,9 +410,13 @@ export function preprintCss(
     font-family: ${family};
     font-size: ${pt(fontSize)};
     line-height: ${pt(baselineskip)};
-    white-space: nowrap;`;
-  const left = `${stampHeading(stamp.label)} · v${stamp.version} · ${formatToday(new Date(stamp.date))}`;
-  const right = `SHA-256 ${stamp.sha256.slice(0, 16)}`;
+    white-space: pre;`;
+  const doi = stamp.doi ? `\nhttps://doi.org/${stamp.doi}` : '';
+  const signed = stamp.timestampedAt
+    ? `\nTimestamped ${new Date(stamp.timestampedAt).toISOString().slice(0, 16).replace('T', ' ')} UTC`
+    : '';
+  const left = `${stampHeading(stamp.label)} · v${stamp.version} · ${formatToday(new Date(stamp.date))}${doi}`;
+  const right = `SHA-256 ${stamp.sha256.slice(0, 16)}${signed}`;
   // Watermark: the heading in capitals across the text block at 45°, pale
   // enough to read through. A fixed box repeats on every page in
   // Chromium's print engine. Caps average under 0.75em in LM Roman, so the

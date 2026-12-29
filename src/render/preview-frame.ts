@@ -6,21 +6,42 @@ import {
   firstPageFooterCss,
   geometryCss,
   preprintCss,
+  printedPage,
   PREPRINT_FONTS,
 } from './document-css.ts';
 import type { ArticleGeometry } from '../latex/classes/article.ts';
 import type { PreviewImageInfo } from '../images/header.ts';
 import type { LstLanguage } from '../latex/listings/language-types.ts';
 import type { PreprintStamp } from '../workspace/workspace.ts';
+import { pageTextCss } from './page-text.ts';
 import { PageMarks } from './page-marks.ts';
 import type { PageMark } from './page-marks.ts';
 import { FONT_URLS } from './fonts.ts';
+import { titleGapBp } from './title-gap.ts';
 import { stepZoom, wheelZoom, zoomKey, zoomScale } from './zoom.ts';
 import type { Zoom } from './zoom.ts';
 import { loadBstStyles } from './bst-styles.ts';
 import { loadLstLanguages, usesListings } from './lst-languages.ts';
 import { describe } from '../accessible/semantics.ts';
-import documentCss from '../styles/document/base.css?raw';
+import acmCss from '../styles/document/acm.css?raw';
+import apaCss from '../styles/document/apa.css?raw';
+import venuesCss from '../styles/document/venues.css?raw';
+import baseCss from '../styles/document/base.css?raw';
+import ieeeCss from '../styles/document/ieee.css?raw';
+import llncsCss from '../styles/document/llncs.css?raw';
+import reportCss from '../styles/document/report.css?raw';
+import revtexCss from '../styles/document/revtex.css?raw';
+
+const documentCss = [
+  baseCss,
+  reportCss,
+  llncsCss,
+  ieeeCss,
+  acmCss,
+  revtexCss,
+  apaCss,
+  venuesCss,
+].join('\n');
 
 /** Space kept around the page in the preview, in CSS px. */
 const PAGE_GUTTER_PX = 24;
@@ -64,6 +85,7 @@ export class PreviewFrame extends EventTarget {
   geometryStyle: HTMLStyleElement | null = null;
   preprintStyle: HTMLStyleElement | null = null;
   geometry: ArticleGeometry | null = null;
+  private titleGap: RenderResult['titleGap'];
   title = 'document';
   /** The zoom chosen, and the scale it gives the page in this pane. */
   zoom: Zoom = 'auto';
@@ -307,9 +329,26 @@ export class PreviewFrame extends EventTarget {
     this.dispatchEvent(new Event('zoom'));
   }
 
+  /**
+   * IEEEtran's \IEEEquantizevspace: the space under the title depends on how
+   * tall the title is, which only the laid-out page says (ADR 0076).
+   */
+  private fitTitle() {
+    const title = this.page?.querySelector('header.maketitle');
+    if (!title || !this.titleGap || !this.geometry) return;
+    // Computed lengths ignore the zoom.
+    const style = getComputedStyle(title);
+    const height = parseFloat(style.height) + parseFloat(style.paddingBottom);
+    title.ownerDocument.documentElement.style.setProperty(
+      '--title-gap',
+      `${titleGapBp((height * 72) / 96, this.titleGap, this.geometry.baselineskip)}pt`
+    );
+  }
+
   /** The scaled page's layout height, so the margin can give back the space. */
   trackPageHeight() {
     if (!this.page) return;
+    this.fitTitle();
     this.page.ownerDocument.documentElement.style.setProperty(
       '--page-height',
       `${this.page.offsetHeight}px`
@@ -347,11 +386,14 @@ export class PreviewFrame extends EventTarget {
     }
     const result = this.document(src, this.marking);
     this.geometry = result.geometry;
+    this.titleGap = result.titleGap;
+    const page = printedPage(result.geometry);
     const css =
       geometryCss(result.geometry) +
       (result.firstPageFooter
-        ? `\n${firstPageFooterCss(result.firstPageFooter, result.geometry)}`
-        : '');
+        ? `\n${firstPageFooterCss(result.firstPageFooter, page)}`
+        : '') +
+      (result.pageText ? `\n${pageTextCss(result.pageText, page)}` : '');
     if (this.geometryStyle && this.geometryStyle.textContent !== css) {
       this.geometryStyle.textContent = css;
       queueMicrotask(() => this.fitToPane());
@@ -409,13 +451,17 @@ export class PreviewFrame extends EventTarget {
       await this.markUp(job.compare, job.source ?? this.inputs().source);
     }
     if (job.stamp && this.geometry && this.preprintStyle)
-      this.preprintStyle.textContent = preprintCss(job.stamp, this.geometry);
+      this.preprintStyle.textContent = preprintCss(
+        job.stamp,
+        printedPage(this.geometry)
+      );
     doc.title = job.title ?? this.title;
     if (job.stamp)
       await Promise.all(
         PREPRINT_FONTS.map((f) => doc.fonts.load(f).catch(() => []))
       );
     await doc.fonts.ready;
+    this.fitTitle();
     // Every figure decoded, so none prints blank.
     await Promise.all(
       [...doc.images].map((img) => img.decode().catch(() => undefined))

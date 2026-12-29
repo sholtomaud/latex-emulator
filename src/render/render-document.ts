@@ -5,10 +5,11 @@ import {
   plainText,
 } from '../latex/document/structure.ts';
 import type { DocumentStructure } from '../latex/document/structure.ts';
-import { articleGeometry, classOptions } from '../latex/classes/article.ts';
+import { classLayout } from '../latex/classes/layout.ts';
+import type { CiteNumbers, ClassLayout } from '../latex/classes/layout.ts';
 import type { ArticleGeometry } from '../latex/classes/article.ts';
 import { applyPreamblePage } from '../latex/classes/geometry-package.ts';
-import { lookupCommand } from '../latex/commands/registry.ts';
+import { THEOREM_NAMES, lookupCommand } from '../latex/commands/registry.ts';
 import { closestName } from '../latex/suggest.ts';
 import type {
   ArgNode,
@@ -31,7 +32,7 @@ import {
   styleName,
 } from './bibliography.ts';
 import type { Bibliography } from './bibliography.ts';
-import { formatCitation, natbibOptions } from './natbib.ts';
+import { formatCitation, natbibOptions, setCitestyle } from './natbib.ts';
 import type { CitationMode, NatbibOptions } from './natbib.ts';
 import { keyText, toLatex } from '../latex/ast/to-latex.ts';
 import { alignmentRows, mathToMathML } from '../latex/math/mathml.ts';
@@ -39,7 +40,7 @@ import type { AlignmentRow, MathLabel } from '../latex/math/mathml.ts';
 import { parseColumnSpec, tabularRows } from './tabular.ts';
 import type { Column } from './tabular.ts';
 import type { LengthContext } from './lengths.ts';
-import { toBp } from '../latex/classes/article.ts';
+import { columnWidth, toBp } from '../latex/classes/article.ts';
 import { graphicsBox, parseKeyval } from './graphics.ts';
 import { resolvePreviewGraphic } from '../images/resolve.ts';
 import { naturalSizeBp } from '../images/header.ts';
@@ -50,8 +51,24 @@ import type { LstLanguage } from '../latex/listings/language-types.ts';
 import { fontClasses, inlineListing, listingLines } from './listings.ts';
 import { parseLength } from './lengths.ts';
 import type { TextNode, VerbNode, VerbatimNode } from '../latex/ast/nodes.ts';
+import { Roman } from '../latex/classes/numerals.ts';
+import { acmOptions } from '../latex/classes/acmart.ts';
+import { apaOptions } from '../latex/classes/apa7.ts';
+import { icmlFront } from '../latex/classes/icml.ts';
+import { isAnonymous, isIcml } from '../latex/classes/venues.ts';
+import { aclTitle, icmlHeads, icmlNotes, icmlTitle } from './classes/venues.ts';
+import { apaHeads, apaTitle } from './classes/apa7.ts';
+import { acmHeads, acmReceived, acmTitle } from './classes/acmart.ts';
+import { authorMark, ieeeHeads, ieeeTitle } from './classes/ieeetran.ts';
 import { elsFrontmatter, elsOptions } from '../latex/classes/elsarticle.ts';
 import type { ElsOptions } from '../latex/classes/elsarticle.ts';
+import { splitAt } from '../latex/classes/llncs.ts';
+import { revtexOptions } from '../latex/classes/revtex.ts';
+import { revtexHeads, revtexTitle } from './classes/revtex.ts';
+import { newTheorems } from '../latex/theorems.ts';
+import type { TheoremDef } from '../latex/theorems.ts';
+import { llncsHeads, llncsTitle } from './classes/llncs.ts';
+import type { PageText } from './page-text.ts';
 import { algorithmicLines } from '../latex/algorithmic/lines.ts';
 import type { AlgPart } from '../latex/algorithmic/lines.ts';
 import { boxExtent, textWidth } from './extent.ts';
@@ -110,6 +127,10 @@ export interface RenderResult {
    * "Preprint submitted to …" left, the date right), when it has one.
    */
   firstPageFooter?: { left: string; right: string };
+  /** What else the class puts in the pages' margins (ADR 0073). */
+  pageText?: PageText[];
+  /** ClassLayout's: the space under the title is measured (ADR 0076). */
+  titleGap?: ClassLayout['titleGap'];
 }
 
 /** " H" for float.sty's [H]: set here, in the main list (\float@endH). */
@@ -229,16 +250,22 @@ const SYMBOLS: Record<string, string> = {
   j: 'ȷ',
 };
 
-const SECTIONS: Record<string, { level: number; tag: string }> = {
-  section: { level: 1, tag: 'h2' },
-  subsection: { level: 2, tag: 'h3' },
-  subsubsection: { level: 3, tag: 'h4' },
-};
-const RUN_IN = new Set(['paragraph', 'subparagraph']);
+/** Headings, the highest first; \chapter only where the class has it. */
+const SECTIONS = ['chapter', 'section', 'subsection', 'subsubsection'];
 const BLOCK_COMMANDS = new Set([
-  ...Object.keys(SECTIONS),
-  ...RUN_IN,
+  ...SECTIONS,
+  'appendices',
+  'appendix',
+  'listoffigures',
+  'listoftables',
+  'paragraph',
+  'subparagraph',
+  'keywords',
   'maketitle',
+  'twocolumn',
+  'vskip',
+  'icmltitle',
+  'printAffiliationsAndNotice',
   'caption',
   'tableofcontents',
   'bibliography',
@@ -246,8 +273,17 @@ const BLOCK_COMMANDS = new Set([
   'newpage',
   'clearpage',
   'noindent',
+  'figurenote',
+  'tablenote',
 ]);
 const IGNORED = new Set([
+  'icmltitlerunning',
+  'icmlauthor',
+  'icmlsetsymbol',
+  'icmlaffiliation',
+  'icmlcorrespondingauthor',
+  'icmlkeywords',
+  'icmlEqualContribution',
   'pagestyle',
   'documentclass',
   'usepackage',
@@ -258,12 +294,85 @@ const IGNORED = new Set([
   'item',
   'thanks',
   'and',
+  'And',
+  'AND',
   'bibliographystyle',
   'nocite',
   'bibitem',
+  'newtheorem',
+  'theoremstyle',
+  'numberwithin',
+  'subtitle',
+  'institute',
+  'titlerunning',
+  'authorrunning',
+  'toctitle',
+  'tocauthor',
+  'markboth',
+  'IEEEoverridecommandlockouts',
+  'IEEEpeerreviewmaketitle',
+  'protect',
+  // What apa7's \\maketitle prints (apaFront).
+  'shorttitle',
+  'authorsnames',
+  'authorsaffiliations',
+  'abstract',
+  'course',
+  'professor',
+  'duedate',
+  'note',
+  // What acmart's \\maketitle prints (acmFront).
+  'shortauthors',
+  'email',
+  'affiliation',
+  'additionalaffiliation',
+  'orcid',
+  'authornote',
+  'authornotemark',
+  'titlenote',
+  'subtitlenote',
+  'authorsaddresses',
+  'ccsdesc',
+  'received',
+  'acmConference',
+  'acmJournal',
+  'acmVolume',
+  'acmNumber',
+  'acmArticle',
+  'acmYear',
+  'acmMonth',
+  'acmBooktitle',
+  'acmISBN',
+  'acmDOI',
+  'acmSubmissionID',
+  'acmArticleSeq',
+  'setcopyright',
+  'setcctype',
+  'copyrightyear',
+  'settopmatter',
+  'citestyle',
+  'setcitestyle',
+  'showISBNx',
+  'showISBNxiii',
+  'showISSN',
+  'showLCCN',
+  'showCODEN',
+  'Description',
+  // What revtex4-2's \\maketitle prints (revtexFront).
+  'noaffiliation',
+  'collaboration',
+  'altaffiliation',
+  'homepage',
+  'preprint',
+  'pacs',
+  'revised',
+  'accepted',
+  'published',
+  'squeezetable',
+  'selectlanguage',
+  'BibitemOpen',
 ]);
 
-const ITEMIZE_LABELS = ['•', '–', '∗', '·'];
 const LIST_TAGS: Record<string, string> = {
   itemize: 'ul',
   enumerate: 'ol',
@@ -289,12 +398,16 @@ interface TocEntry {
   level: number;
   number: string;
   title: HChild[];
+  /** The chapter a figure or table is in. */
+  chapter?: string;
 }
 
 /** What the first pass learnt, like LaTeX's .aux file. */
 interface Aux {
   labels: Map<string, string>;
   toc: TocEntry[];
+  /** The figures' captions, and the tables'. */
+  captions: Record<string, TocEntry[]>;
 }
 
 interface Context {
@@ -311,22 +424,18 @@ export function renderDocument(
 ): RenderResult {
   const parsed = parse(src);
   const structure = analyzeDocument(parsed.root);
+  const layout = classLayout(structure.documentClass);
   const els =
     structure.documentClass?.name === 'elsarticle'
       ? elsOptions(structure.documentClass.options)
       : null;
-  const classGeometry = articleGeometry(
-    els
-      ? { size: els.size, paper: els.paper }
-      : classOptions(structure.documentClass?.options ?? [])
-  );
   const { geometry, diagnostics: geometryDiagnostics } = applyPreamblePage(
-    classGeometry,
+    layout.geometry,
     parsed.root.children,
     structure.documentClass?.options ?? []
   );
-  const natbib = elsNatbib(els, parsed.root.children);
-  const scan = scanCitations(structure.body);
+  const natbib = classNatbib(layout, parsed.root.children);
+  const scan = scanCitations(structure.body, structure.documentClass);
   const docEnv = parsed.root.children.find(
     (n) => n.kind === 'environment' && n.name === 'document'
   );
@@ -366,6 +475,12 @@ export function renderDocument(
       ],
     });
   const punctuation = natbibOptions(natbib ?? [], styleName(scan));
+  for (const n of [...parsed.root.children, ...structure.body])
+    if (
+      n.kind === 'command' &&
+      (n.name === 'setcitestyle' || n.name === 'citestyle')
+    )
+      setCitestyle(punctuation, toLatex(n.args[0]?.children ?? []));
   // natbib switches the whole document to numerical citations as soon as one
   // \bibitem has no author–year label.
   if ([...bibliography.labels.values()].some((l) => l.numeric))
@@ -374,6 +489,7 @@ export function renderDocument(
     bibliography,
     mode: natbib ? 'natbib' : 'classic',
     natbib: punctuation,
+    noteKeys: scan.noteKeys ?? new Map(),
   };
   const today = options.today ?? new Date();
   // Two passes, like LaTeX and its .aux file: the first learns where every
@@ -381,43 +497,90 @@ export function renderDocument(
   // with them (forward references included). Only its diagnostics count.
   const lengths: LengthContext = {
     textwidth: toBp(geometry.textWidth),
+    ...(geometry.columnSep === undefined
+      ? {}
+      : { linewidth: toBp(columnWidth(geometry)) }),
     em: toBp(geometry.em),
     // cmr10's x-height is 0.430554 of its quad.
     ex: toBp(geometry.em) * 0.430554,
   };
-  const first = new Renderer(structure, today, citations, {
-    labels: new Map(),
-    toc: [],
-  });
-  first.lengths = lengths;
-  first.images = options.images ?? {};
-  first.lstLanguages = options.lstLanguages ?? {};
-  first.listingsPreamble(parsed.root.children);
+  const acm =
+    structure.documentClass?.name === 'acmart'
+      ? acmOptions(structure.documentClass.options)
+      : null;
+  const revtex =
+    structure.documentClass?.name === 'revtex4-2'
+      ? revtexOptions(structure.documentClass.options)
+      : null;
+  const apa =
+    structure.documentClass?.name === 'apa7'
+      ? apaOptions(structure.documentClass.options)
+      : null;
+  const theorems = newTheorems(
+    parsed.root.children,
+    layout.theorems,
+    layout.theoremStyle
+  );
   const algNoend =
     packageOptions(parsed.root.children, 'algpseudocode')?.includes('noend') ??
     false;
-  first.algNoend = algNoend;
-  first.elsarticle = els;
+  const pass = (aux: Aux) => {
+    const r = new Renderer(structure, today, citations, aux);
+    r.lengths = lengths;
+    r.images = options.images ?? {};
+    r.lstLanguages = options.lstLanguages ?? {};
+    r.listingsPreamble(parsed.root.children);
+    r.algNoend = algNoend;
+    r.elsarticle = els;
+    r.layout = layout;
+    r.twocolumn = geometry.columnSep !== undefined;
+    r.within = countersWithin(layout, parsed.root.children);
+    r.theorems = theorems;
+    r.root = parsed.root.children;
+    return r;
+  };
+  const first = pass({
+    labels: new Map(),
+    toc: [],
+    captions: { figure: [], table: [] },
+  });
   first.renderBlocks(structure.body, first.rootContext());
-  const renderer = new Renderer(structure, today, citations, {
+  const renderer = pass({
     labels: first.labelsOut,
     toc: first.tocOut,
+    captions: first.captionsOut,
   });
-  renderer.lengths = lengths;
-  renderer.images = options.images ?? {};
-  renderer.lstLanguages = options.lstLanguages ?? {};
-  renderer.listingsPreamble(parsed.root.children);
-  renderer.algNoend = algNoend;
-  renderer.elsarticle = els;
   renderer.sources = options.sources ?? false;
   renderer.source = src;
   const blocks = renderer.renderBlocks(structure.body, renderer.rootContext());
+  if (layout.otherOptions?.length && structure.documentClass)
+    renderer.warn(
+      parsed.root.children.find(
+        (n) => n.kind === 'command' && n.name === 'documentclass'
+      )!.range,
+      'syntax/class-option',
+      `The emulator doesn’t lay out ${structure.documentClass.name}’s ${layout.otherOptions.join(', ')}: the preview and the PDF show the class without. The LaTeX is right as it is.`,
+      'info'
+    );
+  if (acm)
+    blocks.push(
+      ...acmReceived(parsed.root.children, (nodes) =>
+        tidy(renderer.renderInline(nodes, renderer.rootContext()))
+      )
+    );
+  blocks.push(...renderer.takeFloats());
   if (renderer.footnotes.length)
     blocks.push(h('section', { class: 'footnotes' }, renderer.footnotes));
   return {
     tree: h(
       'article',
-      { class: els ? 'latex-document elsarticle' : 'latex-document' },
+      {
+        class: [
+          'latex-document',
+          ...(layout.css ? [layout.css] : []),
+          ...(geometry.columnSep === undefined ? [] : ['twocolumn']),
+        ].join(' '),
+      },
       blocks
     ),
     ...(els && (els.mode === 'preprint' || els.mode === 'review')
@@ -429,6 +592,25 @@ export function renderDocument(
               : formatToday(today),
           },
         }
+      : {}),
+    ...(layout.css?.startsWith('ieee')
+      ? {
+          pageText: ieeeHeads(
+            parsed.root.children,
+            structure.documentClass?.options ?? []
+          ),
+        }
+      : {}),
+    ...(isIcml(structure.documentClass?.style)
+      ? { pageText: icmlHeads(parsed.root.children, geometry.textWidth) }
+      : {}),
+    ...(revtex ? { pageText: revtexHeads(parsed.root.children, revtex) } : {}),
+    ...(apa ? { pageText: apaHeads(parsed.root.children, apa) } : {}),
+    ...(acm ? { pageText: acmHeads(parsed.root.children, acm, today) } : {}),
+    ...(layout.titleGap ? { titleGap: layout.titleGap } : {}),
+    ...(structure.documentClass?.name === 'llncs' &&
+    structure.documentClass.options.includes('runningheads')
+      ? { pageText: llncsHeads(parsed.root.children, geometry.textWidth) }
       : {}),
     structure,
     geometry,
@@ -457,14 +639,41 @@ export function renderDocument(
  * [round,authoryear], plus \biboptions{…} (elsarticle.cls); otherwise only
  * an explicit \usepackage[…]{natbib} counts.
  */
-function elsNatbib(els: ElsOptions | null, nodes: Node[]): string[] | null {
+function classNatbib(layout: ClassLayout, nodes: Node[]): string[] | null {
   const loaded = natbibPackageOptions(nodes);
-  if (!els?.natbib) return loaded;
+  if (!layout.natbib) return loaded;
   const extra = preambleText(nodes, 'biboptions')
     .split(',')
     .map((o) => o.trim())
     .filter(Boolean);
-  return [...els.natbib, ...(loaded ?? []), ...extra];
+  return [...layout.natbib, ...(loaded ?? []), ...extra];
+}
+
+/** How many \\sections follow \\appendix. */
+function countAppendices(body: Node[]): number {
+  const at = body.findIndex(
+    (n) => n.kind === 'command' && n.name === 'appendix'
+  );
+  return body
+    .slice(at + 1)
+    .filter((n) => n.kind === 'command' && n.name === 'section').length;
+}
+
+/** report.cls's \@addtoreset{…}{chapter}, and amsmath's \numberwithin. */
+function countersWithin(
+  layout: ClassLayout,
+  nodes: Node[]
+): Map<string, string> {
+  const out = new Map<string, string>();
+  if (layout.chapters)
+    for (const c of ['equation', 'figure', 'table', 'lstlisting'])
+      out.set(c, 'chapter');
+  for (const n of nodes) {
+    if (n.kind !== 'command' || n.name !== 'numberwithin') continue;
+    const [counter, within] = n.args.map((a) => keyText(a.children).trim());
+    if (counter && SECTIONS.includes(within)) out.set(counter, within);
+  }
+  return out;
 }
 
 /** The plain text of a preamble command's argument, e.g. \journal{…}. */
@@ -483,6 +692,8 @@ interface Citations {
   bibliography: Bibliography;
   mode: CitationMode;
   natbib: NatbibOptions;
+  /** \\footnotes the class sets in the bibliography, by their keys. */
+  noteKeys: ReadonlyMap<Node, string>;
 }
 
 class Renderer {
@@ -497,10 +708,19 @@ class Renderer {
   tocOut: TocEntry[] = [];
   /** What \label refers to here: LaTeX's \@currentlabel. */
   currentRef = '';
-  counters = {
-    section: 0,
-    subsection: 0,
-    subsubsection: 0,
+  /** The keys cited so far (natbib's longnamesfirst). */
+  cited = new Set<string>();
+  /** The sections open here, by number: chapter first where there are any. */
+  sections: number[] = [];
+  /** After \appendix, whose first level has letters. */
+  appendix = false;
+  /** revtex's \\appendix*: its heading has no letter. */
+  onlyAppendix = false;
+  /** \numberwithin's, and the class's: what each counter starts again in. */
+  within = new Map<string, string>();
+  /** The captions of each kind, for \listoffigures. */
+  captionsOut: Record<string, TocEntry[]> = { figure: [], table: [] };
+  counters: Record<string, number> = {
     footnote: 0,
     equation: 0,
     table: 0,
@@ -510,6 +730,8 @@ class Renderer {
   };
   /** The float being rendered (\\caption numbers within it). */
   float: 'table' | 'figure' | 'algorithm' | null = null;
+  /** Floats kept for the end (ClassLayout's floatsAtEnd). */
+  floatsLater: HElement[] = [];
   /** algpseudocode's noend option: no "end …" lines. */
   algNoend = false;
   /** Lengths for p{…} columns and \\includegraphics, in bp. */
@@ -519,6 +741,15 @@ class Renderer {
   graphicsMissing = new Set<string>();
   /** elsarticle's options when the document uses that class (ADR 0018). */
   elsarticle: ElsOptions | null = null;
+  /** What the document's class decides (ADR 0073). */
+  layout: ClassLayout = classLayout(undefined);
+  twocolumn = false;
+  /** Theorem-like environments: the class's and \\newtheorem's. */
+  theorems: Record<string, TheoremDef> = {};
+  /** Counters for theorems, by name. */
+  theoremCounts = new Map<string, number>();
+  /** The whole document, for title pages whose commands are anywhere. */
+  root: Node[] = [];
   lstLanguages: Record<string, LstLanguage> = {};
   /** listings' settings so far (\lstset), and its named styles. */
   lst: LstSettings = DEFAULT_LST;
@@ -638,12 +869,9 @@ class Renderer {
       inline = [];
       if (!content.length && !runIn) return;
       const children = runIn ? [runIn, ...content] : content;
-      // article's headings have a negative \@startsection beforeskip, which
-      // drops the next paragraph's indent; elsarticle's are positive, so it
-      // keeps it (latex.ltx \@startsection, \@afterindentfalse).
       const unindented =
         noindent ||
-        (after === 'heading' && !this.elsarticle) ||
+        (after === 'heading' && !this.layout.indentAfterHeading) ||
         after === 'block';
       const cls = runIn ? 'runin' : unindented ? 'noindent' : '';
       blocks.push(h('p', cls ? { class: cls } : {}, children));
@@ -709,6 +937,7 @@ class Renderer {
           after = 'block';
           continue;
         case 'verbatim':
+          if (n.env === 'CCSXML') continue;
           flush();
           blocks.push(
             n.env === 'lstlisting'
@@ -732,7 +961,10 @@ class Renderer {
           const vertical = tidy(inline).length === 0;
           flush();
           blocks.push(...this.renderEnvironment(n, ctx, vertical));
-          after = 'block';
+          // A float is no part of the text around it: a paragraph that
+          // starts after it is indented, unless a heading came before.
+          if (!vertical || !/^(table|figure)\*?$/.test(n.name)) after = 'block';
+          else if (after === 'block') after = 'par';
           continue;
         }
         case 'command':
@@ -754,14 +986,159 @@ class Renderer {
         case 'newpage':
         case 'clearpage':
           flush();
-          blocks.push(h('div', { class: 'pagebreak' }));
+          blocks.push(
+            h('div', {
+              class:
+                this.twocolumn && c.name === 'newpage'
+                  ? 'columnbreak'
+                  : 'pagebreak',
+            })
+          );
           // \newpage only ends the paragraph: the next one is indented.
           after = 'par';
           break;
+        case 'appendix':
+        case 'appendices':
+          flush();
+          blocks.push(...this.takeFloats());
+          this.appendix = true;
+          this.sections = [];
+          this.onlyAppendix = c.star;
+          // IEEEtran's \appendix is a heading: there is only one.
+          if (this.layout.css?.startsWith('ieee') && c.name === 'appendix') {
+            this.sections = [1];
+            this.currentRef = 'A';
+            const title = tidy(
+              this.renderArg(
+                c.args.find((a) => a.optional),
+                ctx
+              )
+            );
+            blocks.push(
+              h('h2', { class: 'section' }, [
+                'Appendix',
+                ...(title.length ? [h('br'), ...title] : []),
+              ])
+            );
+            after = 'heading';
+          }
+          break;
+        case 'listoffigures':
+        case 'listoftables':
+          flush();
+          blocks.push(...this.renderCaptionList(c));
+          after = 'block';
+          break;
+        case 'vskip': {
+          flush();
+          const size = this.source.slice(c.nameRange.end, c.range.end);
+          const height = parseLength(
+            size.replace(/\s(plus|minus)\b.*/s, '').trim(),
+            this.lengths
+          );
+          if (height)
+            blocks.push(
+              h('div', {
+                class: 'vskip',
+                style: `${height > 0 ? 'height' : 'margin-top'}: ${height}pt`,
+              })
+            );
+          break;
+        }
+        case 'twocolumn':
+          flush();
+          if (isIcml(this.venue)) {
+            blocks.push(this.icmlTitle(ctx));
+            after = 'heading';
+            break;
+          }
+          this.warn(
+            c.range,
+            'syntax/twocolumn',
+            'The emulator sets text in two columns only when \\documentclass has the twocolumn option; what is in \\twocolumn[…] is shown where it is written.'
+          );
+          blocks.push(
+            ...this.renderBlocks(c.args[0]?.children ?? [], ctx, 'block')
+          );
+          break;
+        case 'icmltitle':
+          // Without \\twocolumn[…] around it.
+          flush();
+          blocks.push(this.icmlTitle(ctx));
+          after = 'heading';
+          break;
+        case 'printAffiliationsAndNotice':
+          this.footnotes.push(
+            ...icmlNotes(
+              icmlFront(this.root),
+              this.venue!,
+              lastMandatory(c)?.children ?? [],
+              (nodes) => tidy(this.renderInline(nodes, ctx))
+            )
+          );
+          break;
         case 'maketitle':
           flush();
+          if (this.layout.css?.startsWith('acm')) {
+            blocks.push(...this.acmTitle(ctx));
+            after = 'heading';
+            break;
+          }
+          if (this.layout.css === 'apa') {
+            blocks.push(
+              ...apaTitle(
+                this.root,
+                apaOptions(this.structure.documentClass?.options ?? []),
+                {
+                  inline: (nodes) => tidy(this.renderInline(nodes, ctx)),
+                  blocks: (nodes, after) =>
+                    this.renderBlocks(nodes, ctx, after),
+                }
+              )
+            );
+            after = 'heading';
+            break;
+          }
           blocks.push(this.renderTitle(c, ctx));
+          // revtex's \abstract is in it.
+          if (this.layout.css?.startsWith('revtex')) {
+            after = 'heading';
+            break;
+          }
+          // Its page ends with it.
+          if (this.layout.titlepage)
+            blocks.push(h('div', { class: 'pagebreak' }));
           after = 'par';
+          break;
+        case 'keywords':
+          // \\maketitle prints them.
+          if (/^(acm|revtex)/.test(this.layout.css ?? '')) break;
+          flush();
+          blocks.push(
+            h('p', { class: 'keywords' }, [
+              h('span', { class: 'bf' }, [
+                this.layout.names.keywordname ?? 'Keywords:',
+              ]),
+              ...splitAt(lastMandatory(c)?.children ?? [], 'and').flatMap(
+                (k, j) => [
+                  ...(j ? [' · '] : []),
+                  ...tidy(this.renderInline(k, ctx)),
+                ]
+              ),
+            ])
+          );
+          after = 'par';
+          break;
+        case 'figurenote':
+        case 'tablenote':
+          flush();
+          blocks.push(
+            h('p', { class: 'float-note' }, [
+              h('span', { class: 'it' }, ['Note.']),
+              ' ',
+              ...tidy(this.renderArg(lastMandatory(c), ctx)),
+            ])
+          );
           break;
         case 'caption':
           flush();
@@ -789,19 +1166,38 @@ class Renderer {
           break;
         }
         default:
-          if (RUN_IN.has(c.name)) {
+          if (this.layout.runIn.has(c.name)) {
             flush();
-            runIn = h(
-              'span',
-              { class: 'runin-heading' },
-              tidy(this.renderArg(lastMandatory(c), ctx))
-            );
+            const title = tidy(this.renderArg(lastMandatory(c), ctx));
+            const number = c.star ? '' : this.stepSection(c.name, title);
+            runIn = h('span', { class: `runin-heading ${c.name}` }, [
+              ...(number ? [h('span', { class: 'secnum' }, [number])] : []),
+              ...title,
+              // apa7's \\addperi: no point after one, or after "?" or ":".
+              ...(this.layout.runInEnd &&
+              !(
+                this.layout.runInEnd === '.' &&
+                /[.?!:]$/.test(title.map(textOf).join(''))
+              )
+                ? [this.layout.runInEnd]
+                : []),
+            ]);
             // Spaces after a run-in heading are skipped.
             while (nodes[i + 1]?.kind === 'space') i++;
           } else {
             flush();
+            const appendix =
+              this.layout.css === 'apa' &&
+              this.appendix &&
+              c.name === 'section';
+            if (
+              appendix ||
+              (c.name === 'chapter' && this.layout.chapters && blocks.length)
+            )
+              blocks.push(h('div', { class: 'pagebreak' }));
             blocks.push(this.renderSection(c, ctx));
-            after = 'heading';
+            // apa7's \\section there: \\@afterindentfalse.
+            after = appendix ? 'block' : 'heading';
           }
       }
     }
@@ -831,33 +1227,157 @@ class Renderer {
     ]);
   }
 
+  /** A heading's level, from 1, and its element, from h2. */
+  heading(name: string): { level: number; tag: string } {
+    // \chapter in a class without it is set as its highest heading.
+    const level = Math.max(
+      1,
+      SECTIONS.indexOf(name) + (this.layout.chapters ? 1 : 0)
+    );
+    return { level, tag: `h${level + 1}` };
+  }
+
+  /** The number of the open section of this kind: \thechapter, \thesection. */
+  sectionLabel(name: string): string {
+    const { level } = this.heading(name);
+    const counters = Array.from(
+      { length: level },
+      (_, i) => this.sections[i] ?? 0
+    );
+    return counters[0] || level > 1
+      ? this.layout.sectionNumber(counters, this.appendix)
+      : '';
+  }
+
+  /** Step a counter, and print it as its \the… does: 1, or 2.1 within 2. */
+  step(counter: string): string {
+    const n = ++this.counters[counter];
+    if (
+      (counter === 'equation'
+        ? this.layout.appendixEquations
+        : this.layout.appendixFloats && /^(figure|table)$/.test(counter)) &&
+      this.appendix &&
+      this.sections[0]
+    )
+      return `${this.layout.sectionNumber([this.sections[0]], true)}${this.onlyAppendix ? '.' : ''}${n}`;
+    const label = this.sectionLabel(this.within.get(counter) ?? '');
+    return this.within.has(counter) && label ? `${label}.${n}` : String(n);
+  }
+
+  /** A section has started: so do the counters within it. */
+  restart(name: string) {
+    for (const [counter, within] of this.within)
+      if (within === name) this.counters[counter] = 0;
+    if (name === 'chapter') this.counters.footnote = 0;
+    if (name === 'section' && this.appendix) {
+      if (this.layout.appendixEquations) this.counters.equation = 0;
+      if (this.layout.appendixFloats)
+        this.counters.figure = this.counters.table = 0;
+    }
+    this.resetTheorems(name);
+  }
+
+  /** The class's highest heading, with no number: References, Contents. */
+  topHeading(title: string): HElement[] {
+    return this.layout.chapters
+      ? [
+          h('div', { class: 'pagebreak' }),
+          h('h2', { class: 'chapter' }, [title]),
+        ]
+      : [h('h2', { class: 'section' }, [title])];
+  }
+
+  /** Tables, then figures, each on its own page (endfloat). */
+  takeFloats(): HElement[] {
+    const floats = this.floatsLater.splice(0);
+    const isTable = (f: HElement) => f.attrs.class?.includes(' table') ?? false;
+    return [
+      ...floats.filter(isTable),
+      ...floats.filter((f) => !isTable(f)),
+    ].flatMap((f) => [h('div', { class: 'pagebreak' }), f]);
+  }
+
+  /** apa7: "Appendix", or "Appendix A" of several, over the title. */
+  apaAppendix(c: CommandNode, title: HChild[]): HElement {
+    this.sections = [(this.sections[0] ?? 0) + 1];
+    this.currentRef = this.layout.sectionNumber(this.sections, true);
+    this.restart('section');
+    const several = countAppendices(this.structure.body) > 1;
+    return h('h2', { class: `${c.name} appendix` }, [
+      `Appendix${several ? `\u00a0${this.currentRef}` : ''}`,
+      ...(title.length ? [h('br'), ...title] : []),
+    ]);
+  }
+
   renderSection(c: CommandNode, ctx: Context): HElement {
-    const { level, tag } = SECTIONS[c.name];
+    if (c.name === 'chapter' && !this.layout.chapters)
+      this.warn(
+        c.range,
+        'syntax/no-chapters',
+        'This document’s class has no \\chapter: pdflatex stops here. Use \\documentclass{report}, or \\section.',
+        'error'
+      );
+    const { level, tag } = this.heading(c.name);
     const title = tidy(this.renderArg(lastMandatory(c), ctx));
+    if (this.layout.css === 'apa' && this.appendix && c.name === 'section')
+      return this.apaAppendix(c, title);
     if (c.star) return h(tag, { class: c.name }, title);
-    if (level === 1) {
-      this.counters.section++;
-      this.counters.subsection = 0;
-      this.counters.subsubsection = 0;
-    } else if (level === 2) {
-      this.counters.subsection++;
-      this.counters.subsubsection = 0;
-    } else this.counters.subsubsection++;
-    const { section, subsection, subsubsection } = this.counters;
-    const number = [section, subsection, subsubsection]
-      .slice(0, level)
-      .join('.');
-    this.currentRef = number;
-    this.tocOut.push({ level, number, title });
-    // elsarticle.cls: \@seccntformat puts \@seccntDot (.) after the number.
+    // Below secnumdepth and tocdepth.
+    if (level > this.layout.numberedLevels)
+      return h(tag, { class: c.name }, title);
+    const printed = this.stepSection(c.name, title);
+    const number = this.currentRef;
+    // IEEEtran's \appendices: Appendix A, then the title under it.
+    if (level === 1 && this.appendix && this.layout.css?.startsWith('ieee'))
+      return h(tag, { class: c.name }, [
+        `Appendix ${number}`,
+        ...(title.length ? [h('br'), ...title] : []),
+      ]);
+    // revtex: Appendix A: The title, or Appendix: The title.
+    if (level === 1 && this.appendix && this.layout.css?.startsWith('revtex'))
+      return h(tag, { class: `${c.name} appendix` }, [
+        this.onlyAppendix ? 'Appendix' : `Appendix ${number}`,
+        ...(title.length ? [': ', ...title] : []),
+      ]);
+    if (c.name === 'chapter' && this.layout.chapters)
+      // \@makechapterhead: "Chapter 1" on a line of its own.
+      return h(tag, { class: 'chapter' }, [
+        h('span', { class: 'chapter-number' }, [
+          `${this.appendix ? 'Appendix' : 'Chapter'} ${number}`,
+        ]),
+        ...title,
+      ]);
     return h(tag, { class: c.name }, [
-      h('span', { class: 'secnum' }, [this.elsarticle ? `${number}.` : number]),
+      h('span', { class: 'secnum' }, [printed]),
       ...title,
     ]);
   }
 
+  /**
+   * Count a heading, for \ref and the contents, and give its number as the
+   * heading prints it; nothing for one below secnumdepth.
+   */
+  stepSection(name: string, title: HChild[]): string {
+    const level = this.layout.runIn.has(name)
+      ? ['section', 'subsection', 'subsubsection', 'paragraph'].indexOf(name) +
+        1
+      : this.heading(name).level;
+    if (level < 1 || level > this.layout.numberedLevels) return '';
+    this.sections = [
+      ...Array.from({ length: level - 1 }, (_, i) => this.sections[i] ?? 0),
+      (this.sections[level - 1] ?? 0) + 1,
+    ];
+    const number = this.layout.sectionNumber(this.sections, this.appendix);
+    this.restart(name);
+    this.currentRef = number;
+    // tocdepth is 3 in every class here.
+    if (level <= 3) this.tocOut.push({ level, number, title });
+    return this.layout.headingNumber?.(this.sections, this.appendix) ?? number;
+  }
+
   renderTitle(c: CommandNode, ctx: Context): HElement {
     const { title, author, date } = this.structure.metadata;
+    const inline = (nodes: Node[]) => tidy(this.renderInline(nodes, ctx));
     if (!title)
       this.warn(
         c.range,
@@ -865,15 +1385,50 @@ class Renderer {
         '\\maketitle needs a \\title first.',
         'error'
       );
+    if (this.layout.css === 'llncs') return llncsTitle(this.root, inline);
+    if (this.layout.css?.startsWith('ieee')) {
+      const { header, notes } = ieeeTitle(
+        title ?? [],
+        author ?? [],
+        this.layout.css.includes('conference'),
+        inline
+      );
+      this.footnotes.push(...notes);
+      return header;
+    }
+    if (this.layout.css?.startsWith('revtex')) {
+      const { header, notes } = revtexTitle(
+        this.root,
+        revtexOptions(this.structure.documentClass?.options ?? []),
+        {
+          inline,
+          blocks: (nodes) => this.renderBlocks(nodes, ctx, 'par'),
+        }
+      );
+      this.footnotes.push(...notes);
+      return header;
+    }
+    if (this.venue) {
+      const { header, notes } = aclTitle(
+        title ?? [],
+        author ?? [],
+        isAnonymous(this.venue),
+        inline
+      );
+      this.footnotes.push(...notes);
+      return header;
+    }
     const authors: HChild[][] = [[]];
     for (const n of author ?? []) {
-      if (n.kind === 'command' && n.name === 'and') authors.push([]);
+      if (n.kind === 'command' && /^(and|And|AND)$/.test(n.name))
+        authors.push([]);
       else authors.at(-1)!.push(...this.renderInline([n], ctx));
     }
     const dateContent = date
       ? this.renderInline(date, ctx)
       : [formatToday(this.today)];
-    return h('header', { class: 'maketitle' }, [
+    const own = this.layout.titlepage ? ' titlepage' : '';
+    return h('header', { class: `maketitle${own}` }, [
       h('div', { class: 'title' }, tidy(this.renderInline(title ?? [], ctx))),
       h(
         'div',
@@ -884,6 +1439,48 @@ class Renderer {
     ]);
   }
 
+  icmlTitle(ctx: Context): HElement {
+    return icmlTitle(
+      icmlFront(this.root),
+      !!this.venue && isAnonymous(this.venue),
+      (nodes) => tidy(this.renderInline(nodes, ctx))
+    );
+  }
+
+  get venue() {
+    return this.structure.documentClass?.style;
+  }
+
+  /** acmart's anonymous option. */
+  get anonymous(): boolean {
+    const { documentClass } = this.structure;
+    return (
+      documentClass?.name === 'acmart' &&
+      acmOptions(documentClass.options).flags.has('anonymous')
+    );
+  }
+
+  acmTitle(ctx: Context): HElement[] {
+    const { blocks, notes } = acmTitle(
+      this.root,
+      acmOptions(this.structure.documentClass?.options ?? []),
+      this.today,
+      {
+        inline: (nodes) => tidy(this.renderInline(nodes, ctx)),
+        blocks: (nodes) => this.renderBlocks(nodes, ctx, 'heading'),
+        figure: (nodes) => {
+          const outer = this.float;
+          this.float = 'figure';
+          const body = this.renderBlocks(nodes, ctx);
+          this.float = outer;
+          return body;
+        },
+      }
+    );
+    this.footnotes.push(...notes);
+    return blocks;
+  }
+
   renderEnvironment(
     env: EnvironmentNode,
     ctx: Context,
@@ -892,7 +1489,10 @@ class Renderer {
     const cls = vertical ? `${env.name} vmode` : env.name;
     if (LIST_TAGS[env.name]) return [this.renderList(env, ctx, cls)];
     if (MATH_ENVS.has(env.name)) return [this.renderMathEnvironment(env)];
+    if (Object.hasOwn(this.theorems, env.name))
+      return [this.renderTheorem(env, this.theorems[env.name], ctx)];
     const body = () => this.renderBlocks(env.children, ctx);
+    if (THEOREM_NAMES.includes(env.name)) this.undefinedTheorem(env);
     switch (env.name) {
       case 'document':
         return body();
@@ -914,15 +1514,23 @@ class Renderer {
         // Shown where written (no floating): ADR 0012.
         const outer = this.float;
         this.float = env.name.startsWith('table') ? 'table' : 'figure';
+        // The starred ones are as wide as the page, across the columns.
+        const wide = this.twocolumn && env.name.endsWith('*');
+        const { lengths } = this;
+        if (wide) this.lengths = { ...lengths, linewidth: lengths.textwidth };
         const inner = this.renderBlocks(env.children, ctx);
+        this.lengths = lengths;
         this.float = outer;
-        return [
-          h(
-            'div',
-            { class: `float ${env.name.replace('*', '')}${floatH(env)}` },
-            inner
-          ),
-        ];
+        const float = h(
+          'div',
+          {
+            class: `float ${env.name.replace('*', '')}${floatH(env)}${wide ? ' wide' : ''}`,
+          },
+          inner
+        );
+        if (!this.layout.floatsAtEnd || this.appendix) return [float];
+        this.floatsLater.push(float);
+        return [];
       }
       case 'algorithm': {
         // float.sty \\fs@ruled: the caption always comes first (\\@fs@iftopcapt).
@@ -953,13 +1561,92 @@ class Renderer {
       case 'frontmatter':
         if (this.elsarticle) return [this.renderFrontmatter(env, ctx)];
         return body();
+      case 'credits':
+        return [h('div', { class: 'credits' }, body())];
+      case 'teaserfigure':
+        return [];
+      case 'screenonly':
+        return [];
+      case 'anonsuppress':
+        return this.anonymous ? [] : body();
+      case 'printonly':
+        return body();
+      case 'acks':
+        return this.anonymous
+          ? []
+          : [
+              ...this.topHeading('Acknowledgments'),
+              ...this.renderBlocks(env.children, ctx, 'heading'),
+            ];
       case 'abstract':
+        // \\maketitle prints it.
+        if (/^(acm|revtex)/.test(this.layout.css ?? '')) return [];
+        if (this.layout.css === 'llncs')
+          return [
+            h('div', { class: 'abstract' }, [
+              ...runInto(
+                h('span', { class: 'abstract-label bf' }, ['Abstract.']),
+                this.renderBlocks(env.children, ctx, 'block')
+              ),
+            ]),
+          ];
+        if (this.layout.css?.startsWith('ieee'))
+          return [this.ieeeAbstract(env, 'Abstract', ctx)];
+        // article.cls: \section*{\abstractname} in two columns.
+        if (this.twocolumn && !this.layout.titlepage && !this.venue)
+          return [
+            h('h2', { class: 'section' }, ['Abstract']),
+            ...this.renderBlocks(env.children, ctx, 'heading'),
+          ];
         return [
-          h('div', { class: 'abstract' }, [
-            h('div', { class: 'abstract-title' }, ['Abstract']),
-            h('div', { class: 'abstract-body' }, body()),
-          ]),
+          ...this.ownPage(
+            h(
+              'div',
+              {
+                class: this.layout.titlepage
+                  ? 'abstract titlepage'
+                  : 'abstract',
+              },
+              [
+                h('div', { class: 'abstract-title' }, ['Abstract']),
+                h('div', { class: 'abstract-body' }, body()),
+              ]
+            ),
+            this.layout.titlepage
+          ),
         ];
+      // revtex: a section of its own, except in a Letter.
+      case 'acknowledgments':
+      case 'acknowledgements':
+        return [
+          ...(this.layout.css?.includes('letters')
+            ? []
+            : this.topHeading('Acknowledgments')),
+          ...this.renderBlocks(env.children, ctx, 'heading'),
+        ];
+      case 'ruledtabular':
+        return [h('div', { class: 'ruled' }, body())];
+      case 'widetext':
+        return body();
+      case 'IEEEkeywords':
+        return [this.ieeeAbstract(env, 'Index Terms', ctx)];
+      case 'IEEEbiography':
+      case 'IEEEbiographynophoto':
+        return [
+          h(
+            'div',
+            { class: 'biography' },
+            runInto(
+              h('span', { class: 'bf' }, [
+                ...tidy(this.renderArg(lastMandatory(env), ctx)),
+                ' ',
+              ]),
+              this.renderBlocks(env.children, ctx, 'block')
+            )
+          ),
+        ];
+      case 'titlepage':
+        return this.ownPage(h('div', { class: 'titlepage' }, body()), true);
       default:
         return [
           h(
@@ -969,6 +1656,117 @@ class Renderer {
           ),
         ];
     }
+  }
+
+  /** IEEEtran's abstract and index terms: \textit{Abstract}--- in bold. */
+  ieeeAbstract(env: EnvironmentNode, name: string, ctx: Context): HElement {
+    return h(
+      'div',
+      { class: `abstract${name === 'Abstract' ? '' : ' keywords'}` },
+      runInto(
+        h('span', { class: 'abstract-label' }, [
+          h('span', { class: 'it' }, [name]),
+          '—',
+        ]),
+        this.renderBlocks(env.children, ctx, 'par')
+      )
+    );
+  }
+
+  /** A page of its own, where the class or the environment says so. */
+  ownPage(page: HElement, own: boolean): HElement[] {
+    const end = () => h('div', { class: 'pagebreak' });
+    return own ? [end(), page, end()] : [page];
+  }
+
+  /** A theorem, lemma, proof…: its heading runs into its first paragraph. */
+  renderTheorem(env: EnvironmentNode, def: TheoremDef, ctx: Context): HElement {
+    const heading: HChild[] =
+      typeof def.title === 'string'
+        ? [def.title]
+        : tidy(this.renderInline(def.title, ctx));
+    if (def.counter !== null) {
+      const n = (this.theoremCounts.get(def.counter) ?? 0) + 1;
+      this.theoremCounts.set(def.counter, n);
+      const within =
+        def.within === 'section' && this.layout.theoremSection
+          ? this.layout.theoremSection(this.sections, this.appendix)
+          : def.within
+            ? this.sectionLabel(def.within)
+            : '';
+      this.currentRef = `${within && `${within}.`}${n}`;
+      heading.push(` ${this.currentRef}`);
+    }
+    const note = env.args.find((a) => a.optional);
+    if (note) {
+      const text = tidy(this.renderInline(note.children, ctx));
+      if (def.noteIsTitle) heading.splice(0, heading.length, ...text);
+      else if (def.noteFont)
+        heading.push(
+          ' ',
+          h('span', { class: `theorem-note ${def.noteFont}` }, [
+            '(',
+            ...text,
+            ')',
+          ])
+        );
+      else heading.push(' (', ...text, ')');
+    }
+    if (def.end) heading.push(def.end);
+    const blocks = this.renderBlocks(env.children, ctx, 'block');
+    if (def.qed) {
+      const filled = def.qed === 'filled';
+      const box = h('span', { class: filled ? 'qed filled' : 'qed' }, [
+        filled ? '■' : '□',
+      ]);
+      const last = blocks.at(-1);
+      if (last?.tag === 'p') last.children.push(box);
+      else blocks.push(h('p', { class: 'noindent' }, [box]));
+    }
+    return h(
+      'div',
+      {
+        class: `theorem ${def.body}${def.skip ? ` ${def.skip}-skip` : ''}`,
+      },
+      runInto(
+        h(
+          'span',
+          { class: `theorem-head normalfont ${def.head}` },
+          tidy(heading)
+        ),
+        blocks
+      )
+    );
+  }
+
+  /** A counter that others are numbered within has stepped. */
+  resetTheorems(within: string) {
+    for (const d of Object.values(this.theorems))
+      if (d.within === within && d.counter)
+        this.theoremCounts.delete(d.counter);
+  }
+
+  undefinedTheorem(env: EnvironmentNode) {
+    const title = env.name[0].toUpperCase() + env.name.slice(1);
+    const at = this.root.find(
+      (n) => n.kind === 'environment' && n.name === 'document'
+    )?.range.start;
+    const line = `\\newtheorem{${env.name}}{${title}}`;
+    this.warn(
+      { start: env.range.start, end: env.range.start + env.name.length + 8 },
+      'syntax/undefined-theorem',
+      `This document’s class has no ${env.name} environment: pdflatex stops here. Define it with ${line}.`,
+      'warning',
+      'syntax',
+      at === undefined
+        ? undefined
+        : [
+            {
+              title: `Add ${line}`,
+              edits: [{ range: { start: at, end: at }, text: `${line}\n` }],
+            },
+          ]
+    );
   }
 
   /**
@@ -1001,7 +1799,9 @@ class Renderer {
         b.tag === 'p' ? h('p', {}, b.children) : b
       );
       if (shown !== null) {
-        const labelNode = h('span', { class: 'item-label' }, [`[${shown}]`]);
+        const labelNode = h('span', { class: 'item-label' }, [
+          this.layout.bibLabel(shown),
+        ]);
         if (blocks[0]?.tag === 'p')
           blocks[0] = h('p', {}, [labelNode, ...blocks[0].children]);
         else blocks.unshift(h('p', {}, [labelNode]));
@@ -1015,25 +1815,50 @@ class Renderer {
       mode === 'natbib' && !natbib.numbers
         ? 'thebibliography vmode authoryear'
         : `thebibliography vmode labels-${Math.min(Math.max(widest.trim().length, 1), 6)}`;
+    const { refname } = this.layout.names;
     return [
-      h('h2', { class: 'section' }, ['References']),
+      // revtex has a rule, thicker in the middle.
+      ...(this.layout.css === 'apa' ? [h('div', { class: 'pagebreak' })] : []),
+      ...(refname
+        ? this.topHeading(refname)
+        : [h('div', { class: 'bib-rule' })]),
       h('ul', { class: cls }, lis),
     ];
   }
 
+  /** \cite's numbers: cite.sty sorts them and makes runs of them. */
+  get citeNumbers(): CiteNumbers | undefined {
+    const own = this.layout.citeNumbers;
+    return this.structure.packages.includes('cite')
+      ? {
+          ...(own ?? { between: ',\\,', dash: '--' }),
+          ranges: true,
+          sort: true,
+        }
+      : own;
+  }
+
   /** A citation command, built as LaTeX by the natbib formatter and rendered. */
-  renderCitation(c: CommandNode, ctx: Context): HChild[] {
+  renderCitation(
+    c: CommandNode,
+    ctx: Context,
+    keys: string[] | null = null
+  ): HChild[] {
     const { mode, natbib, bibliography } = this.citations;
     const result = formatCitation(
       {
-        command: c.name,
+        command: keys ? 'cite' : c.name,
         star: c.star,
-        notes: c.args.filter((a) => a.optional).map((a) => toLatex(a.children)),
-        keys: citeKeys(c),
+        notes: keys
+          ? []
+          : c.args.filter((a) => a.optional).map((a) => toLatex(a.children)),
+        keys: keys ?? citeKeys(c),
       },
       bibliography.labels,
       mode,
-      natbib
+      natbib,
+      this.citeNumbers,
+      this.cited
     );
     for (const key of result.undefinedKeys) {
       const { message, fixes } = bibliography.explain(key);
@@ -1060,8 +1885,18 @@ class Renderer {
       );
       return h('p', { class: 'caption' }, text);
     }
-    const n = ++this.counters[this.float];
-    this.currentRef = String(n);
+    const count = this.step(this.float);
+    const n =
+      this.layout.floatNumber?.(this.float, this.counters[this.float]) ?? count;
+    this.currentRef = n;
+    this.captionsOut[this.float]?.push({
+      level: 2,
+      number: n,
+      title: text,
+      ...(this.layout.chapters
+        ? { chapter: this.sectionLabel('chapter') }
+        : {}),
+    });
     // float.sty \\floatc@ruled: {\\bfseries Algorithm n} text\\par, no colon.
     if (this.float === 'algorithm') {
       const children = [
@@ -1081,12 +1916,14 @@ class Renderer {
         children
       );
     }
-    const name = this.float === 'table' ? 'Table' : 'Figure';
+    const { captions } = this.layout;
     // article.cls \@makecaption: `#1: #2`. The space sits inside the label:
     // a whitespace-only text node directly in the caption (display: table)
     // would be dropped by CSS table fix-up.
     return h('p', { class: 'caption' }, [
-      h('span', { class: 'caption-label' }, [`${name}\u00a0${n}: `]),
+      h('span', { class: 'caption-label' }, [
+        `${captions[this.float]}${n}${(this.float === 'table' ? captions.tableEnd : undefined) ?? captions.end}`,
+      ]),
       ...text,
     ]);
   }
@@ -1384,7 +2221,7 @@ class Renderer {
       );
       const cls = `caption lst-caption${s.captionpos === 'b' ? ' below' : ''}`;
       if (s.caption !== undefined) {
-        const number = ++this.counters.lstlisting;
+        const number = this.step('lstlisting');
         const outer = this.currentRef;
         this.currentRef = String(number);
         if (s.label) this.defineLabel(s.label, n.range);
@@ -1682,9 +2519,14 @@ class Renderer {
       let label: HChild[];
       if (custom) label = tidy(this.renderInline(custom.children, inner));
       else if (kind === 'itemize')
-        label = [ITEMIZE_LABELS[Math.min(depth.itemize, 4) - 1]];
+        label = [this.layout.itemizeLabels[Math.min(depth.itemize, 4) - 1]];
       else if (kind === 'enumerate') {
-        label = [enumerateLabel(depth.enumerate, ++counter)];
+        label = [
+          (this.layout.enumerateLabel ?? enumerateLabel)(
+            Math.min(depth.enumerate, 4),
+            ++counter
+          ),
+        ];
         // \theenumi is 1, \theenumii is a, with \p@enumii = \theenumi: "1a".
         this.currentRef =
           depth.enumerate === 1
@@ -1831,10 +2673,17 @@ class Renderer {
         return [h('span', { class: 'newblock' })];
       case 'url':
         return [
-          h('span', { class: 'tt' }, [
+          h('span', { class: 'tt url' }, [
             this.address(keyText(lastMandatory(c)?.children ?? [])),
           ]),
         ];
+      case 'bibinfo':
+      case 'bibfield':
+        return this.renderInline(lastMandatory(c)?.children ?? [], ctx);
+      case 'showeprint': {
+        const where = keyText(c.args.find((a) => a.optional)?.children ?? []);
+        return [/^(arxiv)?$/i.test(where) ? 'arXiv:' : `${where}:`, ...arg()];
+      }
       case 'doi':
         return ['doi: ', ...arg()];
       case 'TeX':
@@ -1855,13 +2704,68 @@ class Renderer {
             'X',
           ]),
         ];
+      // T{he}: the first letter is two lines tall, the rest in capitals.
+      case 'IEEEPARstart': {
+        const [first, rest] = c.args.filter((a) => !a.optional);
+        return [
+          h('span', { class: 'dropcap' }, tidy(this.renderArg(first, ctx))),
+          h('span', { class: 'uppercase' }, tidy(this.renderArg(rest, ctx))),
+        ];
+      }
+      case 'IEEEmembership':
+        return [h('span', { class: 'it' }, arg())];
+      case 'IEEEauthorrefmark':
+        return [
+          h('sup', {}, [
+            authorMark(keyText(lastMandatory(c)?.children ?? []).trim()),
+          ]),
+        ];
+      case 'MakeUppercase':
+      case 'MakeLowercase':
+        return [h('span', { class: c.name.slice(4).toLowerCase() }, arg())];
+      // Who paid for the work, and the number of the grant.
+      case 'grantsponsor':
+        return tidy(this.renderArg(c.args.filter((a) => !a.optional)[1], ctx));
+      case 'inst':
+        return [h('sup', {}, arg())];
+      case 'addORCIDlink':
+        return [
+          ...this.renderArg(c.args[0], ctx),
+          ' https://orcid.org/',
+          ...arg(),
+        ];
+      case 'orcidID':
+        return [
+          h('sup', {}, [
+            // Set in maths, where a hyphen is a minus sign.
+            `[${keyText(lastMandatory(c)?.children ?? []).replace(/-/g, '−')}]`,
+          ]),
+        ];
+      case 'email':
+        if (/^(acm|revtex)/.test(this.layout.css ?? '')) return [];
+        return [h('span', { class: 'tt' }, arg())];
+      case 'qed':
+        return [h('span', { class: 'qed' }, ['□'])];
+      case 'ackname':
+      case 'discintname':
+        return [this.layout.names[c.name] ?? ''];
       case 'includegraphics':
         return [this.renderGraphic(c)];
       case 'lstset':
       case 'lstdefinestyle':
         this.listingsCommand(c);
         return [];
+      case 'enquote':
+        return ['“', ...arg(), '”'];
+      case 'translation':
+        return ['[', ...arg(), ']'];
+      case 'BibitemShut':
+        return keyText(lastMandatory(c)?.children ?? []) === 'NoStop'
+          ? ['.']
+          : [];
       case 'footnote': {
+        const key = this.citations.noteKeys.get(c);
+        if (key) return this.renderCitation(c, ctx, [key]);
         const custom = c.args.find((a) => a.optional);
         const number = custom
           ? plainText(custom.children).trim()
@@ -1934,6 +2838,14 @@ class Renderer {
         );
         return [h('span', { class: 'unresolved' }, ['??'])];
     }
+    // acmart's running heads (see the parser); others show what they define.
+    if (
+      c.name === 'renewcommand' &&
+      c.args[0]?.children.some(
+        (n) => n.kind === 'command' && n.name === 'shortauthors'
+      )
+    )
+      return [];
     if (IGNORED.has(c.name) || BLOCK_COMMANDS.has(c.name)) return [];
     // Unknown: keep the content of its mandatory arguments.
     return c.args
@@ -2016,7 +2928,7 @@ class Renderer {
         this.currentRef = tag;
         children.push(h('span', { class: 'eqno' }, [`(${tag})`]));
       } else if (row.numbered && !nonumber) {
-        this.currentRef = String(++this.counters.equation);
+        this.currentRef = this.step('equation');
         children.push(h('span', { class: 'eqno' }, [`(${this.currentRef})`]));
       }
       for (const l of labels) this.defineLabel(l.key, l.range);
@@ -2029,6 +2941,25 @@ class Renderer {
 
   /** \tableofcontents: \section*{\contentsname} and the first pass's entries. */
   renderToc(c: CommandNode): HElement[] {
+    this.pagesUnknown(c);
+    const levels = ['', 'section', 'subsection', 'subsubsection'];
+    return [
+      ...this.topHeading('Contents'),
+      this.contents(this.aux.toc, levels),
+    ];
+  }
+
+  /** \listoffigures and \listoftables: \l@figure is a dotted line at 1.5em. */
+  renderCaptionList(c: CommandNode): HElement[] {
+    this.pagesUnknown(c);
+    const kind = c.name === 'listoffigures' ? 'figure' : 'table';
+    return [
+      ...this.topHeading(`List of ${kind === 'figure' ? 'Figures' : 'Tables'}`),
+      this.contents(this.aux.captions[kind], ['', '', 'subsection']),
+    ];
+  }
+
+  pagesUnknown(c: CommandNode) {
     this.warn(
       c.range,
       'ref/toc-pages',
@@ -2036,23 +2967,25 @@ class Renderer {
       'info',
       'ref'
     );
-    const levels = ['', 'section', 'subsection', 'subsubsection'];
-    return [
-      h('h2', { class: 'section' }, ['Contents']),
-      h(
-        'div',
-        { class: 'toc' },
-        this.aux.toc.map((e) =>
-          h('p', { class: `toc-${levels[e.level]}` }, [
-            h('span', { class: 'toc-num' }, [e.number]),
-            ...e.title,
-            // article.cls: sections have no dot leaders (\l@section).
-            ...(e.level > 1 ? [h('span', { class: 'toc-leaders' })] : []),
-            h('span', { class: 'toc-page' }, ['??']),
-          ])
-        )
-      ),
-    ];
+  }
+
+  /** Lines of a contents list. report's chapters look as article's sections. */
+  contents(entries: TocEntry[], levels: string[]): HElement {
+    const gap = (i: number) =>
+      entries[i - 1]?.chapter === entries[i].chapter ? '' : ' toc-chapter-gap';
+    return h(
+      'div',
+      { class: 'toc' },
+      entries.map((e, i) =>
+        h('p', { class: `toc-${levels[e.level]}${gap(i)}` }, [
+          h('span', { class: 'toc-num' }, [e.number]),
+          ...e.title,
+          // article.cls: sections have no dot leaders (\l@section).
+          ...(e.level > 1 ? [h('span', { class: 'toc-leaders' })] : []),
+          h('span', { class: 'toc-page' }, ['??']),
+        ])
+      )
+    );
   }
 }
 
@@ -2062,8 +2995,16 @@ function lastMandatoryEnv(env: EnvironmentNode): Node[] {
   return env.args.filter((a) => !a.optional).at(-1)?.children ?? [];
 }
 
-function lastMandatory(c: CommandNode): ArgNode | undefined {
+function lastMandatory(c: CommandNode | EnvironmentNode): ArgNode | undefined {
   return c.args.filter((a) => !a.optional).at(-1);
+}
+
+/** Start the first paragraph with a run-in label. */
+function runInto(label: HElement, blocks: HElement[]): HElement[] {
+  const [first, ...rest] = blocks;
+  return first?.tag === 'p'
+    ? [h('p', first.attrs, [label, ...first.children]), ...rest]
+    : [h('p', { class: 'noindent' }, [label]), ...blocks];
 }
 
 function withFont(ctx: Context, cls: string): Context {
@@ -2087,35 +3028,10 @@ function enumerateLabel(depth: number, n: number): string {
     case 2:
       return `(${String.fromCharCode(96 + n)})`;
     case 3:
-      return `${toRoman(n)}.`;
+      return `${Roman(n).toLowerCase()}.`;
     default:
       return `${String.fromCharCode(64 + n)}.`;
   }
-}
-
-function toRoman(n: number): string {
-  const table: [number, string][] = [
-    [1000, 'm'],
-    [900, 'cm'],
-    [500, 'd'],
-    [400, 'cd'],
-    [100, 'c'],
-    [90, 'xc'],
-    [50, 'l'],
-    [40, 'xl'],
-    [10, 'x'],
-    [9, 'ix'],
-    [5, 'v'],
-    [4, 'iv'],
-    [1, 'i'],
-  ];
-  let out = '';
-  for (const [value, numeral] of table)
-    while (n >= value) {
-      out += numeral;
-      n -= value;
-    }
-  return out;
 }
 
 /**

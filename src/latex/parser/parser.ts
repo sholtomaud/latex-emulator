@@ -1,3 +1,4 @@
+import { keyText } from '../ast/to-latex.ts';
 import { ADDRESS, tokenize } from '../lexer/lexer.ts';
 import type { Token } from '../lexer/lexer.ts';
 import type {
@@ -27,7 +28,7 @@ import {
   unclosedGroupFixes,
   unclosedMathFixes,
 } from './fixes.ts';
-import type { ArgSpec } from '../commands/registry.ts';
+import type { ArgSpec, CommandSpec } from '../commands/registry.ts';
 
 export interface ParseResult {
   root: RootNode;
@@ -58,6 +59,12 @@ const argumentOf = (node: CommandNode | EnvironmentNode, ctx: Context) =>
     ? ctx
     : { ...ctx, argument: true };
 
+const SHORT_AUTHORS: Pick<CommandSpec, 'args' | 'raw'> = { args: ['m', 'm'] };
+/** What they take is options: natbib has one called sort&compress. */
+const OPTIONS =
+  /^(usepackage|documentclass|PassOptionsToPackage|biboptions|setcitestyle)$/;
+const GLUE =
+  /^[-+]?(?:\d+\.?\d*|\.\d+)\s*(?:[a-z]{2}|\\[A-Za-z]+)(?:\s+(?:plus|minus)\s*[\d.]+\s*[a-z]{2,4})*/;
 const CONTROL_WORD = /^[A-Za-z@]+$/;
 
 /**
@@ -74,6 +81,8 @@ class Parser {
   diagnostics: Diagnostic[] = [];
   /** Names of the environments currently open, innermost last. */
   envStack: string[] = [];
+  /** Environments the document defines with \newtheorem. */
+  theorems = new Set<string>();
   src: string;
 
   constructor(src: string) {
@@ -451,7 +460,12 @@ class Parser {
     this.i++;
     if (CONTROL_WORD.test(name)) this.skipSpaces({ comments: false });
 
-    const spec = lookupCommand(name);
+    // The one thing acmart's authors redefine, from ACM's own template.
+    const spec =
+      name === 'renewcommand' &&
+      /^\s*\{?\\shortauthors\b/.test(this.src.slice(t.range.end))
+        ? SHORT_AUTHORS
+        : lookupCommand(name);
     const mathOnly = !spec && !ctx.math && isMathCommand(name);
     const near =
       spec || ctx.math || mathOnly ? null : closestName(name, commandNames());
@@ -485,8 +499,22 @@ class Parser {
       nameRange: t.range,
       range: t.range,
     };
-    if (spec) this.parseArgs(node, spec.args, ctx, spec.raw);
+    if (name === 'vskip') {
+      this.takeGlue(node);
+      return node;
+    }
+    if (spec)
+      this.parseArgs(
+        node,
+        spec.args,
+        OPTIONS.test(name) ? { ...ctx, raw: true } : ctx,
+        spec.raw
+      );
     else this.parseAdjacentArgs(node, ctx);
+    if (name === 'newtheorem')
+      this.theorems.add(
+        keyText(node.args.find((a) => !a.optional)?.children ?? []).trim()
+      );
     if (unknown && mathOnly) {
       const text = this.src.slice(node.range.start, node.range.end);
       unknown.fixes = [
@@ -497,6 +525,19 @@ class Parser {
       ];
     }
     return node;
+  }
+
+  /** The length after \\vskip, which has no braces, is part of the command. */
+  takeGlue(node: CommandNode) {
+    const start = this.peek()?.range.start ?? this.src.length;
+    const glue = GLUE.exec(this.src.slice(start));
+    if (!glue) return;
+    const end = start + glue[0].length;
+    for (let t = this.peek(); t && t.range.start < end; t = this.peek()) {
+      if (t.range.end > end) this.splitText(this.i, end - t.range.start);
+      this.i++;
+    }
+    node.range = { start: node.range.start, end };
   }
 
   parseArgs(
@@ -708,7 +749,8 @@ class Parser {
       return undefined;
     }
 
-    const spec = lookupEnvironment(name);
+    // A theorem's own name takes the arguments of \begin{theorem}.
+    const spec = lookupEnvironment(this.theorems.has(name) ? 'theorem' : name);
     const near = spec ? null : closestName(name, environmentNames());
     const unknown = spec
       ? null

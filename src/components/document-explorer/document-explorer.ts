@@ -19,7 +19,13 @@ import type { TemplateDialogComponent } from '../template-dialog/template-dialog
 import '../storage-panel/storage-panel.ts';
 import '../assistant-setup/assistant-setup.ts';
 import '../comments-panel/comments-panel.ts';
+import '../cv-dialog/cv-dialog.ts';
+import '../outreach-dialog/outreach-dialog.ts';
+import '../submissions-panel/submissions-panel.ts';
 import '../ai-use-panel/ai-use-panel.ts';
+import '../provenance-dialog/provenance-dialog.ts';
+import type { ProvenanceDialogComponent } from '../provenance-dialog/provenance-dialog.ts';
+import '../cited-links/cited-links.ts';
 import '../literature-search/literature-search.ts';
 import '../zotero-plugin-panel/zotero-plugin-panel.ts';
 import template from './document-explorer.html?raw';
@@ -327,6 +333,14 @@ export class DocumentExplorerComponent extends BaseComponent {
     );
     const preprint = li.querySelector<HTMLButtonElement>('.version-preprint')!;
     preprint.setAttribute('aria-label', `Preprint v${v.version}`);
+    const proof = li.querySelector<HTMLButtonElement>('.version-proof')!;
+    proof.setAttribute('aria-label', `Timestamp or deposit v${v.version}`);
+    proof.title = 'Prove when this version existed, or give it a DOI';
+    proof.addEventListener('click', () =>
+      this.querySelector<ProvenanceDialogComponent>('provenance-dialog')!.open(
+        v.id
+      )
+    );
     preprint.title = 'Download this version as a preprint PDF';
     preprint.addEventListener('click', () => workspaceActions.preprint(v.id));
     const aiUse = li.querySelector<HTMLButtonElement>('.version-ai-use')!;

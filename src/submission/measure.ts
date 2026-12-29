@@ -33,12 +33,20 @@ const COLUMNS_CSS = `
 .latex-document > .footnotes { break-before: column; }
 `;
 
-/** The venue's page as the app's geometry, for an estimate. */
-function venueGeometry(layout: PageLayout): ArticleGeometry {
-  const g = articleGeometry({ size: layout.fontSize, paper: 'letterpaper' });
+/**
+ * The venue's page as the app's geometry, for an estimate. A document that
+ * loads a style the preview has (ADR 0080) is set in the venue's type.
+ */
+function venueGeometry(
+  layout: PageLayout,
+  own: ArticleGeometry | null
+): ArticleGeometry {
+  const g =
+    own ?? articleGeometry({ size: layout.fontSize, paper: 'letterpaper' });
   return {
     ...g,
-    textWidth: (layout.columnWidth * INCH) / layout.fontWidth,
+    columnSep: undefined,
+    textWidth: (layout.columnWidth * INCH) / (own ? 1 : layout.fontWidth),
     textHeight: layout.textHeight * INCH,
     baselineskip: layout.leading,
   };
@@ -63,8 +71,16 @@ export async function measurePages(
     await preview.loadFor(inputs.source);
     preview.render();
     const doc = frame.contentDocument!;
-    if (layout)
-      preview.geometryStyle!.textContent = geometryCss(venueGeometry(layout));
+    if (layout) {
+      const venue = doc.querySelector('.latex-document.venue');
+      // Its title takes room from both columns, which are the ones below.
+      const title = venue?.querySelector<HTMLElement>(':scope > .maketitle');
+      if (title) title.style.minHeight = `${2 * title.offsetHeight}px`;
+      venue?.classList.remove('twocolumn');
+      preview.geometryStyle!.textContent = geometryCss(
+        venueGeometry(layout, venue ? preview.geometry : null)
+      );
+    }
     const style = doc.createElement('style');
     style.textContent = COLUMNS_CSS;
     doc.head.append(style);

@@ -1,4 +1,5 @@
 import type { CommandNode, EnvironmentNode, Node } from '../latex/ast/nodes.ts';
+import { csv } from '../latex/classes/apa7.ts';
 import { analyzeDocument } from '../latex/document/structure.ts';
 import { parse } from '../latex/parser/parser.ts';
 import type { Range } from '../latex/source.ts';
@@ -12,6 +13,7 @@ import { textOf } from './text.ts';
  */
 
 const LEVELS: Record<string, number> = {
+  chapter: 0,
   section: 1,
   subsection: 2,
   subsubsection: 3,
@@ -19,8 +21,18 @@ const LEVELS: Record<string, number> = {
   subparagraph: 5,
 };
 
+/** Each heading's level, from 1: \chapter comes first where there are any. */
+export function headingLevels(body: Node[]): Record<string, number> {
+  const chapters = body.some(
+    (n) => n.kind === 'command' && n.name === 'chapter'
+  );
+  return Object.fromEntries(
+    Object.entries(LEVELS).map(([name, l]) => [name, chapters ? l + 1 : l])
+  );
+}
+
 export interface DocSection {
-  /** 1 for \section, down to 5 for \subparagraph. */
+  /** 1 for \section (or \chapter), down to 5 for \subparagraph. */
   level: number;
   title: string;
   /** The heading command. */
@@ -41,7 +53,11 @@ const mandatory = (c: CommandNode) =>
   c.args.find((a) => !a.optional)?.children ?? [];
 
 export function outline(source: string): Outline {
-  const { body } = analyzeDocument(parse(source).root);
+  // llncs's credits environment only makes its sections small.
+  const body = analyzeDocument(parse(source).root).body.flatMap((n) =>
+    n.kind === 'environment' && n.name === 'credits' ? n.children : [n]
+  );
+  const levels = headingLevels(body);
   const before: Node[] = [];
   const sections: DocSection[] = [];
   let open: DocSection[] = [];
@@ -53,7 +69,7 @@ export function outline(source: string): Outline {
     open.push(section);
   };
   for (const n of body) {
-    if (n.kind === 'command' && n.name === 'appendix') {
+    if (n.kind === 'command' && /^append(ix|ices)$/.test(n.name)) {
       appendix = true;
       open = [];
       continue;
@@ -65,7 +81,12 @@ export function outline(source: string): Outline {
       start(1, 'References', n.range);
       continue;
     }
-    const level = n.kind === 'command' ? LEVELS[n.name] : undefined;
+    if (n.kind === 'environment' && /^(acks|acknowledge?ments)$/.test(n.name)) {
+      start(1, 'Acknowledgments', n.range);
+      open[0].nodes.push(...n.children);
+      continue;
+    }
+    const level = n.kind === 'command' ? levels[n.name] : undefined;
     if (!sections.length && !level) before.push(n);
     // A heading belongs to the sections it is under.
     for (const s of open)
@@ -105,7 +126,15 @@ const NOT_NAME = new Set([
   'tnoteref',
   'footnote',
   'textsuperscript',
+  'inst',
+  'authornote',
+  'titlenote',
+  'orcidID',
+  'fnmsep',
 ]);
+
+/** llncs writes them in the abstract. */
+const isKeywords = (n: Node) => n.kind === 'command' && n.name === 'keywords';
 
 export function frontMatter(source: string): FrontMatter {
   const { root } = parse(source);
@@ -125,9 +154,18 @@ export function frontMatter(source: string): FrontMatter {
     );
   const environment = (e: EnvironmentNode) => {
     if (e.name === 'abstract')
-      out.abstract ??= { text: textOf(e.children), range: e.range };
+      out.abstract ??= {
+        text: textOf(e.children.filter((n) => !isKeywords(n))),
+        range: e.range,
+      };
     else if (e.name === 'keyword')
       out.keywords ??= split(e.children, 'sep').map(textOf).filter(Boolean);
+    else if (e.name === 'IEEEkeywords')
+      out.keywords ??= textOf(e.children)
+        .replace(/\.$/, '')
+        .split(/[,;]/)
+        .map((k) => k.trim())
+        .filter(Boolean);
     else if (e.name === 'highlights') out.highlights ??= items(e.children);
   };
   walk(root.children, (n) => {
@@ -136,6 +174,21 @@ export function frontMatter(source: string): FrontMatter {
     else if (n.name === 'title' && !out.titleRange) {
       out.title = named(mandatory(n));
       out.titleRange = n.range;
+    } else if (n.name === 'icmltitle' && !out.titleRange) {
+      out.title = named(mandatory(n));
+      out.titleRange = n.range;
+    } else if (n.name === 'icmlauthor') {
+      out.authorRanges.push(n.range);
+      out.authors.push(named(mandatory(n)));
+    } else if (/^icml(affiliation|correspondingauthor)$/.test(n.name)) {
+      // Part of the title page, where names are expected.
+      out.authorRanges.push(n.range);
+    } else if (n.name === 'abstract') {
+      // apa7's.
+      out.abstract ??= { text: textOf(mandatory(n)), range: n.range };
+    } else if (n.name === 'authorsnames') {
+      out.authorRanges.push(n.range);
+      out.authors.push(...csv(mandatory(n)).map(named));
     } else if (n.name === 'author') {
       out.authorRanges.push(n.range);
       for (const author of split(mandatory(n), 'and')) {
@@ -143,6 +196,12 @@ export function frontMatter(source: string): FrontMatter {
         const name = named(split(author, '\\')[0]).split(',')[0].trim();
         if (name) out.authors.push(name);
       }
+    } else if (n.name === 'keywords' || n.name === 'icmlkeywords') {
+      // \and between them in llncs, commas in acmart.
+      const parts = split(mandatory(n), 'and').map(textOf);
+      out.keywords ??= (
+        parts.length > 1 ? parts : parts[0].split(/\s*[,;]\s*/)
+      ).filter(Boolean);
     } else if (n.name === 'journal') out.journal = textOf(mandatory(n));
   });
   const { before, sections } = outline(source);
@@ -155,7 +214,9 @@ export function frontMatter(source: string): FrontMatter {
 function split(nodes: Node[], command: string): Node[][] {
   const parts: Node[][] = [[]];
   for (const n of nodes)
-    if (n.kind === 'command' && n.name === command) parts.push([]);
+    // \And and \AND are conferences' \and.
+    if (n.kind === 'command' && n.name.toLowerCase() === command)
+      parts.push([]);
     else parts.at(-1)!.push(n);
   return parts;
 }

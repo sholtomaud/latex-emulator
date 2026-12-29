@@ -70,6 +70,14 @@ describe('frontMatter', () => {
     assert.strictEqual(f.journal, 'Energy');
   });
 
+  test('llncs: names without marks, and keywords from the abstract', () => {
+    const f = frontMatter(
+      '\\begin{document}\\title{T}\\author{Ada\\inst{1}\\orcidID{0-1} \\and Bo\\inst{2}}\\begin{abstract}Short.\\keywords{a \\and b}\\end{abstract}\\end{document}'
+    );
+    assert.deepStrictEqual(f.authors, ['Ada', 'Bo']);
+    assert.strictEqual(f.abstract!.text, 'Short.');
+    assert.deepStrictEqual(f.keywords, ['a', 'b']);
+  });
   test('highlights as a list in a section of their own', () => {
     const f = frontMatter(
       doc(

@@ -69,7 +69,7 @@ const TROUBLE: Record<string, { code: string; message: string }> = {
 
 /** Classes and packages certainly in TeX Live, so not worth a mention. */
 const CLASSES = new Set(
-  'article report book letter elsarticle amsart amsbook revtex4-2 IEEEtran acmart llncs scrartcl scrreprt scrbook memoir'.split(
+  'article report book letter elsarticle amsart amsbook revtex4-2 apa7 IEEEtran acmart llncs scrartcl scrreprt scrbook memoir'.split(
     ' '
   )
 );
@@ -127,7 +127,7 @@ export function preflight(input: ArxivInput): Finding[] {
       'There is no \\documentclass, so pdflatex can’t compile this document.'
     );
 
-  const scan = scanCitations(structure.body);
+  const scan = scanCitations(structure.body, structure.documentClass);
   if (scan.bibliography && pack.bibliography === 'bib') {
     const style = styleName(scan);
     if (style)
@@ -135,7 +135,7 @@ export function preflight(input: ArxivInput): Finding[] {
         'warning',
         'arxiv/no-bbl',
         `The app doesn’t have the bibliography style “${style}”, so the package holds the .bib entries and arXiv runs BibTeX on them. If ${style}.bst came with a journal’s template, add it to the zip.`,
-        scan.style!.range
+        (scan.style ?? scan.bibliography).range
       );
     else
       add(
@@ -165,6 +165,10 @@ export function preflight(input: ArxivInput): Finding[] {
   };
   const command = (c: CommandNode) => {
     switch (c.name) {
+      // apa7's.
+      case 'abstract':
+        abstract ??= argument(c);
+        break;
       case 'documentclass': {
         const name = argument(c);
         const options = structure.documentClass?.options ?? [];

@@ -39,6 +39,7 @@ describe('the assistant’s tools (ADR 0025)', () => {
       'comment_add',
       'comment_reply',
       'comment_resolve',
+      'recall_papers',
       'search_items',
       'get_item',
       'get_annotations',
@@ -330,6 +331,7 @@ describe('proposing edits (ADR 0034)', () => {
       'collection_add',
       'item_add',
     ];
+    assert.ok(reviewer.includes('recall_papers'));
     assert.deepEqual(
       chat.filter((n) => !reviewer.includes(n)).sort(),
       more.sort()

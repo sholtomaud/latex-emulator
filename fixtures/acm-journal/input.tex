@@ -1,0 +1,86 @@
+\documentclass[acmsmall]{acmart}
+\raggedbottom
+\setcopyright{none}
+\settopmatter{printacmref=true}
+\acmJournal{TOCHI}
+\acmVolume{4}
+\acmNumber{2}
+\acmArticle{11}
+\acmYear{2026}
+\acmMonth{5}
+\acmDOI{10.1145/1122445.1122456}
+\begin{document}
+\title[Energy Flows]{Energy Flows Between the Tide, the Marsh and Rivulets of a Very Small Estuary}
+\author{Ada Lovelace}
+\orcid{0000-0002-1825-0097}
+\email{ada@example.org}
+\affiliation{%
+  \institution{University of the Bay}
+  \city{Tideford}
+  \country{Australia}}
+\author{Charles Babbage}
+\affiliation{%
+  \institution{Institute of Engines}
+  \city{London}
+  \country{United Kingdom}}
+\author{Grace Hopper}
+\email{grace@example.org}
+\affiliation{%
+  \institution{Institute of Engines}
+  \city{London}
+  \country{United Kingdom}}
+\renewcommand{\shortauthors}{Lovelace et al.}
+\begin{abstract}
+We measured the energy that enters a small estuary with the tide, the river and the sun, and compared it with the energy that leaves in the same year. The two agree within four parts in a hundred.
+\end{abstract}
+\begin{CCSXML}
+<ccs2012>
+ <concept>
+  <concept_id>10003120.10003121</concept_id>
+  <concept_desc>Human-centered computing~Field studies</concept_desc>
+  <concept_significance>500</concept_significance>
+ </concept>
+</ccs2012>
+\end{CCSXML}
+\ccsdesc[500]{Human-centered computing~Field studies}
+\ccsdesc[300]{Applied computing~Environmental sciences}
+\ccsdesc{Applied computing~Engineering}
+\keywords{energy, estuaries, tides}
+\maketitle
+
+\section{Introduction}
+\label{sec:intro}
+Estuaries collect energy from the tide, the river and the sun, and spend it on mixing and on growth. We ask how much of it is left.
+
+Later paragraphs are indented, and Section~\ref{sec:site} says where the measurements were made.
+
+\section{Study Site}
+\label{sec:site}
+\subsection{The Bay}
+The estuary is small enough to be sampled in a day:
+\begin{itemize}
+  \item the mouth, where the tide comes in;
+  \item the marsh, which floods twice a day.
+\end{itemize}
+The two ends are seven kilometres apart.
+\subsubsection{Instruments}
+Two meters were moored for a year, one at each end of the bay.
+\paragraph{Limits}
+We looked at one year only, and at one bay.
+
+\section{Results}
+The balance of a day is the sum of these three flows, which we write in this way:
+\begin{equation}
+  E = T + R + S.
+  \label{eq:balance}
+\end{equation}
+Each of the terms of Equation~\ref{eq:balance} is an average over the year.
+
+\begin{theorem}
+What enters in a year leaves in the same year.
+\end{theorem}
+\begin{proof}
+Nothing is stored in the bay for longer than that.
+\end{proof}
+
+\end{document}

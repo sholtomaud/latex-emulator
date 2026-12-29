@@ -8,6 +8,10 @@ import { bibKeyIndex, parseBibCached } from '../latex/bibtex/bib-cache.ts';
 import { runBibtex } from '../latex/bibtex/bibtex.ts';
 import { keyText, toLatex } from '../latex/ast/to-latex.ts';
 import { packageOptions, plainText } from '../latex/document/structure.ts';
+import type { DocumentClass } from '../latex/document/structure.ts';
+import { apaOptions } from '../latex/classes/apa7.ts';
+import { revtexNotes, revtexOptions } from '../latex/classes/revtex.ts';
+import { plainApacite } from '../latex/bibtex/apacite.ts';
 import type { CommandNode, EnvironmentNode, Node } from '../latex/ast/nodes.ts';
 import type { Diagnostic, DiagnosticFix } from '../latex/diagnostics.ts';
 import { parseBibitemLabel } from './natbib.ts';
@@ -38,11 +42,11 @@ export function walk(nodes: Node[], visit: (n: Node) => void) {
   }
 }
 
-/** The name given to \\bibliographystyle, or undefined. */
+/** The name given to \\bibliographystyle, or the class's own. */
 export function styleName(scan: CitationScan): string | undefined {
   return scan.style
     ? plainText(scan.style.args.find((a) => !a.optional)?.children ?? []).trim()
-    : undefined;
+    : scan.classStyle;
 }
 
 export interface CitationScan {
@@ -52,15 +56,36 @@ export interface CitationScan {
   bibliography?: CommandNode;
   /** Hand-written thebibliography environments in the body. */
   environments: EnvironmentNode[];
+  /** The style the class chooses when the document doesn't. */
+  classStyle?: string;
+  /** What the class adds to the .bib files (revtexNotes). */
+  classBib?: string;
+  /** revtex: the \\footnotes set as references, by the key of each. */
+  noteKeys?: Map<Node, string>;
 }
 
-export function scanCitations(body: Node[]): CitationScan {
+export function scanCitations(
+  body: Node[],
+  documentClass?: DocumentClass
+): CitationScan {
   const scan: CitationScan = { keys: [], environments: [] };
   const seen = new Set<string>();
+  const revtex =
+    documentClass?.name === 'revtex4-2'
+      ? revtexOptions(documentClass.options)
+      : null;
+  const footnotes: string[] = [];
+  const noteKeys = new Map<Node, string>();
   walk(body, (n) => {
     if (n.kind === 'environment' && n.name === 'thebibliography')
       scan.environments.push(n);
     if (n.kind !== 'command') return;
+    if (n.name === 'footnote' && revtex?.footinbib) {
+      footnotes.push(toLatex(n.args.find((a) => !a.optional)?.children ?? []));
+      const key = `Note${footnotes.length}`;
+      noteKeys.set(n, key);
+      scan.keys.push(key);
+    }
     if (CITE_COMMANDS.has(n.name) || n.name === 'nocite')
       for (const k of citeKeys(n)) {
         if (seen.has(k.toLowerCase())) continue;
@@ -70,6 +95,24 @@ export function scanCitations(body: Node[]): CitationScan {
     else if (n.name === 'bibliographystyle') scan.style ??= n;
     else if (n.name === 'bibliography') scan.bibliography ??= n;
   });
+  if (
+    documentClass?.name === 'apa7' &&
+    apaOptions(documentClass.options).natbib
+  )
+    scan.classStyle = 'apacite';
+  if (documentClass?.style?.package === 'acl') scan.classStyle = 'acl_natbib';
+  if (revtex && documentClass) {
+    scan.classStyle = 'apsrev4-2';
+    if (scan.bibliography) {
+      const notes = revtexNotes(documentClass.options, footnotes);
+      scan.keys.unshift(...notes.keys);
+      scan.classBib = notes.bib;
+      scan.noteKeys = noteKeys;
+    } else {
+      const notes = new Set(noteKeys.values());
+      scan.keys = scan.keys.filter((k) => !notes.has(k));
+    }
+  }
   return scan;
 }
 
@@ -101,9 +144,13 @@ export function natbibPackageOptions(nodes: Node[]): string[] | null {
 /**
  * Make a .bbl renderable: drop what precedes \begin{thebibliography}, the
  * \providecommand set-up before the first \bibitem, and \penalty0 (a line
- * break opportunity, which the browser finds by itself).
+ * break opportunity, which the browser finds by itself). ACM's style names
+ * each URL before it prints it (\urldef\tempurl); APS's writes a link to
+ * nowhere where an entry has none. A link is its text. apacite's commands
+ * become what they print.
  */
-export function cleanBbl(bbl: string): string {
+export function cleanBbl(written: string): string {
+  const bbl = plainApacite(written);
   const begin = bbl.search(/\\begin\{thebibliography\}\{[^}]*\}/);
   if (begin === -1) return '';
   const head = /^\\begin\{thebibliography\}\{[^}]*\}/.exec(
@@ -115,7 +162,14 @@ export function cleanBbl(bbl: string): string {
     first === -1
       ? rest.replace(/^[\s\S]*?(?=\\end\{thebibliography\})/, '')
       : rest.slice(first);
-  return (head + '\n' + body).replace(/\\penalty0 ?/g, '');
+  return (head + '\n' + body)
+    .replace(/\\penalty0 ?/g, '')
+    .replace(
+      /\\urldef\\tempurl%\n(\\url\{[^\n]*\})\n([^]*?)\\tempurl/g,
+      (_, url: string, before: string) => before + url
+    )
+    .replace(/\\href@noop\s*\{\}\s*/g, '')
+    .replace(/\\(href|Eprint)\s*\{[^{}]*\}\s*(?=\{)/g, '');
 }
 
 /** \bibitem labels of a thebibliography environment, by lower-cased key. */
@@ -262,15 +316,22 @@ export function buildBibliography(
   if (command) {
     const styles = options.bstStyles ?? {};
     let style = styleName(scan) ?? '';
-    if (!scan.style)
+    if (!styleName(scan))
       ref(
         command,
         'ref/missing-bibliography-style',
         `\\bibliography needs a \\bibliographystyle; ${FALLBACK_STYLE} is used.`
       );
+    else if (!styles[style] && (!scan.style || /^icml20\d\d$/.test(style)))
+      ref(
+        scan.style ?? command,
+        'ref/unknown-bibliography-style',
+        `The conference’s style file sets the references with ${style}.bst, which the app doesn’t have: the preview shows ${FALLBACK_STYLE}’s.`,
+        'info'
+      );
     else if (!styles[style])
       ref(
-        scan.style,
+        scan.style ?? command,
         'ref/unknown-bibliography-style',
         `The bibliography style "${style}" is not available; ${FALLBACK_STYLE} is used. Available: ${Object.keys(styles).join(', ') || 'none'}.`
       );
@@ -292,6 +353,7 @@ export function buildBibliography(
           `${name}.bib is not in the references library: import it, or fix the name.`
         );
     }
+    if (scan.classBib) sources.push(scan.classBib);
     const bib = sources.join('\n');
     if (styles[style]) {
       const { bbl, warnings } = runBibtex({
@@ -300,7 +362,8 @@ export function buildBibliography(
         citations: scan.keys,
       });
       for (const w of warnings)
-        if (!/didn't find a database entry/.test(w))
+        // apsrev4-2.bst reports a setting of its own that way.
+        if (!/didn't find a database entry|--jnrlst /.test(w))
           ref(command, 'ref/bibtex', `BibTeX: ${w}`, 'info');
       const env = parse(cleanBbl(bbl)).root.children.find(
         (n): n is EnvironmentNode =>

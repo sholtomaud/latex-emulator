@@ -28,8 +28,8 @@ export function blockAt(source: string, at: number): Range {
 const MAX_CONTEXT = 5;
 const MAX_LENGTH = 3000;
 
-export const clip = (text: string) =>
-  text.length > MAX_LENGTH ? `${text.slice(0, MAX_LENGTH)}…` : text;
+export const clip = (text: string, max = MAX_LENGTH) =>
+  text.length > max ? `${text.slice(0, max)}…` : text;
 
 const tag = (name: string, text: string) => `<${name}>\n${text}\n</${name}>`;
 

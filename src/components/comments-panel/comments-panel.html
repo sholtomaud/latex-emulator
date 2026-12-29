@@ -13,7 +13,9 @@
       hidden
     />
   </div>
+  <submission-pass></submission-pass>
   <quality-panel></quality-panel>
+  <paper-reading></paper-reading>
   <style-panel></style-panel>
   <div class="cite-check" aria-label="Citation check" role="group">
     <button type="button" class="comment-button cite-check-button">
@@ -25,6 +27,17 @@
       sentence and passages of the source from your Zotero.
     </p>
     <p class="cite-check-status" role="status"></p>
+  </div>
+  <div class="cite-check" aria-label="Originality" role="group">
+    <button type="button" class="comment-button originality-button">
+      Check originality
+    </button>
+    <p class="cite-check-note">
+      Compares your text, on this device, with the papers you indexed in
+      References and the abstracts of what you cite. OpenAlex gets the DOIs of
+      cited works to find their abstracts. Your text isn’t sent anywhere.
+    </p>
+    <p class="cite-check-status originality-status" role="status"></p>
   </div>
   <label class="margin-switch">
     <input type="checkbox" class="margin-check" />

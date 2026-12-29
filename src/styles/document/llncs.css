@@ -1,0 +1,275 @@
+/*
+ * llncs.cls (Springer's Lecture Notes in Computer Science, ADR 0073).
+ * Skips are llncs.cls 2.24's, in TeX points (--pt).
+ */
+
+/* ------------------------------------------------------------ title page */
+
+/* \begin{center}: \topsep at the top of a page is discarded. */
+.latex-document.llncs header.maketitle {
+  text-align: center;
+  word-spacing: normal;
+  /* No glyph rounded to whole pixels: it adds up in long centred lines. */
+  text-rendering: geometricPrecision;
+}
+
+/* {\Large\bfseries \@title \par}\vskip .8cm */
+.latex-document .llncs-title {
+  --bfs: var(--fs-Large);
+  --blh: var(--lh-Large);
+  font-weight: bold;
+  font-family: 'LM Roman 12', serif;
+}
+
+/* The page's first line: \topskip down, whatever its size (base.css). */
+.latex-document.llncs > header.maketitle:first-child > .llncs-title {
+  margin-top: calc(var(--lh) - var(--blh) + var(--b));
+}
+
+/* \vskip -.65cm {\large\bfseries \@subtitle \par}\vskip .8cm */
+.latex-document .llncs-subtitle {
+  --bfs: var(--fs-large);
+  --blh: var(--lh-large);
+  --before: 0.15cm;
+  font-weight: bold;
+  font-family: 'LM Roman 12', serif;
+}
+
+.latex-document .llncs-authors {
+  --before: 0.8cm;
+}
+
+.latex-document .llncs-authors .author {
+  display: inline;
+  padding: 0;
+  margin: 0;
+}
+
+/* \vskip.35cm, then {\small\institutename}. */
+.latex-document .llncs-institutes {
+  --fs: var(--fs-small);
+  --lh: var(--lh-small);
+  --before: 0.35cm;
+  display: flow-root;
+  margin-top: var(--before);
+  font-size: var(--fs);
+}
+
+.latex-document .llncs-institutes p {
+  text-indent: 0;
+  word-spacing: normal;
+}
+
+/*
+ * $^{1}$: cmr7 in the text and cmr6 in \small, whose digits are 0.569em and
+ * 0.611em wide (LM Roman 10's are 0.5em), then \scriptspace (0.5pt).
+ */
+.latex-document.llncs sup:not(.footnote-mark) {
+  margin-right: calc(0.5 * var(--pt));
+  font-size: 0.7em;
+  line-height: 0;
+  letter-spacing: 0.069em;
+  vertical-align: 0.519em;
+}
+
+/* \enspace: half an em of \small. */
+.latex-document.llncs sup.inst-number {
+  margin-right: calc(0.5 * var(--fs-small) + 0.5 * var(--pt));
+  font-size: 0.6667em;
+  letter-spacing: 0.111em;
+  vertical-align: 0.62em;
+}
+
+/* ------------------------------------------------------------ small type */
+
+/* \small is 9pt here, and TeX sets it in cmr9. */
+.latex-document.llncs
+  :is(
+    .llncs-institutes,
+    .abstract,
+    .credits,
+    .float,
+    .footnotes,
+    ul.thebibliography
+  ) {
+  --rm-family: 'LM Roman 9';
+  font-family: var(--rm-family), serif;
+}
+
+/* ------------------------------------------------------------ abstract */
+
+/*
+ * A list with \leftmargin 1cm each side and \topsep 0.35cm more than usual
+ * (8pt, and \partopsep 2pt), added to what \end{center} left (10pt).
+ */
+.latex-document.llncs .abstract {
+  --before: calc(20 * var(--pt) + 0.35cm);
+  margin-left: 1cm;
+  margin-right: 1cm;
+}
+
+.latex-document.llncs .abstract p {
+  text-indent: 0;
+}
+
+.latex-document .abstract-label {
+  margin-right: 0.5em;
+}
+
+.latex-document.llncs .abstract + * {
+  --prev-after: calc(10 * var(--pt) + 0.35cm);
+}
+
+/* \addvspace\baselineskip \noindent\keywordname\enspace */
+.latex-document.llncs .keywords {
+  --before: var(--lh);
+}
+
+.latex-document .keywords > .bf {
+  margin-right: 0.5em;
+}
+
+/* ------------------------------------------------------------ headings */
+
+/* \section 18pt/12pt in \large; \subsection 18pt/8pt in \normalsize. */
+.latex-document.llncs h2 {
+  --bfs: var(--fs-large);
+  --blh: var(--lh-large);
+  --before: calc(18 * var(--pt));
+}
+
+.latex-document.llncs h2 + * {
+  --prev-after: calc(12 * var(--pt));
+}
+
+.latex-document.llncs h3 {
+  --bfs: var(--fs);
+  --blh: var(--lh);
+  --before: calc(18 * var(--pt));
+  font-family: var(--rm-family), serif;
+}
+
+.latex-document.llncs h3 + * {
+  --prev-after: calc(8 * var(--pt));
+}
+
+.latex-document.llncs h3 .secnum {
+  margin-right: 1.15em;
+}
+
+/* \subsubsection 18pt, \paragraph 12pt; both run in, 0.5em before the text. */
+.latex-document.llncs p.runin:has(> .subsubsection) {
+  --before: calc(18 * var(--pt));
+}
+
+.latex-document.llncs p.runin {
+  --before: calc(12 * var(--pt));
+}
+
+.latex-document.llncs .runin-heading {
+  margin-right: 0.5em;
+}
+
+.latex-document.llncs .runin-heading:is(.paragraph, .subparagraph) {
+  font-weight: normal;
+  font-style: italic;
+}
+
+/* credits: \small, with \subsubsection 12pt and \paragraph 8pt before. */
+.latex-document .credits {
+  --fs: var(--fs-small);
+  --lh: var(--lh-small);
+  display: flow-root;
+  font-size: var(--fs);
+}
+
+.latex-document.llncs .credits p.runin {
+  --before: calc(8 * var(--pt));
+}
+
+.latex-document.llncs .credits p.runin:has(> .subsubsection) {
+  --before: calc(12 * var(--pt));
+}
+
+/* ------------------------------------------------------------ lists */
+
+/* \leftmargini to \leftmarginiv are 17pt; inner lists have no \topsep. */
+.latex-document.llncs :is(ul, ol) :is(ul, ol) {
+  --lm: var(--leftmargin-1);
+  --before: 0pt;
+}
+
+.latex-document.llncs ul.itemize > li > p > .item-label {
+  font-weight: bold;
+}
+
+/* ------------------------------------------------------------ floats */
+
+/* \@floatboxreset: \small. \intextsep and \textfloatsep are 8mm. */
+.latex-document.llncs .float {
+  --fs: var(--fs-small);
+  --lh: var(--lh-small);
+  --intextsep: 8mm;
+  --tabcolsep: calc(1.4 * var(--pt));
+  font-size: var(--fs);
+}
+
+.latex-document.llncs {
+  --tabcolsep: calc(1.4 * var(--pt));
+}
+
+.latex-document.llncs .float + * {
+  --intextsep: 8mm;
+}
+
+/* {\bfseries Table 1.} text; \frenchspacing, so no extra after the dot. */
+.latex-document.llncs .caption-label {
+  margin-right: 0;
+  font-weight: bold;
+}
+
+/* table: \abovecaptionskip 0, \belowcaptionskip 10pt. */
+.latex-document.llncs .float.table {
+  --abovecaptionskip: 0pt;
+}
+
+/* Less than nothing: the caption's own height, from the float's top. */
+.latex-document.llncs .float.table .caption:first-child {
+  --before: calc(0.694em - var(--blh));
+  --prev-after: var(--before);
+}
+
+.latex-document.llncs .float.table .caption + :not(.centering),
+.latex-document.llncs .float.table .caption + .centering > :first-child {
+  --prev-after: calc(10 * var(--pt));
+}
+
+/* A tabular's own space (base.css) comes after the skip. */
+.latex-document.llncs .float.table .caption + .tabular,
+.latex-document.llncs
+  .float.table
+  .caption
+  + .centering
+  > .tabular:first-child {
+  --prev-after: calc(11 * var(--pt) + 0.194em);
+}
+
+/* ------------------------------------------------------------ theorems */
+
+/* \@spthm: \topsep 7pt. */
+.latex-document.llncs .theorem {
+  --topsep: calc(7 * var(--pt));
+}
+
+/* ------------------------------------------------------------ references */
+
+.latex-document.llncs ul.thebibliography {
+  --fs: var(--fs-small);
+  --lh: var(--lh-small);
+  font-size: var(--fs);
+}
+
+/* \labelwidth is the width of "9.", or "99.", and \labelsep .5em. */
+.latex-document.llncs ul.thebibliography[class*='labels-'] {
+  --lm: calc(var(--label-chars) * 1ch + 0.278em + var(--labelsep));
+}

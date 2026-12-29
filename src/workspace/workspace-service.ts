@@ -1,9 +1,14 @@
 import { changeRecords, changes } from '../changes/changes-service.ts';
 import { aiUse, aiUseRecords } from '../ai-use/ai-use-service.ts';
 import { report } from '../ai-use/report.ts';
+import { kits, papers, profileRecord } from '../career/career-service.ts';
+import {
+  provenanceRecords,
+  timestampSaved,
+} from '../provenance/provenance-service.ts';
 import { comments, commentRecords } from '../comments/comments-service.ts';
 import { Workspace } from './workspace.ts';
-import type { SavedVersion } from './workspace.ts';
+import type { SavedVersion, VersionMeta } from './workspace.ts';
 import { fileNameFor } from './names.ts';
 import { IndexedDbRepository } from '../storage/indexeddb-repository.ts';
 import { MemoryRepository } from '../storage/memory-repository.ts';
@@ -21,7 +26,11 @@ import type { SideView } from '../util/side-views.ts';
 import { downloadText } from '../util/download.ts';
 import { requestPrint } from '../store/print-requests.ts';
 import type { Bump } from './versions.ts';
-import { labelMessage, versionSavedMessage } from './versions.ts';
+import {
+  compareVersions,
+  labelMessage,
+  versionSavedMessage,
+} from './versions.ts';
 import { BibLibrary } from './bib-library.ts';
 import { bibStore } from '../store/bib-store.ts';
 import { SAMPLE_REFERENCES } from '../store/sample-references.ts';
@@ -314,6 +323,10 @@ async function snapshot(repo: DocumentRepository): Promise<WorkspaceSnapshot> {
     comments: await commentRecords.all(),
     changes: await changeRecords.all(),
     aiUse: await aiUseRecords.all(),
+    provenance: await provenanceRecords.all(),
+    papers: await papers.all(),
+    profile: await profileRecord.saved(),
+    outreach: await kits.all(),
   };
 }
 
@@ -564,6 +577,10 @@ export const storageActions = {
           comments: now.comments,
           changes: now.changes,
           aiUse: now.aiUse,
+          provenance: now.provenance,
+          papers: now.papers,
+          profile: now.profile,
+          outreach: now.outreach,
           untouched: {
             documents: new Set(
               now.documents
@@ -591,6 +608,10 @@ export const storageActions = {
       for (const c of plan.comments) await commentRecords.put(c);
       for (const c of plan.changes) await changeRecords.put(c);
       for (const r of plan.aiUse) await aiUseRecords.put(r);
+      for (const r of plan.provenance) await provenanceRecords.restore(r);
+      for (const p of plan.papers) await papers.restore(p);
+      if (plan.profile) await profileRecord.restore(plan.profile);
+      for (const k of plan.outreach) await kits.restore(k);
       await reload();
       await commentRecords.reload();
       await changeRecords.reload();
@@ -690,7 +711,15 @@ export const workspaceActions = {
       });
       await noteAiUse(w, saved);
       if (saved.created) void folders?.saveVersions();
+      timestampSaved(saved);
     }),
+  /** The versions of any document, newest first. */
+  versionsOf: async (id: string): Promise<VersionMeta[]> =>
+    repository
+      ? (await repository.listVersions(id)).sort((a, b) =>
+          compareVersions(b.version, a.version)
+        )
+      : [],
   /** Label a version ("submitted"…); an empty label removes it. */
   setVersionLabel: (versionId: string, label: string) =>
     act(async (w) => {
@@ -709,6 +738,9 @@ export const workspaceActions = {
       const file = w.exportVersion(versionId);
       if (file) downloadText(file.fileName, file.text, 'application/x-tex');
     }),
+  /** A version as its .tex file, for a repository (ADR 0060). */
+  versionFile: (versionId: string) =>
+    workspace?.exportVersion(versionId) ?? null,
   /** A version's text, for comparing versions (ADR 0044). */
   versionSource: (versionId: string): string | null =>
     workspace?.exportVersion(versionId)?.text ?? null,
@@ -726,9 +758,18 @@ export const workspaceActions = {
       const saved = versionId ? null : await w.saveVersion(bump);
       if (saved) await noteAiUse(w, saved);
       if (saved?.created) void folders?.saveVersions();
+      if (saved) timestampSaved(saved);
       const id = versionId ?? saved!.id;
       const p = w.preprintOf(id);
-      if (p) requestPrint({ source: p.source, title: p.title, stamp: p.stamp });
+      const { activeId } = workspaceStore.getState();
+      if (!p || !activeId) return;
+      // The DOI and timestamp it has by now (ADR 0060).
+      const proof = await provenanceRecords.stamp(activeId, id);
+      requestPrint({
+        source: p.source,
+        title: p.title,
+        stamp: { ...p.stamp, ...proof },
+      });
     }),
   /**
    * Print the AI-use report (ADR 0040) of a version, or of the current text
@@ -797,6 +838,19 @@ export const workspaceActions = {
     });
     return true;
   },
+  /** Add a work described as CSL-JSON (the author's own deposit). */
+  addCsl: async (csl: unknown): Promise<string | null> => {
+    if (!library) return null;
+    const { key, text } = entryFromCsl(csl, library.keys());
+    await library.addEntry(citedFile(), text);
+    return key;
+  },
+  /** Set fields of an entry in the references library. */
+  setBibFields: async (
+    file: string,
+    key: string,
+    fields: Record<string, string>
+  ) => library?.setFields(file, key, fields),
   cleanBib: async (name: string) => {
     if (!library) return;
     const changes = await library.cleanFile(name);
@@ -978,6 +1032,16 @@ export const citeChecker = new CiteChecker({
 });
 zoteroPluginStore.addEventListener('change', () => citeChecker.reset());
 
+/** The first library file the document's \bibliography lists. */
+function citedFile(): string {
+  const { sources } = bibStore.getState();
+  return (
+    bibliographyFiles(documentStore.getState().source).find(
+      (f) => f in sources
+    ) ?? 'references'
+  );
+}
+
 /** Citation typeahead and hovers for the editor (src/language/cite-services.ts). */
 export const citationServices: CitationServices = {
   lookup(text, offset, mode) {
@@ -999,12 +1063,7 @@ export const citationServices: CitationServices = {
     citeChecker.repairs(text, start, end, lookup),
   async add(suggestion) {
     if (!library) return;
-    // Into the first library file the document's \bibliography lists.
-    const { sources } = bibStore.getState();
-    const target =
-      bibliographyFiles(documentStore.getState().source).find(
-        (f) => f in sources
-      ) ?? 'references';
+    const target = citedFile();
     if (library.keys().has(suggestion.key)) return;
     await library.addEntry(target, suggestion.text);
     zoteroTypeahead.reset();

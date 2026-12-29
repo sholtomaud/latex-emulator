@@ -11,6 +11,7 @@ import {
 import { paperLink, shortNames, webUrl } from '../../literature/paper.ts';
 import type { Paper } from '../../literature/paper.ts';
 import { bibStore } from '../../store/bib-store.ts';
+import { zoteroPluginStore } from '../../store/zotero-plugin-store.ts';
 import { readPref, writePref } from '../../util/browser-prefs.ts';
 import '../paper-recall/paper-recall.ts';
 import '../full-text/full-text.ts';
@@ -21,6 +22,7 @@ import template from './literature-search.html?raw';
 import style from './literature-search.css?raw';
 
 const USE_MODEL = 'literature-use-model';
+const TO_ZOTERO = 'literature-to-zotero';
 
 /** Ask a research question; add the papers it finds (ADR 0057). */
 export class LiteratureSearchComponent extends BaseComponent {
@@ -54,6 +56,21 @@ export class LiteratureSearchComponent extends BaseComponent {
     useModel.addEventListener('change', () =>
       writePref(USE_MODEL, String(useModel.checked))
     );
+    // On once Zotero is connected, until the author says otherwise.
+    const toZotero = this.querySelector<HTMLInputElement>('.lit-zotero-input')!;
+    const showZotero = () => {
+      const chosen = readPref(TO_ZOTERO);
+      toZotero.checked = chosen
+        ? chosen === 'true'
+        : zoteroPluginStore.getState().status.state === 'connected';
+      this.showLibrary();
+    };
+    toZotero.addEventListener('change', () => {
+      writePref(TO_ZOTERO, String(toZotero.checked));
+      this.showLibrary();
+    });
+    zoteroPluginStore.addEventListener('change', showZotero);
+    showZotero();
     this.querySelector('.lit-stop')!.addEventListener('click', () =>
       paperFinder.stop()
     );
@@ -100,7 +117,7 @@ export class LiteratureSearchComponent extends BaseComponent {
       this.results = results;
       list.replaceChildren(...shown.map((r) => this.renderPaper(r)));
     }
-    for (const b of this.querySelectorAll<HTMLButtonElement>('.lit-add'))
+    for (const b of this.querySelectorAll('.lit-add, .lit-add-zotero'))
       b.setAttribute('aria-disabled', String(!!adding));
     const more = this.querySelector<HTMLButtonElement>('.lit-more')!;
     const rest = results.length - shown.length;
@@ -144,15 +161,24 @@ export class LiteratureSearchComponent extends BaseComponent {
     li.append(accessLinks(workOf(paper), webUrl(paper.openAccess)));
     li.querySelector('.lit-add')!.addEventListener(
       'click',
-      () => void paperFinder.add(paper)
+      () => void paperFinder.add(paper, this.toZotero)
+    );
+    li.querySelector('.lit-add-zotero')!.addEventListener(
+      'click',
+      () => void paperFinder.addToZotero(paper)
     );
     return li;
+  }
+
+  get toZotero(): boolean {
+    return this.querySelector<HTMLInputElement>('.lit-zotero-input')!.checked;
   }
 
   /** Papers already in the library say so instead of offering Add. */
   showLibrary() {
     if (!this.results.length) return;
     const file = targetFile();
+    const { inZotero } = paperFinder.store.getState();
     for (const li of this.querySelectorAll('.lit-item')) {
       const paper = this.papers.get(li)!;
       const key = libraryKey(paper);
@@ -162,6 +188,9 @@ export class LiteratureSearchComponent extends BaseComponent {
       li.querySelector('.lit-have')!.textContent = key
         ? `In your library: \\citep{${key}}`
         : '';
+      const zotero = li.querySelector<HTMLButtonElement>('.lit-add-zotero')!;
+      zotero.hidden = !key || !this.toZotero || inZotero.includes(paper);
+      zotero.setAttribute('aria-label', `Add “${paper.title}” to Zotero`);
     }
   }
 }

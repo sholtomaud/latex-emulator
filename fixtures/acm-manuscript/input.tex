@@ -1,0 +1,59 @@
+\documentclass[manuscript]{acmart}
+\raggedbottom
+\setcopyright{none}
+\settopmatter{printacmref=false}
+\begin{document}
+\title{Energy Flows of a Small Estuary}
+\author{Ada Lovelace}
+\affiliation{%
+  \institution{University of the Bay}
+  \city{Tideford}
+  \country{Australia}}
+\author{Grace Hopper}
+\affiliation{%
+  \institution{University of the Bay}
+  \city{Tideford}
+  \country{Australia}}
+\begin{abstract}
+We measured the energy that enters an estuary with the tide, the river and the sun, and compared it with the energy that leaves.
+\end{abstract}
+\ccsdesc[500]{Applied computing~Environmental sciences}
+\keywords{energy, estuaries, tides}
+\received{20 February 2026}
+\received[revised]{12 March 2026}
+\received[accepted]{5 June 2026}
+\maketitle
+
+\section{Introduction}
+Estuaries collect energy from the tide, the river and the sun, and spend it on mixing and on growth~\cite{odum_systems_1983,hau_promise_2004,brown_emergy_1997}.
+
+Later paragraphs are indented.
+
+\subsection{Study Site}
+The estuary is small enough to be sampled in a day by two people in a boat:
+\begin{enumerate}
+  \item one rows;
+  \item one reads the meters.
+\end{enumerate}
+\subsubsection{Instruments}
+Two meters were moored for a year.
+
+\begin{table}[h]
+  \caption{Flows measured in one year}
+  \begin{tabular}{lr}
+    \toprule
+    Source & Flow \\
+    \midrule
+    Tide & 12.5 \\
+    River & 8.1 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{acks}
+We thank the harbour office.
+\end{acks}
+
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{refs}
+\end{document}

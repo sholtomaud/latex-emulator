@@ -1,0 +1,159 @@
+<section class="cv-panel" aria-labelledby="cv-panel-title">
+  <h2 class="cv-panel-title" id="cv-panel-title">CV</h2>
+  <p class="cv-panel-note">
+    Your CV, short bios and biosketch text, from your details and the
+    publications in your references.
+  </p>
+  <button type="button" class="cv-open">CV and bios</button>
+</section>
+<dialog class="cv" aria-labelledby="cv-title">
+  <header class="cv-head">
+    <h2 class="cv-title" id="cv-title">CV and bios</h2>
+    <button type="button" class="cv-close">Close</button>
+  </header>
+  <form class="cv-form" aria-label="Your details">
+    <div class="cv-grid">
+      <label
+        >Name
+        <input
+          type="text"
+          name="name"
+          autocomplete="off"
+          placeholder="As it is printed: Ann B. Lee"
+      /></label>
+      <label
+        >Position
+        <input
+          type="text"
+          name="post"
+          autocomplete="off"
+          placeholder="Senior lecturer"
+      /></label>
+      <label
+        >Where
+        <input
+          type="text"
+          name="affiliation"
+          autocomplete="off"
+          placeholder="Department, University, City"
+      /></label>
+      <label>Email <input type="text" name="email" autocomplete="off" /></label>
+      <label
+        >ORCID iD
+        <input
+          type="text"
+          name="orcid"
+          autocomplete="off"
+          placeholder="0000-0002-1825-0097"
+      /></label>
+      <label
+        >Website
+        <input
+          type="text"
+          name="website"
+          autocomplete="off"
+          placeholder="https://"
+      /></label>
+      <label
+        >You work on
+        <input
+          type="text"
+          name="interests"
+          autocomplete="off"
+          placeholder="how wetlands store carbon"
+      /></label>
+    </div>
+    <details class="cv-more">
+      <summary>Career history</summary>
+      <p class="cv-note">
+        One to a line, newest first: years; what; where. They stay in this
+        browser and its backups.
+      </p>
+      <label
+        >Other names you published under
+        <textarea
+          name="otherNames"
+          rows="2"
+          placeholder="One to a line"
+        ></textarea>
+      </label>
+      <label
+        >Positions
+        <textarea
+          name="positions"
+          rows="2"
+          placeholder="2024–; Senior lecturer; University of X"
+        ></textarea>
+      </label>
+      <label
+        >Education
+        <textarea
+          name="education"
+          rows="2"
+          placeholder="2015–2019; PhD, Ecology; University of X"
+        ></textarea>
+      </label>
+      <label
+        >Funding
+        <textarea name="funding" rows="2"></textarea>
+      </label>
+      <label
+        >Awards and honours
+        <textarea
+          name="awards"
+          rows="2"
+          placeholder="2025; Green Prize; Society of X"
+        ></textarea>
+      </label>
+      <label
+        >Teaching and supervision
+        <textarea name="teaching" rows="2"></textarea>
+      </label>
+      <label
+        >Service
+        <textarea name="service" rows="2"></textarea>
+      </label>
+    </details>
+  </form>
+
+  <section aria-labelledby="cv-works-title">
+    <h3 class="cv-subtitle" id="cv-works-title">Your publications</h3>
+    <p class="cv-found" role="status"></p>
+    <ul class="cv-works" aria-label="Your publications"></ul>
+  </section>
+
+  <section aria-labelledby="cv-make-title">
+    <h3 class="cv-subtitle" id="cv-make-title">Make</h3>
+    <p class="cv-note">
+      Each opens as a new document, to edit as you like. Later, “Update the
+      publications” changes only that list in the CV that is open.
+    </p>
+    <div class="cv-actions">
+      <button type="button" class="cv-academic primary">Academic CV</button>
+      <button type="button" class="cv-update">Update the publications</button>
+      <button type="button" class="cv-nih">NIH biosketch text</button>
+      <button type="button" class="cv-nsf">NSF biosketch text</button>
+    </div>
+    <p class="cv-note">
+      NIH and NSF take only biosketches made in SciENcv, so theirs is text to
+      paste there.
+    </p>
+  </section>
+
+  <section aria-labelledby="cv-bio-title">
+    <h3 class="cv-subtitle" id="cv-bio-title">Short bio</h3>
+    <label
+      >One sentence <textarea class="cv-line" rows="2" readonly></textarea>
+    </label>
+    <label
+      >A paragraph <textarea class="cv-paragraph" rows="5" readonly></textarea>
+    </label>
+    <div class="cv-actions">
+      <button type="button" class="cv-copy-line">Copy the sentence</button>
+      <button type="button" class="cv-copy-paragraph">
+        Copy the paragraph
+      </button>
+    </div>
+  </section>
+  <p class="cv-status" role="alert"></p>
+</dialog>

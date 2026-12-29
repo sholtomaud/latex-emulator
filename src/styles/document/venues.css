@@ -1,0 +1,225 @@
+/*
+ * Conferences whose format is a style file for article (ADR 0080), from the
+ * numbers they publish. Where a page gives none, a comment says so.
+ */
+
+.latex-document.venue {
+  /* Glyphs at their own widths, as in ieee.css. */
+  text-rendering: geometricPrecision;
+}
+
+.latex-document.venue p {
+  word-spacing: normal;
+}
+
+.latex-document.venue
+  :is(h2, h3, h4, .abstract-title, .venue-title, .venue-name) {
+  font-family: var(--rm-family), serif;
+  font-weight: bold;
+}
+
+/* ------------------------------------------------------------ ACL */
+
+/* The text starts 7.5cm from the top of the first page: 5cm for the title. */
+.latex-document.acl > header.maketitle {
+  box-sizing: border-box;
+  min-height: 5cm;
+  padding-bottom: calc(1.5 * var(--lh));
+}
+
+/* 15pt, at the top; its leading isn't published. */
+.latex-document.acl .venue-title {
+  --bfs: calc(15 * var(--pt));
+  --blh: calc(18 * var(--pt));
+  margin-top: calc(var(--b) - 0.1 * var(--blh));
+}
+
+/* 12pt; the space over it isn't published. */
+.latex-document.acl :is(.venue-name, .venue-line) {
+  --bfs: calc(12 * var(--pt));
+  --blh: calc(14 * var(--pt));
+  text-align: center;
+  text-indent: 0;
+}
+
+.latex-document.acl .venue-title + * {
+  margin-top: calc(1.5 * var(--lh));
+}
+
+.latex-document .venue-row {
+  display: flex;
+  justify-content: space-evenly;
+}
+
+.latex-document .venue-row + .venue-row {
+  margin-top: var(--lh);
+}
+
+/* The heading in 12pt, and 10pt text 0.6cm in from both sides. */
+.latex-document.acl .abstract-title {
+  --bfs: var(--fs-large);
+  --blh: var(--lh-large);
+}
+
+.latex-document.acl .abstract-body {
+  --prev-after: calc(0.5 * var(--lh));
+  margin-inline: 0.6cm;
+}
+
+.latex-document.acl .abstract-body > p:first-child {
+  text-indent: 0;
+}
+
+/* 12pt and 11pt; the skips are article's, made smaller: none is published. */
+.latex-document.acl h2 {
+  --bfs: var(--fs-large);
+  --blh: var(--lh-large);
+  --before: calc(0.6 * var(--section-before));
+}
+
+.latex-document.acl :is(h3, h4) {
+  --bfs: var(--fs);
+  --blh: var(--lh);
+  --before: calc(0.55 * var(--subsection-before));
+}
+
+.latex-document.acl h2 + * {
+  --prev-after: calc(0.65 * var(--section-after));
+}
+
+.latex-document.acl :is(h3, h4) + * {
+  --prev-after: calc(0.55 * var(--subsection-after));
+}
+
+/* 10pt. */
+.latex-document.acl :is(.caption, ul.thebibliography) {
+  --fs: var(--fs-small);
+  --lh: var(--lh-small);
+  --bfs: var(--fs-small);
+  --blh: var(--lh-small);
+  font-size: var(--fs);
+}
+
+/* Links are dark blue, #000099. */
+.latex-document.acl a {
+  color: #009;
+}
+
+/* ----------------------------------------------------------- ICML */
+
+/* "A blank line" between paragraphs, which aren't indented: about 6pt of it
+   in the example paper. */
+.latex-document.icml p + p {
+  --before: calc(6 * var(--pt));
+}
+
+/* 14pt bold between two 1pt rules, the first of them 1in from the top of the
+   page; the space inside them isn't published. */
+.latex-document.icml .venue-title {
+  --bfs: calc(14 * var(--pt));
+  --blh: calc(17 * var(--pt));
+  margin: 0;
+  padding: calc(8 * var(--pt)) 0;
+  border-block: 1pt solid;
+}
+
+/* 0.3in under the rule, in one row, never broken in a name. */
+.latex-document.icml .icml-authors {
+  margin: 0.3in 0 0;
+  text-align: center;
+}
+
+.latex-document.icml .icml-authors .author {
+  display: inline-block;
+  margin: 0 1em;
+  padding: 0;
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+.latex-document .icml-mark {
+  font-size: 0.7em;
+  font-weight: normal;
+  line-height: 0;
+  vertical-align: 0.4em;
+}
+
+.latex-document .icml-notice {
+  margin-top: calc(4 * var(--pt));
+}
+
+/* An 11pt heading, 10pt text 0.25in in, and 0.4in after it. */
+.latex-document.icml .abstract {
+  --fs: var(--fs-normalsize);
+  --lh: var(--lh-normalsize);
+  margin-bottom: 0.4in;
+}
+
+.latex-document.icml .abstract-title {
+  --bfs: calc(11 * var(--pt));
+  --blh: calc(13 * var(--pt));
+}
+
+.latex-document.icml .abstract-body {
+  margin-inline: 0.25in;
+}
+
+.latex-document.icml .abstract-body p {
+  text-indent: 0;
+}
+
+/* 11pt bold, 10pt bold and 10pt small capitals, each with its spaces. */
+.latex-document.icml h2 {
+  --bfs: calc(11 * var(--pt));
+  --blh: calc(13 * var(--pt));
+  --before: 0.25in;
+}
+
+.latex-document.icml :is(h3, h4) {
+  --bfs: var(--fs);
+  --blh: var(--lh);
+  --before: 0.2in;
+}
+
+.latex-document.venue.icml h4 {
+  --before: 0.18in;
+  font-family: 'Termes Caps', serif;
+  font-weight: normal;
+}
+
+.latex-document.icml h2 + * {
+  --prev-after: 0.15in;
+}
+
+.latex-document.icml h3 + * {
+  --prev-after: 0.13in;
+}
+
+.latex-document.icml h4 + * {
+  --prev-after: 0.1in;
+}
+
+/* 9pt. The label is italic in the example paper. */
+.latex-document.icml .caption {
+  --bfs: var(--fs-small);
+  --blh: var(--lh-small);
+  font-size: var(--bfs);
+}
+
+.latex-document.icml .caption-label {
+  font-style: italic;
+}
+
+/* 0.1in between a table and the caption above it. */
+.latex-document.icml .float.table .caption + .tabular,
+.latex-document.icml .float.table .caption + .centering > .tabular:first-child {
+  margin-top: 0.1in;
+}
+
+.latex-document.icml section.footnotes {
+  font-family: var(--rm-family), serif;
+}
+
+.latex-document.icml section.footnotes::before {
+  width: 0.8in;
+}

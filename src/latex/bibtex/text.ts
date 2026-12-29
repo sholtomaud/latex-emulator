@@ -197,9 +197,10 @@ function convertSpecial(special: string, mode: CaseSpec): string {
 
 /** add.period$: adds "." unless the text already ends in . ? or !. */
 export function addPeriod(s: string): string {
+  if (!s) return s;
   let i = s.length - 1;
-  while (i >= 0 && s[i] === '}') i--;
-  if (i < 0) return s;
+  // Nothing but braces gets a period too (ACM-Reference-Format's notes).
+  while (i > 0 && s[i] === '}') i--;
   return '.?!'.includes(s[i]) ? s : s + '.';
 }
 

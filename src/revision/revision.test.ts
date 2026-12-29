@@ -264,6 +264,32 @@ describe('RevisionController', () => {
     assert.equal(await store.get('d'), undefined);
   });
 
+  test('each round keeps its points, and who answers them', async () => {
+    const { c, store } = setup({});
+    await c.open('d', 'v1');
+    await c.add(report);
+    await c.assign('p1', ' Ann ');
+    await c.reply('p1', 'Because.');
+    c.showRound(2);
+    assert.deepEqual(c.store.getState().points, []);
+    // The same words again are a new point in a new round.
+    assert.equal(await c.add(report), 1);
+    assert.deepEqual(await c.count('d'), { points: 1, left: 1 });
+    c.showRound(1);
+    assert.equal(c.store.getState().points[0].who, 'Ann');
+    assert.match(c.letter(), /Because/);
+    await c.assign('p1', '');
+    assert.equal('who' in c.store.getState().points[0], false);
+
+    await c.open('other', '');
+    assert.equal(c.store.getState().rounds, 1);
+    await c.open('d', 'v1');
+    const { round, rounds, points } = c.store.getState();
+    assert.deepEqual([round, rounds, points.length], [2, 2, 1]);
+    assert.equal(parseRevision(await store.get('d'))?.points.length, 2);
+    assert.deepEqual(await c.count('nothing'), { points: 0, left: 0 });
+  });
+
   test('a drafted reply replaces the notes', async () => {
     const { c, asked } = setup({});
     await c.open('d', 'v1');

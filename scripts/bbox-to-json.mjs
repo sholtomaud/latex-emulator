@@ -3,6 +3,9 @@
 // where words is [{ text, xMin, xMax, yMin, yMax }]: a word's own box, from
 // its font's ascent and descent (lines mixing fonts are taller than either).
 // Coordinates are PDF points (1/72 in) from the page's top-left corner.
+// More arguments are `pdftocairo -svg` pages, in order: from them each line gets
+// the baseline of its first glyph, for fonts whose descriptor hasn't their
+// ascent (Linux Libertine's), where the box doesn't tell it.
 import fs from 'node:fs';
 
 const html = fs.readFileSync(process.argv[2], 'utf8');
@@ -14,6 +17,17 @@ const decode = (s) =>
     .replace(/&quot;/g, '"')
     .replace(/&#39;/g, "'")
     .replace(/&amp;/g, '&');
+
+/** Where each glyph is drawn. */
+const svgs = process.argv
+  .slice(3)
+  .map((file) =>
+    [
+      ...fs
+        .readFileSync(file, 'utf8')
+        .matchAll(/<use [^>]*\bx="([\d.]+)" y="([\d.]+)"/g),
+    ].map((g) => ({ x: Number(g[1]), y: Number(g[2]) }))
+  );
 
 const pages = [];
 for (const page of html.matchAll(
@@ -34,12 +48,17 @@ for (const page of html.matchAll(
       yMin: num(w[2]),
       yMax: num(w[4]),
     }));
+    const [x, top] = [Number(line[1]), Number(line[2])];
+    const [first] = (svgs[pages.length] ?? [])
+      .filter((g) => Math.abs(g.x - x) < 0.6 && g.y > top && g.y < top + 24)
+      .toSorted((a, b) => a.y - b.y);
     lines.push({
       text: words.map((w) => w.text).join(' '),
       xMin: num(line[1]),
       yMin: num(line[2]),
       xMax: num(line[3]),
       yMax: num(line[4]),
+      ...(first ? { baseline: num(first.y) } : {}),
       words,
     });
   }

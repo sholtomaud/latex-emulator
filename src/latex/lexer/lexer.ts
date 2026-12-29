@@ -42,7 +42,7 @@ const TEXT_STOP = /[\\{}$&#^_~% \t\r\n[\]]/;
 const SPECIALS = new Set(['&', '#', '^', '_', '~']);
 /** url.sty and hyperref read the first argument with % as a character. */
 export const ADDRESS = new Set(['url', 'nolinkurl', 'href']);
-const VERBATIM_ENVS = ['verbatim*', 'verbatim', 'lstlisting'];
+const VERBATIM_ENVS = ['verbatim*', 'verbatim', 'lstlisting', 'CCSXML'];
 
 /**
  * Split LaTeX source into tokens. Lossless: concatenating every token's `raw`

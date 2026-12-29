@@ -5,6 +5,8 @@
  * Without natbib, classic LaTeX numbered citations ("[1, p. 5]").
  */
 
+import type { CiteNumbers } from '../latex/classes/layout.ts';
+
 export interface NatbibOptions {
   open: string;
   close: string;
@@ -14,6 +16,11 @@ export interface NatbibOptions {
   numbers: boolean;
   /** Between author and year: "Odum, 1996". */
   aysep: string;
+  /** sort and compress: numbers in order, and three or more as a range. */
+  sort?: boolean;
+  compress?: boolean;
+  /** The first citation of a work names all its authors. */
+  longnamesfirst?: boolean;
   /** Between years of the same authors: "1996, 2007". */
   yrsep: string;
 }
@@ -42,6 +49,7 @@ const BIBSTYLES: Record<string, Punct> = {
   pass: ['(', ')', ';', 'a', ',', ','],
   anngeo: ['(', ')', ';', 'a', ',', ','],
   nlinproc: ['(', ')', ';', 'a', ',', ','],
+  apacite: ['(', ')', ';', 'a', ',', ','],
   plain: ['[', ']', ',', 'n', '', ','],
   alpha: ['[', ']', ',', 'n', '', ','],
   abbrv: ['[', ']', ',', 'n', '', ','],
@@ -60,7 +68,12 @@ export function natbibOptions(
   options: string[],
   style?: string
 ): NatbibOptions {
+  const given = new Set(options);
+  const both = given.has('sort&compress');
   const o: NatbibOptions = {
+    ...(both || given.has('sort') ? { sort: true } : {}),
+    ...(both || given.has('compress') ? { compress: true } : {}),
+    ...(given.has('longnamesfirst') ? { longnamesfirst: true } : {}),
     open: '(',
     close: ')',
     sep: ';',
@@ -69,7 +82,6 @@ export function natbibOptions(
     yrsep: ',',
   };
   let bibstyle = true;
-  const given = new Set(options);
   const run: Record<string, () => void> = {
     numbers: () => {
       o.numbers = true;
@@ -118,6 +130,55 @@ export function natbibOptions(
   return o;
 }
 
+/** \citestyle's names in acmart.cls, by their \setcitestyle. */
+const CITESTYLES: Record<string, string> = {
+  acmauthoryear: 'authoryear,open={[},close={]},citesep={;},aysep={},yysep={,}',
+  acmnumeric: 'numbers,sort&compress,open={[},close={]},citesep={,}',
+};
+
+/**
+ * natbib.sty's \setcitestyle, one setting after the other, and acmart's
+ * \citestyle. What isn't known is left alone.
+ */
+export function setCitestyle(options: NatbibOptions, settings: string) {
+  const brackets: Record<string, [string, string]> = {
+    round: ['(', ')'],
+    square: ['[', ']'],
+    angle: ['$<$', '$>$'],
+    curly: ['\\{', '\\}'],
+  };
+  const separators: Record<string, string> = {
+    semicolon: ';',
+    colon: ';',
+    comma: ',',
+  };
+  const values: Record<string, 'open' | 'close' | 'sep' | 'aysep' | 'yrsep'> = {
+    open: 'open',
+    close: 'close',
+    citesep: 'sep',
+    aysep: 'aysep',
+    yysep: 'yrsep',
+  };
+  const known = CITESTYLES[settings.trim()] ?? settings;
+  for (const [, name, braced, bare] of known.matchAll(
+    /([^,={}\s]+)\s*(?:=\s*(?:\{([^{}]*)\}|([^,]*)))?/g
+  )) {
+    const value = braced ?? bare;
+    if (value !== undefined) {
+      if (Object.hasOwn(values, name)) options[values[name]] = value;
+    } else if (Object.hasOwn(brackets, name))
+      [options.open, options.close] = brackets[name];
+    else if (Object.hasOwn(separators, name)) options.sep = separators[name];
+    else if (name === 'authoryear') options.numbers = false;
+    else if (name === 'numbers') options.numbers = true;
+    else if (name.startsWith('sort') || name.startsWith('compress')) {
+      if (name !== 'compress') options.sort = true;
+      if (name !== 'sort') options.compress = true;
+    } else if (name === 'nosort') options.sort = false;
+    else if (name === 'nocompress') options.compress = false;
+  }
+}
+
 export interface BibLabel {
   key: string;
   /** 1-based position in the bibliography. */
@@ -133,6 +194,22 @@ export interface BibLabel {
   /** What classic LaTeX prints: the [label] as given, or the number. */
   text: string;
 }
+
+/** Where the brace that opens `text` closes. */
+function closes(text: string): number {
+  let depth = 0;
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] === '{') depth++;
+    else if (text[i] === '}' && --depth === 0) return i;
+  }
+  return -1;
+}
+
+/** revtex4-2.cls's names for natbib's commands. */
+const ALIASES: Record<string, string> = {
+  onlinecite: 'citealp',
+  textcite: 'citet',
+};
 
 /** Split a natbib \bibitem label "Short(Year)Long" (at brace level 0). */
 export function parseBibitemLabel(
@@ -150,6 +227,9 @@ export function parseBibitemLabel(
     text: label ?? String(number),
   });
   if (label === undefined) return numeric();
+  // APS's style braces the whole label.
+  if (/^\{[^]*\}$/.test(label) && closes(label) === label.length - 1)
+    label = label.slice(1, -1);
   let depth = 0;
   let open = -1;
   let close = -1;
@@ -208,11 +288,36 @@ function capitalise(s: string): string {
   return s.replace(/[A-Za-z]/, (c) => c.toUpperCase());
 }
 
+function joinNumbers(all: string[], how: CiteNumbers): string {
+  const number = (l: string) => (/^\d+$/.test(l) ? Number(l) : Infinity);
+  const labels = how.sort
+    ? all.toSorted((a, b) => (number(a) < number(b) ? -1 : 1))
+    : all;
+  const runs: string[][] = [];
+  for (const l of labels) {
+    const last = runs.at(-1);
+    if (
+      how.ranges &&
+      last &&
+      /^\d+$/.test(l) &&
+      Number(last.at(-1)) + 1 === Number(l)
+    )
+      last.push(l);
+    else runs.push([l]);
+  }
+  return runs
+    .flatMap((r) => (r.length > 2 ? [`${r[0]}${how.dash}${r.at(-1)}`] : r))
+    .join(how.between);
+}
+
 export function formatCitation(
   req: CitationRequest,
   labels: Map<string, BibLabel>,
   mode: CitationMode,
-  opts: NatbibOptions
+  opts: NatbibOptions,
+  numbers: CiteNumbers = { between: ', ', dash: '--' },
+  /** The keys cited so far, for longnamesfirst; this citation's are added. */
+  cited: Set<string> = new Set()
 ): CitationResult {
   const undefinedKeys: string[] = [];
   const found = req.keys.map((k) => {
@@ -231,15 +336,34 @@ export function formatCitation(
   // Classic LaTeX: \cite[note]{a,b} → [label, label, note].
   if (mode === 'classic')
     return result(
-      `[${withNotes(found.map((l) => (l ? l.text : UNDEFINED)).join(', '))}]`
+      `[${withNotes(
+        joinNumbers(
+          found.map((l) => l?.text ?? UNDEFINED),
+          numbers
+        )
+      )}]`
     );
 
   const sep = `${opts.sep} `;
-  const name = req.command.toLowerCase();
+  const name = ALIASES[req.command] ?? req.command.toLowerCase();
   const capital = req.command.startsWith('C');
+  const keys = req.keys.map((k) => k.toLowerCase());
+  const firstTime = new Set(
+    opts.longnamesfirst ? keys.filter((k) => !cited.has(k)) : []
+  );
+  for (const k of keys) cited.add(k);
+  // apacite's "&" in brackets is "and" in the text.
+  const inText = !/^cite(p|alp|yearpar)$/.test(name);
   const author = (l: BibLabel, first: boolean) => {
     if (l.numeric) return NO_AUTHOR;
-    const a = req.star || name === 'citefullauthor' ? l.long : l.short;
+    const all =
+      req.star ||
+      name === 'citefullauthor' ||
+      firstTime.has(l.key.toLowerCase());
+    const a = (all ? l.long : l.short).replace(
+      /\\BBA\s*(\{\})?/g,
+      inText ? 'and' : '\\&'
+    );
     return capital && first ? capitalise(a) : a;
   };
   const year = (l: BibLabel) => (l.numeric ? NO_YEAR : l.year);
@@ -247,7 +371,15 @@ export function formatCitation(
 
   if (opts.numbers) {
     const num = (l: BibLabel) => (l.numeric ? l.short : String(l.number));
-    const nums = found.map((l) => (l ? num(l) : UNDEFINED)).join(sep);
+    const nums = joinNumbers(
+      found.map((l) => (l ? num(l) : UNDEFINED)),
+      {
+        between: sep,
+        dash: '--',
+        ranges: opts.compress,
+        sort: opts.sort,
+      }
+    );
     switch (name) {
       case 'citenum':
         return result(nums);
@@ -274,7 +406,11 @@ export function formatCitation(
 
   /** Author–year groups: consecutive citations of the same authors merge. */
   const items: ({ label: BibLabel; years: string } | null)[] = [];
-  for (const l of found) {
+  const order = (l?: BibLabel) => l?.number ?? 0;
+  const inOrder = opts.sort
+    ? found.toSorted((a, b) => order(a) - order(b))
+    : found;
+  for (const l of inOrder) {
     const last = items.at(-1);
     if (!l || !last || l.numeric || last.label.short !== l.short) {
       items.push(l ? { label: l, years: year(l) } : null);

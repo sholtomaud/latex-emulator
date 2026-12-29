@@ -26,7 +26,8 @@ export interface SubmissionPack {
     over: Severity;
     why: string;
   };
-  keywords?: { max: number };
+  /** Asked for, with the most there can be where the venue says. */
+  keywords?: { max?: number };
   highlights?: { min: number; max: number; maxCharacters: number };
   sections: SectionRule[];
   pages?: PageRule;
@@ -55,6 +56,10 @@ export interface StyleRule {
   package: string;
   /** Options or commands that print the authors' names. */
   reveals?: string[];
+  /** The option without which it prints them. */
+  hides?: string;
+  /** The preview has the venue's page, made from the numbers it publishes. */
+  shown?: boolean;
 }
 
 export interface SectionRule {

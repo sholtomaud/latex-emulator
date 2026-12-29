@@ -8,6 +8,7 @@ import type { AiSource } from '../ai-use/provenance.ts';
 import { changes } from '../changes/changes-service.ts';
 import { comments } from '../comments/comments-service.ts';
 import { analyze } from '../latex/analyze.ts';
+import { paperIndex } from '../literature/recall/recall-service.ts';
 import { lookupReference } from '../references/lookup.ts';
 import { zoteroPluginActions } from '../references/zotero-plugin-service.ts';
 import { loadBstStyles } from '../render/bst-styles.ts';
@@ -25,8 +26,8 @@ import {
   citeChecker,
   workspaceActions,
 } from '../workspace/workspace-service.ts';
-import type { CommandHost, Layout, PreparedEdit } from './host.ts';
-import { countLines } from './line-count.ts';
+import type { CommandHost, PreparedEdit } from './host.ts';
+import { measureLayout } from './measure-layout.ts';
 
 /** The findings follow an edit within this, or are reported incomplete. */
 const FINDINGS_MS = 4000;
@@ -51,37 +52,11 @@ function settled(source: string): Promise<boolean> {
   });
 }
 
-/** The preview as it is laid out now, which is what prints. */
-function measure(): Layout | null {
-  const article = document
-    .querySelector<HTMLIFrameElement>('latex-preview iframe')
-    ?.contentDocument?.querySelector<HTMLElement>('.latex-document');
-  if (!article?.offsetHeight) return null;
-  // Text only, and not mathematics, whose parts sit at many heights.
-  const boxes: DOMRect[] = [];
-  const walker = article.ownerDocument.createTreeWalker(
-    article,
-    NodeFilter.SHOW_TEXT
+const measure = () =>
+  measureLayout(
+    document.querySelector<HTMLIFrameElement>('latex-preview iframe')
+      ?.contentDocument
   );
-  const range = article.ownerDocument.createRange();
-  while (walker.nextNode()) {
-    if (walker.currentNode.parentElement?.closest('math')) continue;
-    range.selectNodeContents(walker.currentNode);
-    boxes.push(...range.getClientRects());
-  }
-  const view = article.ownerDocument.defaultView!;
-  // --text-height is in points, 96/72 of them to the CSS pixel.
-  const page =
-    (parseFloat(
-      view.getComputedStyle(article).getPropertyValue('--text-height')
-    ) *
-      96) /
-    72;
-  return {
-    lines: countLines(boxes),
-    estimated_pages: page ? Math.ceil(article.offsetHeight / page) : 1,
-  };
-}
 
 /** Who the AI-use record says wrote it (ADR 0040). */
 const source = (by: string): AiSource | null =>
@@ -118,6 +93,7 @@ export const appHost: CommandHost = {
     return file;
   },
   zotero: (name, args) => zoteroPluginActions.callTool(name, args),
+  recall: (query, limit) => paperIndex.recall(query, limit),
   suggest(edit, by) {
     if (uiStore.getState().readOnly) return null;
     const { start, end, text } = edit;

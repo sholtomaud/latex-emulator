@@ -1,3 +1,5 @@
+import { NO_PROFILE } from '../career/profile.ts';
+import { newPaper } from '../career/submissions.ts';
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -602,4 +604,143 @@ describe('the AI-use record in backups (ADR 0040)', () => {
     const bad = await readBackup(files((m) => (m.aiUse = [{ source: 1 }])));
     assert.equal(bad.ok, false);
   });
+});
+
+describe('timestamps and deposits in a backup (ADR 0060)', () => {
+  const record = (updatedAt: number, documentId = 'd1') => ({
+    documentId,
+    updatedAt,
+    versions: { v: { timestamp: { authority: 'x', at: 5, reply: 'AA==' } } },
+  });
+  const base = {
+    documents: [],
+    versionIds: new Set<string>(),
+    bibFiles: [],
+    images: [],
+    blobShas: new Set<string>(),
+  };
+  test('the newer record comes back, a malformed one is damage', async () => {
+    const files = backupFiles(
+      { ...snapshot(), provenance: [record(30), record(30, 'gone')] },
+      CREATED
+    );
+    const r = await readBackup(files);
+    assert.ok(r.ok);
+    const fresh = planRestore(base, r.backup);
+    assert.deepEqual(fresh.provenance, [record(30)]);
+    assert.match(
+      restoreSummary(fresh),
+      /the timestamps and deposits of 1 document/
+    );
+    assert.deepEqual(
+      planRestore({ ...base, provenance: [record(40)] }, r.backup).provenance,
+      []
+    );
+    const manifest = JSON.parse(new TextDecoder().decode(files[0].bytes));
+    const again = (provenance: unknown) =>
+      readBackup([
+        {
+          path: 'workspace.json',
+          bytes: new TextEncoder().encode(
+            JSON.stringify({ ...manifest, provenance })
+          ),
+        },
+        ...files.slice(1),
+      ]);
+    assert.equal((await again([1])).ok, false);
+    assert.equal((await again([{}])).ok, false);
+    const old = await again(undefined);
+    assert.ok(old.ok);
+    assert.deepEqual(old.backup.provenance, []);
+  });
+});
+
+test('the CV details come back, unless those here are newer', async () => {
+  const profile = { ...NO_PROFILE, name: 'Ann', updatedAt: 30 };
+  const files = backupFiles({ ...snapshot(), profile }, CREATED);
+  const r = await readBackup(files);
+  assert.ok(r.ok);
+  const now = {
+    documents: [],
+    versionIds: new Set<string>(),
+    bibFiles: [],
+    images: [],
+    blobShas: new Set<string>(),
+  };
+  const plan = planRestore(now, r.backup);
+  assert.deepEqual(plan.profile, profile);
+  assert.match(restoreSummary(plan), /your CV details/);
+  const mine = { ...profile, updatedAt: 40 };
+  assert.equal(planRestore({ ...now, profile: mine }, r.backup).profile, null);
+  const manifest = JSON.parse(new TextDecoder().decode(files[0].bytes));
+  const bytes = new TextEncoder().encode(
+    JSON.stringify({ ...manifest, profile: 'Ann' })
+  );
+  const bad = [{ path: 'workspace.json', bytes }, ...files.slice(1)];
+  assert.equal((await readBackup(bad)).ok, false);
+});
+
+describe('where each paper is, in backups (ADR 0062)', () => {
+  const paper = (updatedAt: number, id = 'd') => ({
+    ...newPaper(id, 'Light'),
+    updatedAt,
+  });
+  const base = { documents: [], versionIds: new Set<string>(), bibFiles: [] };
+  test('it comes back, even for a paper with no document', async () => {
+    const files = backupFiles(
+      { ...snapshot(), papers: [paper(30), paper(30, 'elsewhere')] },
+      CREATED
+    );
+    const r = await readBackup(files);
+    assert.ok(r.ok);
+    const now = { ...base, images: [], blobShas: new Set<string>() };
+    const plan = planRestore({ ...now, papers: [paper(40)] }, r.backup);
+    assert.deepEqual(plan.papers, [paper(30, 'elsewhere')]);
+    assert.match(restoreSummary(plan), /where 1 paper is/);
+    assert.equal(plan.profile, null);
+    const manifest = JSON.parse(new TextDecoder().decode(files[0].bytes));
+    const bytes = new TextEncoder().encode(
+      JSON.stringify({ ...manifest, papers: [{}] })
+    );
+    const bad = await readBackup([
+      { path: 'workspace.json', bytes },
+      ...files.slice(1),
+    ]);
+    assert.equal(bad.ok, false);
+  });
+});
+
+test('communication kits come back with their documents', async () => {
+  const kit = (updatedAt: number, documentId = 'd1') => ({
+    documentId,
+    notes: '',
+    pieces: { x: { text: 'Light matters' } },
+    updatedAt,
+  });
+  const documents = snapshot().documents.slice(0, 1);
+  const [{ id }] = documents;
+  const files = backupFiles(
+    { ...snapshot(), outreach: [kit(30, id), kit(30, 'gone')] },
+    CREATED
+  );
+  const r = await readBackup(files);
+  assert.ok(r.ok);
+  const now = {
+    documents: [],
+    versionIds: new Set<string>(),
+    bibFiles: [],
+    images: [],
+    blobShas: new Set<string>(),
+  };
+  const plan = planRestore(now, r.backup);
+  assert.deepEqual(plan.outreach, [kit(30, id)]);
+  assert.match(restoreSummary(plan), /the communication kits of 1 document/);
+  const newer = { ...now, outreach: [kit(40, id)] };
+  assert.deepEqual(planRestore(newer, r.backup).outreach, []);
+  const manifest = JSON.parse(new TextDecoder().decode(files[0].bytes));
+  const bytes = new TextEncoder().encode(
+    JSON.stringify({ ...manifest, outreach: [{}] })
+  );
+  const bad = [{ path: 'workspace.json', bytes }, ...files.slice(1)];
+  assert.equal((await readBackup(bad)).ok, false);
 });

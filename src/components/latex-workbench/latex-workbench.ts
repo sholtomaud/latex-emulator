@@ -1,11 +1,19 @@
 import { BaseComponent } from '../../core/base-component.ts';
 import '../latex-document/latex-document.ts';
 import '../latex-source-editor/latex-source-editor.ts';
+import type { LatexDocumentComponent } from '../latex-document/latex-document.ts';
+import type { LatexSourceEditorComponent } from '../latex-source-editor/latex-source-editor.ts';
+import { measureLayout } from '../../commands/measure-layout.ts';
+import { embedHost, runEmbedCommand } from '../../embed/embed-commands.ts';
+import { loadBstStyles } from '../../render/bst-styles.ts';
+import { renderDocument } from '../../render/render-document.ts';
 import type {
   HostFigure,
-  LatexDocumentElement,
+  LatexCommands,
+  LatexDiagnostic,
   LatexPrintJob,
-  LatexSourceEditorElement,
+  LatexReferenceDetail,
+  LatexSuggestion,
   LatexWorkbenchElement,
   LatexZoom,
 } from '../../embed/api.ts';
@@ -17,14 +25,15 @@ import style from './latex-workbench.css?raw';
  * The embeddable editor and preview in one element, wired together
  * (#126, ADR 0033): edits reach the preview, and its findings are marked in
  * the editor. The two elements' events bubble through it to the host.
+ * The shared commands (ADR 0053) are methods on it (ADR 0056).
  */
 export class LatexWorkbenchComponent
   extends BaseComponent
   implements LatexWorkbenchElement
 {
   static tagName = 'latex-workbench';
-  editor: LatexSourceEditorElement | null = null;
-  preview: LatexDocumentElement | null = null;
+  editor: LatexSourceEditorComponent | null = null;
+  preview: LatexDocumentComponent | null = null;
   #value = '';
   #readOnly = false;
   #figures: HostFigure[] = [];
@@ -32,6 +41,34 @@ export class LatexWorkbenchComponent
   #images: Record<string, Blob> = {};
   /** Until there is a preview, which then holds it. */
   #zoom: LatexZoom = 'auto';
+  #commands = embedHost({
+    source: () => this.value,
+    bibFiles: () => this.#bibFiles,
+    addEntry: (key, file, text) => {
+      this.bibFiles = { ...this.#bibFiles, [file]: text };
+      this.dispatchEvent(
+        new CustomEvent<LatexReferenceDetail>('latex-reference', {
+          bubbles: true,
+          detail: { key, file, bibFiles: this.#bibFiles },
+        })
+      );
+    },
+    suggest: (edit) => this.editor?.suggest(edit) ?? null,
+    edit: (edit) => this.editor?.edit(edit) ?? false,
+    findings: async () => {
+      // What the preview finds (references, citations) goes to the editor.
+      await this.preview?.ready();
+      return (
+        (await this.editor?.findings()) ?? { diagnostics: [], complete: false }
+      );
+    },
+    render: async (source) =>
+      renderDocument(source, {
+        bibFiles: this.#bibFiles,
+        bstStyles: await loadBstStyles(),
+      }).tree,
+    layout: () => measureLayout(this.preview?.preview?.frame.contentDocument),
+  });
 
   constructor() {
     super(template, style);
@@ -95,8 +132,11 @@ export class LatexWorkbenchComponent
       'images',
       'zoom',
     ]);
-    const editor = this.querySelector('latex-source-editor')!;
-    const preview = this.querySelector('latex-document')!;
+    const editor = this.querySelector<LatexSourceEditorComponent>(
+      'latex-source-editor'
+    )!;
+    const preview =
+      this.querySelector<LatexDocumentComponent>('latex-document')!;
     this.editor = editor;
     this.preview = preview;
     // Before the host hears it: these listeners sit below the host's.
@@ -108,6 +148,8 @@ export class LatexWorkbenchComponent
       const { source, renderDiagnostics } = e.detail;
       editor.renderDiagnostics = { source, diagnostics: renderDiagnostics };
     });
+    // The preview hasn't reported yet: nothing is complete without it.
+    editor.renderDiagnostics = { source: '', diagnostics: [] };
     preview.bibFiles = this.#bibFiles;
     preview.images = this.#images;
     preview.source = this.#value;
@@ -128,6 +170,44 @@ export class LatexWorkbenchComponent
   insertFigure(figure: HostFigure): Promise<boolean> {
     return this.editor?.insertFigure(figure) ?? Promise.resolve(false);
   }
+
+  getSource(): string {
+    return this.value;
+  }
+
+  setSource(source: string): void {
+    this.value = source;
+  }
+
+  async getDiagnostics(): Promise<LatexDiagnostic[]> {
+    return (await this.#commands.findings(this.value)).diagnostics;
+  }
+
+  getSuggestions(): LatexSuggestion[] {
+    return this.editor?.getSuggestions() ?? [];
+  }
+
+  acceptSuggestion(id: string): boolean {
+    return this.editor?.acceptSuggestion(id) ?? false;
+  }
+
+  rejectSuggestion(id: string): boolean {
+    return this.editor?.rejectSuggestion(id) ?? false;
+  }
+
+  /** A command as a method: it waits for the editor and the preview. */
+  #command<K extends keyof LatexCommands>(method: K): LatexCommands[K] {
+    return (async (args?: unknown) => {
+      await Promise.all([this.whenLoaded(), this.preview?.ready()]);
+      return runEmbedCommand(this.#commands, method, args);
+    }) as LatexCommands[K];
+  }
+  getOutline = this.#command('getOutline');
+  getNode = this.#command('getNode');
+  check = this.#command('check');
+  proposeEdit = this.#command('proposeEdit');
+  applyEdit = this.#command('applyEdit');
+  addReference = this.#command('addReference');
 
   focus(): void {
     this.editor?.focus();

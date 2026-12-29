@@ -1,0 +1,37 @@
+\documentclass{article}
+\usepackage{amsthm}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\theoremstyle{remark}
+\newtheorem*{remark}{Remark}
+\begin{document}
+\section{Balance}
+Every system here is closed, and we measure it for one whole year.
+
+\begin{definition}
+A flow is \emph{steady} when it is the same on every day of the year.
+\end{definition}
+
+\begin{theorem}[Balance]\label{thm:balance}
+The energy that enters a system over a year is the energy that leaves it
+and the energy stored in it.
+\end{theorem}
+\begin{proof}
+Energy is conserved, so what enters the system must be in it or have left it.
+\end{proof}
+
+\begin{lemma}
+A steady flow stores nothing.
+\end{lemma}
+\begin{proof}[Proof of the lemma]
+This follows from Theorem~\ref{thm:balance}, since the store does not change.
+\end{proof}
+
+\begin{remark}
+Nothing here depends on what the energy is, or on how it is measured.
+\end{remark}
+
+The text after a theorem is a paragraph like any other, with its own indent.
+\end{document}

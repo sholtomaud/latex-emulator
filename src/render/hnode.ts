@@ -26,6 +26,10 @@ export function h(
   return { tag, attrs, children };
 }
 
+/** The text in it, without its elements. */
+export const textContent = (node: HChild): string =>
+  typeof node === 'string' ? node : node.children.map(textContent).join('');
+
 const VOID = new Set(['br', 'hr', 'col', 'wbr', 'img']);
 
 const escape = (s: string) =>

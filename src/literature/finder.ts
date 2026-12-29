@@ -25,6 +25,10 @@ export interface FinderDeps {
   ask(system: string, message: string, signal: AbortSignal): Promise<string>;
   /** Put a paper in the library; why it couldn't be, or '' when it is. */
   add(paper: Paper): Promise<string>;
+  /** Put it in Zotero; `existed`: it was there. */
+  addToZotero(
+    paper: Paper
+  ): Promise<{ ok: true; existed: boolean } | { ok: false; message: string }>;
 }
 
 export interface FoundPaper {
@@ -43,6 +47,8 @@ export interface FinderState {
   results: FoundPaper[];
   /** The paper being added. */
   adding: Paper | null;
+  /** The papers put in Zotero, or found there, since the app opened. */
+  inZotero: Paper[];
 }
 
 /** Papers the model reads for one question. */
@@ -61,6 +67,7 @@ export class PaperFinder {
     status: '',
     results: [],
     adding: null,
+    inZotero: [],
   });
   private deps: FinderDeps;
   private abort: AbortController | null = null;
@@ -187,12 +194,42 @@ export class PaperFinder {
     };
   }
 
-  async add(paper: Paper): Promise<void> {
+  /** To the library, and with `zotero` to Zotero too. */
+  async add(paper: Paper, zotero: boolean): Promise<void> {
+    await this.whileAdding(paper, async () => {
+      const problem = await this.deps.add(paper);
+      if (problem) this.store.setState({ status: problem });
+      else if (zotero) await this.toZotero(paper);
+    });
+  }
+
+  async addToZotero(paper: Paper): Promise<void> {
+    await this.whileAdding(paper, () => this.toZotero(paper));
+  }
+
+  private async toZotero(paper: Paper): Promise<void> {
+    const r = await this.deps.addToZotero(paper);
+    if (!r.ok) {
+      this.store.setState({ status: `Not added to Zotero: ${r.message}` });
+      return;
+    }
+    this.store.setState({
+      inZotero: [...this.store.getState().inZotero, paper],
+      status: r.existed
+        ? `“${paper.title}” was already in Zotero.`
+        : `Added “${paper.title}” to Zotero.`,
+    });
+  }
+
+  /** One at a time. */
+  private async whileAdding(
+    paper: Paper,
+    work: () => Promise<void>
+  ): Promise<void> {
     if (this.store.getState().adding) return;
     this.store.setState({ adding: paper });
     try {
-      const problem = await this.deps.add(paper);
-      if (problem) this.store.setState({ status: problem });
+      await work();
     } finally {
       this.store.setState({ adding: null });
     }

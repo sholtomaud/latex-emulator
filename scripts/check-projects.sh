@@ -8,9 +8,12 @@
 #
 # An arXiv package (arxiv-<name>/, ADR 0037) brings its .bbl, so bibtex isn't
 # run on it, as arXiv wouldn't. The .bbl must be the one real bibtex writes
-# for <name>/, byte for byte.
+# for <name>/, byte for byte. bibtex reads the styles the app ships
+# (src/assets/bst), because another TeX Live's can be another version.
 set -eu
 DIR="$1"
+BSTINPUTS="$(cd "$(dirname "$0")/../src/assets/bst" && pwd):"
+export BSTINPUTS
 failed=0
 for project in "$DIR"/*/; do
   name=$(basename "$project")

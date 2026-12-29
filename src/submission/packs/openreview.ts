@@ -39,8 +39,8 @@ const ICML_PAGE: PageLayout = {
   fontWidth: TIMES,
 };
 
-const upload = (style: string) =>
-  `OpenReview takes the PDF. Compile this package with pdflatex and ${style}.sty, from the venue’s page, and upload what it makes. This app can’t lay out that style, so don’t upload the app’s own PDF.`;
+const upload = (style: string, shown = false) =>
+  `OpenReview takes the PDF. Compile this package with pdflatex and ${style}.sty, from the venue’s page, and upload what it makes. ${shown ? 'The preview only estimates that style' : 'This app can’t lay out that style'}, so don’t upload the app’s own PDF.`;
 
 const aiStatement = (name: string): SectionRule => ({
   name,
@@ -63,8 +63,13 @@ export const ICML: SubmissionPack = {
   group: 'Conferences',
   url: 'https://icml.cc/Conferences/2027/AuthorInstructions',
   read: 'December 2026',
-  upload: upload('icml2027'),
-  style: { family: /^icml20\d\d$/, package: 'icml2027', reveals: ['accepted'] },
+  upload: upload('icml2027', true),
+  style: {
+    family: /^icml20\d\d$/,
+    package: 'icml2027',
+    reveals: ['accepted'],
+    shown: true,
+  },
   abstract: ABSTRACT,
   sections: [
     aiStatement('AI Disclosure Statement'),
@@ -77,6 +82,9 @@ export const ICML: SubmissionPack = {
     },
   ],
   pages: { max: 8, free: FREE, layout: ICML_PAGE },
+  notes: [
+    'An accepted paper gets a ninth page, and is set with \\usepackage[accepted]{icml2027}.',
+  ],
   anonymous: true,
   coverLetter: false,
 };

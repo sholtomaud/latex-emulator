@@ -6,6 +6,7 @@ export type ViewName =
   | 'References'
   | 'Storage'
   | 'Comments'
+  | 'Career'
   | 'Assistant setup';
 
 /**

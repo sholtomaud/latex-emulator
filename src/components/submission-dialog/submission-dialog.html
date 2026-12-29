@@ -1,0 +1,88 @@
+<dialog class="sub" aria-labelledby="sub-title">
+  <header class="sub-head">
+    <h2 class="sub-title" id="sub-title"></h2>
+    <button type="button" class="sub-close">Close</button>
+  </header>
+  <label class="sub-name-label"
+    >Title <input type="text" class="sub-name" autocomplete="off"
+  /></label>
+
+  <section aria-labelledby="sub-history-title">
+    <h3 class="sub-subtitle" id="sub-history-title">So far</h3>
+    <p class="sub-none">Not sent anywhere yet.</p>
+    <ol class="sub-history"></ol>
+    <button type="button" class="sub-undo">Remove the last entry</button>
+  </section>
+
+  <section class="sub-points" aria-labelledby="sub-points-title" hidden>
+    <h3 class="sub-subtitle" id="sub-points-title">Reviewers’ points</h3>
+    <p class="sub-points-said"></p>
+    <button type="button" class="sub-revision">
+      Open the response to reviewers
+    </button>
+  </section>
+
+  <form class="sub-form" aria-labelledby="sub-form-title">
+    <h3 class="sub-subtitle" id="sub-form-title">What happened next</h3>
+    <div class="sub-row">
+      <label
+        >It was
+        <select class="sub-state"></select
+      ></label>
+      <label
+        >On
+        <input type="date" class="sub-on" required
+      /></label>
+    </div>
+    <div class="sub-row">
+      <label class="sub-venue-label"
+        >Journal or conference
+        <input
+          type="text"
+          class="sub-venue"
+          list="sub-venues"
+          autocomplete="off"
+      /></label>
+      <label class="sub-version-label"
+        >Version sent
+        <select class="sub-version"></select
+      ></label>
+    </div>
+    <datalist id="sub-venues"></datalist>
+    <button type="submit" class="primary">Add to the record</button>
+  </form>
+
+  <section aria-labelledby="sub-due-title">
+    <h3 class="sub-subtitle" id="sub-due-title">Deadline</h3>
+    <div class="sub-row">
+      <label
+        >What
+        <input
+          type="text"
+          class="sub-due-for"
+          autocomplete="off"
+          placeholder="Revision due"
+      /></label>
+      <label>When <input type="date" class="sub-due" /></label>
+    </div>
+  </section>
+
+  <section aria-labelledby="sub-next-title">
+    <h3 class="sub-subtitle" id="sub-next-title">Where to send it next</h3>
+    <label
+      >Your list, best first, one to a line
+      <textarea class="sub-next" rows="3"></textarea>
+    </label>
+    <div class="sub-ideas" hidden>
+      <p class="sub-note">Journals this paper cites most. Click to add one:</p>
+      <div class="sub-ideas-list"></div>
+    </div>
+  </section>
+
+  <p class="sub-status" role="status"></p>
+  <p class="sub-problem" role="alert"></p>
+  <footer class="sub-actions">
+    <button type="button" class="sub-document">Open the document</button>
+    <button type="button" class="sub-remove">Remove this paper</button>
+  </footer>
+</dialog>

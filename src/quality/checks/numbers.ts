@@ -28,6 +28,7 @@ const REFERENCE = /\\(?:auto|c|C)?ref\s*\{([^}]*)\}/g;
 export const numbers: ModelCheck = {
   id: 'numbers',
   name: 'Numbers',
+  about: 'Numbers that disagree with each other or with a table',
   instructions: `You check that the numbers in an academic text agree with each other. You get a passage, what a program already found in it, and the tables it refers to.
 
 - Look for numbers that can't all be right: a number that differs from the table it is quoted from; parts that don't make their total; a change, ratio or percentage that doesn't follow from the numbers given; a direction (rose, fewer, twice) the numbers contradict; units or sample sizes that change without a reason.

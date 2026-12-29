@@ -1,0 +1,166 @@
+/*
+ * apa7.cls, in its man and stu modes (ADR 0079): double-spaced, ragged on
+ * the right, everything in \normalsize.
+ */
+
+.latex-document.apa {
+  /* \b@level@one@skip and the others: 0.2 of 12pt's 14.5pt. */
+  --head-skip: calc(0.2 / 1.655 * var(--lh-normalsize));
+  hyphens: manual;
+  text-align: left;
+}
+
+.latex-document.apa p {
+  text-align: left;
+  word-spacing: normal;
+}
+
+/* ------------------------------------------------------------ title page */
+
+/* \vspace*{4\baselineskip} in a center environment, whose end is a line. */
+.latex-document.apa > header.maketitle {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  /* Without what printedPage adds below. */
+  height: calc(
+    var(--text-height) - 0.5 * var(--lh) + 0.5 * var(--fs) - 0.194 * var(--fs) -
+      0.3 * var(--pt)
+  );
+  margin: 0;
+  padding-top: calc(5 * var(--lh));
+}
+
+.latex-document .apa-title,
+.latex-document .apa-heading {
+  font-weight: bold;
+  text-align: center;
+}
+
+.latex-document .apa-title + .fm-line {
+  --before: var(--lh);
+}
+
+.latex-document .apa-page sup {
+  /* \sf@size for 12pt. */
+  font-size: 0.6667em;
+  line-height: 0;
+}
+
+/* \vfill */
+.latex-document .apa-author-note {
+  margin-top: auto;
+  text-align: left;
+}
+
+.latex-document .apa-heading + p {
+  --prev-after: var(--head-skip);
+}
+
+.latex-document.apa .abstract {
+  --fs: var(--fs-normalsize);
+  --lh: var(--lh-normalsize);
+  font-size: var(--fs);
+  margin: 0;
+}
+
+/* ------------------------------------------------------------ headings */
+
+.latex-document.apa :is(h2, h3, h4) {
+  --bfs: var(--fs);
+  --blh: var(--lh);
+  --before: var(--head-skip);
+  font-family: inherit;
+}
+
+.latex-document.apa :is(h2, h3, h4) + * {
+  --prev-after: var(--head-skip);
+}
+
+.latex-document.apa h2 {
+  text-align: center;
+}
+
+.latex-document.apa h2.appendix + * {
+  --prev-after: 0pt;
+}
+
+.latex-document.apa h4 {
+  font-style: italic;
+}
+
+/* \refname is \mspart's: not bold. */
+.latex-document.apa h2:has(+ ul.thebibliography) {
+  font-weight: normal;
+}
+
+.latex-document.apa p.runin {
+  --before: 0pt;
+  text-indent: var(--parindent);
+}
+
+.latex-document.apa .runin-heading {
+  margin-right: 0.5em;
+}
+
+/* Its title has a \hspace{\parindent} of its own. */
+.latex-document.apa .runin-heading.subparagraph {
+  margin-right: 2.35em;
+  font-style: italic;
+}
+
+/* ------------------------------------------------------------ floats */
+
+.latex-document.apa .caption {
+  display: block;
+  margin-left: 0;
+  text-align: left;
+  font-style: italic;
+}
+
+.latex-document.apa .caption-label {
+  display: block;
+  margin-right: 0;
+  font-weight: bold;
+  font-style: normal;
+}
+
+/* The float starts at the top of its first line. */
+.latex-document.apa :is(.float, .float > .centering) > .caption:first-child {
+  margin-top: calc(var(--b) + 0.694em - var(--blh));
+}
+
+/* A strut's depth, then the caption package's skip of 10pt. */
+.latex-document.apa .caption + * {
+  --before: 0pt;
+  --prev-after: calc(0.3 * var(--lh-normalsize) + 10 * var(--pt));
+}
+
+.latex-document.apa
+  .caption
+  + p:has(> :is(img.graphic, .graphic-box, .placeholder)) {
+  --prev-after: calc(0.3 * var(--lh) + 10 * var(--pt) - var(--b));
+}
+
+.latex-document.apa .float-note {
+  --bfs: var(--fs-small);
+  --blh: var(--lh-small);
+  text-indent: 0;
+}
+
+/* ------------------------------------------------------------ references */
+
+/* natbib's \bibhang is 2.5em, and \bibsep nothing. */
+.latex-document.apa ul.thebibliography.authoryear {
+  --lm: calc(2.5 * var(--em-normal));
+  --before: 0pt;
+}
+
+.latex-document.apa ul.thebibliography > li {
+  --before: 0pt;
+  --prev-after: 0pt;
+}
+
+.latex-document.apa ul.thebibliography.authoryear > li > p {
+  text-indent: calc(-2.5 * var(--em-normal));
+}

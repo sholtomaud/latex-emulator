@@ -60,6 +60,11 @@ body {
 
 .latex-document {
   display: flow-root;
+  /*
+   * Table rules, dot leaders and frames are drawn as backgrounds, which a
+   * print dialog leaves out unless "Background graphics" is ticked.
+   */
+  print-color-adjust: exact;
   margin-top: var(--first-line-offset);
   font-family: var(--rm-family), 'LM Roman 10', serif;
   font-size: var(--fs);
@@ -96,10 +101,20 @@ body {
 /*
  * The first box's baseline sits \topskip below the top, whatever its size
  * (when its height fits in \topskip, as a \section's does): remove the
- * difference between the heading's line height and the body's.
+ * difference between the heading's line height and the body's. Where its
+ * capitals would touch the top of the page's text (10pt and 12pt documents),
+ * the browser's rounding puts them over it, and printing clips them there:
+ * --clearance is the pixel that takes.
  */
+.latex-document > :is(h2, h3, h4, h5) {
+  --clearance: max(
+    0px,
+    0.694 * var(--bfs) + 1px - var(--first-line-offset) - var(--lh)
+  );
+}
+
 .latex-document > :is(h2, h3, h4):first-child {
-  margin-top: calc(var(--lh) - var(--blh) + var(--b));
+  margin-top: calc(var(--lh) - var(--blh) + var(--b) + var(--clearance));
 }
 
 /* Text blocks: one rule implements the baseline model. */
@@ -117,7 +132,8 @@ body {
   .latex-document .caption,
   .latex-document .alg-line,
   .latex-document .els-title,
-  .latex-document .els-authors
+  .latex-document .els-authors,
+  .latex-document .fm-line
 ) {
   --bfs: var(--fs);
   --blh: var(--lh);
@@ -215,9 +231,17 @@ body {
   margin-left: 1em;
 }
 
-/* {\large \@date} ends before \par, so the line uses the normal \baselineskip. */
+/*
+ * {\large \@date} ends before \par, so the line uses the normal
+ * \baselineskip; but \lineskip (1pt) when it doesn't fit under the author's
+ * tabular, whose strut is 0.3\baselineskip deep (10pt and 12pt documents).
+ */
 .latex-document .date {
   --bfs: var(--fs-large);
+  --blh: max(
+    var(--lh),
+    0.3 * var(--lh-large) + 0.694 * var(--fs-large) + var(--lineskip)
+  );
   --before: var(--date-before);
   font-family: 'LM Roman 12', serif;
 }
@@ -271,6 +295,14 @@ body {
 
 .latex-document :is(h3, h4) + * {
   --prev-after: var(--subsection-after);
+}
+
+/*
+ * A heading right after another has no space of its own: \@startsection
+ * skips \addvspace while \if@nobreak. In every class, hence !important.
+ */
+.latex-document :is(h2, h3, h4) + :is(h2, h3, h4, p.runin) {
+  --before: 0pt !important;
 }
 
 /* ------------------------------------------------------------ lists */
@@ -445,6 +477,87 @@ body {
 .latex-document .pagebreak:first-child,
 .latex-document .pagebreak + .pagebreak {
   break-after: auto;
+}
+
+/* Nor does it keep a heading's space there: see the first heading, above. */
+@media print {
+  .latex-document > .pagebreak + :is(h2, h3, h4) {
+    margin-top: calc(
+      var(--lh) - var(--blh) + var(--b) + var(--clearance) +
+        var(--first-line-offset)
+    );
+  }
+}
+
+/* ------------------------------------------------------------ two columns */
+
+/*
+ * \columnsep apart. Printed, the columns fill one after the other, page by
+ * page. On screen a row of columns is as tall as a page's, and the next
+ * page's row comes below it, so the text reads as it does on paper.
+ */
+.latex-document.twocolumn {
+  columns: 2;
+  column-gap: var(--columnsep);
+  column-fill: auto;
+}
+
+@media screen {
+  .latex-document.twocolumn {
+    column-height: var(--text-height);
+    column-wrap: wrap;
+    row-gap: calc(2 * var(--lh));
+  }
+
+  /* Browsers without column-wrap: one column, as wide as each is on paper. */
+  @supports not (column-wrap: wrap) {
+    .latex-document.twocolumn {
+      columns: auto;
+    }
+
+    .latex-document.twocolumn > :not(.maketitle, .wide) {
+      max-width: var(--columnwidth);
+    }
+  }
+}
+
+.latex-document.twocolumn > :is(.maketitle, .titlepage, .wide) {
+  column-span: all;
+}
+
+.latex-document .columnbreak {
+  break-after: column;
+}
+
+/* \twocolumn[\@maketitle]: a box as wide as the page, then the columns. */
+.latex-document.twocolumn > header.maketitle {
+  --title-before: calc(2 * var(--fs));
+  padding-bottom: var(--title-after);
+}
+
+/* The skip below what is as wide as the page is above both columns. */
+.latex-document.twocolumn > .wide {
+  padding-bottom: var(--intextsep);
+}
+
+/* A column starts as a page does: no skip, and a baseline at \topskip. */
+.latex-document.twocolumn
+  > :is(
+    :first-child:not(header),
+    :is(header.maketitle, .wide, .columnbreak, .pagebreak) + *
+  ) {
+  --before: 0pt;
+  --prev-after: 0pt;
+  margin-top: calc(var(--topskip) - var(--lh));
+}
+
+.latex-document.twocolumn
+  > :is(p, h2, h3, h4):is(
+    :first-child,
+    :is(header.maketitle, .wide, .columnbreak, .pagebreak) + *
+  ) {
+  --clearance: max(0px, 0.694 * var(--bfs) + 1px - var(--topskip));
+  margin-top: calc(var(--topskip) - var(--blh) + var(--b) + var(--clearance));
 }
 
 /* ------------------------------------------------------------ fonts */
@@ -800,6 +913,24 @@ body {
 }
 
 /*
+ * After it comes \vskip-\parskip (\@addtocurcol), a skip of nothing, so
+ * \addvspace doesn't see \intextsep: what goes before a heading or a theorem
+ * is added to it.
+ */
+.latex-document .float:not(.H) + :is(h2, h3, h4, h5, p.runin, .theorem) {
+  --prev-after: calc(var(--intextsep) - 0.194 * var(--fs) + var(--before));
+}
+
+.latex-document
+  .float:not(.H):is(
+    :has(> .caption:last-child),
+    :has(> .centering:last-child > .caption:last-child)
+  )
+  + :is(h2, h3, h4, h5, p.runin, .theorem) {
+  --prev-after: calc(var(--intextsep) + var(--before));
+}
+
+/*
  * float.sty's [H] puts the box in the main list where it is written
  * (\float@endH: \vskip\intextsep \box \vskip\intextsep). The box is
  * taller than \baselineskip, so \lineskip goes before it, after the
@@ -1111,19 +1242,22 @@ body {
   width: 3.2em;
 }
 
-/* \@dottedtocline's leaders: a dot every 4.5mu (0.25em). */
+/*
+ * \@dottedtocline's leaders: boxes of a dot (0.278em, 0.106em of it ink)
+ * with 4.5mu (0.25em) on each side, lined up from line to line.
+ */
 .latex-document .toc-leaders {
   flex: 1;
   align-self: baseline;
-  height: 0.2em;
-  margin: 0 0.5em;
-  background: radial-gradient(circle, currentColor 0.04em, transparent 0.05em)
-    left bottom / 0.25em 0.2em repeat-x;
+  height: 0.106em;
+  margin-left: 0.3em;
+  background: radial-gradient(circle, currentColor 0.05em, transparent 0.06em)
+    right bottom / 0.778em 0.106em repeat-x;
 }
 
 .latex-document .toc-page {
   flex: none;
-  min-width: 1.55em;
+  width: 1.55em;
   margin-left: auto;
   text-align: right;
 }
@@ -1759,4 +1893,78 @@ body {
 
 .latex-document .els-email {
   text-indent: 0;
+}
+
+/* ------------------------------------------------------------ theorems */
+
+/*
+ * latex.ltx \@begintheorem: a \trivlist whose label is the heading, with
+ * \labelsep before the text.
+ */
+.latex-document .theorem {
+  --before: calc(var(--topsep) + var(--partopsep));
+  display: flow-root;
+  margin-top: max(var(--before), var(--prev-after));
+}
+
+.latex-document .theorem + * {
+  --prev-after: calc(var(--topsep) + var(--partopsep));
+}
+
+.latex-document .theorem > p:first-child {
+  text-indent: 0;
+}
+
+.latex-document .theorem-head {
+  margin-right: var(--labelsep);
+}
+
+.latex-document .theorem-head.bf {
+  font-weight: bold;
+}
+
+.latex-document .theorem-head.it {
+  font-style: italic;
+}
+
+/*
+ * amsthm.sty sets \@topsep itself, to \topsep without \partopsep, or half
+ * of it for remarks. A proof is a plain \trivlist with a \topsep of 6pt.
+ */
+.latex-document .plain-skip {
+  --before: var(--topsep);
+}
+
+.latex-document .plain-skip + * {
+  --prev-after: var(--topsep);
+}
+
+.latex-document .remark-skip {
+  --before: calc(0.5 * var(--topsep));
+}
+
+.latex-document .remark-skip + * {
+  --prev-after: calc(0.5 * var(--topsep));
+}
+
+.latex-document .proof-skip {
+  --before: calc(6 * var(--pt) + var(--partopsep));
+}
+
+.latex-document .proof-skip + * {
+  --prev-after: calc(6 * var(--pt) + var(--partopsep));
+}
+
+/* The note, and the number, are upright medium (\thm@notefont, \@upn). */
+.latex-document .theorem-note.rm {
+  font-weight: normal;
+  font-style: normal;
+}
+
+/* \qed: at the right margin, on a line of its own if it doesn't fit. */
+.latex-document .qed {
+  float: right;
+  height: 0;
+  font-family: 'Latin Modern Math', math;
+  font-style: normal;
 }

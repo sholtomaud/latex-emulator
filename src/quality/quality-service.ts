@@ -9,6 +9,7 @@ import { aiUse } from '../ai-use/ai-use-service.ts';
 import type { AiSource } from '../ai-use/provenance.ts';
 import { assistant } from '../assistant/assistant-service.ts';
 import { PROVIDERS } from '../assistant/providers.ts';
+import type { ChatMessage } from '../assistant/providers.ts';
 import { MemoryReviewed } from '../assistant/review/review-controller.ts';
 import type { ReviewedStore } from '../assistant/review/review-controller.ts';
 import { runToolLoop, withHint } from '../assistant/run-tools.ts';
@@ -21,8 +22,14 @@ import { diagnosticsStore } from '../store/diagnostics-store.ts';
 import { documentStore } from '../store/document-store.ts';
 import { styleStore } from '../store/style-store.ts';
 import { requestEdits, requestReveal } from '../store/editor-bridge.ts';
+import { workspaceStore } from '../store/workspace-store.ts';
+import { readPref, writePref } from '../util/browser-prefs.ts';
 import { languageClient } from '../workers/language-service.ts';
+import { argument } from './checks/argument.ts';
+import { claims, summaryClaims } from './checks/claims.ts';
 import { clarity } from './checks/clarity.ts';
+import { flow, story } from './checks/flow.ts';
+import { grammar } from './checks/grammar.ts';
 import { houseStyle } from './checks/house-style.ts';
 import { notation } from './checks/notation.ts';
 import { numbers } from './checks/numbers.ts';
@@ -30,11 +37,46 @@ import { ModelChecks } from './model-checks.ts';
 import type { ModelCheck } from './model-checks.ts';
 import { notationTable } from './notation-table.ts';
 import { isCertain } from './repair.ts';
+import { MemoryReadings } from './readings.ts';
+import type { ReadingStore } from './readings.ts';
 import { readiness } from './readiness.ts';
 import type { SectionReadiness } from './readiness.ts';
 
-/** Every model check, in the order they run. */
-const MODEL_CHECKS: readonly ModelCheck[] = [numbers, notation, clarity];
+/** Every model check, in the order they run: wording first, so the others read the text as it leaves it. */
+const modelCheckList = (): readonly ModelCheck[] => {
+  const { style } = styleStore.getState();
+  return [
+    numbers,
+    notation,
+    grammar,
+    clarity,
+    ...(style?.guidance ? [houseStyle(style)] : []),
+    claims,
+    summaryClaims,
+    flow,
+    story,
+    argument,
+  ];
+};
+
+const SKIPPED = 'model-checks-off';
+const skipped = () =>
+  new Set((readPref(SKIPPED) ?? '').split(',').filter(Boolean));
+
+/** The checks the author can choose from. */
+export const checkChoices = () => {
+  const off = skipped();
+  return modelCheckList()
+    .filter((c) => !c.partOf)
+    .map(({ id, name, about = '' }) => ({ id, name, about, on: !off.has(id) }));
+};
+
+export function chooseCheck(id: string, on: boolean): void {
+  const off = skipped();
+  if (on) off.delete(id);
+  else off.add(id);
+  writePref(SKIPPED, [...off].join(','));
+}
 
 export interface QualityState {
   /** null until the document has been analysed (or without a worker). */
@@ -133,8 +175,50 @@ const settled = () =>
     .then((m) => m.IndexedDbReviewed.open() as Promise<ReviewedStore>)
     .catch(() => new MemoryReviewed()));
 
+let opened: Promise<ReadingStore> | null = null;
+const readings = () =>
+  (opened ??= import('../storage/readings-db.ts')
+    .then((m) => m.IndexedDbReadings.open() as Promise<ReadingStore>)
+    .catch(() => new MemoryReadings()));
+
 const config = () =>
   assistant.config(assistant.store.getState().settings.provider);
+
+/** Why the chat's model can't be asked about this document, or null. */
+export function modelProblem(): string | null {
+  const { mayRead, settings } = assistant.store.getState();
+  const provider = PROVIDERS[settings.provider];
+  if (!mayRead)
+    return 'Tick “Let the assistant read this document” in the Assistant pane first.';
+  if (provider.needsKey && !config().apiKey)
+    return `Add a key for ${provider.name} in Assistant setup first.`;
+  return null;
+}
+
+/** One answer from the chat's model, and which model it was. */
+export async function askModel(
+  system: string,
+  history: ChatMessage[],
+  signal: AbortSignal
+): Promise<{ content: string; by: AiSource | null }> {
+  const cfg = config();
+  const r = await runToolLoop({
+    cfg,
+    system,
+    history,
+    tools: null,
+    fetch: (url, init) => fetch(url, init),
+    signal,
+  });
+  if (r.error) throw new Error(withHint(r.error));
+  const last = r.history.at(-1);
+  return last?.role === 'assistant'
+    ? {
+        content: last.content,
+        by: { provider: cfg.provider, model: last.model ?? cfg.model },
+      }
+    : { content: '', by: answered };
+}
 
 /** The model that answered last, for the AI-use record (ADR 0040). */
 let answered: AiSource | null = null;
@@ -150,11 +234,14 @@ async function analysed(source: string): Promise<Diagnostic[]> {
 }
 
 export const modelChecks = new ModelChecks({
-  checks: () => {
-    const { style } = styleStore.getState();
-    return style?.guidance
-      ? [...MODEL_CHECKS, houseStyle(style)]
-      : MODEL_CHECKS;
+  checks: modelCheckList,
+  skipped: () => {
+    const off = skipped();
+    return new Set(
+      modelCheckList()
+        .filter((c) => off.has(c.partOf ?? c.id))
+        .map((c) => c.id)
+    );
   },
   document: () => ({
     id: comments.store.getState().documentId ?? '',
@@ -173,30 +260,16 @@ export const modelChecks = new ModelChecks({
     put: async (id, keys) => (await settled()).put(id, keys),
     delete: async (id) => (await settled()).delete(id),
   },
-  problem: () => {
-    const { mayRead, settings } = assistant.store.getState();
-    const provider = PROVIDERS[settings.provider];
-    if (!mayRead)
-      return 'Tick “Let the assistant read this document” in the Assistant pane first.';
-    if (provider.needsKey && !config().apiKey)
-      return `Add a key for ${provider.name} in Assistant setup first.`;
-    return null;
+  readings: {
+    get: async (id) => (await readings()).get(id),
+    put: async (id, list) => (await readings()).put(id, list),
+    delete: async (id) => (await readings()).delete(id),
   },
+  problem: modelProblem,
   ask: async (system, history, signal) => {
-    const cfg = config();
-    const r = await runToolLoop({
-      cfg,
-      system,
-      history,
-      tools: null,
-      fetch: (url, init) => fetch(url, init),
-      signal,
-    });
-    if (r.error) throw new Error(withHint(r.error));
-    const last = r.history.at(-1);
-    if (last?.role !== 'assistant') return '';
-    answered = { provider: cfg.provider, model: last.model ?? cfg.model };
-    return last.content;
+    const reply = await askModel(system, history, signal);
+    answered = reply.by;
+    return reply.content;
   },
 });
 
@@ -213,3 +286,18 @@ comments.store.addEventListener('change', ((e: CustomEvent<CommentsState>) => {
   qualityStore.setState({ status: '' });
   follow(open);
 }) as EventListener);
+
+/** Forget what was read in a deleted document. */
+let known = new Set<string>();
+function forget() {
+  const { documents } = workspaceStore.getState();
+  const ids = new Set(documents.map((d) => d.id));
+  for (const id of known)
+    if (!ids.has(id)) {
+      void readings().then((r) => r.delete(id));
+      void settled().then((r) => r.delete(`${id}#quality`));
+    }
+  known = ids;
+}
+forget();
+workspaceStore.addEventListener('change', forget);
