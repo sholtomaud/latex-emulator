@@ -25,6 +25,17 @@ export function topicWords(text: string): string[] {
     });
 }
 
+/** An item's words, worked out once: a feed has thousands. */
+const read = new WeakMap<object, { title: Set<string>; all: Set<string> }>();
+function wordsIn(item: { title: string; summary: string }) {
+  const known = read.get(item);
+  if (known) return known;
+  const title = new Set(stems(item.title));
+  const words = { title, all: new Set([...title, ...stems(item.summary)]) };
+  read.set(item, words);
+  return words;
+}
+
 /** In a summary a keyword counts for less than in a title. */
 const IN_SUMMARY = 0.5;
 
@@ -38,9 +49,8 @@ export function matchItems<T extends { title: string; summary: string }>(
   items: T[]
 ): Match<T>[] {
   const wanted = words.map((word) => ({ word, stems: stems(word) }));
-  const read = items.map((item) => {
-    const title = new Set(stems(item.title));
-    const all = new Set([...title, ...stems(item.summary)]);
+  const placed = items.map((item) => {
+    const { title, all } = wordsIn(item);
     const has = (where: Set<string>, s: string[]) =>
       s.length > 0 && s.every((w) => where.has(w));
     return {
@@ -51,10 +61,10 @@ export function matchItems<T extends { title: string; summary: string }>(
     };
   });
   const weight = wanted.map((_, i) => {
-    const n = read.filter((r) => r.places[i]).length;
+    const n = placed.filter((r) => r.places[i]).length;
     return Math.log(1 + items.length / Math.max(1, n));
   });
-  return read
+  return placed
     .map(({ item, places }) => ({
       item,
       words: words.filter((_, i) => places[i]),

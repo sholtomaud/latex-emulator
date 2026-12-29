@@ -42,6 +42,9 @@ with terms that allow reuse in a product that may be sold:
 | Source | Terms | Used |
 | --- | --- | --- |
 | Grants.gov | US government work | yes |
+| EU Funding & Tenders Portal | CC BY 4.0; the search behind its own pages, with a public key | yes |
+| TED | CC BY 4.0 | research and development services only |
+| Find a Tender (UK) | Open Government Licence v3.0 | the same |
 | UKRI funding finder | CC BY-NC-SA 4.0: no commercial use | no, ask UKRI first |
 | GrantConnect (Australia) | CC BY 3.0 AU, but its terms bar using it to sell a service or draw visitors, and its feed has no closing dates | no, ask the Department of Finance first |
 | SAM.gov | needs a key | not yet |
@@ -57,6 +60,19 @@ real cloud. None is built now. When the first institution asks:
 - the app keeps working without it, and it is reached only from a build whose
   policy names it (#68);
 - it gets its own decision record, with what it stores and for how long.
+
+**Alerts (#79)** are the first use, in the Career view.
+
+- Off until turned on, for each document. The keywords come from the title
+  and abstract, are made on the device without a model, and are the
+  author's to edit. They stay there: the feeds are matched on the device.
+- The best 30 matches, by how rare the matching keywords are in the feeds. A
+  match says which keywords it is for, and links to the official page.
+- What was listed since the author last looked is marked, and counted on the
+  Career icon. That is the alert: the app checks when a document opens.
+- "Start" opens a template (ADRs 0049 and 0072) only where one fits the
+  funder and scheme. A wrong template would cost more than none.
+- The last copy of the feeds is kept for when there is no network.
 
 ## Consequences
 
