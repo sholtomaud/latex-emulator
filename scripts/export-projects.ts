@@ -20,6 +20,9 @@ import { basename, dirname, join } from 'node:path';
 import { buildProject } from '../src/workspace/project.ts';
 import type { ProjectInput } from '../src/workspace/project.ts';
 import { buildArxivPackage } from '../src/submission/arxiv-package.ts';
+import { academicCv, biosketch } from '../src/career/cv.ts';
+import { NO_PROFILE } from '../src/career/profile.ts';
+import { myWorks } from '../src/career/works.ts';
 import { coverLetter } from '../src/submission/cover-letter.ts';
 import { preflight } from '../src/submission/preflight.ts';
 import { applyEdits, switchFormat } from '../src/templates/switch.ts';
@@ -61,6 +64,30 @@ for (const name of readdirSync('fixtures').sort()) {
       : [],
   });
 }
+
+// A CV and biosketches of someone in the sample references (ADR 0062).
+const cv = (() => {
+  const profile = {
+    ...NO_PROFILE,
+    name: 'Howard T. Odum',
+    post: 'Professor',
+    affiliation: 'University of Florida & elsewhere',
+    email: 'h_odum@example.org',
+    orcid: '0000-0002-1825-0097',
+    interests: 'energy in ecosystems',
+    education: '1951; PhD, Zoology; Yale University',
+    awards: '1987; Crafoord Prize',
+  };
+  const works = myWorks({ references: SAMPLE_REFERENCES }, profile);
+  return { profile, works, papers: [] };
+})();
+if (!cv.works.length) throw new Error('The sample CV has no publications.');
+for (const [name, source] of [
+  ['cv academic', academicCv(cv)],
+  ['cv nih', biosketch('nih', cv)],
+  ['cv nsf', biosketch('nsf', cv)],
+])
+  inputs.push({ name, source, bibFiles: {}, images: [] });
 
 const bstStyles = Object.fromEntries(
   readdirSync('src/assets/bst')

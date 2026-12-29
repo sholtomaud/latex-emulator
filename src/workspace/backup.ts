@@ -15,6 +15,8 @@ import { parseChangeRecord } from '../changes/changes.ts';
 import type { ChangeRecord } from '../changes/changes.ts';
 import { parseAiUseRecord } from '../ai-use/provenance.ts';
 import type { AiUseRecord } from '../ai-use/provenance.ts';
+import { parseProfile } from '../career/profile.ts';
+import type { Profile } from '../career/profile.ts';
 import { parsePaper } from '../career/submissions.ts';
 import type { PaperRecord } from '../career/submissions.ts';
 import { parseProvenance } from '../provenance/record.ts';
@@ -58,6 +60,7 @@ export interface WorkspaceSnapshot {
   /** Timestamps and deposits; absent before them (ADR 0060). */
   provenance?: ProvenanceRecord[];
   papers?: PaperRecord[];
+  profile?: Profile | null;
 }
 
 export interface Backup extends Omit<WorkspaceSnapshot, 'blobs'> {
@@ -77,6 +80,7 @@ export interface CurrentWorkspace {
   aiUse?: AiUseRecord[];
   provenance?: ProvenanceRecord[];
   papers?: PaperRecord[];
+  profile?: Profile | null;
   /**
    * Starter items nobody has edited (the sample document and references.bib
    * a fresh browser creates). They give way to the backup's copies.
@@ -100,6 +104,7 @@ export interface RestorePlan {
   aiUse: AiUseRecord[];
   provenance: ProvenanceRecord[];
   papers: PaperRecord[];
+  profile: Profile | null;
   /** Items left alone because this browser's copy is the same or newer. */
   unchanged: number;
 }
@@ -130,6 +135,7 @@ export function backupFiles(
     aiUse: s.aiUse ?? [],
     provenance: s.provenance ?? [],
     papers: s.papers ?? [],
+    profile: s.profile ?? null,
   };
   const files: ZipFile[] = [
     {
@@ -317,6 +323,8 @@ export async function readBackup(files: ZipFile[]): Promise<Result> {
             if (!record) throw new Damaged();
             return record;
           });
+    const profile = m.profile ? parseProfile(m.profile) : null;
+    if (m.profile && !profile) throw new Damaged();
 
     // A version's hash is what its preprint stamp prints: it must be right.
     for (const v of versions)
@@ -364,6 +372,7 @@ export async function readBackup(files: ZipFile[]): Promise<Result> {
         aiUse,
         provenance,
         papers,
+        profile,
       },
     };
   } catch (e) {
@@ -473,6 +482,10 @@ export function planRestore(current: CurrentWorkspace, b: Backup): RestorePlan {
   // A paper needn't have a document here.
   const minePapers = new Map((current.papers ?? []).map((r) => [r.id, r]));
   const papers = (b.papers ?? []).filter((r) => newer(minePapers.get(r.id), r));
+  const profile =
+    b.profile && newer(current.profile ?? undefined, b.profile)
+      ? b.profile
+      : null;
   return {
     remove,
     documents,
@@ -484,6 +497,7 @@ export function planRestore(current: CurrentWorkspace, b: Backup): RestorePlan {
     aiUse,
     provenance,
     papers,
+    profile,
     unchanged,
   };
 }
@@ -507,6 +521,7 @@ export function restoreSummary(plan: RestorePlan): string {
       `the timestamps and deposits of ${count(plan.provenance.length, 'document')}`,
     plan.papers.length &&
       `where ${count(plan.papers.length, 'paper is', 'papers are')}`,
+    plan.profile && 'your CV details',
   ].filter((p): p is string => Boolean(p));
   if (!parts.length)
     return `Nothing to restore: everything in the backup is already here (${count(plan.unchanged, 'item')}).`;

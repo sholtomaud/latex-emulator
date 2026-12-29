@@ -1,3 +1,4 @@
+import { NO_PROFILE } from '../career/profile.ts';
 import { newPaper } from '../career/submissions.ts';
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -654,6 +655,31 @@ describe('timestamps and deposits in a backup (ADR 0060)', () => {
   });
 });
 
+test('the CV details come back, unless those here are newer', async () => {
+  const profile = { ...NO_PROFILE, name: 'Ann', updatedAt: 30 };
+  const files = backupFiles({ ...snapshot(), profile }, CREATED);
+  const r = await readBackup(files);
+  assert.ok(r.ok);
+  const now = {
+    documents: [],
+    versionIds: new Set<string>(),
+    bibFiles: [],
+    images: [],
+    blobShas: new Set<string>(),
+  };
+  const plan = planRestore(now, r.backup);
+  assert.deepEqual(plan.profile, profile);
+  assert.match(restoreSummary(plan), /your CV details/);
+  const mine = { ...profile, updatedAt: 40 };
+  assert.equal(planRestore({ ...now, profile: mine }, r.backup).profile, null);
+  const manifest = JSON.parse(new TextDecoder().decode(files[0].bytes));
+  const bytes = new TextEncoder().encode(
+    JSON.stringify({ ...manifest, profile: 'Ann' })
+  );
+  const bad = [{ path: 'workspace.json', bytes }, ...files.slice(1)];
+  assert.equal((await readBackup(bad)).ok, false);
+});
+
 describe('where each paper is, in backups (ADR 0062)', () => {
   const paper = (updatedAt: number, id = 'd') => ({
     ...newPaper(id, 'Light'),
@@ -671,6 +697,7 @@ describe('where each paper is, in backups (ADR 0062)', () => {
     const plan = planRestore({ ...now, papers: [paper(40)] }, r.backup);
     assert.deepEqual(plan.papers, [paper(30, 'elsewhere')]);
     assert.match(restoreSummary(plan), /where 1 paper is/);
+    assert.equal(plan.profile, null);
     const manifest = JSON.parse(new TextDecoder().decode(files[0].bytes));
     const bytes = new TextEncoder().encode(
       JSON.stringify({ ...manifest, papers: [{}] })

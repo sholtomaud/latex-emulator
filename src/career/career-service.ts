@@ -4,6 +4,7 @@
  */
 import { MemoryCareer, Papers } from './papers.ts';
 import type { CareerStore } from './papers.ts';
+import { ProfileRecord } from './profile-record.ts';
 
 let ready: Promise<CareerStore> | null = null;
 const db = () =>
@@ -18,3 +19,4 @@ export const careerStore: CareerStore = {
 };
 
 export const papers = new Papers(careerStore, () => Date.now());
+export const profileRecord = new ProfileRecord(careerStore, () => Date.now());

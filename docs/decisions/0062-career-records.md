@@ -30,12 +30,33 @@ document, grouped by whose move it is, with deadlines first.
 stay in the revision pack, which the Career view opens; the letter answers the
 round shown.
 
+**CV and bios** (#85, without ORCID) come from a profile the author fills in
+once and from their works in the references library, found by last name and
+first initial. Works that aren't theirs are unticked once.
+
+- **The CV is an ordinary LaTeX document** in the app, and the author's to
+  edit. Only its publications sit between two comment lines, and "Update the
+  publications" rewrites what is between them, as one undo step. A new CV
+  never replaces an old one.
+- Its references are written out rather than cited, because standard BibTeX
+  styles can't group works by kind or put one author in bold.
+- A paper accepted in the Career view is listed as in press until the
+  library has it. A version deposited on Zenodo is listed once it is added to
+  the references (ADR 0060).
+- **NIH and NSF** both use the common form, and take only a PDF made and
+  certified in SciENcv (NIH since 25 January 2026, NOT-OD-26-018). So the app
+  makes text under the form's headings to paste there, and no PDF of its own.
+- **Short bios** are put together from the profile without a model.
+- **ORCID** is left out: writing to a record needs its member API.
+
 Records are kept in their own IndexedDB database, `latex-emulator-career`, and
 in backups.
 
 ## Consequences
 
 - Nothing is sent anywhere.
+- The profile (name, email, career history) is in workspace backups.
+- Someone else with the same last name and initial is listed until unticked.
 - Every document shows under Drafting, including those that aren't papers.
 - The reviewers' points are still not in workspace backups (they weren't
   before).

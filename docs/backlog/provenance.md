@@ -16,6 +16,8 @@ Open work on the AI-use record, timestamps, archives. How these files work: [bac
   `archive.org`'s availability, metadata and reference-checker addresses
   answer the deployed site, and that its upload page still fills itself in.
 - **Submissions** (#84, ADR 0062): built.
+- **CV and bios** (#85, ADR 0062): built. Still to do for #85: adding works to
+  the author's ORCID record, which needs ORCID's member API.
 
 ## Deferred follow-ups
 
@@ -51,4 +53,7 @@ Open work on the AI-use record, timestamps, archives. How these files work: [bac
   (ADR 0062). The side bar's views gain Career.
 - §14: a Career view records each paper's submissions, deadlines and next
   journals, and the revision pack keeps the reviewers' points by round
+  (ADR 0062).
+- §5: `src/career/` also holds the author's profile, their works in the
+  library, and the CV, bios and biosketch text; `cv-dialog/` makes them
   (ADR 0062).
