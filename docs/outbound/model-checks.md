@@ -20,6 +20,8 @@
     the end of the paragraph before it. Then the paper's reverse outline
     (the model's own line for each paragraph) with the full text of the
     abstract, introduction and conclusion.
+  - Argument: each section, in the same parts, with the reverse outline's
+    lines for the sections before it.
   - House style: each paragraph, with the style profile's guidance, when the
     document's profile has any.
 - **Why it is allowed:** ADRs 0050, 0063 and 0071.

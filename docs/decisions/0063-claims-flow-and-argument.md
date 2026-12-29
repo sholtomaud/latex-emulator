@@ -1,6 +1,6 @@
 # 0063: Checking claims, and what a check reads
 
-Status: accepted (December 2026, #58 and #60).
+Status: accepted (December 2026, #58, #60 and the first level of #59).
 
 ## Context
 
@@ -33,8 +33,15 @@ is slow, costly and too long for a small local model.
   question answered, is each contribution delivered, are terms defined
   before they are used. It may quote from anywhere in the body; the first
   place counts.
-- **Flow and Story only comment.** Moving or splitting a paragraph is the
-  author's work.
+- **Argument** reads a section at a time, with the outline of what came
+  before. It lists each conclusion with the reasons given for it, in the
+  text's words, and what it takes for granted, in the model's. It reports
+  conclusions that don't follow, missing steps and other explanations.
+- **A circle is found by program**, by following the steps from a conclusion
+  through its reasons, however many steps that takes. It is marked in the
+  list.
+- **Flow, Story and Argument only comment.** What to move, split or prove is
+  the author's to decide.
 - **A reading is checked too.** A claim must be the paragraph's own words,
   its kind and support must be known ones, and "cited" is changed to
   "nothing" when the paragraph cites nothing.
@@ -57,6 +64,9 @@ is slow, costly and too long for a small local model.
   author's to judge.
 - The reverse outline is the model's reading, not a summary to publish. Where
   it differs from what the author meant, that is the finding.
+- The argument check judges reasoning in words. It proves nothing: checking
+  statements with a solver (Z3) or proofs with Lean is not decided (#59),
+  and would add a dependency.
 - An edit to the body's claims sends the abstract and the conclusion again.
 - Whether a cited source agrees is still the citation checker's question
   (ADR 0039).

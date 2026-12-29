@@ -24,6 +24,7 @@ import { requestEdits, requestReveal } from '../store/editor-bridge.ts';
 import { workspaceStore } from '../store/workspace-store.ts';
 import { readPref, writePref } from '../util/browser-prefs.ts';
 import { languageClient } from '../workers/language-service.ts';
+import { argument } from './checks/argument.ts';
 import { claims, summaryClaims } from './checks/claims.ts';
 import { clarity } from './checks/clarity.ts';
 import { flow, story } from './checks/flow.ts';
@@ -51,6 +52,7 @@ const modelCheckList = (): readonly ModelCheck[] => {
     summaryClaims,
     flow,
     story,
+    argument,
   ];
 };
 
