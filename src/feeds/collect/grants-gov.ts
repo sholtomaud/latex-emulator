@@ -5,7 +5,7 @@
  */
 import { plainText } from '../../literature/paper.ts';
 import { list, obj } from '../feed.ts';
-import { postJson, shorten } from './collect.ts';
+import { htmlText, postJson, shorten } from './collect.ts';
 import type { Collecting, Found, Source } from './collect.ts';
 import { kindOf } from './kind.ts';
 
@@ -27,12 +27,6 @@ export function upTo(ceiling: unknown): string {
   const n = Number(ceiling);
   return n > 0 ? `up to USD ${n.toLocaleString('en-US')}` : '';
 }
-
-/** Their descriptions are HTML in which a tag often stands for a space. */
-const htmlText = (value: unknown) =>
-  plainText(
-    String(value ?? '').replace(/<(?:br|\/p|\/li|\/div)\b[^>]*>/gi, ' ')
-  );
 
 async function search(run: Collecting): Promise<Found[]> {
   const found: Found[] = [];
