@@ -88,6 +88,10 @@ export class PaperIndexer {
   }
 
   /** The records whose entries are still in the library, as they were. */
+  papers(): Promise<IndexedPaper[]> {
+    return this.current();
+  }
+
   private async current(): Promise<IndexedPaper[]> {
     const works = this.works();
     return (await (await this.deps.store()).all()).filter((p) => {
