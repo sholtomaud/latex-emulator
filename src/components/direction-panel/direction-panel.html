@@ -1,0 +1,50 @@
+<details class="direction">
+  <summary>Where this work could matter</summary>
+  <p class="direction-note">
+    Where the topic is growing or crowded, other fields that use it, journals
+    that publish it, and who pays for it. Only the keywords below go to
+    OpenAlex, when you click. This is evidence to weigh, not a verdict on what
+    is worth doing.
+  </p>
+  <label class="direction-label">
+    Topic keywords, separated by commas
+    <textarea class="direction-words" rows="2"></textarea>
+  </label>
+  <div class="direction-actions">
+    <button type="button" class="direction-button direction-suggest">
+      Suggest from this document
+    </button>
+    <button type="button" class="direction-button primary direction-look">
+      Look
+    </button>
+    <button type="button" class="direction-button direction-stop" hidden>
+      Stop
+    </button>
+  </div>
+  <p class="direction-status" role="status"></p>
+  <div class="direction-findings"></div>
+  <template class="direction-section-template">
+    <section class="direction-section">
+      <h3 class="direction-heading"></h3>
+      <p class="direction-note"></p>
+      <ul class="direction-list"></ul>
+    </section>
+  </template>
+  <template class="direction-item-template">
+    <li class="direction-item">
+      <a class="direction-name" target="_blank" rel="noopener noreferrer"></a>
+      <span class="direction-meta"></span>
+    </li>
+  </template>
+  <template class="direction-years-template">
+    <table class="direction-years">
+      <caption></caption>
+      <thead>
+        <tr>
+          <th scope="col">Year</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </template>
+</details>

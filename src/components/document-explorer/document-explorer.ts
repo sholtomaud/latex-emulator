@@ -22,6 +22,7 @@ import '../comments-panel/comments-panel.ts';
 import '../cv-dialog/cv-dialog.ts';
 import '../outreach-dialog/outreach-dialog.ts';
 import '../alerts-panel/alerts-panel.ts';
+import '../direction-panel/direction-panel.ts';
 import '../submissions-panel/submissions-panel.ts';
 import '../ai-use-panel/ai-use-panel.ts';
 import '../provenance-dialog/provenance-dialog.ts';

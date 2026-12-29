@@ -45,6 +45,9 @@ with terms that allow reuse in a product that may be sold:
 | EU Funding & Tenders Portal | CC BY 4.0; the search behind its own pages, with a public key | yes |
 | TED | CC BY 4.0 | research and development services only |
 | Find a Tender (UK) | Open Government Licence v3.0 | the same |
+| US Federal Register, proposed rules | US government work | yes |
+| GOV.UK, open consultations | Open Government Licence v3.0 | yes |
+| DOAJ's journal list | CC BY-SA 4.0, so our file made from it is too | yes, weekly |
 | UKRI funding finder | CC BY-NC-SA 4.0: no commercial use | no, ask UKRI first |
 | GrantConnect (Australia) | CC BY 3.0 AU, but its terms bar using it to sell a service or draw visitors, and its feed has no closing dates | no, ask the Department of Finance first |
 | SAM.gov | needs a key | not yet |
@@ -73,6 +76,25 @@ real cloud. None is built now. When the first institution asks:
 - "Start" opens a template (ADRs 0049 and 0072) only where one fits the
   funder and scheme. A wrong template would cost more than none.
 - The last copy of the feeds is kept for when there is no network.
+
+**The direction advisor (#81)** uses the feeds and OpenAlex, in the Career view.
+
+- It looks only when the author clicks, and sends OpenAlex only the keywords
+  in the box: ten counts and one list of journals. Without a key OpenAlex
+  allows about ten looks a day, shared by everyone on the same network.
+- **Growth is relative.** A topic's papers in the last three complete years
+  are compared with the three before, divided by the growth of all of
+  OpenAlex. Otherwise nearly every topic would seem to be growing. Under 15%
+  either way is steady, and fewer than 15 papers say nothing.
+- **Journals** are those with the most papers on the topic. Their fees and
+  weeks to publication are what they told DOAJ. No open source has
+  acceptance rates, and the panel says so.
+- **Policy** is the open consultations and proposed rules that match.
+- **Spin-out signs** are the document's own sentences about something made or
+  patented, found on the device, with advice to see the technology transfer
+  office before publishing.
+- **Evidence, not a verdict.** Counts link to the papers behind them, there is
+  no overall score, and no model gives an opinion.
 
 ## Consequences
 

@@ -20,6 +20,7 @@ const KIND = {
   scholarship: 'Scholarship',
   prize: 'Prize',
   tender: 'Tender',
+  consultation: 'Consultation',
 };
 /** A deadline this near, in days, stands out. */
 const SOON = 14;
