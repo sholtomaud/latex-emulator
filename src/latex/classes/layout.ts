@@ -17,11 +17,18 @@ export interface ClassLayout {
   geometry: ArticleGeometry;
   /** natbib's options when the class loads it itself. */
   natbib: string[] | null;
-  /** \thesection, \thesubsection… as \ref prints them. */
-  sectionNumber(counters: number[]): string;
+  /** report: \chapter is the first level, and other counters are within it. */
+  chapters: boolean;
+  /** \maketitle and the abstract have pages of their own. */
+  titlepage: boolean;
+  /**
+   * \thesection, \thesubsection… as \ref prints them: \thechapter first,
+   * where there are chapters. \appendix makes the first a letter.
+   */
+  sectionNumber(counters: number[], appendix: boolean): string;
   /** The number as the heading prints it (\@seccntformat), when it differs. */
   headingNumber?(counters: number[]): string;
-  /** How many levels are numbered (secnumdepth). */
+  /** How many levels are numbered (secnumdepth), and in the contents. */
   numberedLevels: number;
   /** Headings set in the line of the text after them. */
   runIn: ReadonlySet<string>;
@@ -47,7 +54,10 @@ export interface ClassLayout {
 export const ARTICLE: Omit<ClassLayout, 'geometry'> = {
   css: null,
   natbib: null,
-  sectionNumber: (counters) => counters.join('.'),
+  chapters: false,
+  titlepage: false,
+  sectionNumber: ([first, ...rest], appendix) =>
+    [appendix ? letter(first) : first, ...rest].join('.'),
   numberedLevels: 3,
   runIn: new Set(['paragraph', 'subparagraph']),
   // article's headings have a negative \@startsection beforeskip, which
@@ -58,8 +68,11 @@ export const ARTICLE: Omit<ClassLayout, 'geometry'> = {
   citeRanges: false,
   itemizeLabels: ['•', '–', '∗', '·'],
   theorems: {},
-  names: {},
+  names: { refname: 'References' },
 };
+
+/** \@Alph */
+const letter = (n: number) => (n ? String.fromCharCode(64 + n) : '');
 
 export function classLayout(cls: DocumentClass | undefined): ClassLayout {
   const options = cls?.options ?? [];
@@ -79,7 +92,22 @@ export function classLayout(cls: DocumentClass | undefined): ClassLayout {
     }
     case 'llncs':
       return { ...ARTICLE, ...llncsLayout(options) };
+    case 'report':
+      return {
+        ...ARTICLE,
+        css: 'report',
+        geometry: articleGeometry(classOptions(options)),
+        chapters: true,
+        titlepage: !options.includes('notitlepage'),
+        // Chapters, sections and subsections (secnumdepth and tocdepth 2).
+        numberedLevels: 3,
+        names: { refname: 'Bibliography' },
+      };
     default:
-      return { ...ARTICLE, geometry: articleGeometry(classOptions(options)) };
+      return {
+        ...ARTICLE,
+        geometry: articleGeometry(classOptions(options)),
+        titlepage: options.includes('titlepage'),
+      };
   }
 }

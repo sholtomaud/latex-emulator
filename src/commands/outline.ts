@@ -39,7 +39,7 @@ export interface OutlineNode {
   title?: string;
   /** A section's number, as printed; none for a starred one. */
   number?: string;
-  /** 1 for \section, 2 for \subsection, 3 for \subsubsection. */
+  /** 1 for \section (or \chapter, where there are any), 2 for the next… */
   level?: number;
   /** For kind 'environment': which. */
   environment?: string;
@@ -61,6 +61,7 @@ export interface Outline {
 }
 
 const LEVELS: Record<string, number> = {
+  chapter: 0,
   section: 1,
   subsection: 2,
   subsubsection: 3,
@@ -167,7 +168,12 @@ export function buildOutline(source: string): Outline {
   const nodes: OutlineNode[] = [];
   /** The sections open here, outermost first. */
   const open: { node: OutlineNode; until: number }[] = [];
-  const counters = [0, 0, 0];
+  const counters = [0, 0, 0, 0];
+  const shift = structure.body.some(
+    (n) => n.kind === 'command' && n.name === 'chapter'
+  )
+    ? 1
+    : 0;
   let last = 0;
   let headingLabel: Node | null = null;
 
@@ -239,9 +245,9 @@ export function buildOutline(source: string): Outline {
       // A \label straight after a heading is the heading's.
       if (n === headingLabel) continue;
       if (n.kind === 'parbreak') flush();
-      else if (n.kind === 'command' && LEVELS[n.name]) {
+      else if (n.kind === 'command' && Object.hasOwn(LEVELS, n.name)) {
         flush();
-        const level = LEVELS[n.name];
+        const level = LEVELS[n.name] + shift;
         close(level);
         const title = tidy(plainText(argument(n)));
         const next = list.slice(i + 1).find((x) => x.kind !== 'space');

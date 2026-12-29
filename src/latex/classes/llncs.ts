@@ -60,7 +60,7 @@ export const HEADLINE_INDENT = 1.166 * CM;
 
 export function llncsLayout(
   options: string[]
-): Omit<ClassLayout, 'sectionNumber' | 'natbib'> {
+): Omit<ClassLayout, 'sectionNumber' | 'natbib' | 'chapters' | 'titlepage'> {
   // \LoadClass[twoside]{article} sets \topmargin from article's own page;
   // then the text block is 12.2 by 19.3 cm, with \headsep 16pt.
   const g = articleGeometry(classOptions(options));
@@ -96,6 +96,7 @@ export function llncsLayout(
     itemizeLabels: ['–', '•', '∗', '·'],
     theorems: theorems(options),
     names: {
+      refname: 'References',
       ackname: 'Acknowledgments.',
       discintname: 'Disclosure of Interests.',
       keywordname: 'Keywords:',

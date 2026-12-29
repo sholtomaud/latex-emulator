@@ -12,6 +12,7 @@ import { textOf } from './text.ts';
  */
 
 const LEVELS: Record<string, number> = {
+  chapter: 0,
   section: 1,
   subsection: 2,
   subsubsection: 3,
@@ -19,8 +20,18 @@ const LEVELS: Record<string, number> = {
   subparagraph: 5,
 };
 
+/** Each heading's level, from 1: \chapter comes first where there are any. */
+export function headingLevels(body: Node[]): Record<string, number> {
+  const chapters = body.some(
+    (n) => n.kind === 'command' && n.name === 'chapter'
+  );
+  return Object.fromEntries(
+    Object.entries(LEVELS).map(([name, l]) => [name, chapters ? l + 1 : l])
+  );
+}
+
 export interface DocSection {
-  /** 1 for \section, down to 5 for \subparagraph. */
+  /** 1 for \section (or \chapter), down to 5 for \subparagraph. */
   level: number;
   title: string;
   /** The heading command. */
@@ -45,6 +56,7 @@ export function outline(source: string): Outline {
   const body = analyzeDocument(parse(source).root).body.flatMap((n) =>
     n.kind === 'environment' && n.name === 'credits' ? n.children : [n]
   );
+  const levels = headingLevels(body);
   const before: Node[] = [];
   const sections: DocSection[] = [];
   let open: DocSection[] = [];
@@ -68,7 +80,7 @@ export function outline(source: string): Outline {
       start(1, 'References', n.range);
       continue;
     }
-    const level = n.kind === 'command' ? LEVELS[n.name] : undefined;
+    const level = n.kind === 'command' ? levels[n.name] : undefined;
     if (!sections.length && !level) before.push(n);
     // A heading belongs to the sections it is under.
     for (const s of open)

@@ -53,6 +53,7 @@ const NEEDS: Record<string, readonly string[]> = {
   tfrac: ['amsmath'],
   binom: ['amsmath'],
   operatorname: ['amsmath'],
+  numberwithin: ['amsmath'],
   mathbb: ['amssymb', 'amsfonts'],
   mathfrak: ['amssymb', 'amsfonts'],
   algorithmic: ['algpseudocode'],
