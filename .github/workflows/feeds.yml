@@ -1,0 +1,41 @@
+name: Public feeds
+
+# Collects public data into the JSON files the app matches on the user's
+# device (ADR 0068). deploy.yml calls this every night and on each push to
+# main, and publishes them at /latex-emulator/feeds/. A pull request that
+# changes the collectors tries them on the real sources: the tests don't.
+on:
+  workflow_call:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - src/feeds/collect/**
+      - scripts/collect-feeds.ts
+      - .github/workflows/feeds.yml
+
+permissions:
+  contents: read
+
+jobs:
+  collect:
+    name: Collect
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      # Only src/ TypeScript runs, so no npm ci.
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 25.x
+      # What was published fills in for a source that fails. A pull request
+      # starts from nothing, so that a failure shows.
+      - run: node scripts/collect-feeds.ts _feeds $PUBLISHED
+        env:
+          PUBLISHED: ${{ github.event_name != 'pull_request' && format('https://{0}.github.io/{1}/feeds/', github.repository_owner, github.event.repository.name) || '' }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: public-feeds
+          path: _feeds
+          retention-days: 7

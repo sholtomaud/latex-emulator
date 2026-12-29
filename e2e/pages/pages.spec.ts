@@ -132,6 +132,27 @@ test.describe('github pages', () => {
     expect(cached).toBe(false);
   });
 
+  // Locally e2e/support/feeds/ stands in; the live site has the day's own.
+  test('the public feeds are served, and never kept by the service worker (ADR 0068)', async ({
+    page,
+  }) => {
+    await install(page);
+    const url = new URL('./feeds/', test.info().project.use.baseURL!).href;
+    for (const file of ['grants.json']) {
+      const { feed, cached } = await page.evaluate(async (address) => {
+        const response = await fetch(address);
+        return {
+          feed: response.ok ? await response.json() : null,
+          cached: (await caches.match(address)) !== undefined,
+        };
+      }, url + file);
+      expect(feed?.version, file).toBe(1);
+      expect(feed.sources.length, file).toBeGreaterThan(0);
+      expect(feed.items.length, file).toBeGreaterThan(0);
+      expect(cached, file).toBe(false);
+    }
+  });
+
   test('a page can load the published components from embed/ (ADR 0033)', async ({
     page,
     request,

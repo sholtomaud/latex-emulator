@@ -3,6 +3,7 @@
 #   PAGES_BASE  sub-path the site is served from   (default /latex-emulator/)
 #   PAGES_OUT   staging root                         (default .pages)
 #   UPLIFT_DIR  agentic-uplift's cockpit, served at uplift/ (default none)
+#   FEEDS_DIR   the public feeds, served at feeds/ (default none)
 # The deployable artifact is $PAGES_OUT$PAGES_BASE. A copy of 404.html is also
 # placed at the staging root so `serve $PAGES_OUT` behaves like Pages locally.
 set -eu
@@ -28,6 +29,12 @@ npx vite build -c vite.embed.config.ts --outDir "$SITE/embed" --emptyOutDir
 if [ -n "${UPLIFT_DIR:-}" ]; then
   mkdir -p "$SITE/uplift"
   cp -R "$UPLIFT_DIR/." "$SITE/uplift/"
+fi
+# The public feeds (ADR 0068), likewise: a new day's feeds must not look like
+# a new release of the app.
+if [ -n "${FEEDS_DIR:-}" ]; then
+  mkdir -p "$SITE/feeds"
+  cp "$FEEDS_DIR"/*.json "$SITE/feeds/"
 fi
 # SPA fallback: Pages serves 404.html for unknown paths; with an absolute
 # base it can be the app itself, and the router shows the right page.

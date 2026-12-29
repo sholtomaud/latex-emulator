@@ -3,6 +3,10 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: [main]
+  # Once a day, for the day's public feeds (ADR 0068). GitHub may start it
+  # late, and turns it off when a repository has been quiet for 60 days.
+  schedule:
+    - cron: '41 3 * * *'
   workflow_dispatch:
 
 permissions:
@@ -29,11 +33,15 @@ jobs:
       pull-requests: read
       actions: read
 
+  feeds:
+    name: Public feeds
+    uses: ./.github/workflows/feeds.yml
+
   build:
     name: Build Pages site
-    needs: [ci, cockpit]
-    # A failed audit must not hold up the app. The live check below then fails,
-    # because uplift/ is missing.
+    needs: [ci, cockpit, feeds]
+    # Neither a failed audit nor failed feeds may hold up the app. The live
+    # check below then fails, because uplift/ or feeds/ is missing.
     if: ${{ !cancelled() && needs.ci.result == 'success' }}
     runs-on: ubuntu-latest
     outputs:
@@ -54,10 +62,16 @@ jobs:
         with:
           name: agentic-uplift-report
           path: .uplift
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        if: needs.feeds.result == 'success'
+        with:
+          name: public-feeds
+          path: .feeds
       - run: npm run build:pages
         env:
           PAGES_BASE: ${{ steps.base.outputs.base }}
           UPLIFT_DIR: ${{ needs.cockpit.result == 'success' && '.uplift' || '' }}
+          FEEDS_DIR: ${{ needs.feeds.result == 'success' && '.feeds' || '' }}
       - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5.0.0
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
         with:
