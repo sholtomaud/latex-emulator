@@ -6,13 +6,32 @@ import type { SourcedDiagnostics } from '../../store/diagnostics-merge.ts';
 import { LanguageClient } from '../../workers/language-client.ts';
 import { debounce } from '../../util/debounce.ts';
 import { figureInsertion } from '../../embed/figures.ts';
-import type { HostFigure, LatexSourceEditorElement } from '../../embed/api.ts';
+import type {
+  HostFigure,
+  LatexDiagnosticsDetail,
+  LatexSourceEditorElement,
+  LatexSuggestion,
+  LatexSuggestionsDetail,
+} from '../../embed/api.ts';
+import {
+  sameSuggestions,
+  suggestionMarks,
+  suggestionsIn,
+} from '../../embed/suggestions.ts';
+import {
+  ChangesController,
+  MemoryChanges,
+} from '../../changes/changes-controller.ts';
+import type { PreparedEdit } from '../../commands/host.ts';
+import { analyze } from '../../latex/analyze.ts';
 import { upgradeProperties } from '../../embed/upgrade-properties.ts';
 import template from './latex-source-editor.html?raw';
 import style from './latex-source-editor.css?raw';
 
 /** Short: the work is off the main thread, but each request is a full parse. */
 const ANALYZE_MS = 100;
+/** Findings are awaited this long after an edit, then given as they are. */
+const FINDINGS_MS = 4000;
 
 /**
  * The embeddable editor (ADR 0032): Monaco with the LaTeX grammar and the
@@ -20,7 +39,8 @@ const ANALYZE_MS = 100;
  * the text set and read by the host page. Fires `latex-change` (detail:
  * the text) on every edit. A host that also shows a <latex-document>
  * passes its render findings (references, citations) to
- * `renderDiagnostics`, so the editor marks them too. No comments,
+ * `renderDiagnostics`, so the editor marks them too. Edits a host proposed
+ * (ADR 0056) are marked until they are accepted or rejected. No comments,
  * assistant or Zotero: those belong to the app.
  */
 export class LatexSourceEditorComponent
@@ -39,9 +59,22 @@ export class LatexSourceEditorComponent
   #analyze = debounce(() => this.#client?.analyze(this.value), ANALYZE_MS);
   #loaded: Promise<void> | null = null;
   #running = false;
+  /** The findings last reported: all of them, for this text. */
+  #found: LatexDiagnosticsDetail | null = null;
+  #suggestions: LatexSuggestion[] = [];
+  /** Kept only while the element is: the host has the document. */
+  #changes = new ChangesController({
+    store: new MemoryChanges(),
+    newId: () => crypto.randomUUID(),
+    now: () => Date.now(),
+    edit: (edits) => this.editor?.edit(edits) ?? false,
+  });
 
   constructor() {
     super(template, style);
+    this.#changes.store.addEventListener('change', () =>
+      this.#showSuggestions()
+    );
   }
 
   get value(): string {
@@ -74,6 +107,7 @@ export class LatexSourceEditorComponent
   set renderDiagnostics(value: { source: string; diagnostics: Diagnostic[] }) {
     this.#render = value;
     this.#show();
+    this.#report();
   }
 
   init() {
@@ -146,6 +180,63 @@ export class LatexSourceEditorComponent
     this.editor?.focus();
   }
 
+  async getDiagnostics(): Promise<Diagnostic[]> {
+    return (await this.findings()).diagnostics;
+  }
+
+  /** The current text's findings once they are all in, or what there is. */
+  async findings(): Promise<{ diagnostics: Diagnostic[]; complete: boolean }> {
+    const now = () => (this.#found?.source === this.value ? this.#found : null);
+    if (!now())
+      await new Promise<void>((resolve) => {
+        const done = () => {
+          clearTimeout(timer);
+          this.removeEventListener('latex-diagnostics', done);
+          resolve();
+        };
+        const timer = setTimeout(done, FINDINGS_MS);
+        this.addEventListener('latex-diagnostics', done);
+      });
+    const found = now();
+    return {
+      diagnostics: found?.diagnostics ?? analyze(this.value).diagnostics,
+      complete: found !== null,
+    };
+  }
+
+  getSuggestions(): LatexSuggestion[] {
+    return this.#suggestions;
+  }
+
+  /** Make an edit that waits for the author; its id, or null if it can't be. */
+  suggest(edit: PreparedEdit): string | null {
+    const { start, end, text, intent } = edit;
+    return this.#changes.suggest({
+      start,
+      end,
+      text,
+      note: intent,
+      author: 'assistant',
+    })
+      ? this.#changes.store.getState().focus
+      : null;
+  }
+
+  /** Make an edit at once; false if it can't be made now. */
+  edit({ start, end, text }: PreparedEdit): boolean {
+    return this.#changes.edit({ start, end, text, author: 'assistant' });
+  }
+
+  acceptSuggestion(id: string): boolean {
+    if (!this.#suggestions.some((s) => s.id === id)) return false;
+    void this.#changes.accept(id);
+    return true;
+  }
+
+  rejectSuggestion(id: string): boolean {
+    return this.#changes.reject(id);
+  }
+
   async #load() {
     const host = this.querySelector<HTMLElement>('.host')!;
     const { createLatexEditor } = await import('../../language/monaco.ts');
@@ -164,8 +255,17 @@ export class LatexSourceEditorComponent
         );
       },
       undefined,
-      { figures: () => this.#figures }
+      {
+        figures: () => this.#figures,
+        onEdits: (edits, { replaced, ...how }) => {
+          const source = this.editor!.getValue();
+          if (replaced) this.#changes.sourceReplaced(source, how.version);
+          else this.#changes.applyEdits(edits, source, how);
+        },
+        onCaret: (offset) => this.#changes.caretAt(offset),
+      }
     );
+    this.#changes.sourceReplaced(this.#value, this.editor.version());
     this.editor.setReadOnly(this.#readOnly);
     host.removeAttribute('data-loading');
     this.#show();
@@ -181,17 +281,60 @@ export class LatexSourceEditorComponent
       const client = new LanguageClient(worker, (source, diagnostics) => {
         this.#language = { source, diagnostics };
         this.#show();
+        this.#report();
       });
       worker.addEventListener('error', () => {
         client.dispose();
         this.#client = null;
         this.#language = null;
+        this.#report();
       });
       this.#client = client;
       this.#analyze();
     } catch {
       // Without the worker the host's render findings are all we show.
     }
+  }
+
+  /** Tell the host what was found, once everything has seen this text. */
+  #report() {
+    const source = this.value;
+    const own = this.#render ?? this.#language;
+    if (!own || (this.#client && this.#language?.source !== source)) return;
+    const diagnostics = diagnosticsFor(
+      { ...own, language: this.#language },
+      source
+    );
+    if (!diagnostics) return;
+    const last = this.#found;
+    if (
+      last?.source === source &&
+      JSON.stringify(last.diagnostics) === JSON.stringify(diagnostics)
+    )
+      return;
+    this.#found = { source, diagnostics };
+    this.dispatchEvent(
+      new CustomEvent<LatexDiagnosticsDetail>('latex-diagnostics', {
+        bubbles: true,
+        detail: this.#found,
+      })
+    );
+  }
+
+  #showSuggestions() {
+    const state = this.#changes.store.getState();
+    // Mid-edit, the editor is ahead of the record.
+    if (this.editor?.getValue() === state.source)
+      this.editor.setChanges(suggestionMarks(state));
+    const before = this.#suggestions;
+    this.#suggestions = suggestionsIn(state);
+    if (sameSuggestions(before, this.#suggestions)) return;
+    this.dispatchEvent(
+      new CustomEvent<LatexSuggestionsDetail>('latex-suggestions', {
+        bubbles: true,
+        detail: { suggestions: this.#suggestions },
+      })
+    );
   }
 
   #show() {

@@ -19,10 +19,13 @@ Open work on the assistant, its tools, our Zotero plugin, the embeddable compone
   done (ADR 0033, `docs/embedding.md`): a host's SVG diagrams and charts
   (#122), figures offered, inserted and opened (#123), a project folder
   for pdflatex (#124), the build on Pages with types and an example host
-  (#125), and `<latex-workbench>` (#126). Follow-ups: share the host's
-  Monaco instead of bundling a copy, loading the build from another
-  origin (its workers must be same-origin today), and the licensed SDK's
-  packaging (#77).
+  (#125), and `<latex-workbench>` (#126). The typed API for hosts
+  (ADR 0056): the shared commands as methods, suggestions, a hosted
+  iframe, and types generated from the schemas. Follow-ups: licence keys
+  and the "Powered by" mark (waiting for #70); switching features off and a
+  theme; rendered HTML as a result; sharing the host's Monaco instead of
+  bundling a copy; loading the build from another origin without an iframe
+  (its workers must be same-origin today).
 - The writing assistant (ADR 0023), taken ahead of the agreed order on
   request: step 1 (the chat pane, setup and providers) is done. Now
   ADR 0025, in three PRs: ~~comments~~ (done), ~~tools in the chat~~
@@ -76,6 +79,7 @@ Open work on the assistant, its tools, our Zotero plugin, the embeddable compone
 
   No vector index at first; if needed, embed only the zettels with
   `llama-server --embedding` (ADR 0024 §4).
+
 - **The writing assistant** (ADR 0023), in steps:
   - ~~the chat pane (pinned or floating, resizable), Assistant setup,
     and providers: Claude, OpenRouter, Gemini, a local llama.cpp
@@ -111,6 +115,10 @@ Open work on the assistant, its tools, our Zotero plugin, the embeddable compone
   Node program the author downloads, and the app's side of it (tested
   together over HTTP)." And under `scripts/`: "`scripts/build-bridge.ts`:
   the bridge into <out>/bridge/".
+- §5, `embed/`: add "the shared commands as methods (`embed-commands.ts`),
+  and the iframe protocol (`frame.ts`, `client.ts`) (ADR 0056)". And under
+  `scripts/`: "`scripts/embed-types.ts`: the commands' types in
+  `src/embed/api.ts` (`npm run embed:types`)".
 - §9: "Agents change nothing already in the user's Zotero: they suggest, and
   the user accepts in the app. What they add is tagged `added-by-ai`
   (ADR 0024 §8)."

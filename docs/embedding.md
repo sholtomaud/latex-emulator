@@ -72,6 +72,9 @@ or `images`, set a new object.
 | `print({ title })`     | workbench, preview | Opens the print dialog, for Save as PDF                               |
 | `projectFiles()`       | workbench, preview | The files pdflatex needs, as `Blob`s by name                          |
 | `ready()`              | preview            | Resolves once the preview shows the current source                    |
+| `getDiagnostics()`     | workbench, editor  | Everything found in the source, once it is all in                     |
+| `getSuggestions()`     | workbench, editor  | The proposed edits still waiting (see below)                          |
+| `getSource()`          | workbench          | The same as `value`, with `setSource(text)`                           |
 
 ### Events
 
@@ -83,6 +86,9 @@ All of them bubble, so you can listen on `<latex-workbench>`.
 | `latex-rendered`    | `source`, `title`, `diagnostics`, `renderDiagnostics`, `figures` used and `missingFigures` |
 | `latex-figure-open` | `name` of the figure the author double-clicked                                             |
 | `latex-zoom`        | `zoom`, as set, and the `scale` it gives (1 is 100%)                                       |
+| `latex-diagnostics` | `source` and all its `diagnostics`: syntax, advice, spelling, references                   |
+| `latex-suggestions` | The `suggestions` waiting, when one is made, changed, accepted or rejected                 |
+| `latex-reference`   | `key`, `file` and the new `bibFiles`, after `addReference`: save them                      |
 
 ### Zoom
 
@@ -131,6 +137,117 @@ images or scripts.
 pdflatex can't read SVG, so `projectFiles()` adds a 300 dpi PNG of each one.
 If you can make a PDF of a figure, supply it under the same name
 (`figures/diagram.pdf`): the preview draws the SVG and pdflatex takes the PDF.
+
+## Work on the document from your page
+
+`<latex-workbench>` has the commands the app's assistant and agents use, as
+methods. Each returns a Promise and takes one object. The types say what each
+argument means.
+
+| Method                                        | Does                                                                    |
+| --------------------------------------------- | ----------------------------------------------------------------------- |
+| `getOutline()`                                | The sections, equations, figures and paragraphs, each with an `id`      |
+| `getNode({ id })`                             | One part: its LaTeX, its `rev`, what it cites and refers to             |
+| `check()`                                     | What is wrong now, with codes and places                                |
+| `applyEdit({ quote, replacement, intent })`   | Makes an edit, one undo step                                            |
+| `proposeEdit({ quote, replacement, intent })` | Makes an edit that is marked in the editor until you settle it          |
+| `addReference({ bibtex })`                    | Adds an entry to the document's `.bib` file and fires `latex-reference` |
+
+```js
+const { nodes } = await paper.getOutline();
+const { text, rev } = await paper.getNode({ id: 'label:sec:methods' });
+
+const { check } = await paper.applyEdit({
+  quote: 'We seen',
+  replacement: 'We saw',
+  intent: 'Grammar',
+});
+if (check.undefined_references.length) warn(check.undefined_references);
+```
+
+- An edit quotes the text it changes, with `line` if the same text occurs
+  more than once. To replace a whole part, give its `id` and the `rev` you
+  read: the edit is refused if the author has changed it since.
+- An edit can only cite works in `bibFiles` or in the document's own
+  `thebibliography`.
+- A method that can't do it rejects with an `Error` whose `code` is stable:
+  `not-found`, `stale`, `refused`, `unavailable` (read-only, or not in the
+  page) and `invalid-arguments`.
+
+### Suggestions
+
+The components mark a proposed edit but have no buttons for it, since the
+decision belongs in your page:
+
+```js
+paper.addEventListener('latex-suggestions', (e) => {
+  for (const s of e.detail.suggestions) show(s.old, s.text, s.intent, s.id);
+});
+acceptButton.onclick = () => paper.acceptSuggestion(id); // keep the new text
+rejectButton.onclick = () => paper.rejectSuggestion(id); // put back the old
+```
+
+The new text is in `value` from the start. Suggestions aren't kept when the
+page closes, so settle them before saving, or save `old` with the document.
+
+## In an iframe
+
+To keep the editor out of your page, or to use it from another site, put a
+page like this on the site that serves the package:
+
+```html
+<link rel="stylesheet" href="latex-emulator/monaco.css" />
+<latex-workbench style="height: 100vh"></latex-workbench>
+<script type="module">
+  import { serveFrame } from './latex-emulator/latex-emulator.js';
+  serveFrame(document.querySelector('latex-workbench'), {
+    hosts: ['https://journal.example'],
+  });
+</script>
+```
+
+In your own page, `latex-emulator-client.js` gives you the same methods and
+events. Serve it with your page, along with the one file it imports (about
+2 KB together):
+
+```js
+import { connectFrame } from './latex-emulator-client.js';
+
+const paper = await connectFrame(iframe, 'https://latex.example');
+await paper.set({ value: source, bibFiles, images, readOnly: false });
+paper.addEventListener('latex-change', (e) => save(e.detail));
+await paper.applyEdit({ quote, replacement, intent });
+```
+
+- **Only the origins in `hosts` can drive it**, and only from the page
+  around the iframe. Everyone else is refused.
+- Every method returns a Promise. Set properties with `set()`.
+- If the iframe loads again, it fires `latex-reloaded`: set the properties
+  again.
+- If you sandbox the iframe, it needs `allow-scripts`, `allow-same-origin`
+  and, for `print()`, `allow-modals`.
+
+### The messages
+
+`connectFrame` is a thin layer over `postMessage`. Without it:
+
+1. Post `{ latexEmulator: 'hello' }` to the iframe. It answers, and also
+   says on loading, `{ latexEmulator: 'frame', version, instance }`, or
+   `{ latexEmulator: 'refused' }`. Check the message's `origin`.
+2. Post `{ latexEmulator: 'connect' }` to the iframe's origin with a
+   `MessagePort`. Everything else goes over that port. The first message is
+   `{ ready: true, version }`.
+3. Send `{ id, method, args }`, with your own number for `id` and `args` an
+   array. The answer is `{ id, ok: true, value }` or
+   `{ id, ok: false, code, message }`. Events arrive as `{ event, detail }`.
+
+## Versions
+
+`API_VERSION` is the version of everything on this page, by semantic
+versioning. A minor version only adds. What a later version will remove is
+first marked `@deprecated` in the types, with what to use instead, for at
+least one minor version, and goes only in a new major version. An iframe and
+its client must have the same major version, or `connectFrame` rejects.
 
 ## Content Security Policy
 
