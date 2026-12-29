@@ -4,7 +4,7 @@ Open work on elsarticle and the classes after it. How these files work: [backlog
 
 ## In progress
 
-The classes #51 and #109 still need, one pull request each, stacked:
+Nothing. The classes #51 and #109 needed are done, one pull request each:
 
 - **llncs**, done (ADR 0073).
 - **report**, for theses, done (ADR 0074).
@@ -14,7 +14,7 @@ The classes #51 and #109 still need, one pull request each, stacked:
 - **revtex4-2**, done (ADR 0078).
 - **apa7**, done (ADR 0079).
 - **ACL**, done (ADR 0080).
-- Then ICML's page.
+- **ICML**, done (ADR 0081).
 
 ## Next
 
@@ -45,6 +45,10 @@ The classes #51 and #109 still need, one pull request each, stacked:
   fonts; author notes' ORCID icon; `\maskcite`.
 - **ACL (ADR 0080):** the ruler of a review copy; `\citeposs`; compare the
   page with one that `acl.sty` makes, when someone has it at hand.
+- **ICML (ADR 0081):** compare the page with one that its style makes, when
+  someone has it at hand; its `algorithmic`.
+- **ICLR, NeurIPS and TMLR:** one column, from the measures each publishes, as
+  ADR 0080 does for ACL.
 - **Springer's journals:** `sn-jnl` and `svjour3` aren't in TeX Live, so
   there is no reference to measure against.
 - **Displays after a short line:** TeX puts less space round them
@@ -91,6 +95,8 @@ The classes #51 and #109 still need, one pull request each, stacked:
   the end, appendices, and `apacite.bst` with the `natbib` option).
 - §6: conferences whose format is a style file for article: `acl` (ADR 0080),
   from the measures ACL publishes, with no pdflatex reference.
+- §6: `icml20XX` (ADR 0081: its title commands, `\twocolumn[…]` around them,
+  affiliations and notice, running head); `\vskip` in every class.
 - §7, Paged media: double-spaced pages start higher and end lower, as
   two-column ones end lower, so that each has as many lines as TeX's
   (`printedPage`).

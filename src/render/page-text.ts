@@ -26,6 +26,9 @@ export interface PageText {
   /** Its baseline: \headsep above the text block, or \footskip below it. */
   baseline: 'head' | 'foot';
   italic?: boolean;
+  bold?: boolean;
+  /** A 1pt rule between a running head and the text. */
+  rule?: boolean;
   /** In acmart's sans serif, Linux Biolinum. */
   sans?: boolean;
 }
@@ -36,9 +39,11 @@ export function pageTextCss(texts: PageText[], g: ArticleGeometry): string {
   const box = (t: PageText) => {
     const { fontSize, baselineskip } = g.sizes[t.size];
     const above = (baselineskip - fontSize) / 2 + FONT_ASCENT * fontSize;
-    const place =
-      t.baseline === 'head'
-        ? `vertical-align: bottom; padding-bottom: ${pt(g.headsep - (baselineskip - above))};`
+    const under = g.headsep - (baselineskip - above);
+    const place = t.rule
+      ? `vertical-align: bottom; padding-bottom: 1pt; border-bottom: 1pt solid; margin-bottom: ${pt(under - 2)};`
+      : t.baseline === 'head'
+        ? `vertical-align: bottom; padding-bottom: ${pt(under)};`
         : `vertical-align: top; padding-top: ${pt(g.footskip - above)};`;
     const content = [
       ...(t.text ? [cssString(t.text)] : []),
@@ -47,7 +52,7 @@ export function pageTextCss(texts: PageText[], g: ArticleGeometry): string {
     return `  @${t.slot} {
     content: ${content.join(' ') || '""'};
     ${place}
-    font-family: ${t.sans ? "'Biolinum', sans-serif" : 'var(--rm-family), serif'};${t.italic ? '\n    font-style: italic;' : ''}
+    font-family: ${t.sans ? "'Biolinum', sans-serif" : 'var(--rm-family), serif'};${t.italic ? '\n    font-style: italic;' : ''}${t.bold ? '\n    font-weight: bold;' : ''}
     font-size: ${pt(fontSize)};
     line-height: ${pt(baselineskip)};
     white-space: nowrap;${t.width === undefined ? '' : `\n    width: ${pt(t.width)};`}

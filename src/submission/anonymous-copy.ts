@@ -14,6 +14,7 @@ export function anonymousCopy(source: string): string {
   const cuts: { start: number; end: number; text: string }[] = [];
   const { root } = parse(source);
   let named = false;
+  const once = new Set<string>();
   walk(root.children, (n) => {
     if (
       n.kind === 'environment' &&
@@ -21,7 +22,15 @@ export function anonymousCopy(source: string): string {
     )
       cuts.push(line(source, n));
     if (n.kind !== 'command') return;
-    if (n.name === 'author') {
+    // ICML's style stops at an author without an affiliation.
+    if (Object.hasOwn(ICML, n.name)) {
+      cuts.push(
+        once.has(n.name)
+          ? line(source, n)
+          : { ...n.range, text: `\\${n.name}${ICML[n.name]}` }
+      );
+      once.add(n.name);
+    } else if (n.name === 'author') {
       cuts.push(
         named
           ? line(source, n)
@@ -68,6 +77,11 @@ export function anonymousCopy(source: string): string {
 }
 
 const NOTES = new Set(['thanks', 'tnoteref', 'titlenote']);
+const ICML: Record<string, string> = {
+  icmlauthor: '{Anonymous Authors}{anon}',
+  icmlaffiliation: '{anon}{Anonymous Institution}',
+  icmlcorrespondingauthor: '{Anonymous Authors}{anonymous}',
+};
 const WHO = new Set([
   'address',
   'affiliation',

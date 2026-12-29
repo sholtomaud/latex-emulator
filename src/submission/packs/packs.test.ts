@@ -2,6 +2,8 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PACKS, findPack } from './index.ts';
 import { checkPack } from '../check-pack.ts';
+import { anonymousCopy } from '../anonymous-copy.ts';
+import { frontMatter } from '../outline.ts';
 
 const errors = (id: string, source: string) =>
   checkPack(findPack(id)!, {
@@ -171,6 +173,26 @@ describe('the packs', () => {
     }).find((f) => f.code === 'pack/style')!;
     assert.match(plain.message, /add \\usepackage\[review\]\{acl\}/);
     assert.doesNotMatch(plain.message, /look like article/);
+  });
+
+  test('ICML: its title commands are read, and can be made anonymous', () => {
+    const paper = (options: string) =>
+      `\\documentclass{article}\\usepackage${options}{icml2027}\\begin{document}\n\\twocolumn[\\icmltitle{T}\n\\begin{icmlauthorlist}\n\\icmlauthor{Ada Lovelace}{a}\n\\icmlauthor{Bo Li}{a}\n\\end{icmlauthorlist}\n\\icmlaffiliation{a}{London}\n\\icmlcorrespondingauthor{Ada Lovelace}{a@x.org}\n\\icmlkeywords{one, two}\n]\n\\begin{abstract}S.\\end{abstract}\\section{One}x\\section*{AI Disclosure Statement}None.\\end{document}`;
+    assert.deepStrictEqual(errors('icml-2027', paper('')), []);
+    assert.deepStrictEqual(errors('icml-2027', paper('[accepted]')), [
+      'anonymous/style-option',
+    ]);
+    const front = frontMatter(paper(''));
+    assert.deepStrictEqual(
+      [front.title, front.authors, front.keywords],
+      ['T', ['Ada Lovelace', 'Bo Li'], ['one', 'two']]
+    );
+    const copy = anonymousCopy(paper(''));
+    assert.doesNotMatch(copy, /Ada|Bo Li|London|x\.org/);
+    assert.match(
+      copy,
+      /\\icmlauthor\{Anonymous Authors\}\{anon\}\n\\end\{icmlauthorlist\}\n\\icmlaffiliation\{anon\}/
+    );
   });
 
   test('APS: its class, and the acknowledgments', () => {

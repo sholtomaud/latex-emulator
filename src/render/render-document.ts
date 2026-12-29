@@ -54,8 +54,9 @@ import type { TextNode, VerbNode, VerbatimNode } from '../latex/ast/nodes.ts';
 import { Roman } from '../latex/classes/numerals.ts';
 import { acmOptions } from '../latex/classes/acmart.ts';
 import { apaOptions } from '../latex/classes/apa7.ts';
-import { isAnonymous } from '../latex/classes/venues.ts';
-import { aclTitle } from './classes/venues.ts';
+import { icmlFront } from '../latex/classes/icml.ts';
+import { isAnonymous, isIcml } from '../latex/classes/venues.ts';
+import { aclTitle, icmlHeads, icmlNotes, icmlTitle } from './classes/venues.ts';
 import { apaHeads, apaTitle } from './classes/apa7.ts';
 import { acmHeads, acmReceived, acmTitle } from './classes/acmart.ts';
 import { authorMark, ieeeHeads, ieeeTitle } from './classes/ieeetran.ts';
@@ -261,6 +262,10 @@ const BLOCK_COMMANDS = new Set([
   'subparagraph',
   'keywords',
   'maketitle',
+  'twocolumn',
+  'vskip',
+  'icmltitle',
+  'printAffiliationsAndNotice',
   'caption',
   'tableofcontents',
   'bibliography',
@@ -272,6 +277,13 @@ const BLOCK_COMMANDS = new Set([
   'tablenote',
 ]);
 const IGNORED = new Set([
+  'icmltitlerunning',
+  'icmlauthor',
+  'icmlsetsymbol',
+  'icmlaffiliation',
+  'icmlcorrespondingauthor',
+  'icmlkeywords',
+  'icmlEqualContribution',
   'pagestyle',
   'documentclass',
   'usepackage',
@@ -588,6 +600,9 @@ export function renderDocument(
             structure.documentClass?.options ?? []
           ),
         }
+      : {}),
+    ...(isIcml(structure.documentClass?.style)
+      ? { pageText: icmlHeads(parsed.root.children, geometry.textWidth) }
       : {}),
     ...(revtex ? { pageText: revtexHeads(parsed.root.children, revtex) } : {}),
     ...(apa ? { pageText: apaHeads(parsed.root.children, apa) } : {}),
@@ -1007,6 +1022,54 @@ class Renderer {
           blocks.push(...this.renderCaptionList(c));
           after = 'block';
           break;
+        case 'vskip': {
+          flush();
+          const size = this.source.slice(c.nameRange.end, c.range.end);
+          const height = parseLength(
+            size.replace(/\s(plus|minus)\b.*/s, '').trim(),
+            this.lengths
+          );
+          if (height)
+            blocks.push(
+              h('div', {
+                class: 'vskip',
+                style: `${height > 0 ? 'height' : 'margin-top'}: ${height}pt`,
+              })
+            );
+          break;
+        }
+        case 'twocolumn':
+          flush();
+          if (isIcml(this.venue)) {
+            blocks.push(this.icmlTitle(ctx));
+            after = 'heading';
+            break;
+          }
+          this.warn(
+            c.range,
+            'syntax/twocolumn',
+            'The emulator sets text in two columns only when \\documentclass has the twocolumn option; what is in \\twocolumn[…] is shown where it is written.'
+          );
+          blocks.push(
+            ...this.renderBlocks(c.args[0]?.children ?? [], ctx, 'block')
+          );
+          break;
+        case 'icmltitle':
+          // Without \\twocolumn[…] around it.
+          flush();
+          blocks.push(this.icmlTitle(ctx));
+          after = 'heading';
+          break;
+        case 'printAffiliationsAndNotice':
+          this.footnotes.push(
+            ...icmlNotes(
+              icmlFront(this.root),
+              this.venue!,
+              lastMandatory(c)?.children ?? [],
+              (nodes) => tidy(this.renderInline(nodes, ctx))
+            )
+          );
+          break;
         case 'maketitle':
           flush();
           if (this.layout.css?.startsWith('acm')) {
@@ -1367,6 +1430,14 @@ class Renderer {
       ),
       h('div', { class: 'date' }, tidy(dateContent)),
     ]);
+  }
+
+  icmlTitle(ctx: Context): HElement {
+    return icmlTitle(
+      icmlFront(this.root),
+      !!this.venue && isAnonymous(this.venue),
+      (nodes) => tidy(this.renderInline(nodes, ctx))
+    );
   }
 
   get venue() {

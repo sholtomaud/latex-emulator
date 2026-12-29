@@ -120,6 +120,22 @@ test('an ACL paper: its page, and a report that finds nothing in the way', async
   ).toHaveText(/^No blocking problems/);
 });
 
+test('an ICML paper: its title page, and a report that finds nothing in the way', async ({
+  page,
+}) => {
+  await page.getByRole('button', { name: 'Templates and formats' }).click();
+  await gallery(page).getByRole('button', { name: 'Use ICML 2027' }).click();
+  await expect.poll(() => value(page)).toContain('\\usepackage{icml2027}');
+  const paper = page.frameLocator('latex-preview iframe').locator('.icml');
+  await expect(paper.locator('.venue-title')).toHaveText('[Title]');
+  await expect(paper.locator('.icml-authors')).toHaveText('Anonymous Authors1');
+  await expect(paper).toHaveCSS('font-family', /Termes/);
+  await chooseDownload(page, 'Download arXiv package (.zip)');
+  await expect(
+    page.getByRole('dialog', { name: 'ICML 2027 package' }).getByRole('status')
+  ).toHaveText(/^No blocking problems/);
+});
+
 test('an anonymous copy keeps the paper and its figures, not its names', async ({
   page,
 }) => {

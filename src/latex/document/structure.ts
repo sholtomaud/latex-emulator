@@ -129,6 +129,12 @@ export function analyzeDocument(root: RootNode): DocumentStructure {
           if (g.kind === 'group')
             graphicsPath.push(plainText(g.children).trim());
         break;
+      case 'twocolumn':
+        walk(optional?.children ?? []);
+        break;
+      case 'icmltitle':
+        metadata.title = mandatory[0]?.children ?? [];
+        break;
       case 'title':
       case 'author':
       case 'date':

@@ -30,6 +30,7 @@ export const FORMATS: { id: Format; name: string; pack?: string }[] = [
   { id: 'revtex4-2', name: 'Physical Review (revtex4-2)', pack: 'aps' },
   { id: 'apa7', name: 'APA Style manuscript (apa7)', pack: 'apa' },
   { id: 'acl', name: 'ACL (ACL Rolling Review)', pack: 'acl' },
+  { id: 'icml2027', name: 'ICML 2027', pack: 'icml-2027' },
   { id: 'iclr2027_conference', name: 'ICLR 2027', pack: 'iclr-2027' },
   { id: 'neurips_2026', name: 'NeurIPS 2026', pack: 'neurips-2026' },
   { id: 'tmlr', name: 'TMLR', pack: 'tmlr' },
@@ -427,6 +428,53 @@ ${after}
 \end{document}
 `;
 
+const ICML = String.raw`\documentclass{article}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+% From ICML's page: put icml2027.sty beside this file to compile it. It loads
+% natbib, and prints no names until the paper is [accepted].
+\usepackage{icml2027}
+
+\icmltitlerunning{[Short title]}
+
+\begin{document}
+\twocolumn[
+\icmltitle{[Title]}
+\icmlsetsymbol{equal}{*}
+\begin{icmlauthorlist}
+\icmlauthor{[Name]}{equal,uni}
+\icmlauthor{[Name]}{equal,lab}
+\end{icmlauthorlist}
+\icmlaffiliation{uni}{[Department, University, City, Country]}
+\icmlaffiliation{lab}{[Company, City, Country]}
+\icmlcorrespondingauthor{[Name]}{[e-mail]}
+\icmlkeywords{[Machine learning], [keyword]}
+\vskip 0.3in
+]
+
+% Leave the braces empty if nobody contributed equally.
+\printAffiliationsAndNotice{\icmlEqualContribution}
+
+\begin{abstract}
+[What you asked, what you did, what you found, and what it means.]
+\end{abstract}
+
+${SECTIONS}
+\section*{AI Disclosure Statement}
+[Which AI tools were used and for what, or that none were. Every paper must
+have this.]
+
+\section*{Impact Statement}
+[What the work could lead to, good and bad.]
+
+% To cite, add references in the References view, then uncomment these:
+% \bibliographystyle{icml2027}
+% \bibliography{references}
+
+\end{document}
+`;
+
 export const TEMPLATES: readonly Template[] = [
   {
     id: 'blank',
@@ -474,6 +522,15 @@ export const TEMPLATES: readonly Template[] = [
     ),
     pack: 'acl',
     styleFile: 'acl.sty',
+  },
+  {
+    id: 'icml-2027',
+    name: 'ICML 2027',
+    group: 'Conferences and journals',
+    description: '8 pages in two columns, reviewed without names.',
+    source: ICML,
+    pack: 'icml-2027',
+    styleFile: 'icml2027.sty',
   },
   {
     id: 'iclr-2027',

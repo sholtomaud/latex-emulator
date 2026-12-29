@@ -55,6 +55,8 @@ const SHORT_AUTHORS: Pick<CommandSpec, 'args' | 'raw'> = { args: ['m', 'm'] };
 /** What they take is options: natbib has one called sort&compress. */
 const OPTIONS =
   /^(usepackage|documentclass|PassOptionsToPackage|biboptions|setcitestyle)$/;
+const GLUE =
+  /^[-+]?(?:\d+\.?\d*|\.\d+)\s*(?:[a-z]{2}|\\[A-Za-z]+)(?:\s+(?:plus|minus)\s*[\d.]+\s*[a-z]{2,4})*/;
 const CONTROL_WORD = /^[A-Za-z@]+$/;
 
 /**
@@ -474,6 +476,10 @@ class Parser {
       nameRange: t.range,
       range: t.range,
     };
+    if (name === 'vskip') {
+      this.takeGlue(node);
+      return node;
+    }
     if (spec)
       this.parseArgs(
         node,
@@ -496,6 +502,19 @@ class Parser {
       ];
     }
     return node;
+  }
+
+  /** The length after \\vskip, which has no braces, is part of the command. */
+  takeGlue(node: CommandNode) {
+    const start = this.peek()?.range.start ?? this.src.length;
+    const glue = GLUE.exec(this.src.slice(start));
+    if (!glue) return;
+    const end = start + glue[0].length;
+    for (let t = this.peek(); t && t.range.start < end; t = this.peek()) {
+      if (t.range.end > end) this.splitText(this.i, end - t.range.start);
+      this.i++;
+    }
+    node.range = { start: node.range.start, end };
   }
 
   parseArgs(

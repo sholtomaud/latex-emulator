@@ -762,3 +762,66 @@ describe('ACL', () => {
     assert.doesNotMatch(text, /\{acl\}/);
   });
 });
+
+describe('ICML', () => {
+  test('from article: the title page in ICML’s commands, and back', () => {
+    const { text, notes } = to(ARTICLE, 'icml2027');
+    assert.match(
+      text,
+      /^\\documentclass\{article\}\n\\usepackage\{graphicx\}\n\\usepackage\{icml2027\}\n/
+    );
+    assert.match(
+      text,
+      /\\twocolumn\[\n\\icmltitle\{[^\n]*\}\n\\icmlsetsymbol\{equal\}\{\*\}\n\\begin\{icmlauthorlist\}\n\\icmlauthor\{Ada Lovelace\}\{inst1\}/
+    );
+    assert.match(text, /\\printAffiliationsAndNotice\{\}/);
+    assert.match(text, /\\bibliographystyle\{icml2027\}/);
+    assert.doesNotMatch(text, /\\maketitle|\\title\{|\\author\{/);
+    assert.ok(notes.some((n) => /icml2027\.sty/.test(n.message)));
+    assert.deepStrictEqual(frontMatter(text).authors, [
+      'Ada Lovelace',
+      'Bo Li',
+    ]);
+    const back = to(text, 'article').text;
+    assert.match(back, /\\bibliographystyle\{plainnat\}/);
+    assert.doesNotMatch(back, /icml/);
+    assert.deepStrictEqual(frontMatter(back).authors, [
+      'Ada Lovelace',
+      'Bo Li',
+    ]);
+    assert.strictEqual(frontMatter(back).title, frontMatter(ARTICLE).title);
+  });
+  test('equal contribution, keywords, and an author without an address', () => {
+    const { text, notes } = to(
+      '\\documentclass{article}\\title{T\\thanks{Paid by X.}}\\author{A\\thanks{Equal contribution.} \\and B}\\begin{document}\\maketitle\n\nKeywords: one, two\n\nHi.\\end{document}',
+      'icml2027'
+    );
+    assert.match(
+      text,
+      /\\icmlauthor\{A\}\{equal,inst1\}\n\\icmlauthor\{B\}\{inst1\}/
+    );
+    assert.match(text, /\\icmlcorrespondingauthor\{A\}\{\[e-mail\]\}/);
+    assert.match(text, /\\icmlkeywords\{one, two\}/);
+    assert.match(
+      text,
+      /\\printAffiliationsAndNotice\{\\icmlEqualContribution\}/
+    );
+    assert.match(text, /^% Paid by X\.$/m);
+    assert.deepStrictEqual(
+      notes.filter((n) => n.code === 'switch/affiliation').length,
+      2
+    );
+    const back = to(text, 'elsarticle').text;
+    assert.match(back, /Equal contribution/);
+    assert.match(back, /one\\sep two|one \\sep two/);
+  });
+  test('last year’s style becomes this year’s, and nothing else', () => {
+    const { text } = to(
+      '\\documentclass{article}\\usepackage[accepted]{icml2025}\\begin{document}\\twocolumn[\\icmltitle{T}]Hi\\bibliographystyle{icml2025}\\end{document}',
+      'icml2027'
+    );
+    assert.match(text, /\\usepackage\{icml2027\}/);
+    assert.match(text, /\\twocolumn\[\\icmltitle\{T\}\]Hi/);
+    assert.match(text, /\\bibliographystyle\{icml2027\}/);
+  });
+});
