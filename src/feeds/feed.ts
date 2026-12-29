@@ -9,7 +9,13 @@
 import { plainText, webUrl } from '../literature/paper.ts';
 
 export type OpportunityKind =
-  'grant' | 'fellowship' | 'scholarship' | 'prize' | 'tender';
+  | 'grant'
+  | 'fellowship'
+  | 'scholarship'
+  | 'prize'
+  | 'tender'
+  /** A government asking for evidence. */
+  | 'consultation';
 
 export interface Opportunity {
   /** The source's id, then its own: "grants.gov:12345". */
@@ -60,6 +66,7 @@ const KINDS: readonly OpportunityKind[] = [
   'scholarship',
   'prize',
   'tender',
+  'consultation',
 ];
 
 export type Obj = Record<string, unknown>;

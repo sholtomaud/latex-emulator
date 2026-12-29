@@ -10,8 +10,15 @@ Open work on the data collected by GitHub Actions and what uses it. How these fi
 - **Alerts for funding and tenders** (#79, ADR 0068): done, with Grants.gov,
   the EU portal, TED and Find a Tender.
 
+- **Direction advisor** (#81, ADR 0068): done: momentum, crowded and gaining
+  topics, other fields, journals, funders, open calls, consultations and
+  spin-out signs.
+
 ## Deferred follow-ups
 
+- Direction: open challenges and benchmarks, and industry problems, need a
+  source; citations by year; adding a journal straight to a paper's list of
+  next journals; the EU's consultations.
 - Alerts: put a deadline into a paper's record in Submissions; a calendar
   file; keywords suggested by the chosen model; tenders outside research and
   development; push messages, which need tier 2 of ADR 0068.
@@ -30,6 +37,10 @@ Open work on the data collected by GitHub Actions and what uses it. How these fi
 - §5: `src/alerts/` matches the feeds with the open document's keywords (pure,
   tested), and its browser wiring; `alerts-panel/` is Funding and tenders in
   the Career view.
+- §5: `src/direction/` counts where a topic is going in OpenAlex and puts it
+  together with the feeds (pure, tested), and its browser wiring;
+  `direction-panel/` is Where this work could matter in the Career view.
+- §14: a direction advisor in the Career view (ADR 0068).
 - §14: alerts for funding and tenders in the Career view (ADR 0068).
 - §10, GitHub Actions: `feeds.yml` collects the public feeds; `deploy.yml`
   calls it, runs once a day for them, and publishes them at

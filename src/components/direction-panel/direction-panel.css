@@ -1,0 +1,155 @@
+/* The direction advisor, in Career (#81, ADR 0068). */
+:host {
+  display: block;
+  padding: 0.25rem 0.75rem;
+  font-size: 0.8rem;
+}
+
+:host .direction > summary {
+  padding: 0.25rem 0;
+  color: var(--boba-text-muted);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+:host .direction-note,
+:host .direction-status {
+  margin: 0.375rem 0;
+  color: var(--boba-text-muted);
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+:host .direction-status {
+  color: var(--boba-text);
+}
+
+:host .direction-label {
+  display: block;
+  margin: 0.5rem 0 0.25rem;
+}
+
+:host .direction-words {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 0.25rem;
+  padding: 0.125rem 0.25rem;
+  border: 1px solid var(--boba-border);
+  border-radius: 0.25rem;
+  background: var(--boba-bg);
+  color: var(--boba-text);
+  font: inherit;
+  resize: vertical;
+}
+
+:host .direction-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin: 0.375rem 0;
+}
+
+:host .direction-button {
+  padding: 0.125rem 0.5rem;
+  border: 1px solid var(--boba-border);
+  border-radius: 0.25rem;
+  background: var(--boba-bg);
+  color: var(--boba-text);
+  font: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+:host .direction-button.primary {
+  border-color: var(--boba-accent);
+  background: var(--boba-accent);
+  color: #fff;
+}
+
+:host .direction-button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+:host .direction-section {
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--boba-border);
+}
+
+:host .direction-heading {
+  margin: 0 0 0.25rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+:host .direction-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+:host .direction-item {
+  padding: 0.25rem 0;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+:host .direction-name {
+  color: var(--boba-text);
+}
+
+:host .direction a[href] {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+:host .direction-meta {
+  display: block;
+  color: var(--boba-text-muted);
+  font-size: 0.75rem;
+}
+
+:host .direction-years {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+:host .direction-years caption {
+  color: var(--boba-text-muted);
+  text-align: left;
+}
+
+:host .direction-years :is(th, td) {
+  padding: 0.0625rem 0.25rem 0.0625rem 0;
+  font-weight: 400;
+  text-align: right;
+}
+
+:host .direction-years :is(th:first-child, thead th:nth-child(2)) {
+  text-align: left;
+}
+
+:host .direction-bar {
+  display: block;
+  height: 0.5rem;
+  min-width: 1px;
+  border-radius: 0 0.125rem 0.125rem 0;
+  background: var(--boba-accent);
+}
+
+:host .direction-bar-cell {
+  width: 40%;
+}
+
+:host .direction :is(button, summary, textarea, a):focus-visible {
+  outline: 2px solid var(--boba-accent);
+  outline-offset: 1px;
+}
+
+:host .direction [hidden],
+:host .direction :is(p, span:not(.direction-bar), ul):empty {
+  display: none;
+}

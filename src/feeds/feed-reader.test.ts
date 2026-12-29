@@ -59,3 +59,12 @@ describe('FeedReader', () => {
     assert.equal(await offline.get('a.json'), null);
   });
 });
+
+test('the journals are read the same way, and none is an empty list', async () => {
+  const { reader } = setup(async () =>
+    JSON.stringify({ version: 1, journals: [['1234-5678', 12, '']] })
+  );
+  assert.equal((await reader.journals()).get('1234-5678')?.weeks, 12);
+  const { reader: none } = setup(async () => '<!doctype html>');
+  assert.equal((await none.journals()).size, 0);
+});
