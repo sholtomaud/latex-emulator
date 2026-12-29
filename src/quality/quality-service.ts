@@ -21,7 +21,7 @@ import { diagnosticsFor } from '../store/diagnostics-merge.ts';
 import { diagnosticsStore } from '../store/diagnostics-store.ts';
 import { documentStore } from '../store/document-store.ts';
 import { styleStore } from '../store/style-store.ts';
-import { requestEdits, requestReveal } from '../store/editor-bridge.ts';
+import { requestEdits } from '../store/editor-bridge.ts';
 import { workspaceStore } from '../store/workspace-store.ts';
 import { readPref, writePref } from '../util/browser-prefs.ts';
 import { languageClient } from '../workers/language-service.ts';
@@ -35,7 +35,6 @@ import { notation } from './checks/notation.ts';
 import { numbers } from './checks/numbers.ts';
 import { ModelChecks } from './model-checks.ts';
 import type { ModelCheck } from './model-checks.ts';
-import { notationTable } from './notation-table.ts';
 import { isCertain } from './repair.ts';
 import { MemoryReadings } from './readings.ts';
 import type { ReadingStore } from './readings.ts';
@@ -147,26 +146,6 @@ export async function fixCertain(): Promise<void> {
     ? ` ${plural(result.refused, 'fix')} left out: it would have caused another problem.`
     : '';
   say(`Fixed ${plural(result.fixed, 'problem')}. Undo takes it back.${left}`);
-}
-
-/** Insert the notation table, or add what is new to it (ADR 0051). */
-export function makeNotationTable(): void {
-  const say = (status: string) => qualityStore.setState({ status });
-  const { source } = documentStore.getState();
-  const table = notationTable(source);
-  if (!table)
-    return say(
-      'The text doesn’t say what any symbol is yet. Write, for example, “where $m$ is the mass”.'
-    );
-  const { edit, rows, missing } = table;
-  if (source.slice(edit.start, edit.end) === edit.text)
-    return say('The notation table is up to date.');
-  if (!requestEdits([edit])) return say('The document can’t be edited now.');
-  requestReveal({ start: edit.start, end: edit.start + edit.text.length });
-  const unexplained = missing.map((m) => `$${m}$`).join(', ');
-  say(
-    `The notation table has ${plural(rows.length, 'symbol')}.${missing.length ? ` The text never explains ${unexplained}.` : ''}`
-  );
 }
 
 let ready: Promise<ReviewedStore> | null = null;

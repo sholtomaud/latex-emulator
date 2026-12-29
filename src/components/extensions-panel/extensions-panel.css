@@ -1,0 +1,124 @@
+/* The Extensions view (ADR 0069). */
+:host {
+  display: block;
+}
+
+:host .extensions {
+  padding: 0 0.75rem 0.75rem;
+  font-size: 0.8rem;
+}
+
+:host .extensions-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0.375rem 0;
+}
+
+:host .extensions-title {
+  margin: 0;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--boba-text-muted);
+}
+
+:host .extensions-button {
+  font: inherit;
+  font-size: 0.75rem;
+  padding: 0.125rem 0.5rem;
+  border: 1px solid var(--boba-border);
+  border-radius: 0.25rem;
+  background: var(--boba-bg);
+  color: var(--boba-text);
+  cursor: pointer;
+}
+
+:host .extensions-note,
+:host .extensions-status,
+:host .extension-meta,
+:host .extension-about,
+:host .extension-permissions,
+:host .pending-about,
+:host .pending-label,
+:host .pending-more,
+:host .pending-permissions {
+  margin: 0.25rem 0;
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+:host .extensions-note,
+:host .extensions-status,
+:host .extension-meta,
+:host .extension-permissions {
+  color: var(--boba-text-muted);
+}
+
+:host .extensions-status:empty,
+:host .extension-actions:empty,
+:host [hidden] {
+  display: none;
+}
+
+:host .extension-pending {
+  margin: 0.5rem 0;
+  padding: 0.5rem;
+  border: 1px solid var(--boba-accent);
+  border-radius: 0.25rem;
+}
+
+:host .pending-title {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+:host .pending-more,
+:host .extension-problem {
+  font-weight: 600;
+}
+
+:host .extension-problem {
+  margin: 0.25rem 0;
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+:host .extension-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+:host .extension {
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--boba-border);
+  overflow-wrap: anywhere;
+}
+
+:host .extension-switch {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-weight: 600;
+}
+
+:host .extension-permissions,
+:host .pending-permissions {
+  padding-left: 1rem;
+  list-style: disc;
+}
+
+:host .extension-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin-top: 0.375rem;
+}
+
+:host :is(button, input):focus-visible {
+  outline: 2px solid var(--boba-accent);
+  outline-offset: 1px;
+}

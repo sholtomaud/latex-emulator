@@ -7,6 +7,7 @@ test('diagnosticsStore starts empty and publishes updates', () => {
     source: '',
     diagnostics: [],
     language: null,
+    extensions: null,
   });
   let seen = '';
   diagnosticsStore.addEventListener('change', ((e: CustomEvent) => {

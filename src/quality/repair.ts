@@ -69,7 +69,10 @@ export function introduced(
 
 /** A rule's fix is certain when it is the only one; spelling and syntax fixes guess. */
 export const isCertain = (d: Diagnostic): boolean =>
-  d.source === 'lint' && d.fixes?.length === 1;
+  d.source === 'lint' &&
+  d.fixes?.length === 1 &&
+  // The language worker, which checks the fixes, runs no extension (ADR 0069).
+  !d.code.startsWith('extension/');
 
 /** What edits made one after another come to, in the first text's offsets. */
 class Trail {

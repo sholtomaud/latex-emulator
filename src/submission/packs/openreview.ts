@@ -142,30 +142,3 @@ export const NEURIPS: SubmissionPack = {
   anonymous: true,
   coverLetter: false,
 };
-
-/** TMLR sets no page limit: "Submissions may be any length". */
-export const TMLR: SubmissionPack = {
-  id: 'tmlr',
-  name: 'TMLR',
-  group: 'Journals',
-  url: 'https://jmlr.org/tmlr/author-guide.html',
-  read: 'December 2026',
-  upload: upload('tmlr'),
-  style: {
-    family: /^tmlr$/,
-    package: 'tmlr',
-    reveals: ['accepted', 'preprint'],
-  },
-  abstract: ABSTRACT,
-  sections: [
-    {
-      name: 'Broader Impact Statement',
-      match: /broader impact|impact statement/i,
-      missing: 'info',
-      why: 'It is required if the work carries a significant risk of harm.',
-      text: '[Say what the risks are, and what lessens them.]',
-    },
-  ],
-  anonymous: true,
-  coverLetter: false,
-};

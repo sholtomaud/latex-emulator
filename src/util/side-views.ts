@@ -15,12 +15,23 @@ export const SIDE_VIEWS = [
   'career',
   // Assistant setup: providers, keys and models (ADR 0023).
   'assistant',
+  // Extensions, on and off (ADR 0069).
+  'extensions',
 ] as const;
 
-export type SideView = (typeof SIDE_VIEWS)[number];
+/** One of the app's, or an extension's: `ext:<its id>/<the view's>`. */
+export type SideView = (typeof SIDE_VIEWS)[number] | `ext:${string}`;
+
+export const extensionView = (extension: string, view: string): SideView =>
+  `ext:${extension}/${view}`;
+
+const isExtensionView = (value: string | null): value is `ext:${string}` =>
+  /^ext:[a-z0-9-]+\/[a-z0-9-]+$/.test(value ?? '');
 
 export function parseSideView(value: string | null): SideView {
-  return SIDE_VIEWS.find((v) => v === value) ?? 'explorer';
+  return isExtensionView(value)
+    ? value
+    : (SIDE_VIEWS.find((v) => v === value) ?? 'explorer');
 }
 
 export function activateView(

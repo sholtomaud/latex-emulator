@@ -2,7 +2,7 @@ import { BaseComponent } from '../../core/base-component.ts';
 import { requestReveal } from '../../store/editor-bridge.ts';
 import { counts, summary } from '../../submission/finding.ts';
 import type { Finding } from '../../submission/finding.ts';
-import { PACKS } from '../../submission/packs/index.ts';
+import { allPacks } from '../../submission/packs/index.ts';
 import {
   applyFix,
   chooseVenue,
@@ -38,7 +38,6 @@ export class ArxivDialogComponent extends BaseComponent {
   init() {
     this.dialog = this.querySelector('dialog')!;
     this.venue = this.querySelector('.arxiv-venue')!;
-    this.venue.append(...this.groups());
     this.venue.addEventListener('change', () => {
       chooseVenue(this.venue.value);
       void this.check();
@@ -64,7 +63,7 @@ export class ArxivDialogComponent extends BaseComponent {
   /** The packs, under a heading for each kind. */
   groups(): HTMLOptGroupElement[] {
     const groups = new Map<string, HTMLOptGroupElement>();
-    for (const pack of PACKS) {
+    for (const pack of allPacks()) {
       let group = groups.get(pack.group);
       if (!group) {
         group = document.createElement('optgroup');
@@ -81,6 +80,9 @@ export class ArxivDialogComponent extends BaseComponent {
 
   /** Check the open document and show the report. */
   async open() {
+    // Extensions bring packs, and can be switched off (ADR 0069).
+    this.venue.querySelectorAll('optgroup').forEach((group) => group.remove());
+    this.venue.append(...this.groups());
     this.venue.value = chosenVenue();
     if (!(await this.check()) || this.dialog.open) return;
     this.dialog.showModal();

@@ -4,6 +4,7 @@ import { TEMPLATES } from './templates.ts';
 import { renderDocument } from '../render/render-document.ts';
 import { parse } from '../latex/parser/parser.ts';
 import { findPack } from '../submission/packs/index.ts';
+import '../test-support/shipped-packs.ts';
 import { checkPack } from '../submission/check-pack.ts';
 
 describe('the templates', () => {

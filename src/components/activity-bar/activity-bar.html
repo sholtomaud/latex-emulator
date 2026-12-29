@@ -107,7 +107,30 @@
     </svg>
     <span class="activity-name">Assistant setup</span>
   </button>
+  <button
+    type="button"
+    role="tab"
+    class="activity"
+    data-view="extensions"
+    aria-controls="side-view-extensions"
+    title="Extensions: add checkers, packs, views and tools"
+  >
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        d="M10 5.5a2 2 0 0 1 4 0V8h4.5v4H17a2 2 0 0 0 0 4h1.5v3.5h-13V16H7a2 2 0 0 0 0-4H5.5V8H10z"
+      />
+    </svg>
+    <span class="activity-name">Extensions</span>
+  </button>
 </div>
+<!-- An extension's view (ADR 0069), after the app's own. -->
+<template class="extension-tab">
+  <button type="button" role="tab" class="activity">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path /></svg>
+    <span class="activity-letter" aria-hidden="true"></span>
+    <span class="activity-name"></span>
+  </button>
+</template>
 <button
   type="button"
   class="activity assistant-toggle"

@@ -5,7 +5,8 @@ import type { UiState } from '../../store/ui-store.ts';
 import { storageStore } from '../../store/storage-store.ts';
 import type { StorageStoreState } from '../../store/storage-store.ts';
 import { workspaceActions } from '../../workspace/workspace-service.ts';
-import { parseSideView } from '../../util/side-views.ts';
+import { extensionView, parseSideView } from '../../util/side-views.ts';
+import { extensions } from '../../extensions/extensions-service.ts';
 import template from './activity-bar.html?raw';
 import style from './activity-bar.css?raw';
 
@@ -33,20 +34,23 @@ export class ActivityBarComponent extends BaseComponent {
     this.assistant.addEventListener('click', () =>
       workspaceActions.toggleAssistant()
     );
-    for (const tab of this.tabs) {
-      tab.addEventListener('click', () =>
-        workspaceActions.showView(parseSideView(tab.dataset.view ?? null))
-      );
-      // Roving focus: arrow keys move between tabs, wrapping.
-      tab.addEventListener('keydown', (e) => {
-        const step = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
-        if (!step) return;
-        e.preventDefault();
-        const i = this.tabs.indexOf(tab);
-        this.tabs[(i + step + this.tabs.length) % this.tabs.length].focus();
-      });
-    }
-    this.render(uiStore.getState());
+    for (const tab of this.tabs) this.wire(tab);
+    const own = [...this.tabs];
+    const showExtensions = () => {
+      const tabs = this.extensionTabs();
+      for (const tab of this.tabs) if (!own.includes(tab)) tab.remove();
+      own.at(-1)!.after(...tabs);
+      this.tabs = [...own, ...tabs];
+      this.render(uiStore.getState());
+    };
+    showExtensions();
+    // Only when the views change: a tab being used must stay.
+    let shown = '';
+    extensions.store.addEventListener('change', () => {
+      const now = JSON.stringify(extensions.active().map((m) => m.views));
+      if (now !== shown) showExtensions();
+      shown = now;
+    });
     uiStore.addEventListener('change', ((e: CustomEvent<UiState>) =>
       this.render(e.detail)) as EventListener);
     this.renderBadge(storageStore.getState());
@@ -55,6 +59,46 @@ export class ActivityBarComponent extends BaseComponent {
     ) => this.renderBadge(e.detail)) as EventListener);
     this.renderAlerts();
     alerts.store.addEventListener('change', () => this.renderAlerts());
+  }
+
+  wire(tab: HTMLButtonElement) {
+    tab.addEventListener('click', () =>
+      workspaceActions.showView(parseSideView(tab.dataset.view ?? null))
+    );
+    // Roving focus: arrow keys move between tabs, wrapping.
+    tab.addEventListener('keydown', (e) => {
+      const step = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
+      if (!step) return;
+      e.preventDefault();
+      const i = this.tabs.indexOf(tab);
+      this.tabs[(i + step + this.tabs.length) % this.tabs.length].focus();
+    });
+  }
+
+  /** A tab for each view of the extensions that are on (ADR 0069). */
+  extensionTabs(): HTMLButtonElement[] {
+    const template = this.querySelector<HTMLTemplateElement>('.extension-tab')!;
+    return extensions.active().flatMap((m) =>
+      m.views.map((v) => {
+        const tab = template.content.firstElementChild!.cloneNode(
+          true
+        ) as HTMLButtonElement;
+        tab.dataset.view = extensionView(m.id, v.id);
+        tab.title = [v.title, v.about].filter(Boolean).join(': ');
+        tab.setAttribute('aria-controls', 'extension-view');
+        tab.querySelector('.activity-name')!.textContent = v.title;
+        if (v.icon) {
+          tab.querySelector('path')!.setAttribute('d', v.icon);
+          tab.querySelector('.activity-letter')!.remove();
+        } else {
+          tab.querySelector('.activity-letter')!.textContent =
+            v.title[0].toUpperCase();
+          tab.querySelector('svg')!.remove();
+        }
+        this.wire(tab);
+        return tab;
+      })
+    );
   }
 
   render({ explorerOpen, sideView, assistantOpen }: UiState) {

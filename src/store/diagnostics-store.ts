@@ -16,6 +16,8 @@ export interface DiagnosticsState {
   diagnostics: Diagnostic[];
   /** Syntax and lint findings from the language worker (ADR 0026); null without one. */
   language: LanguageFindings | null;
+  /** What extensions' checkers found (ADR 0069); null when none runs. */
+  extensions: SourcedDiagnostics | null;
 }
 
 /**
@@ -27,4 +29,5 @@ export const diagnosticsStore = new Store<DiagnosticsState>({
   source: '',
   diagnostics: [],
   language: null,
+  extensions: null,
 });

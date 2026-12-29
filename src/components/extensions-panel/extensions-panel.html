@@ -1,0 +1,50 @@
+<section class="extensions" aria-label="Extensions">
+  <div class="extensions-header">
+    <h2 class="extensions-title">Extensions</h2>
+    <button type="button" class="extensions-button add-file">
+      Add from a file…
+    </button>
+    <input
+      class="extension-file"
+      type="file"
+      accept=".zip,application/zip"
+      aria-label="Extension file"
+      hidden
+    />
+  </div>
+  <p class="extensions-note">
+    An extension runs in a frame of its own. It can’t use the network, and gets
+    only what is listed with it.
+  </p>
+  <form class="extension-pending" aria-label="Add this extension?" hidden>
+    <h3 class="pending-title"></h3>
+    <p class="pending-about"></p>
+    <p class="pending-more" hidden>
+      This version asks for more than the one you have.
+    </p>
+    <p class="pending-label">It will be able to:</p>
+    <ul class="pending-permissions"></ul>
+    <p class="extensions-note">Only add extensions from people you trust.</p>
+    <div class="extension-actions">
+      <button type="submit" class="extensions-button pending-add">Add</button>
+      <button type="button" class="extensions-button pending-cancel">
+        Cancel
+      </button>
+    </div>
+  </form>
+  <p class="extensions-status" role="status"></p>
+  <ul class="extension-list"></ul>
+  <template class="extension-template">
+    <li class="extension">
+      <label class="extension-switch">
+        <input type="checkbox" />
+        <span class="extension-name"></span>
+      </label>
+      <p class="extension-meta"></p>
+      <p class="extension-about"></p>
+      <p class="extension-problem" hidden></p>
+      <ul class="extension-permissions"></ul>
+      <div class="extension-actions"></div>
+    </li>
+  </template>
+</section>

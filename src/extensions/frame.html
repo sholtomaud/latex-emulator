@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'nonce-__NONCE__'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; form-action 'none'; base-uri 'none'"
+    />
+    <title>Extension</title>
+    <style>
+      html {
+        color-scheme: light dark;
+      }
+      body {
+        margin: 0;
+        padding: 0.75rem;
+        background: var(--boba-bg);
+        color: var(--boba-text);
+        font:
+          0.8rem/1.45 -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          Roboto,
+          sans-serif;
+      }
+      button,
+      input,
+      select,
+      textarea {
+        padding: 0.125rem 0.5rem;
+        border: 1px solid var(--boba-border);
+        border-radius: 0.25rem;
+        background: var(--boba-bg);
+        color: inherit;
+        font: inherit;
+      }
+      :focus-visible {
+        outline: 2px solid var(--boba-accent);
+        outline-offset: 1px;
+      }
+    </style>
+    <script nonce="__NONCE__">
+      (() => {
+        // An extension's frame (ADR 0069). This runs before its code: it
+        // sets up `latexEmulator` and takes away the one way out of the
+        // frame that the policy above can't close. Its code never learns
+        // the nonce, so it can't start scripts in frames of its own.
+        const me = document.currentScript;
+        const { nonce } = me;
+        me.remove();
+        delete window.RTCPeerConnection;
+        delete window.webkitRTCPeerConnection;
+
+        window.addEventListener('message', start);
+
+        function start(event) {
+          if (event.source !== window.parent || !event.ports[0]) return;
+          window.removeEventListener('message', start);
+          event.stopImmediatePropagation();
+          const [port] = event.ports;
+          const { api, code, view, theme } = event.data;
+          for (const [name, value] of Object.entries(theme))
+            document.documentElement.style.setProperty(name, value);
+
+          const parts = { checker: {}, command: {}, tool: {} };
+          const waiting = new Map();
+          const watching = new Set();
+          let seen = null;
+          let calls = 0;
+          const words = (e) => String((e && e.message) || e);
+          const fail = (e) =>
+            port.postMessage({ type: 'error', message: words(e) });
+
+          const latexEmulator = {
+            api,
+            register({ checkers = {}, commands = {}, tools = {} }) {
+              Object.assign(parts.checker, checkers);
+              Object.assign(parts.command, commands);
+              Object.assign(parts.tool, tools);
+            },
+            call(name, args = {}) {
+              const id = calls++;
+              return new Promise((resolve, reject) => {
+                waiting.set(id, { resolve, reject });
+                port.postMessage({ type: 'call', id, name, args });
+              });
+            },
+            onDocument(listener) {
+              watching.add(listener);
+              if (seen) listener(seen);
+              return () => watching.delete(listener);
+            },
+          };
+          Object.defineProperty(window, 'latexEmulator', {
+            value: Object.freeze(latexEmulator),
+          });
+
+          port.onmessage = async ({ data: m }) => {
+            if (m.type === 'document') {
+              seen = m.document;
+              for (const listener of watching) listener(seen);
+            } else if (m.type === 'answer') {
+              const asked = waiting.get(m.id);
+              waiting.delete(m.id);
+              if (m.ok) asked?.resolve(m.value);
+              else
+                asked?.reject(
+                  Object.assign(new Error(m.message), { code: m.code })
+                );
+            } else if (m.type === 'run') {
+              const reply = { type: 'result', id: m.id };
+              try {
+                const value = await parts[m.kind][m.name](m.input);
+                port.postMessage({ ...reply, ok: true, value });
+              } catch (e) {
+                port.postMessage({ ...reply, ok: false, message: words(e) });
+              }
+            }
+          };
+
+          const failed = (e) => fail(e.error || e.message);
+          window.addEventListener('error', failed);
+          const script = document.createElement('script');
+          script.type = 'module';
+          script.nonce = nonce;
+          // An inline script has no load event, so its last line says it ran.
+          script.textContent = `${code}\n;document.dispatchEvent(new Event('extension-ran'));`;
+          const ran = () => {
+            // Later errors are the extension's own to handle.
+            window.removeEventListener('error', failed);
+            if (view && !customElements.get(view))
+              return fail(`Its code defines no <${view}>.`);
+            if (view) document.body.append(document.createElement(view));
+            port.postMessage({
+              type: 'ready',
+              checkers: Object.keys(parts.checker),
+              commands: Object.keys(parts.command),
+              tools: Object.keys(parts.tool),
+            });
+          };
+          document.addEventListener('extension-ran', ran, { once: true });
+          document.head.append(script);
+          // It runs all the same, and its code can't read the nonce off it.
+          script.remove();
+        }
+      })();
+    </script>
+  </head>
+  <body></body>
+</html>

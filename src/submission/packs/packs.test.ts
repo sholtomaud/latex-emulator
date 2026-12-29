@@ -1,6 +1,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PACKS, findPack } from './index.ts';
+import '../../test-support/shipped-packs.ts';
 import { checkPack } from '../check-pack.ts';
 import { anonymousCopy } from '../anonymous-copy.ts';
 import { frontMatter } from '../outline.ts';
