@@ -1,3 +1,10 @@
+import {
+  itemAddress,
+  parseItem,
+  suggestedId,
+  uploadAddress,
+} from '../../archive/item.ts';
+import { ARCHIVE, isoDay } from '../../archive/wayback.ts';
 import { BaseComponent } from '../../core/base-component.ts';
 import {
   KINDS,
@@ -14,7 +21,7 @@ import {
   setTimestampsEvery,
   timestampsEvery,
 } from '../../provenance/provenance-service.ts';
-import type { Deposit } from '../../provenance/record.ts';
+import type { Deposit, VersionProof } from '../../provenance/record.ts';
 import { proves, utc } from '../../provenance/timestamp.ts';
 import { appVault } from '../../storage/app-vault.ts';
 import { rememberWhere } from '../../storage/vault.ts';
@@ -25,8 +32,8 @@ import style from './provenance-dialog.css?raw';
 type Service = typeof import('../../provenance/deposit-service.ts');
 
 /**
- * What one version can prove (ADR 0060): its trusted timestamp, and its
- * Zenodo deposit from draft to DOI.
+ * What one version can prove (ADRs 0060, 0061): its trusted timestamp, its
+ * Zenodo deposit from draft to DOI, and its copy at the Internet Archive.
  */
 export class ProvenanceDialogComponent extends BaseComponent {
   static tagName = 'provenance-dialog';
@@ -88,6 +95,34 @@ export class ProvenanceDialogComponent extends BaseComponent {
       e.preventDefault();
       void this.draft();
     });
+    this.on('.proof-item-files', (s, v) => s.downloadFiles(v));
+    // Filled in from the form as it is when the link is followed.
+    const upload = this.$<HTMLAnchorElement>('.proof-upload');
+    const fillIn = (e: Event) => {
+      const details = this.readDetails();
+      if (!details || !this.version) return e.preventDefault();
+      const deposit = this.deposit();
+      upload.href = uploadAddress(
+        details,
+        this.version,
+        deposit?.sandbox ? '' : (deposit?.doi ?? '')
+      );
+      const id = this.$<HTMLInputElement>('.proof-item-id');
+      id.value ||= itemAddress(suggestedId(details.title, this.version));
+    };
+    upload.addEventListener('click', fillIn);
+    upload.addEventListener('auxclick', fillIn);
+    this.$('.proof-find').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const { service, version } = this;
+      const id = parseItem(this.$<HTMLInputElement>('.proof-item-id').value);
+      if (!id)
+        this.refuse(
+          'Enter the item’s address on archive.org.',
+          '.proof-item-id'
+        );
+      else if (service && version) void service.depositor.findItem(version, id);
+    });
     const sandbox = this.$<HTMLInputElement>('.proof-sandbox');
     sandbox.addEventListener('change', () => void this.showToken());
     const sure = this.$<HTMLInputElement>('.proof-sure');
@@ -137,6 +172,9 @@ export class ProvenanceDialogComponent extends BaseComponent {
     set('.proof-licence', d.licence);
     set('.proof-communities', d.communities.join(', '));
     set('.proof-article', d.articleDoi);
+    const item = this.proof().archive;
+    set('.proof-item-id', item ? itemAddress(item.id) : '');
+    this.$<HTMLAnchorElement>('.proof-upload').href = `${ARCHIVE}/upload/`;
     this.$<HTMLInputElement>('.proof-sure').checked = false;
     this.$<HTMLInputElement>('.proof-sandbox').checked =
       this.deposit()?.sandbox ?? false;
@@ -145,9 +183,13 @@ export class ProvenanceDialogComponent extends BaseComponent {
     await this.showToken();
   }
 
-  deposit(): Deposit | undefined {
+  proof(): VersionProof {
     const { record } = provenanceRecords.store.getState();
-    return record?.versions[this.version?.id ?? '']?.deposit;
+    return record?.versions[this.version?.id ?? ''] ?? {};
+  }
+
+  deposit(): Deposit | undefined {
+    return this.proof().deposit;
   }
 
   /** The remembered token, for the site chosen. */
@@ -179,21 +221,22 @@ export class ProvenanceDialogComponent extends BaseComponent {
     if (token) await service.setToken(sandbox, token, remember);
   }
 
-  async draft() {
-    const { service, version } = this;
-    if (!service || !version) return;
+  refuse(problem: string, selector: string): null {
+    this.service?.depositor.store.setState({ problem, status: '' });
+    this.$(selector).focus();
+    return null;
+  }
+
+  /** What the form says, or null once it has said what is wrong. */
+  readDetails(): Details | null {
     const read = (selector: string) =>
       this.$<HTMLInputElement>(selector).value.trim();
-    const refuse = (problem: string, selector: string) => {
-      service.depositor.store.setState({ problem, status: '' });
-      this.$(selector).focus();
-    };
     const authors = parseCreators(read('.proof-authors'));
-    if (!authors.ok) return refuse(authors.message, '.proof-authors');
+    if (!authors.ok) return this.refuse(authors.message, '.proof-authors');
     const articleDoi = parseDoi(read('.proof-article'));
     if (articleDoi === null)
-      return refuse('That is not a DOI.', '.proof-article');
-    const details: Details = {
+      return this.refuse('That is not a DOI.', '.proof-article');
+    return {
       title: read('.proof-name'),
       creators: authors.creators,
       abstract: read('.proof-abstract'),
@@ -203,6 +246,12 @@ export class ProvenanceDialogComponent extends BaseComponent {
       communities: parseList(read('.proof-communities')),
       articleDoi,
     };
+  }
+
+  async draft() {
+    const { service, version } = this;
+    const details = this.readDetails();
+    if (!service || !version || !details) return;
     const sandbox = this.$<HTMLInputElement>('.proof-sandbox').checked;
     await this.useToken(service, sandbox);
     await service.depositor.draft(version, details, sandbox);
@@ -212,8 +261,7 @@ export class ProvenanceDialogComponent extends BaseComponent {
     const { service, version } = this;
     if (!service || !version) return;
     const { busy, status, problem } = service.depositor.store.getState();
-    const { record } = provenanceRecords.store.getState();
-    const { timestamp, deposit } = record?.versions[version.id] ?? {};
+    const { timestamp, deposit, archive } = this.proof();
     this.$('.proof-title').textContent =
       `Proof and DOI for v${version.version}`;
     this.$('.proof-time').textContent = !timestamp
@@ -225,7 +273,7 @@ export class ProvenanceDialogComponent extends BaseComponent {
       !!timestamp && proves(timestamp, version.sha256);
     this.$('.proof-evidence').hidden = !timestamp;
 
-    const line = this.$('.proof-deposit');
+    let line = this.$('.proof-item');
     line.replaceChildren();
     const say = (text: string) => line.append(text);
     const link = (text: string, href: string) => {
@@ -236,6 +284,16 @@ export class ProvenanceDialogComponent extends BaseComponent {
       a.rel = 'noopener noreferrer';
       line.append(a);
     };
+    if (archive) {
+      say(`Found on ${isoDay(archive.at)}: `);
+      link(archive.id, itemAddress(archive.id));
+      say('. It holds this exact text.');
+    } else
+      say(
+        'An independent public copy, alongside Zenodo or instead of it. It gets a lasting address but no DOI.'
+      );
+    line = this.$('.proof-deposit');
+    line.replaceChildren();
     if (!deposit)
       say(
         'Zenodo keeps this version for good and gives it a DOI, so that others can cite it.'

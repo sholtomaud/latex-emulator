@@ -1,0 +1,49 @@
+<details class="links">
+  <summary>Cited links</summary>
+  <p class="links-note">
+    Web pages disappear. This looks up the links you cite at archive.org, so
+    that you can save a copy and keep its address with the reference. Only the
+    links are sent.
+  </p>
+  <p class="links-none">
+    No web links are cited here. DOIs aren’t listed: they keep working.
+  </p>
+  <div class="links-actions">
+    <button type="button" class="links-button primary links-check"></button>
+    <button type="button" class="links-button links-stop" hidden>Stop</button>
+    <button type="button" class="links-button links-keep-all" hidden>
+      Keep all copies in my references
+    </button>
+  </div>
+  <p class="links-status" role="status"></p>
+  <ul class="links-list" aria-label="Cited links"></ul>
+  <template class="links-item-template">
+    <li class="links-item">
+      <a class="links-url" target="_blank" rel="noopener noreferrer"></a>
+      <span class="links-where"></span>
+      <p class="links-state">
+        <span class="links-life"></span>
+        <span class="links-said"></span>
+        <a class="links-copy" target="_blank" rel="noopener noreferrer"></a>
+      </p>
+      <div class="links-actions">
+        <a
+          class="links-button links-save"
+          target="_blank"
+          rel="noopener noreferrer"
+          title="Opens the Wayback Machine’s Save Page Now"
+          >Save a copy</a
+        >
+        <button type="button" class="links-button links-again">
+          Check again
+        </button>
+        <button type="button" class="links-button links-keep">
+          Keep in my references
+        </button>
+        <button type="button" class="links-button links-insert">
+          Insert the copy
+        </button>
+      </div>
+    </li>
+  </template>
+</details>

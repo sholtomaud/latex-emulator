@@ -1,3 +1,4 @@
+import { setBibFields } from '../archive/links.ts';
 import type { BibFile, DocumentRepository } from '../storage/types.ts';
 import { parseBibCached } from '../latex/bibtex/bib-cache.ts';
 import { cleanBib } from '../references/clean.ts';
@@ -102,6 +103,18 @@ export class BibLibrary {
     const { text, changes } = cleanBib(file.source);
     if (text !== file.source) await this.put(name, text);
     return changes;
+  }
+
+  /** Set fields of one entry, leaving the rest of the file as it is. */
+  async setFields(
+    name: string,
+    key: string,
+    fields: Record<string, string>
+  ): Promise<void> {
+    const file = this.files.get(name);
+    if (!file) return;
+    const text = setBibFields(file.source, key, fields);
+    if (text !== file.source) await this.put(name, text);
   }
 
   exportFile(name: string): { fileName: string; text: string } | null {

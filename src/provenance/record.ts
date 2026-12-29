@@ -2,6 +2,8 @@
  * What a document's versions can prove (ADR 0060): their timestamps and
  * deposits. Pure.
  */
+import { itemId } from '../archive/item.ts';
+import type { ArchiveItem } from '../archive/item.ts';
 import { parseDetails } from './details.ts';
 import type { Details } from './details.ts';
 import type { TimestampProof } from './timestamp.ts';
@@ -24,6 +26,8 @@ export interface Deposit {
 export interface VersionProof {
   timestamp?: TimestampProof;
   deposit?: Deposit;
+  /** The version as an Internet Archive item (ADR 0061). */
+  archive?: ArchiveItem;
 }
 
 export interface ProvenanceRecord {
@@ -97,6 +101,13 @@ function parseDeposit(v: unknown): Deposit | undefined {
   };
 }
 
+function parseArchive(v: unknown): ArchiveItem | undefined {
+  if (!isObj(v) || !isNum(v.at)) return undefined;
+  const id = itemId(v.id);
+  const same = Array.isArray(v.same) ? v.same.filter(isStr) : [];
+  return id ? { id, at: v.at, same } : undefined;
+}
+
 /** A record from storage or a backup; proofs that can't be read are left out. */
 export function parseProvenance(v: unknown): ProvenanceRecord | null {
   if (!isObj(v) || !isStr(v.documentId) || !isObj(v.versions)) return null;
@@ -105,9 +116,11 @@ export function parseProvenance(v: unknown): ProvenanceRecord | null {
     if (!isObj(proof)) continue;
     const timestamp = parseTimestamp(proof.timestamp);
     const deposit = parseDeposit(proof.deposit);
+    const archive = parseArchive(proof.archive);
     versions[id] = {
       ...(timestamp ? { timestamp } : {}),
       ...(deposit ? { deposit } : {}),
+      ...(archive ? { archive } : {}),
     };
   }
   const details = parseDetails(v.details);

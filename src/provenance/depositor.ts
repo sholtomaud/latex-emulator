@@ -1,10 +1,12 @@
 /**
- * Timestamps and Zenodo deposits of a document's versions (ADR 0060), one
+ * Timestamps and deposits of a document's versions (ADRs 0060, 0061), one
  * step at a time: nothing here runs unless the author asked for it. The
  * network, the records and the version's files are passed in, so this is
  * tested in Node; deposit-service.ts wires it to the browser.
  */
+import { findItem } from '../archive/item.ts';
 import { Store } from '../core/store.ts';
+import { toHex } from './bytes.ts';
 import { missing, zenodoMetadata } from './details.ts';
 import type { Details, VersionFacts } from './details.ts';
 import type { ProvenanceRecords } from './provenance-records.ts';
@@ -165,6 +167,30 @@ export class Depositor {
           articleDoi: doi,
         });
       return `Zenodo’s record now links to the article, ${doi}.`;
+    });
+  }
+
+  /** Look for the item the author uploaded, and keep where it is. */
+  findItem(v: DepositVersion, id: string): Promise<boolean> {
+    return this.step('Looking on archive.org…', async () => {
+      const names = new Map<string, string>();
+      for (const f of await this.deps.files(v)) {
+        const bytes = f.bytes as Uint8Array<ArrayBuffer>;
+        const sha1 = await crypto.subtle.digest('SHA-1', bytes);
+        names.set(toHex(new Uint8Array(sha1)), f.path);
+      }
+      const same = await findItem(this.deps, id, names);
+      if (!same)
+        throw new Error(
+          'That item isn’t there yet. It can take some minutes after the upload.'
+        );
+      if (!same.some((name) => name.endsWith('.tex')))
+        throw new Error(
+          `The item has no file that is exactly the .tex of v${v.version}. If you just uploaded it, wait a few minutes.`
+        );
+      const archive = { id, at: this.deps.now(), same };
+      await this.deps.records.setProof(v.documentId, v.id, { archive });
+      return `Found, with these files exactly as they are here: ${same.join(', ')}.`;
     });
   }
 

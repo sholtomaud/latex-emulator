@@ -22,6 +22,7 @@ import '../comments-panel/comments-panel.ts';
 import '../ai-use-panel/ai-use-panel.ts';
 import '../provenance-dialog/provenance-dialog.ts';
 import type { ProvenanceDialogComponent } from '../provenance-dialog/provenance-dialog.ts';
+import '../cited-links/cited-links.ts';
 import '../literature-search/literature-search.ts';
 import '../zotero-plugin-panel/zotero-plugin-panel.ts';
 import template from './document-explorer.html?raw';

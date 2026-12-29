@@ -1,4 +1,4 @@
-/* A version's timestamp and Zenodo deposit (ADR 0060). */
+/* A version's timestamp and deposits (ADRs 0060, 0061). */
 :host .proof {
   width: min(36rem, calc(100vw - 2rem));
   max-height: calc(100vh - 4rem);
@@ -85,6 +85,10 @@
   gap: 0.5rem;
   align-items: baseline;
   margin: 0.5rem 0;
+}
+
+:host .proof-find button {
+  margin-top: 0.5rem;
 }
 
 :host .proof-actions {

@@ -139,6 +139,39 @@
     </div>
   </section>
 
+  <section aria-labelledby="proof-archive-title">
+    <h3 class="proof-subtitle" id="proof-archive-title">Internet Archive</h3>
+    <p class="proof-item"></p>
+    <ol class="proof-steps">
+      <li>
+        <button type="button" class="proof-item-files">
+          Download the version’s files
+        </button>
+        and unzip them. Save the PDF too, if you want it there.
+      </li>
+      <li>
+        <a class="proof-upload" target="_blank" rel="noopener noreferrer"
+          >Open archive.org’s upload page</a
+        >, sign in, and add the files. The form fills itself in from the details
+        above. What you upload is public at once, and can’t easily be taken
+        back.
+      </li>
+      <li>
+        <form class="proof-find" aria-label="Internet Archive item">
+          <label
+            >The item’s address
+            <input
+              type="text"
+              class="proof-item-id"
+              autocomplete="off"
+              spellcheck="false"
+          /></label>
+          <button type="submit">Check that it’s there</button>
+        </form>
+      </li>
+    </ol>
+  </section>
+
   <p class="proof-status" role="status"></p>
   <p class="proof-problem" role="alert"></p>
 </dialog>

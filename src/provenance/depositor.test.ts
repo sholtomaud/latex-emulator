@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { fromBase64 } from './bytes.ts';
 import { Depositor } from './depositor.ts';
 import { detailsFrom } from './details.ts';
+import { FakeArchive } from '../archive/fake-archive.ts';
 import { FakeZenodo } from './fake-zenodo.ts';
 import { MemoryProvenance, ProvenanceRecords } from './provenance-records.ts';
 import { HELLO, RANDOM, REPLY } from './test-timestamp.ts';
@@ -157,5 +158,35 @@ describe('Depositor', () => {
     assert.equal(await depositor.publish(v()), false);
     depositor.clear();
     assert.equal(await first, true);
+  });
+
+  test('an archive.org item counts once it holds the version’s .tex', async () => {
+    const { site, records, depositor, said } = setUp();
+    const archive = new FakeArchive();
+    site.fetch = archive.fetch;
+    assert.equal(await depositor.findItem(v(), 'p-1'), false);
+    assert.match(said().problem, /isn’t there yet/);
+    archive.items.set('p-1', ['other']);
+    assert.equal(await depositor.findItem(v(), 'p-1'), false);
+    assert.match(said().problem, /exactly the \.tex of v0\.1\.0/);
+    const zenodo = { doi: 'x' } as never;
+    await records.setProof('d', 'v1', { deposit: zenodo });
+    // SHA-1 of the byte 01, which both files hold; the last name wins.
+    archive.items.set('p-1', ['bf8b4530d8d246dd74ac53a13471bba17941dff7']);
+    const d = new Depositor({
+      records,
+      fetch: archive.fetch,
+      random: () => RANDOM,
+      now: () => 9,
+      token: async () => '',
+      files: async () => [file('p.tex')],
+    });
+    assert.equal(await d.findItem(v(), 'p-1'), true);
+    assert.match(d.store.getState().status, /p\.tex/);
+    assert.deepEqual((await records.read('d')).versions.v1.archive, {
+      id: 'p-1',
+      at: 9,
+      same: ['p.tex'],
+    });
   });
 });

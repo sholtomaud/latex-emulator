@@ -134,6 +134,19 @@ describe('BibLibrary: adding and cleaning entries', () => {
     assert.strictEqual(last().sources.fresh, '@misc{f_2021,\n}\n');
   });
 
+  test('setFields changes one entry', async () => {
+    const { library, last } = setup();
+    await library.init();
+    await library.importFile('refs.bib', '@misc{k, title = {T}}');
+    await library.setFields('refs', 'k', { archivedate: '2026-12-28' });
+    await library.setFields('refs', 'nobody', { archivedate: '2027' });
+    await library.setFields('nope', 'k', { archivedate: '2027' });
+    assert.strictEqual(
+      last().sources.refs,
+      '@misc{k, title = {T},\n  archivedate = {2026-12-28}\n}'
+    );
+  });
+
   test('cleanFile rewrites the file and reports what changed', async () => {
     const { library, last } = setup();
     await library.init();
