@@ -62,6 +62,7 @@ function follow({ documentId, suggesting, settings }: AssistantState) {
     settings.models,
     settings.suggestModels,
     settings.localBaseUrl,
+    settings.azureBaseUrl,
   ]);
   if (now !== following) inlineSuggester.reset();
   following = now;

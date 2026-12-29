@@ -535,7 +535,7 @@ describe('an organisation’s policy (ADR 0065)', () => {
       keys: new KeyStore(null),
       readPref: () => null,
       writePref: () => {},
-      limits: { providers, localServers: [] },
+      limits: { providers, localServers: [], azureResources: [] },
     });
     return { c, sent: s.sent };
   };
@@ -562,4 +562,30 @@ describe('an organisation’s policy (ADR 0065)', () => {
     assert.equal(c.reviewProblem(), ASSISTANT_OFF);
     assert.deepEqual(sent, []);
   });
+});
+
+test('Azure OpenAI: the resource and deployment first, then its v1 API with the key', async () => {
+  const s = server();
+  const prefs = new Map<string, string>();
+  const keys = new KeyStore(null);
+  const c = new AssistantController({
+    fetch: s.fetch,
+    chats: new MemoryChats(),
+    keys,
+    readPref: (k) => prefs.get(k) ?? null,
+    writePref: (k, v) => void prefs.set(k, v),
+  });
+  assert.match(c.providerProblem('azure')!, /API key/);
+  await keys.set('azure', 'secret', false);
+  assert.match(c.providerProblem('azure')!, /resource’s address/);
+  assert.match(c.setAzureBaseUrl('https://evil.example')!, /endpoint/);
+  assert.equal(c.setAzureBaseUrl('https://uni.openai.azure.com/'), null);
+  assert.match(c.providerProblem('azure')!, /name of a deployment/);
+  c.setModel('azure', 'our-gpt');
+  assert.equal(c.providerProblem('azure'), null);
+  await c.testConnection('azure');
+  assert.equal(
+    s.sent[0].url,
+    'https://uni.openai.azure.com/openai/v1/chat/completions'
+  );
 });

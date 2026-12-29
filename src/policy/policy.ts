@@ -6,7 +6,11 @@
  * scripts/build-private.ts reads the administrator's file and writes it into
  * the page (html.ts); boot.ts applies it before anything else runs.
  */
-import { PROVIDERS, PROVIDER_IDS } from '../assistant/providers.ts';
+import {
+  AZURE_ORIGINS,
+  PROVIDERS,
+  PROVIDER_IDS,
+} from '../assistant/providers.ts';
 import type { ProviderId } from '../assistant/providers.ts';
 import { readProfile } from '../latex/lint/style.ts';
 import type { StyleProfile } from '../latex/lint/style.ts';
@@ -87,6 +91,8 @@ export interface Policy {
     providers: ProviderId[];
     /** Addresses for the local provider; none: any port on this computer. */
     localServers: string[];
+    /** Addresses for Azure OpenAI (or a gateway to it); none: any resource. */
+    azureResources: string[];
   };
   library: { resolver: string; proxy: string };
   styles: StyleProfile[];
@@ -103,7 +109,7 @@ export const LOCKED: Policy = {
   contact: '',
   storage: 'browser',
   services: [],
-  assistant: { providers: [], localServers: [] },
+  assistant: { providers: [], localServers: [], azureResources: [] },
   library: { resolver: '', proxy: '' },
   styles: [],
   defaultStyle: '',
@@ -194,26 +200,33 @@ export function parsePolicy(
   if (storage !== 'browser' && storage !== 'memory')
     problems.push('storage must be “browser” or “memory”.');
 
-  const assistant = section('assistant', ['providers', 'localServers']);
+  const assistant = section('assistant', [
+    'providers',
+    'localServers',
+    'azureResources',
+  ]);
   const providers = oneOf(
     list(assistant, 'providers', 'assistant.'),
     PROVIDER_IDS,
     'assistant.providers'
   );
-  const localServers = list(assistant, 'localServers', 'assistant.').flatMap(
-    (v) => {
+  const servers = (name: string, provider: ProviderId, scheme: RegExp) => {
+    const urls = list(assistant, name, 'assistant.').flatMap((v) => {
       const url = typeof v === 'string' ? address(v) : null;
-      if (url) return [url.replace(/\/+$/, '')];
+      if (url && scheme.test(url)) return [url.replace(/\/+$/, '')];
       problems.push(
-        `assistant.localServers: “${String(v)}” isn’t an http:// or https:// address.`
+        `assistant.${name}: “${String(v)}” isn’t an ${scheme.test('http:') ? 'http:// or ' : ''}https:// address.`
       );
       return [];
-    }
-  );
-  if (localServers.length && !providers.includes('local'))
-    problems.push(
-      'assistant.localServers has addresses: add “local” to assistant.providers to use them.'
-    );
+    });
+    if (urls.length && !providers.includes(provider))
+      problems.push(
+        `assistant.${name} has addresses: add “${provider}” to assistant.providers to use them.`
+      );
+    return urls;
+  };
+  const localServers = servers('localServers', 'local', /^https?:/);
+  const azureResources = servers('azureResources', 'azure', /^https:/);
 
   const library = section('library', ['resolver', 'proxy']);
   const styles = list(json, 'styles').flatMap((v, i) => {
@@ -237,7 +250,7 @@ export function parsePolicy(
     contact: text(json, 'contact'),
     storage: storage === 'memory' ? 'memory' : 'browser',
     services: oneOf(list(json, 'services'), SERVICE_IDS, 'services'),
-    assistant: { providers, localServers },
+    assistant: { providers, localServers, azureResources },
     library: {
       resolver: web(library, 'resolver', 'library.'),
       proxy: web(library, 'proxy', 'library.'),
@@ -259,16 +272,18 @@ const THIS_COMPUTER = ['http://localhost:*', 'http://127.0.0.1:*'];
 
 /** Every origin the app may send a request to, as the CSP writes them. */
 export function allowedOrigins(p: Policy): string[] {
-  const { providers, localServers } = p.assistant;
+  const { providers, localServers, azureResources } = p.assistant;
+  const origins = (urls: string[], any: readonly string[]) =>
+    urls.length ? urls.map((u) => new URL(u).origin) : any;
   return [
     ...new Set([
       ...p.services.flatMap((id): readonly string[] => SERVICES[id].origins),
       ...providers.flatMap((id) =>
-        id !== 'local'
-          ? [new URL(PROVIDERS[id].baseUrl).origin]
-          : localServers.length
-            ? localServers.map((s) => new URL(s).origin)
-            : THIS_COMPUTER
+        id === 'local'
+          ? origins(localServers, THIS_COMPUTER)
+          : id === 'azure'
+            ? origins(azureResources, AZURE_ORIGINS)
+            : [new URL(PROVIDERS[id].baseUrl).origin]
       ),
     ]),
   ];
@@ -284,7 +299,16 @@ export function isAllowed(url: string, origins: readonly string[]): boolean {
   }
   return (
     origins.includes(u.origin) ||
-    origins.includes(`${u.protocol}//${u.hostname}:*`)
+    origins.includes(`${u.protocol}//${u.hostname}:*`) ||
+    // As in a CSP, * is any number of labels, but at least one.
+    origins.some((o) => {
+      const [scheme, domain] = o.split('*.');
+      return (
+        !!domain &&
+        scheme === `${u.protocol}//` &&
+        u.host.endsWith(`.${domain}`)
+      );
+    })
   );
 }
 

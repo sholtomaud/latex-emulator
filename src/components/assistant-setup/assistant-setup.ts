@@ -103,11 +103,16 @@ export class AssistantSetupComponent extends BaseComponent {
       const suggest = q<HTMLInputElement>('.provider-suggest-model');
       const models = q<HTMLDataListElement>('.provider-models');
       const status = q<HTMLElement>('.provider-status');
+      const provided =
+        (id === 'local'
+          ? limits?.localServers
+          : id === 'azure'
+            ? limits?.azureResources
+            : null) ?? [];
       q('.provider-name').textContent = info.name;
-      q('.provider-help').textContent =
-        id === 'local' && limits?.localServers.length
-          ? `Provided by ${policy!.organisation}: ${limits.localServers.join(', ')}`
-          : info.keyHelp;
+      q('.provider-help').textContent = provided.length
+        ? `Provided by ${policy!.organisation}: ${provided.join(', ')}`
+        : info.keyHelp;
       q('.key-label').textContent = info.needsKey
         ? 'API key'
         : 'API key (optional)';
@@ -135,8 +140,17 @@ export class AssistantSetupComponent extends BaseComponent {
       );
       model.placeholder =
         info.defaultModel ||
-        (id === 'local' ? 'the server’s model' : 'Load models, or type one');
-      q<HTMLElement>('.field-url').hidden = id !== 'local';
+        (id === 'local'
+          ? 'the server’s model'
+          : id === 'azure'
+            ? 'the deployment’s name'
+            : 'Load models, or type one');
+      q<HTMLElement>('.field-url').hidden = id !== 'local' && id !== 'azure';
+      if (id === 'azure') {
+        url.placeholder = 'https://my-resource.openai.azure.com';
+        // Its list is of models, and a deployment can have any name.
+        q<HTMLElement>('.provider-load').hidden = true;
+      }
       q<HTMLElement>('.provider-remember-label').hidden =
         !assistantKeys.canRemember;
 
@@ -154,7 +168,10 @@ export class AssistantSetupComponent extends BaseComponent {
         () => use.checked && assistant.setProvider(id)
       );
       url.addEventListener('change', () => {
-        const problem = assistant.setLocalBaseUrl(url.value);
+        const problem =
+          id === 'azure'
+            ? assistant.setAzureBaseUrl(url.value)
+            : assistant.setLocalBaseUrl(url.value);
         status.textContent = problem ?? '';
         url.setAttribute('aria-invalid', String(!!problem));
       });
@@ -197,7 +214,9 @@ export class AssistantSetupComponent extends BaseComponent {
         const s = assistant.store.getState();
         use.checked = s.settings.provider === id;
         row.classList.toggle('chosen', use.checked);
-        if (document.activeElement !== url) url.value = s.settings.localBaseUrl;
+        if (document.activeElement !== url)
+          url.value =
+            id === 'azure' ? s.settings.azureBaseUrl : s.settings.localBaseUrl;
         if (document.activeElement !== model)
           model.value = s.settings.models[id] ?? '';
         if (document.activeElement !== suggest)

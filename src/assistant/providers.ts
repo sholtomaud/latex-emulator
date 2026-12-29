@@ -14,6 +14,7 @@ export const PROVIDER_IDS = [
   'anthropic',
   'openrouter',
   'gemini',
+  'azure',
   'local',
 ] as const;
 export type ProviderId = (typeof PROVIDER_IDS)[number];
@@ -60,6 +61,16 @@ export const PROVIDERS: Record<ProviderId, ProviderInfo> = {
     needsKey: true,
     keyHelp: 'An API key from aistudio.google.com → Get API key.',
   },
+  azure: {
+    name: 'Azure OpenAI',
+    api: 'openai',
+    // The user's own resource: its address is a setting.
+    baseUrl: '',
+    defaultModel: '',
+    needsKey: true,
+    keyHelp:
+      'The resource’s endpoint and a key, from your institution or from ai.azure.com. Model is the name of a deployment there.',
+  },
   local: {
     name: 'Local server (llama.cpp)',
     api: 'openai',
@@ -76,6 +87,8 @@ export interface AssistantLimits {
   providers: readonly ProviderId[];
   /** Addresses for the local provider; none: any on this computer. */
   localServers: readonly string[];
+  /** Addresses for Azure OpenAI; none: any resource. */
+  azureResources: readonly string[];
 }
 
 export interface ProviderConfig {
@@ -249,7 +262,12 @@ function anthropicHeaders(cfg: ProviderConfig): Record<string, string> {
 function openaiHeaders(cfg: ProviderConfig): Record<string, string> {
   return {
     'content-type': 'application/json',
-    ...(cfg.apiKey ? { authorization: `Bearer ${cfg.apiKey}` } : {}),
+    // Azure takes a key here; `authorization` is for its sign-in tokens.
+    ...(!cfg.apiKey
+      ? {}
+      : cfg.provider === 'azure'
+        ? { 'api-key': cfg.apiKey }
+        : { authorization: `Bearer ${cfg.apiKey}` }),
   };
 }
 
@@ -314,7 +332,12 @@ export function buildChatRequest(
     body: JSON.stringify({
       ...(cfg.model ? { model: cfg.model } : {}),
       stream: true,
-      ...(quick ? { max_tokens: 4000 } : {}),
+      // OpenAI's reasoning models refuse the older name.
+      ...(quick
+        ? cfg.provider === 'azure'
+          ? { max_completion_tokens: 4000 }
+          : { max_tokens: 4000 }
+        : {}),
       messages: [
         { role: 'system', content: system },
         ...openaiMessages(messages, cfg.provider === 'gemini'),
@@ -362,15 +385,60 @@ export function parseModels(provider: ProviderId, json: unknown): string[] {
 }
 
 /**
+ * Where Azure serves its OpenAI-compatible v1 API, as the page's CSP names
+ * the hosts (Microsoft Learn, "API version lifecycle", read December 2026).
+ */
+export const AZURE_ORIGINS = [
+  'https://*.openai.azure.com',
+  'https://*.services.ai.azure.com',
+] as const;
+const AZURE_HOST = /^[a-z0-9-]+\.(openai|services\.ai)\.azure\.com$/;
+
+/**
+ * The v1 API's address, from whatever address of the resource the Azure
+ * portal gave the user. Any other address is left as it is.
+ */
+export function azureBaseUrl(url: string): string {
+  let u: URL;
+  try {
+    u = new URL(url.trim());
+  } catch {
+    return url.trim();
+  }
+  return AZURE_HOST.test(u.host)
+    ? `${u.origin}/openai/v1`
+    : trimSlash(url.trim());
+}
+
+/** Why an Azure address can't be used; `allowed` is the policy's list. */
+function azureProblem(url: string, allowed: readonly string[]): string | null {
+  let u: URL | null = null;
+  try {
+    u = new URL(url);
+  } catch {
+    // Said below.
+  }
+  if (allowed.length)
+    return allowed.some((a) => new URL(a).origin === u?.origin)
+      ? null
+      : `Your organisation allows ${allowed.join(', ')}.`;
+  return u?.protocol === 'https:' && AZURE_HOST.test(u.host)
+    ? null
+    : 'Enter your resource’s endpoint, such as https://my-resource.openai.azure.com.';
+}
+
+/**
  * Why a base URL can't be used, or null. The cloud providers are fixed
  * (the CSP names their hosts); a local server must be on this machine, or
- * be one of the organisation's `servers` if its policy lists them.
+ * be one of the organisation's `servers` if its policy lists them. An Azure
+ * resource is the user's own, or one of theirs.
  */
 export function baseUrlProblem(
   provider: ProviderId,
   url: string,
   servers: readonly string[] = []
 ): string | null {
+  if (provider === 'azure') return azureProblem(url, servers);
   if (provider !== 'local')
     return url === PROVIDERS[provider].baseUrl
       ? null

@@ -21,6 +21,7 @@ import { splitFences } from './fences.ts';
 import type { KeyStore } from './key-store.ts';
 import {
   PROVIDERS,
+  azureBaseUrl,
   baseUrlProblem,
   buildChatRequest,
   buildModelsRequest,
@@ -138,7 +139,9 @@ export class AssistantController {
       baseUrl:
         provider === 'local'
           ? settings.localBaseUrl
-          : PROVIDERS[provider].baseUrl,
+          : provider === 'azure'
+            ? settings.azureBaseUrl
+            : PROVIDERS[provider].baseUrl,
       model: settings.models[provider] || PROVIDERS[provider].defaultModel,
       apiKey: this.deps.keys.get(provider) || undefined,
     };
@@ -151,9 +154,13 @@ export class AssistantController {
       return limits.providers.length
         ? `Your organisation doesn’t allow ${PROVIDERS[provider].name}.`
         : ASSISTANT_OFF;
-    return PROVIDERS[provider].needsKey && !this.deps.keys.get(provider)
-      ? needsKey(provider)
-      : null;
+    if (PROVIDERS[provider].needsKey && !this.deps.keys.get(provider))
+      return needsKey(provider);
+    if (provider !== 'azure') return null;
+    const { baseUrl, model } = this.config(provider);
+    return baseUrl && model
+      ? null
+      : `Azure OpenAI needs ${baseUrl ? 'the name of a deployment, as its model' : 'your resource’s address'}. Add it in Assistant setup.`;
   }
 
   private saveSettings(settings: AssistantSettings) {
@@ -202,6 +209,22 @@ export class AssistantController {
       this.saveSettings({
         ...this.store.getState().settings,
         localBaseUrl: url.trim(),
+      });
+    return problem;
+  }
+
+  /** Why the resource's address can't be used, or null once it is saved. */
+  setAzureBaseUrl(url: string): string | null {
+    const address = azureBaseUrl(url);
+    const problem = baseUrlProblem(
+      'azure',
+      address,
+      this.deps.limits?.azureResources
+    );
+    if (!problem)
+      this.saveSettings({
+        ...this.store.getState().settings,
+        azureBaseUrl: address,
       });
     return problem;
   }

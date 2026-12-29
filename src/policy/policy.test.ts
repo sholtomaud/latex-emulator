@@ -11,7 +11,7 @@ import {
 } from './policy.ts';
 import type { Policy } from './policy.ts';
 import { applyPolicy, connectSources, readPolicyBlock } from './html.ts';
-import { PROVIDERS } from '../assistant/providers.ts';
+import { AZURE_ORIGINS, PROVIDERS } from '../assistant/providers.ts';
 
 const index = fs.readFileSync(
   new URL('../../index.html', import.meta.url),
@@ -134,6 +134,40 @@ test('the local provider with no servers listed means this computer', () => {
   assert.ok(!isAllowed('https://llm.example.org/v1', allowed));
 });
 
+test('Azure OpenAI: the resources a policy names, or any', () => {
+  const azure = (azureResources?: string[]) =>
+    allowedOrigins(
+      policy({
+        organisation: 'X',
+        assistant: { providers: ['azure'], azureResources },
+      })
+    );
+  assert.deepStrictEqual(azure(['https://uni.openai.azure.com/']), [
+    'https://uni.openai.azure.com',
+  ]);
+  const any = azure();
+  assert.deepStrictEqual(any, [...AZURE_ORIGINS]);
+  assert.ok(isAllowed('https://uni.openai.azure.com/openai/v1/x', any));
+  assert.ok(!isAllowed('http://uni.openai.azure.com/', any));
+  assert.ok(!isAllowed('https://openai.azure.com/', any));
+  assert.ok(!isAllowed('https://uni.openai.azure.com.evil.example/', any));
+  assert.ok(!isAllowed('https://evilopenai.azure.com/', any));
+  assert.match(
+    problems({
+      organisation: 'X',
+      assistant: { azureResources: ['http://uni.openai.azure.com'] },
+    }),
+    /isn’t an https/
+  );
+  assert.match(
+    problems({
+      organisation: 'X',
+      assistant: { azureResources: ['https://uni.openai.azure.com'] },
+    }),
+    /add “azure”/
+  );
+});
+
 test('origins are matched whole', () => {
   const allowed = ['https://doi.org'];
   assert.ok(isAllowed('https://doi.org/10.1/x', allowed));
@@ -152,7 +186,10 @@ test('every host the published app may reach belongs to a service or provider', 
     'http://localhost:*',
     'http://127.0.0.1:*',
     ...Object.values(SERVICES).flatMap((s) => s.origins),
-    ...Object.values(PROVIDERS).map((p) => new URL(p.baseUrl).origin),
+    ...AZURE_ORIGINS,
+    ...Object.values(PROVIDERS)
+      .filter((p) => p.baseUrl)
+      .map((p) => new URL(p.baseUrl).origin),
   ]);
   const sources = connectSources(index);
   assert.ok(sources.length > 10);
