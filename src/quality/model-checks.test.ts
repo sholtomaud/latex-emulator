@@ -5,6 +5,7 @@ import type { ModelCheck } from './model-checks.ts';
 import type { ModelFinding } from './model-findings.ts';
 import { introduced } from './repair.ts';
 import { clarity } from './checks/clarity.ts';
+import { MemoryReadings } from './readings.ts';
 import { MemoryReviewed } from '../assistant/review/review-controller.ts';
 import type { ChatMessage } from '../assistant/providers.ts';
 import { replaceText } from '../changes/changes.ts';
@@ -28,6 +29,7 @@ async function make(
     checks?: ModelCheck[];
     problem?: string;
     worker?: boolean;
+    skipped?: Set<string>;
     reply?: (history: ChatMessage[], n: number) => string | Promise<string>;
   } = {}
 ) {
@@ -40,6 +42,7 @@ async function make(
     now: () => 1,
   });
   await comments.openDocument('d', source);
+  const readings = new MemoryReadings();
   const asked: ChatMessage[][] = [];
   const notes: string[] = [];
   const edit = (start: number, end: number, text: string) => {
@@ -66,6 +69,8 @@ async function make(
       return introduced(found(s), s, found(after), after);
     },
     settled: new MemoryReviewed(),
+    readings,
+    skipped: () => o.skipped ?? new Set(),
     problem: () => o.problem ?? null,
     ask: async (system, history, signal) => {
       assert.match(system, /^You check[^]*Answer with one JSON object/);
@@ -78,6 +83,7 @@ async function make(
   return {
     checks,
     comments,
+    readings,
     asked,
     notes,
     source: () => source,
@@ -241,7 +247,11 @@ describe('ModelChecks', () => {
       },
     });
     await t.checks.run();
-    assert.deepEqual(t.checks.store.getState(), { running: false, status: '' });
+    assert.deepEqual(t.checks.store.getState(), {
+      running: false,
+      status: '',
+      readings: [],
+    });
     assert.deepEqual(t.threads(), []);
   });
 
@@ -255,5 +265,153 @@ describe('ModelChecks', () => {
     });
     await t.checks.run();
     assert.deepEqual(t.threads(), []);
+  });
+
+  test('a quote copied with its line break as a space is found', async () => {
+    const t = await make({
+      source: doc(P1.replace('this is', 'this\nis')),
+      reply: () => answer(VAGUE),
+    });
+    await t.checks.run();
+    assert.equal(t.threads()[0][0], 'this\nis stable');
+  });
+});
+
+/** Keeps the first word of each paragraph; the second check counts them. */
+const words: ModelCheck = {
+  ...clarity,
+  id: 'words',
+  name: 'Words',
+  reading: {
+    field: 'word',
+    shape: '"..."',
+    rules: 'the first word.',
+    parse: (v) => (typeof v === 'string' ? { word: v } : null),
+    edited: (v, quote, replacement) => ({
+      ...(v as object),
+      quote,
+      replacement,
+    }),
+  },
+};
+const counted: ModelCheck = {
+  ...clarity,
+  id: 'counted',
+  name: 'Counted',
+  tasks: ({ source, readings }) => [
+    { start: 0, text: source, message: `${readings?.length} words` },
+  ],
+};
+
+describe('ModelChecks readings', () => {
+  const reply = (h: ChatMessage[]) =>
+    h[0].content.endsWith('words')
+      ? answer()
+      : JSON.stringify({
+          word: h[0].content.split(/\s/)[1],
+          findings: [],
+        });
+  const kept = (t: Awaited<ReturnType<typeof make>>) =>
+    t.checks.store
+      .getState()
+      .readings.map((r) => (r.value as { word: string }).word);
+
+  test('what a check reads is kept, shown and given to the next check', async () => {
+    const t = await make({ checks: [words, counted], reply });
+    await t.checks.run();
+    assert.equal(t.asked.at(-1)![0].content, '2 words');
+    assert.deepEqual(kept(t), ['The', 'A']);
+    // Only what changed is read again; what is gone is forgotten.
+    t.change(`${P1}\n\n`, '');
+    await t.checks.run();
+    assert.equal(t.asked.length, 4);
+    assert.deepEqual(kept(t), ['A']);
+    // Shown when the document is opened again.
+    t.checks.documentChanged('x');
+    assert.deepEqual(kept(t), []);
+    t.checks.documentChanged('d');
+    await new Promise((r) => setTimeout(r));
+    assert.deepEqual(kept(t), ['A']);
+  });
+
+  test('a passage whose reading was lost is read again', async () => {
+    const t = await make({ checks: [words], reply });
+    await t.checks.run();
+    await t.readings.delete('d');
+    await t.checks.run();
+    assert.equal(t.asked.length, 4);
+  });
+
+  test('an answer without the reading is asked for again', async () => {
+    const t = await make({ source: doc(P1), checks: [words] });
+    await t.checks.run();
+    assert.equal(t.asked.length, 2);
+    assert.match(t.status(), /didn’t answer as asked/);
+  });
+
+  test('the reading follows the check’s own edit', async () => {
+    const t = await make({
+      source: doc(P1),
+      checks: [words],
+      reply: () =>
+        JSON.stringify({
+          word: 'The',
+          findings: [{ ...VAGUE, replacement: 'it is stable' }],
+        }),
+    });
+    await t.checks.run();
+    assert.deepEqual(t.checks.store.getState().readings[0].value, {
+      word: 'The',
+      quote: 'this is stable',
+      replacement: 'it is stable',
+    });
+    await t.checks.run();
+    assert.equal(t.asked.length, 1);
+  });
+
+  test('a check switched off isn’t asked, and keeps what it knew', async () => {
+    const skipped = new Set<string>();
+    const t = await make({ checks: [words, clarity], skipped, reply });
+    await t.checks.run();
+    assert.equal(t.asked.length, 4);
+    skipped.add('words');
+    t.change('A second', 'The second');
+    await t.checks.run();
+    assert.equal(t.asked.length, 5);
+    assert.match(t.status(), /^Checked 2 passages/);
+    assert.deepEqual(kept(t), ['The']);
+    skipped.clear();
+    await t.checks.run();
+    assert.equal(t.asked.length, 6);
+    assert.deepEqual(kept(t), ['The', 'The']);
+  });
+
+  test('a run stopped by an error keeps the readings it had', async () => {
+    const t = await make({
+      checks: [words],
+      reply: (h, n) => {
+        if (n > 2) throw new Error('No credit.');
+        return reply(h);
+      },
+    });
+    await t.checks.run();
+    t.change('The model', 'Our model');
+    await t.checks.run();
+    assert.equal(
+      t.status(),
+      'Stopped after 0 of 2: No credit. 0 suggested changes, 0 comments.'
+    );
+    assert.deepEqual(kept(t), ['The', 'A']);
+  });
+
+  test('each check reads the text the one before it left', async () => {
+    const t = await make({
+      source: doc(P1),
+      checks: [clarity, words],
+      reply: (h, n) =>
+        n === 1 ? answer({ ...VAGUE, replacement: 'it is stable' }) : reply(h),
+    });
+    await t.checks.run();
+    assert.match(t.asked[1][0].content, /it is stable/);
   });
 });

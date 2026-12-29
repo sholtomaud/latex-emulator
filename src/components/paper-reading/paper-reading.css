@@ -1,0 +1,76 @@
+/* What the model checks read in the document (ADR 0063). */
+:host {
+  display: block;
+}
+
+:host .reading {
+  margin-bottom: 0.75rem;
+}
+
+:host .reading[hidden],
+:host .reading-part[hidden],
+:host .reading-item[hidden] {
+  display: none;
+}
+
+:host .reading-title {
+  margin: 0 0 0.25rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+:host .reading-part {
+  border-top: 1px solid var(--boba-border);
+}
+
+:host .reading-part summary {
+  padding: 0.375rem 0;
+  cursor: pointer;
+}
+
+:host .reading-filter {
+  display: block;
+  margin: 0 0 0.25rem;
+  font-size: 0.75rem;
+}
+
+:host .reading-list {
+  margin: 0 0 0.375rem;
+  padding: 0;
+  list-style: none;
+}
+
+:host .reading-item {
+  padding: 0.25rem 0 0.25rem 1rem;
+}
+
+:host .reading-reveal {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+:host .reading-about {
+  display: block;
+  color: var(--boba-text-muted);
+  font-size: 0.75rem;
+}
+
+:host .unsupported .reading-about {
+  color: var(--boba-text);
+  font-weight: 600;
+}
+
+:host .reading-reveal:focus-visible,
+:host summary:focus-visible {
+  outline: 2px solid var(--boba-accent);
+  outline-offset: 1px;
+}

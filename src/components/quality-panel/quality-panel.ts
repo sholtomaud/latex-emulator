@@ -1,5 +1,7 @@
 import { BaseComponent } from '../../core/base-component.ts';
 import {
+  checkChoices,
+  chooseCheck,
   fixCertain,
   makeNotationTable,
   modelChecks,
@@ -9,6 +11,7 @@ import type { QualityState } from '../../quality/quality-service.ts';
 import type { ModelChecksState } from '../../quality/model-checks.ts';
 import { LIGHT_LABELS, countFindings } from '../../quality/readiness.ts';
 import type { Finding, SectionReadiness } from '../../quality/readiness.ts';
+import { styleStore } from '../../store/style-store.ts';
 import { requestEdits, requestReveal } from '../../store/editor-bridge.ts';
 import template from './quality-panel.html?raw';
 import style from './quality-panel.css?raw';
@@ -51,6 +54,25 @@ export class QualityPanelComponent extends BaseComponent {
       if (modelChecks.store.getState().running) modelChecks.stop();
       else void modelChecks.run();
     });
+
+    // The house style's check comes and goes with its guidance.
+    const choiceTpl = $<HTMLTemplateElement>('.choice-template');
+    const showChoices = () =>
+      $('.check-list').replaceChildren(
+        ...checkChoices().map(({ id, name, about, on }) => {
+          const li = choiceTpl.content.firstElementChild!.cloneNode(
+            true
+          ) as HTMLElement;
+          const box = li.querySelector('input')!;
+          box.checked = on;
+          box.addEventListener('change', () => chooseCheck(id, box.checked));
+          li.querySelector('.choice-name')!.textContent = name;
+          li.querySelector('.choice-about')!.textContent = about;
+          return li;
+        })
+      );
+    showChoices();
+    styleStore.addEventListener('change', showChoices);
 
     const renderFinding = (f: Finding) => {
       const li = findingTpl.content.firstElementChild!.cloneNode(

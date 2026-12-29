@@ -13,6 +13,7 @@ import { changes } from '../../changes/changes-service.ts';
 import type { ChangesState } from '../../changes/changes-controller.ts';
 import { groupChanges } from '../../changes/changes.ts';
 import { showChangeCards } from '../change-card/change-card.ts';
+import '../paper-reading/paper-reading.ts';
 import '../quality-panel/quality-panel.ts';
 import '../style-panel/style-panel.ts';
 import { uiStore } from '../../store/ui-store.ts';
