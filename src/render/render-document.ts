@@ -773,6 +773,13 @@ class Renderer {
     this.aux = aux;
   }
 
+  /** What \url prints: hyperref drops the backslash of \%, url.sty doesn't. */
+  address(text: string): string {
+    return this.structure.packages.includes('hyperref')
+      ? text.replace(/\\([%#_&])/g, '$1')
+      : text;
+  }
+
   /** \label{key} at the current counter. */
   defineLabel(key: string, range: Range) {
     if (this.labelsOut.has(key)) {
@@ -2667,7 +2674,7 @@ class Renderer {
       case 'url':
         return [
           h('span', { class: 'tt url' }, [
-            keyText(lastMandatory(c)?.children ?? []),
+            this.address(keyText(lastMandatory(c)?.children ?? [])),
           ]),
         ];
       case 'bibinfo':

@@ -30,6 +30,17 @@ describe('renderDocument: paragraphs', () => {
     assert.strictEqual(html('ab%\ncd % x\n'), '<p>abcd</p>');
   });
 
+  test('% in a web address is printed, and the line goes on', () => {
+    assert.strictEqual(
+      html('See \\url{https://a.org/x%20y} for more.'),
+      '<p>See <span class="tt url">https://a.org/x%20y</span> for more.</p>'
+    );
+    // As pdflatex prints it, without hyperref and with.
+    const body = '\\begin{document}\\url{b\\%c}\\end{document}';
+    assert.match(html(body), />b\\%c</);
+    assert.match(html(`\\usepackage{hyperref}${body}`), />b%c</);
+  });
+
   test('ligatures, ~ and control symbols', () => {
     assert.strictEqual(
       html("``Hi''~--- 50\\% \\& \\$5 \\{x\\} \\#1 \\_"),

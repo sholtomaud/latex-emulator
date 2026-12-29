@@ -12,6 +12,17 @@ describe('LaTeX Monarch grammar', () => {
     assert.ok(Array.isArray(latexMonarch.tokenizer.root));
   });
 
+  test('a % in a web address is not coloured as a comment', () => {
+    const rule = (latexMonarch.tokenizer.root as [RegExp, unknown][]).find(
+      ([re]) => re instanceof RegExp && re.test('\\url{https://a.org/x%20y}')
+    )!;
+    assert.strictEqual(
+      rule[0].exec('\\url{https://a.org/x%20y} on')?.[0],
+      '\\url{https://a.org/x%20y}'
+    );
+    assert.ok(!JSON.stringify(rule[1]).includes('comment'));
+  });
+
   test('every rule regex compiles', () => {
     for (const [state, rules] of Object.entries(latexMonarch.tokenizer)) {
       for (const rule of rules as unknown[]) {
