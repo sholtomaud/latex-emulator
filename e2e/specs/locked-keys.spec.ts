@@ -76,6 +76,10 @@ async function passkeys(page: Page): Promise<{ cdp: CDPSession; id: string }> {
   return { cdp, id: authenticatorId };
 }
 
+// After a reload the app's service worker controls the page, and then
+// page.route sometimes misses a request, so the mocks here aren't reached.
+test.use({ serviceWorkers: 'block' });
+
 test('a passkey locks the remembered keys, and opens them once a session', async ({
   page,
 }) => {
