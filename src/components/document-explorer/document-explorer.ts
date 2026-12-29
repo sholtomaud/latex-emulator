@@ -30,6 +30,7 @@ import type { ProvenanceDialogComponent } from '../provenance-dialog/provenance-
 import '../cited-links/cited-links.ts';
 import '../literature-search/literature-search.ts';
 import '../zotero-plugin-panel/zotero-plugin-panel.ts';
+import '../zettels-panel/zettels-panel.ts';
 import '../extensions-panel/extensions-panel.ts';
 import '../extension-views/extension-views.ts';
 import template from './document-explorer.html?raw';

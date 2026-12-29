@@ -12,7 +12,9 @@ import { zoteroPluginStore } from '../store/zotero-plugin-store.ts';
 import {
   ADD_ITEM_METHOD,
   DECIDE_METHOD,
+  REJECT_ZETTEL_METHOD,
   SUGGESTIONS_METHOD,
+  ZETTELS_METHOD,
 } from '../../zotero-plugin/src/protocol.ts';
 import type { Suggestion } from '../../zotero-plugin/src/protocol.ts';
 import type { PluginResult, PluginStatus } from './zotero-plugin.ts';
@@ -204,6 +206,18 @@ export const zoteroPluginActions = {
     return r.ok
       ? { ok: true, ...(r.result as { key: string; existed: boolean }) }
       : r;
+  },
+  /** Every zettel, for the Zettels view (ADR 0070). */
+  async zettels(): Promise<PluginResult> {
+    const token = await tokenNow();
+    return token ? callPlugin(fetch, token, ZETTELS_METHOD, {}) : NOT_CONNECTED;
+  },
+  /** The user turned down a zettel in the inbox: its note goes to the trash. */
+  async rejectZettel(key: string): Promise<PluginResult> {
+    const token = await tokenNow();
+    return token
+      ? callPlugin(fetch, token, REJECT_ZETTEL_METHOD, { key })
+      : NOT_CONNECTED;
   },
 
   async disconnect(): Promise<void> {

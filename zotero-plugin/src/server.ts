@@ -16,10 +16,12 @@ import {
   DECIDE_METHOD,
   PAIR_METHOD,
   PROTOCOL_VERSIONS,
+  REJECT_ZETTEL_METHOD,
   RPC,
   SCOPES,
   SUGGESTIONS_METHOD,
   TOKEN_META_KEY,
+  ZETTELS_METHOD,
   ZOTERO_PORT,
   ZOTERO_VERSION_META_KEY,
 } from './protocol.ts';
@@ -27,6 +29,7 @@ import type { PairResult, Scope } from './protocol.ts';
 import type { ZoteroPort } from './port.ts';
 import { addItem, decide } from './library-tools.ts';
 import { ToolError, runTool, toolsFor } from './tools.ts';
+import { allZettels, rejectZettel } from './zettel-tools.ts';
 
 export interface HttpRequest {
   method: string;
@@ -218,6 +221,12 @@ export function createServer(deps: ServerDeps) {
       case ADD_ITEM_METHOD:
         return forApp(id, client, 'write-items', () =>
           addItem(deps.port, params)
+        );
+      case ZETTELS_METHOD:
+        return forApp(id, client, 'read', () => allZettels(deps.port));
+      case REJECT_ZETTEL_METHOD:
+        return forApp(id, client, 'write-notes', () =>
+          rejectZettel(deps.port, String(params.key))
         );
       default:
         return error(

@@ -6,6 +6,9 @@ Open work on extensions and the zettel workspace. How these files work: [backlog
 
 - **Extensions** (#71, ADR 0069): built. To check: Firefox and Safari, where a
   loop in an extension may hang the app.
+- **Zettels** (#64, ADR 0070): the view is built, with links to paragraphs, the
+  graph, the inbox and putting a zettel into the text. Next: the job that drafts
+  zettels for a whole library.
 
 ## Deferred follow-ups
 
@@ -14,6 +17,10 @@ Open work on extensions and the zettel workspace. How these files work: [backlog
 - **A list of extensions to choose from, and signatures.**
 - **Drafts of extensions**: loading one from a folder while writing it.
 - **Extensions' commands in the editor's command palette.**
+- **Zettel links in backups**: `latex-emulator-zettels` isn't in
+  `src/workspace/backup.ts` yet.
+- **Write a new zettel in the app.** The plugin has `zettel_create`.
+- **Dragging a zettel on a touch screen**: its button does the same.
 
 ## For AGENTS.md
 
@@ -23,6 +30,11 @@ Open work on extensions and the zettel workspace. How these files work: [backlog
   Under `components/`: "`extensions-panel/`: the Extensions view" and
   "`extension-views/`: the side bar view of an extension". Under `docs/`:
   "`extensions.md`: how to write an extension".
+- §5, after `extensions/`: "`zettels/`: the Zettels view's logic (ADR 0070):
+  which paragraphs draw on which zettels, the graph, a zettel as a paragraph
+  (pure, tested), and its browser wiring." Under `components/`:
+  "`zettels-panel/`: the Zettels view".
+- §14, step 14: "✅ Zettels beside the text (ADR 0070)."
 - §9: "An extension's code runs in a sandboxed frame with no network
   (ADR 0069). Never run it, or put its markup, in the app's own page."
 - §14, step 14: "✅ Extensions: checkers, commands, views, packs, styles and

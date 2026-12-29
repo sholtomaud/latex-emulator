@@ -13,6 +13,8 @@ to the LaTeX Emulator and to AI agents such as Claude Code. The design is in
   (below).
 - **0.5.0:** suggest fixes and merges, add notes, tags, collections and
   items (below).
+- **0.6.0:** for the app's Zettels view: every zettel in one answer, and
+  rejecting one from the inbox (ADR 0070).
 - **Later:** literature notes; preprint versions.
 
 ## Install

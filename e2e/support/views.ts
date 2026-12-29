@@ -4,6 +4,7 @@ export type ViewName =
   | 'Explorer'
   | 'Versions'
   | 'References'
+  | 'Zettels'
   | 'Storage'
   | 'Comments'
   | 'Career'
