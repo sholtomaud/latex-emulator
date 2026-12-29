@@ -1,7 +1,7 @@
 import { changeRecords, changes } from '../changes/changes-service.ts';
 import { aiUse, aiUseRecords } from '../ai-use/ai-use-service.ts';
 import { report } from '../ai-use/report.ts';
-import { papers, profileRecord } from '../career/career-service.ts';
+import { kits, papers, profileRecord } from '../career/career-service.ts';
 import {
   provenanceRecords,
   timestampSaved,
@@ -326,6 +326,7 @@ async function snapshot(repo: DocumentRepository): Promise<WorkspaceSnapshot> {
     provenance: await provenanceRecords.all(),
     papers: await papers.all(),
     profile: await profileRecord.saved(),
+    outreach: await kits.all(),
   };
 }
 
@@ -579,6 +580,7 @@ export const storageActions = {
           provenance: now.provenance,
           papers: now.papers,
           profile: now.profile,
+          outreach: now.outreach,
           untouched: {
             documents: new Set(
               now.documents
@@ -609,6 +611,7 @@ export const storageActions = {
       for (const r of plan.provenance) await provenanceRecords.restore(r);
       for (const p of plan.papers) await papers.restore(p);
       if (plan.profile) await profileRecord.restore(plan.profile);
+      for (const k of plan.outreach) await kits.restore(k);
       await reload();
       await commentRecords.reload();
       await changeRecords.reload();

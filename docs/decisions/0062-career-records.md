@@ -49,12 +49,36 @@ first initial. Works that aren't theirs are unticked once.
 - **Short bios** are put together from the profile without a model.
 - **ORCID** is left out: writing to a record needs its member API.
 
+**The communication kit** (#86) is what makes a paper known: a plain-language
+summary, a news piece, posts for four platforms, a thread, a visual abstract,
+a promotion plan, two outreach emails and a talk.
+
+- **The assistant drafts, the author edits and sends.** The app never posts.
+  Bluesky and X have a page that opens with a text filled in, which the author
+  can follow; the others get Copy. Every piece can also be written without a
+  model.
+- **What the model can get wrong is pointed out**: numbers of two digits or
+  more that aren't in the paper, and places left for the author. It is told to
+  leave quotes, names and addresses of people, and amounts of money to the
+  author, and to mark any outlet it names as one to check.
+- **The app puts in the link**, not the model: the article's DOI, else the last
+  published deposit's (ADR 0060), else the archived copy (ADR 0061).
+- **Drafting again keeps the text it replaces**, one step back.
+- The visual abstract becomes a one-page document in the app, with the paper's
+  first figure. The talk's slides are a Beamer `.tex` to download, since the
+  preview doesn't set Beamer.
+
 Records are kept in their own IndexedDB database, `latex-emulator-career`, and
 in backups.
 
 ## Consequences
 
-- Nothing is sent anywhere.
+- Nothing is sent anywhere, except the document and the author's notes to the
+  assistant's model when they press Draft, for a document it may read
+  ([communication-kit.md](../outbound/communication-kit.md)).
+- A wrong claim with no number in it isn't caught. The author has to read the
+  drafts.
+- Mentions after release aren't tracked.
 - The profile (name, email, career history) is in workspace backups.
 - Someone else with the same last name and initial is listed until unticked.
 - Every document shows under Drafting, including those that aren't papers.

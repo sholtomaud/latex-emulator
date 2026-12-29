@@ -1,0 +1,157 @@
+/* A paper's communication kit (ADR 0062). */
+:host .kit {
+  width: min(34rem, calc(100vw - 2rem));
+  max-height: calc(100vh - 4rem);
+  margin: auto;
+  padding: 1.25rem;
+  overflow-y: auto;
+  border: 1px solid var(--boba-border);
+  border-radius: 0.5rem;
+  background: var(--boba-bg);
+  color: var(--boba-text);
+  font-size: 0.875rem;
+}
+
+:host .kit::backdrop {
+  background: rgb(0 0 0 / 0.4);
+}
+
+:host .kit-head,
+:host .kit-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+:host .kit-title {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+:host .kit p {
+  margin: 0.25rem 0 0.5rem;
+}
+
+:host .kit .kit-note {
+  color: var(--boba-text-muted);
+  font-size: 0.8125rem;
+}
+
+:host .kit label {
+  display: block;
+  margin-top: 0.5rem;
+}
+
+:host .kit textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 0.125rem;
+  padding: 0.375rem 0.5rem;
+  border: 1px solid var(--boba-border);
+  border-radius: 0.375rem;
+  background: var(--boba-bg);
+  color: var(--boba-text);
+  font: inherit;
+  resize: vertical;
+}
+
+:host .kit button {
+  padding: 0.375rem 0.875rem;
+  border: 1px solid var(--boba-border);
+  border-radius: 0.375rem;
+  background: var(--boba-surface);
+  color: var(--boba-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+:host .kit :is(button, textarea, a, summary):focus-visible {
+  outline: 2px solid var(--boba-accent);
+  outline-offset: 2px;
+}
+
+:host .kit-actions {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+:host .kit-status {
+  font-weight: 600;
+}
+
+:host .kit-piece {
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--boba-border);
+}
+
+:host .kit-piece > summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+
+:host .kit-state {
+  color: var(--boba-text-muted);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+:host .kit .kit-check {
+  color: #b45309;
+}
+
+:host .kit-compose {
+  align-self: center;
+  color: inherit;
+  text-decoration: underline;
+}
+
+:host .kit-pieces {
+  margin-top: 0.75rem;
+}
+
+:host .kit :is(p, a, span):empty {
+  display: none;
+}
+
+:host .kit-panel {
+  padding: 0.75rem;
+  font-size: 0.8rem;
+}
+
+:host .kit-panel-title {
+  margin: 0;
+  color: var(--boba-text-muted);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+:host .kit-panel-note {
+  margin: 0.375rem 0;
+  color: var(--boba-text-muted);
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+:host .kit-open {
+  padding: 0.125rem 0.5rem;
+  border: 1px solid var(--boba-border);
+  border-radius: 0.25rem;
+  background: var(--boba-bg);
+  color: var(--boba-text);
+  font: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+:host .kit-open:focus-visible {
+  outline: 2px solid var(--boba-accent);
+  outline-offset: 1px;
+}

@@ -18,12 +18,18 @@ Open work on the AI-use record, timestamps, archives. How these files work: [bac
 - **Submissions** (#84, ADR 0062): built.
 - **CV and bios** (#85, ADR 0062): built. Still to do for #85: adding works to
   the author's ORCID record, which needs ORCID's member API.
+- **Communication kit** (#86, ADR 0062): built. To check with a real model:
+  how good the drafts are, and that Bluesky's and X's pages still open with
+  the text filled in.
 
 ## Deferred follow-ups
 
 - **Reviewers' points in workspace backups**, which leave them out (ADR 0044).
 - **Deadline reminders**: a calendar file (`.ics`) for each deadline, or a
   mark on the Career icon.
+- **Mentions of a paper after release** (#86), from a public source such as
+  Crossref Event Data or Altmetric, once one is chosen.
+- **Slides in the preview**: Beamer as a class of the emulator.
 - **Next journals from a model**, given the paper's audience (#81).
 - **A dead-link check that doesn't depend on a research service**, through
   the Zotero plugin or another program on the user's computer (ADR 0061).
@@ -57,3 +63,8 @@ Open work on the AI-use record, timestamps, archives. How these files work: [bac
 - §5: `src/career/` also holds the author's profile, their works in the
   library, and the CV, bios and biosketch text; `cv-dialog/` makes them
   (ADR 0062).
+- §5: `src/outreach/` drafts a paper's communication kit and makes its visual
+  abstract and slides (pure, tested), and its browser wiring;
+  `outreach-dialog/` is the kit (ADR 0062).
+- §14: a communication kit in the Career view: drafts the author edits and
+  posts themselves (ADR 0062).

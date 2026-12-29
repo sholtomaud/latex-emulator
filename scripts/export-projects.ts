@@ -23,6 +23,7 @@ import { buildArxivPackage } from '../src/submission/arxiv-package.ts';
 import { academicCv, biosketch } from '../src/career/cv.ts';
 import { NO_PROFILE } from '../src/career/profile.ts';
 import { myWorks } from '../src/career/works.ts';
+import { beamer, visualAbstract } from '../src/outreach/make.ts';
 import { coverLetter } from '../src/submission/cover-letter.ts';
 import { preflight } from '../src/submission/preflight.ts';
 import { applyEdits, switchFormat } from '../src/templates/switch.ts';
@@ -129,6 +130,26 @@ for (const input of inputs) {
 // The cover letter the app drafts from a paper (ADR 0047).
 const paper = inputs.find((i) => i.name === 'fixture elsarticle-basic')!;
 writeAlone('cover letter', coverLetter(paper.source, 'Elsevier'));
+
+// The page and the slides of a communication kit (ADR 0062).
+writeAlone(
+  'kit visual abstract',
+  visualAbstract(
+    'TITLE: Light & growth\nQUESTION: Does light matter?\nMETHOD: 12 plots_a\nFINDING: 5% more\nTAKEAWAY: Let light in.',
+    {
+      authors: ['Ann Lee', 'Bo Kim'],
+      link: 'https://doi.org/10.1000/a_b%20c',
+      figure: '',
+    }
+  )
+);
+writeAlone(
+  'kit slides',
+  beamer(
+    '# Light matters & 5% more\n- [FIGURE: 2]\n- Plots_a and #3\nNotes: Say why.\n# Questions?',
+    { title: 'Light & growth', authors: ['Ann Lee', 'Bo Kim'] }
+  )
+);
 
 /** A project of just a .tex, and any files beside it. */
 function writeAlone(name: string, source: string, beside: string[] = []) {
