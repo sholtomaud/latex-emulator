@@ -58,6 +58,8 @@ export interface PortCollection {
 export interface ZoteroPort {
   /** Regular items (not notes or attachments) in the user's library. */
   search(query: string, limit: number): Promise<PortItem[]>;
+  /** Every regular item, not in the trash, newest first. */
+  list(): Promise<{ key: string; title: string }[]>;
   getItem(key: string): Promise<PortItem | null>;
   bibtex(key: string): Promise<string>;
   /** An attachment's annotations, in reading order. */
@@ -89,6 +91,8 @@ export interface ZoteroPort {
   tagItem(key: string, tags: string[]): Promise<void>;
   /** A note under a regular item; its key. */
   addChildNote(parent: string, html: string, tags: string[]): Promise<string>;
+  /** The notes under a regular item, not in the trash. */
+  childNotes(parent: string): Promise<{ html: string; tags: string[] }[]>;
   /** An annotation, with the attachment and the item it is in. */
   annotation(
     key: string

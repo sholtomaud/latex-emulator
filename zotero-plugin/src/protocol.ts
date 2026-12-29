@@ -61,6 +61,10 @@ export const ADD_ITEM_METHOD = 'items/add';
 export const ZETTELS_METHOD = 'zettels/list';
 /** Move a zettel that waits in the inbox to Zotero's trash. */
 export const REJECT_ZETTEL_METHOD = 'zettels/reject';
+/** Every work in the library, by key and title, newest first. */
+export const LIBRARY_METHOD = 'library/list';
+/** What the library holds on one work, to draft zettels from (ADR 0070). */
+export const MATERIAL_METHOD = 'library/material';
 
 /** On every item and note an agent adds. */
 export const AGENT_TAG = 'added-by-ai';
@@ -177,6 +181,18 @@ export interface SourceRef {
   key: string;
   title: string;
   citationKey: string;
+}
+
+/** MATERIAL_METHOD's answer: all of it the reader's or the publisher's. */
+export interface SourceMaterial {
+  key: string;
+  title: string;
+  creators: string[];
+  year: string;
+  abstract: string;
+  annotations: { text: string; comment: string; pageLabel: string }[];
+  /** The text of the notes under it, less what an agent added. */
+  notes: string[];
 }
 
 /** A zettel as ZETTELS_METHOD gives it. */

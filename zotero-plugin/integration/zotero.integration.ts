@@ -23,6 +23,8 @@ import {
   REJECT_ZETTEL_METHOD,
   ZETTELS_METHOD,
   DECIDE_METHOD,
+  LIBRARY_METHOD,
+  MATERIAL_METHOD,
   MCP_PATH,
   SUGGESTIONS_METHOD,
   TOKEN_META_KEY,
@@ -620,6 +622,20 @@ test('the Zettels view: everything at once, and rejecting from the inbox', async
     after.map((z: { id: string }) => z.id),
     before.map((z: { id: string }) => z.id).filter((x: string) => x !== id)
   );
+});
+
+test('what zettels are drafted from: the works, and what is held on each', async () => {
+  const { items } = await click(LIBRARY_METHOD);
+  const odum = items.find((i: { title: string }) =>
+    i.title.startsWith('Environmental Accounting')
+  );
+  assert.ok(odum, JSON.stringify(items));
+  const added = await write('note_add', { key: odum.key, text: 'An agent’s.' });
+  assert.ok(!added.isError, JSON.stringify(added));
+  const m = await click(MATERIAL_METHOD, { key: odum.key });
+  assert.strictEqual(m.year, '1996');
+  assert.strictEqual(m.annotations[0].text, 'Emergy is the available energy');
+  assert.deepStrictEqual(m.notes, []);
 });
 
 test('the app’s simple request works, with CORS for its origin only', async () => {

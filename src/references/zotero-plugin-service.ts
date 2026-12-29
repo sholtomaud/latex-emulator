@@ -12,6 +12,8 @@ import { zoteroPluginStore } from '../store/zotero-plugin-store.ts';
 import {
   ADD_ITEM_METHOD,
   DECIDE_METHOD,
+  LIBRARY_METHOD,
+  MATERIAL_METHOD,
   REJECT_ZETTEL_METHOD,
   SUGGESTIONS_METHOD,
   ZETTELS_METHOD,
@@ -211,6 +213,17 @@ export const zoteroPluginActions = {
   async zettels(): Promise<PluginResult> {
     const token = await tokenNow();
     return token ? callPlugin(fetch, token, ZETTELS_METHOD, {}) : NOT_CONNECTED;
+  },
+  /** Every work in the library, and what is held on one (ADR 0070). */
+  async library(): Promise<PluginResult> {
+    const token = await tokenNow();
+    return token ? callPlugin(fetch, token, LIBRARY_METHOD, {}) : NOT_CONNECTED;
+  },
+  async material(key: string): Promise<PluginResult> {
+    const token = await tokenNow();
+    return token
+      ? callPlugin(fetch, token, MATERIAL_METHOD, { key })
+      : NOT_CONNECTED;
   },
   /** The user turned down a zettel in the inbox: its note goes to the trash. */
   async rejectZettel(key: string): Promise<PluginResult> {

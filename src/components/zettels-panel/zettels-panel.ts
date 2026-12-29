@@ -19,6 +19,7 @@ import {
   zettels,
 } from '../../zettels/zettels-service.ts';
 import type { ZettelNode } from '../../../zotero-plugin/src/protocol.ts';
+import '../zettel-drafts/zettel-drafts.ts';
 import template from './zettels-panel.html?raw';
 import style from './zettels-panel.css?raw';
 
@@ -95,7 +96,7 @@ export class ZettelsPanelComponent extends BaseComponent {
     const set = (selector: string, hidden: boolean) =>
       (this.querySelector<HTMLElement>(selector)!.hidden = hidden);
     set('.zettels-connect', connection === 'connected');
-    set('.zettels-all', !all.length && !this.links());
+    set('.zettels-all', status !== 'ready' && !all.length && !this.links());
     this.say(
       message ||
         (status === 'loading' && !all.length

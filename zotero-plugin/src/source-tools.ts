@@ -7,7 +7,11 @@ import type {
   AnnotationDetail,
   FullTextResult,
   ItemAnnotations,
+  SourceMaterial,
 } from './protocol.ts';
+import { AGENT_TAG } from './protocol.ts';
+import { itemSummary } from './tool-base.ts';
+import { htmlToText } from './zettel-note.ts';
 import type { PortItem, ZoteroPort } from './port.ts';
 import type { Schema } from './validate.ts';
 import { ToolError } from './tool-base.ts';
@@ -233,3 +237,35 @@ export const SOURCE_TOOLS: Tool[] = [
     },
   },
 ];
+
+/** What to draft zettels on a work from (MATERIAL_METHOD). */
+export async function material(
+  port: ZoteroPort,
+  key: string
+): Promise<SourceMaterial> {
+  const item = await itemWith(port, key);
+  const { title, creators, year } = itemSummary(item);
+  const marks: SourceMaterial['annotations'] = [];
+  for (const a of item.attachments)
+    for (const m of await port.annotations(a.key))
+      if (m.text || m.comment)
+        marks.push({
+          text: m.text,
+          comment: m.comment,
+          pageLabel: m.pageLabel,
+        });
+  // A model's note is no evidence for another's.
+  const notes = (await port.childNotes(key))
+    .filter((n) => !n.tags.includes(AGENT_TAG))
+    .map((n) => htmlToText(n.html))
+    .filter(Boolean);
+  return {
+    key,
+    title,
+    creators,
+    year,
+    abstract: item.fields.abstractNote ?? '',
+    annotations: marks,
+    notes,
+  };
+}

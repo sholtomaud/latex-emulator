@@ -402,6 +402,13 @@ test('what the user clicks in the app: never an outside agent’s to do', async 
   assert.strictEqual(item.structuredContent.existed, false);
   const kasten = await call('zettels/list');
   assert.deepStrictEqual(kasten.structuredContent, { zettels: [] });
+  const { items } = (await call('library/list')).structuredContent;
+  assert.deepStrictEqual(items[0], {
+    key: ODUM.key,
+    title: ODUM.fields.title,
+  });
+  const read = await call('library/material', { key: ODUM.key });
+  assert.strictEqual(read.structuredContent.year, '1996');
   const reject = await call('zettels/reject', { key: 'K1000001' });
   assert.match(reject.content[0].text, /not in the inbox/);
   ODUM.fields.publisher = 'Wiley';

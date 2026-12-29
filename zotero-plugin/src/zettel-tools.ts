@@ -277,6 +277,7 @@ export const ZETTEL_TOOLS: Tool[] = [
         under: ID,
         sources: { type: 'array', items: KEY },
         links: { type: 'array', items: ID },
+        tags: TAGS,
       },
       required: ['title'],
       additionalProperties: false,
@@ -307,7 +308,7 @@ export const ZETTEL_TOOLS: Tool[] = [
               : nextFreeTopLevel(taken);
         const key = await port.createZettelNote(
           zettelHtml(id, title, (args.body as string | undefined) ?? ''),
-          [INBOX_TAG]
+          [...new Set([INBOX_TAG, ...((args.tags as string[]) ?? [])])]
         );
         for (const other of [...sources, ...links])
           await port.relate(key, other, true);

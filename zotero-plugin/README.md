@@ -15,6 +15,8 @@ to the LaTeX Emulator and to AI agents such as Claude Code. The design is in
   items (below).
 - **0.6.0:** for the app's Zettels view: every zettel in one answer, and
   rejecting one from the inbox (ADR 0070).
+- **0.7.0:** for drafting zettels in the app: the library's works, and the
+  abstract, marks and notes held on one (ADR 0070).
 - **Later:** literature notes; preprint versions.
 
 ## Install

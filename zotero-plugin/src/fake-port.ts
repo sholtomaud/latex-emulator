@@ -24,10 +24,10 @@ export function fakePort(
 ): ZoteroPort & {
   calls: string[];
   notes: PortNote[];
-  childNotes: { parent: string; html: string; tags: string[] }[];
+  addedNotes: { parent: string; html: string; tags: string[] }[];
   shelves: (PortCollection & { items: string[] })[];
 } {
-  const childNotes: { parent: string; html: string; tags: string[] }[] = [];
+  const addedNotes: { parent: string; html: string; tags: string[] }[] = [];
   const shelves: (PortCollection & { items: string[] })[] = [];
   let waiting: Suggestion[] = [];
   const item = (key: string) => {
@@ -62,7 +62,7 @@ export function fakePort(
   return {
     calls,
     notes,
-    childNotes,
+    addedNotes,
     shelves,
     async findByDoi(doi) {
       return (
@@ -85,8 +85,14 @@ export function fakePort(
       it.tags = [...new Set([...it.tags, ...tags])];
     },
     async addChildNote(parent, html, tags) {
-      childNotes.push({ parent, html, tags });
+      addedNotes.push({ parent, html, tags });
       return `NOTE${String(next++).padStart(4, '0')}`;
+    },
+    async childNotes(parent) {
+      return addedNotes.filter((n) => n.parent === parent);
+    },
+    async list() {
+      return items.map((i) => ({ key: i.key, title: i.fields.title ?? '' }));
     },
     async annotation(key) {
       for (const [attachment, marks] of Object.entries(files.annotations ?? {}))
