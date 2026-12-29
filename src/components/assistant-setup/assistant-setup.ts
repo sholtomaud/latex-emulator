@@ -2,8 +2,16 @@ import { BaseComponent } from '../../core/base-component.ts';
 import { assistant, assistantKeys } from '../../assistant/assistant-service.ts';
 import type { AssistantState } from '../../assistant/assistant-controller.ts';
 import { PROVIDER_IDS, PROVIDERS } from '../../assistant/providers.ts';
-import { bridge } from '../../commands/bridge-service.ts';
-import { appVault } from '../../storage/app-vault.ts';
+import { bridge, bridgeStore } from '../../commands/bridge-service.ts';
+import {
+  appVault,
+  moveVault,
+  startVaultOver,
+  usualKind,
+} from '../../storage/app-vault.ts';
+import type { VaultKind } from '../../storage/app-vault.ts';
+import { passkeysWork } from '../../storage/passkey.ts';
+import { KeyUnavailable } from '../../storage/wrapped-vault.ts';
 import { rememberWhere } from '../../storage/vault.ts';
 import type { ProviderId } from '../../assistant/providers.ts';
 // Also starts the service: agents are heard whether or not this is open.
@@ -13,6 +21,16 @@ import { policy, ramOnly } from '../../policy/policy-service.ts';
 import { ASSISTANT_OFF } from '../../assistant/assistant-controller.ts';
 import template from './assistant-setup.html?raw';
 import style from './assistant-setup.css?raw';
+
+/** What each place protects against, and what it asks of the user. */
+const KEPT: Record<VaultKind, string> = {
+  'password-manager': '',
+  encrypted: '',
+  passkey:
+    'Opening them takes your fingerprint, face or PIN once a session. Without the passkey they can’t be read, so keep the originals.',
+  keychain:
+    'A copy of this browser’s files can’t be read without this computer’s keychain. Programs you run can still ask the keychain.',
+};
 
 /**
  * Assistant setup, a view of the primary side bar (ADR 0022, 0023): which
@@ -35,22 +53,31 @@ export class AssistantSetupComponent extends BaseComponent {
     // Where Remember keeps keys: the password manager (which may ask the
     // user, so reading is on request), or encrypted on this device (no
     // prompt, so saved keys are read at once). See src/storage/vault.ts.
-    const how = appVault.how;
-    keysNote.textContent =
-      how === 'password-manager'
-        ? 'Keys are kept for this session. Tick “Remember” to save them with this browser’s passwords; the browser may ask first.'
-        : how === 'encrypted'
-          ? 'Keys are kept for this session. Tick “Remember” to keep them on this device, encrypted: this browser has no password manager the app can use.'
-          : ramOnly
-            ? 'Keys are kept in this tab’s memory only.'
-            : 'This browser can’t store keys safely, so they are kept for this session only and asked for again after a reload.';
-    unlock.hidden = how !== 'password-manager';
-    if (how === 'encrypted') void assistantKeys.unlock();
+    const showHow = () => {
+      const how = appVault.how;
+      keysNote.textContent =
+        how === 'password-manager'
+          ? 'Keys are kept for this session. Tick “Remember” to save them with this browser’s passwords; the browser may ask first.'
+          : how === 'passkey'
+            ? 'Keys are kept for this session. Tick “Remember” to keep them on this device, encrypted and locked with your passkey.'
+            : how === 'keychain'
+              ? 'Keys are kept for this session. Tick “Remember” to keep them on this device, encrypted and locked by its keychain. They open while the bridge runs.'
+              : how === 'encrypted'
+                ? 'Keys are kept for this session. Tick “Remember” to keep them on this device, encrypted: this browser has no password manager the app can use.'
+                : ramOnly
+                  ? 'Keys are kept in this tab’s memory only.'
+                  : 'This browser can’t store keys safely, so they are kept for this session only and asked for again after a reload.';
+      unlock.hidden = !appVault.asks;
+    };
+    showHow();
+    if (appVault.how === 'encrypted') void assistantKeys.unlock();
+    this.wireVault(showHow, unlock);
     unlock.addEventListener('click', async () => {
       unlock.disabled = true;
-      const found = await assistantKeys.unlock();
-      void bridge.check();
+      const found = await this.openVault();
       unlock.disabled = false;
+      if (found === null) return; // Reading again would ask again.
+      void bridge.check();
       unlock.hidden = found;
       if (!found) keysNote.textContent = 'No saved keys were found.';
     });
@@ -112,8 +139,6 @@ export class AssistantSetupComponent extends BaseComponent {
       q<HTMLElement>('.field-url').hidden = id !== 'local';
       q<HTMLElement>('.provider-remember-label').hidden =
         !assistantKeys.canRemember;
-      q<HTMLElement>('.provider-remember-text').textContent =
-        `Remember ${rememberWhere(appVault.how)}`;
 
       const toolsBox = q<HTMLInputElement>('.provider-tools');
       toolsBox.setAttribute('aria-label', `Let ${info.name} use tools`);
@@ -179,6 +204,8 @@ export class AssistantSetupComponent extends BaseComponent {
           suggest.value = s.settings.suggestModels[id] ?? '';
         if (document.activeElement !== key) key.value = assistantKeys.get(id);
         remember.checked = assistantKeys.remembered(id);
+        q('.provider-remember-text').textContent =
+          `Remember ${rememberWhere(appVault.how)}`;
         toolsBox.checked = assistant.toolsEnabled(id);
       });
       host.append(row);
@@ -189,6 +216,96 @@ export class AssistantSetupComponent extends BaseComponent {
       _e: CustomEvent<AssistantState>
     ) => render()) as EventListener);
     assistantKeys.addEventListener('change', render);
+    appVault.addEventListener('change', render);
+  }
+
+  /** Read the saved keys. Null, and why, when they can't be opened. */
+  private async openVault(): Promise<boolean | null> {
+    const status = this.querySelector('.vault-status')!;
+    const over = this.querySelector<HTMLElement>('.vault-over')!;
+    try {
+      await appVault.read();
+    } catch (e) {
+      if (!(e instanceof KeyUnavailable)) return false;
+      status.textContent = e.message;
+      over.hidden = false;
+      return null;
+    }
+    status.textContent = '';
+    over.hidden = true;
+    return assistantKeys.unlock();
+  }
+
+  /** Where remembered secrets are kept, and moving them (ADR 0066). */
+  private wireVault(showHow: () => void, unlock: HTMLButtonElement) {
+    const field = this.querySelector<HTMLElement>('.setup-vault')!;
+    const select = this.querySelector<HTMLSelectElement>('.vault-kind')!;
+    const note = this.querySelector('.vault-note')!;
+    const status = this.querySelector('.vault-status')!;
+    const over = this.querySelector<HTMLButtonElement>('.vault-over')!;
+    let passkeys = false;
+    let reached = false;
+
+    const show = () => {
+      const { how } = appVault;
+      const bridged = bridgeStore.getState().status;
+      const keychain = bridged.state === 'connected' && bridged.keychain;
+      const kinds = (['passkey', 'keychain'] as const).filter(
+        (k) => k === how || (k === 'passkey' ? passkeys : keychain)
+      );
+      field.hidden = !usualKind || !kinds.length;
+      select.replaceChildren(
+        ...[usualKind!, ...kinds].map((k) =>
+          Object.assign(document.createElement('option'), {
+            value: k,
+            textContent: rememberWhere(k),
+          })
+        )
+      );
+      select.value = how ?? '';
+      note.textContent = field.hidden ? '' : KEPT[how!];
+      // The bridge has come: the keychain can open the saved keys.
+      if (keychain && !reached && how === 'keychain') void this.openVault();
+      reached = keychain;
+    };
+    show();
+    void passkeysWork().then((work) => {
+      passkeys = work;
+      show();
+    });
+    bridgeStore.addEventListener('change', show);
+    appVault.addEventListener('change', () => {
+      showHow();
+      show();
+    });
+
+    select.addEventListener('change', async () => {
+      const kind = select.value as VaultKind;
+      const from = appVault.how;
+      select.disabled = true;
+      status.textContent = 'Moving your saved keys…';
+      try {
+        await bridge.readyFor(kind);
+        await moveVault(kind);
+        if (from === 'keychain') await bridge.leftKeychain();
+        await assistantKeys.unlock();
+        unlock.hidden = true;
+        status.textContent =
+          from === 'password-manager'
+            ? 'Done. Delete “LaTeX Emulator keys” from this browser’s saved passwords too.'
+            : 'Done.';
+      } catch (e) {
+        status.textContent = `Nothing was changed. ${e instanceof Error ? e.message : ''}`;
+      }
+      select.disabled = false;
+      show();
+    });
+    over.addEventListener('click', async () => {
+      await startVaultOver();
+      assistantKeys.startedOver();
+      over.hidden = true;
+      status.textContent = 'Forgotten. Enter your keys again.';
+    });
   }
 }
 

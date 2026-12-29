@@ -6,7 +6,7 @@
  */
 import type { CommandResult } from '../commands/command.ts';
 
-export const BRIDGE_VERSION = '1.0.0';
+export const BRIDGE_VERSION = '1.1.0';
 /** Unassigned by IANA, next to Zotero's 23119. */
 export const BRIDGE_PORT = 23130;
 export const APP_PATH = '/app';
@@ -57,7 +57,9 @@ export type AppRequest =
   | { do: 'active'; tab: string; active: number }
   | { do: 'result'; id: string; result: CommandResult }
   | { do: 'add-agent'; name: string }
-  | { do: 'remove-agent'; id: string };
+  | { do: 'remove-agent'; id: string }
+  /** The key this site keeps in the system's keychain; since 1.1.0. */
+  | { do: 'keychain-key'; create: boolean };
 
 export interface PairReply {
   token: string;
@@ -65,6 +67,12 @@ export interface PairReply {
 export interface PollReply {
   version: string;
   calls: BridgeCall[];
+  /** It can reach the system's keychain; since 1.1.0. */
+  keychain?: boolean;
+}
+export interface KeychainReply {
+  /** In base64; null when there is none and none was to be made. */
+  key: string | null;
 }
 export interface AgentReply {
   id: string;

@@ -11,12 +11,14 @@
  */
 import { createHash, randomBytes, randomInt, randomUUID } from 'node:crypto';
 import type { CommandResult } from '../commands/command.ts';
+import type { Keychain } from './keychain.ts';
 import { APP_PATH, BRIDGE_VERSION, MCP_PATH } from './protocol.ts';
 import type {
   AgentReply,
   AppRequest,
   BridgeCall,
   ErrorReply,
+  KeychainReply,
   McpTool,
   PairReply,
   PollReply,
@@ -72,6 +74,8 @@ export interface BridgeDeps {
   origins: readonly string[];
   /** Tell the person at the terminal. */
   say(text: string): void;
+  /** The system's keychain, where there is one. */
+  keychain?: Keychain | null;
   /** In milliseconds. */
   waits?: Partial<typeof WAITS>;
 }
@@ -110,6 +114,7 @@ export function createBridge(deps: BridgeDeps) {
     { app: string; done(r: CommandResult): void }
   >();
   let code = '';
+  let lastKey: Promise<unknown> = Promise.resolve();
   let attempts = 0;
 
   /** A new pairing code, for the terminal. */
@@ -206,6 +211,7 @@ export function createBridge(deps: BridgeDeps) {
         }
         return reply<PollReply>(200, {
           version: BRIDGE_VERSION,
+          keychain: !!deps.keychain,
           calls: await poll(
             app.id,
             String(asked.tab),
@@ -245,6 +251,21 @@ export function createBridge(deps: BridgeDeps) {
           deps.save(state);
         }
         return reply(200, {});
+      }
+      case 'keychain-key': {
+        const { keychain } = deps;
+        if (!keychain) return refuse(404, 'This computer has no keychain.');
+        const create = asked.create === true;
+        // One at a time, or two tabs could each make a key.
+        const key = lastKey
+          .catch(() => {})
+          .then(() => keychain.key(origin, create));
+        lastKey = key;
+        try {
+          return reply<KeychainReply>(200, { key: await key });
+        } catch (e) {
+          return refuse(502, e instanceof Error ? e.message : String(e));
+        }
       }
       default:
         return refuse(400, 'Unknown request.');

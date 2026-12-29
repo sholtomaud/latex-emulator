@@ -137,6 +137,69 @@ describe('Vault', () => {
   });
 });
 
+describe('moving the secrets (ADR 0066)', () => {
+  test('they go with it, and the old place is emptied last', async () => {
+    const from = memoryBackend('password-manager', '{"a":"1"}');
+    const to = memoryBackend('passkey');
+    const vault = new Vault(from);
+    let changes = 0;
+    vault.addEventListener('change', () => changes++);
+    assert.ok(vault.asks);
+    await vault.move(to);
+    assert.strictEqual(vault.how, 'passkey');
+    assert.strictEqual(to.text, '{"a":"1"}');
+    assert.strictEqual(from.text, '{}');
+    assert.strictEqual(changes, 1);
+    await vault.put('b', '2');
+    assert.deepStrictEqual(JSON.parse(to.text!), { a: '1', b: '2' });
+  });
+
+  test('if they can’t be read, or the new place refuses, nothing changes', async () => {
+    const refuse = async () => {
+      throw new Error('no');
+    };
+    const locked = { ...memoryBackend('passkey', '{"a":"1"}'), load: refuse };
+    const to = memoryBackend('encrypted');
+    await assert.rejects(new Vault(locked).move(to), /no/);
+    assert.strictEqual(to.saves, 0);
+    const from = memoryBackend('encrypted', '{"a":"1"}');
+    const vault = new Vault(from);
+    await assert.rejects(
+      vault.move({ ...memoryBackend('passkey'), save: refuse }),
+      /no/
+    );
+    assert.strictEqual(vault.how, 'encrypted');
+    assert.strictEqual(from.text, '{"a":"1"}');
+  });
+
+  test('a new secret never replaces ones that couldn’t be read', async () => {
+    const locked = memoryBackend('passkey', '{"a":"1"}');
+    const load = locked.load;
+    locked.load = async () => {
+      throw new Error('cancelled');
+    };
+    const vault = new Vault(locked);
+    await assert.rejects(vault.put('b', '2'), /cancelled/);
+    assert.strictEqual(locked.saves, 0);
+    locked.load = load;
+    await vault.put('b', '2');
+    assert.deepStrictEqual(JSON.parse(locked.text!), { a: '1', b: '2' });
+  });
+
+  test('starting over gives up the old ones', async () => {
+    let cleared = 0;
+    const lost: VaultBackend = {
+      ...memoryBackend('passkey', '{"a":"1"}'),
+      clear: async () => void cleared++,
+    };
+    const vault = new Vault(lost);
+    await vault.startOver(memoryBackend('encrypted'));
+    assert.strictEqual(cleared, 1);
+    assert.strictEqual(vault.asks, false);
+    assert.strictEqual(await vault.get('a'), null);
+  });
+});
+
 describe('vaultSection: the assistant’s keys as one part of the vault', () => {
   test('load gives only its names; save replaces only its names', async () => {
     const backend = memoryBackend(
@@ -205,5 +268,7 @@ test('the Remember options say where the secret will be kept', () => {
     rememberWhere('encrypted'),
     'on this device (stored encrypted)'
   );
+  assert.match(rememberWhere('passkey'), /passkey/);
+  assert.match(rememberWhere('keychain'), /keychain/);
   assert.strictEqual(rememberWhere(null), '');
 });

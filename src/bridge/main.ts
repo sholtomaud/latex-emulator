@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import path from 'node:path';
+import { keychain as systemKeychain } from './keychain.ts';
 import { createBridge } from './server.ts';
 import type { BridgeDeps, BridgeState } from './server.ts';
 
@@ -50,6 +51,7 @@ export interface StartOptions {
   say: BridgeDeps['say'];
   origins?: readonly string[];
   waits?: BridgeDeps['waits'];
+  keychain?: BridgeDeps['keychain'];
 }
 
 /** Listen on 127.0.0.1, and show a pairing code. */
@@ -59,6 +61,7 @@ export async function start({
   say,
   origins = ORIGINS,
   waits,
+  keychain = systemKeychain(),
 }: StartOptions): Promise<{ port: number; close(): Promise<void> }> {
   const bridge = createBridge({
     state: readState(file),
@@ -67,6 +70,7 @@ export async function start({
     origins,
     say,
     waits,
+    keychain,
   });
   const server = http.createServer(async (req, res) => {
     const gone = new AbortController();
