@@ -5,7 +5,12 @@
  * document, ADR 0023 §3). The fixed instructions come first and never
  * change, so prompt caches (llama.cpp's, Anthropic's) can reuse them.
  */
-import { PROVIDER_IDS, PROVIDERS, baseUrlProblem } from './providers.ts';
+import {
+  PROVIDER_IDS,
+  PROVIDERS,
+  azureBaseUrl,
+  baseUrlProblem,
+} from './providers.ts';
 import type { AssistantLimits, ProviderId } from './providers.ts';
 
 export const SYSTEM_PROMPT = `You are a writing assistant inside a LaTeX editor. The author writes standard LaTeX that must compile with pdflatex and the CTAN packages it loads.
@@ -62,6 +67,8 @@ export interface AssistantSettings {
   /** The chosen model, per provider ('' or missing: the default). */
   models: Partial<Record<ProviderId, string>>;
   localBaseUrl: string;
+  /** The Azure OpenAI resource's address; '' until the user gives it. */
+  azureBaseUrl: string;
   /** Documents the assistant may read (ids). */
   readDocuments: string[];
   /** Providers whose models get no tools (a local model without them). */
@@ -106,6 +113,8 @@ export function parseAssistantSettings(
   const allowed = limits?.providers ?? PROVIDER_IDS;
   const servers = limits?.localServers ?? [];
   const url = typeof o.localBaseUrl === 'string' ? o.localBaseUrl : '';
+  const resources = limits?.azureResources ?? [];
+  const azure = typeof o.azureBaseUrl === 'string' ? o.azureBaseUrl : '';
   return {
     provider: allowed.find((id) => id === o.provider) ?? allowed[0] ?? 'local',
     models: modelsIn(o.models),
@@ -113,6 +122,10 @@ export function parseAssistantSettings(
       url && !baseUrlProblem('local', url, servers)
         ? url
         : (servers[0] ?? PROVIDERS.local.baseUrl),
+    azureBaseUrl:
+      azure && !baseUrlProblem('azure', azure, resources)
+        ? azure
+        : azureBaseUrl(resources[0] ?? ''),
     readDocuments: strings(o.readDocuments),
     reviewDocuments: strings(o.reviewDocuments),
     suggestDocuments: strings(o.suggestDocuments),

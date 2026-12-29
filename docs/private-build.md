@@ -33,8 +33,9 @@ server doesn't use `404.html`.
 | `site` | The address it is served from, ending in `/`. Needed if that isn't the root of a site, or if you allow `zotero-app` or `agents`: the plugin and the bridge answer only this site. |
 | `storage` | `browser` (the default) keeps documents in the user's browser. `memory` writes nothing to disk: closing the tab loses what wasn't backed up. |
 | `services` | What may be looked up or connected to: see below. |
-| `assistant.providers` | `anthropic`, `openrouter`, `gemini`, `local`. None: the assistant is off. |
+| `assistant.providers` | `anthropic`, `openrouter`, `gemini`, `azure`, `local`. None: the assistant is off. |
 | `assistant.localServers` | Addresses of your own model servers, for `local`. They must speak the OpenAI-compatible API and allow this site (CORS). None: any port on the user's own computer. |
+| `assistant.azureResources` | Your Azure OpenAI endpoints, for `azure`, over `https`. The first is filled in for users; each still needs a key. It can be a gateway of your own that takes the key in an `api-key` header. None: any resource on Azure. |
 | `library.resolver`, `library.proxy` | Your OpenURL link resolver and EZproxy address, used where a user hasn't set their own. |
 | `styles`, `defaultStyle` | Style profiles, as the app exports them, and the one documents start with. |
 | `licence` | `holder`, `reference` and `expires`, shown in the status bar. |

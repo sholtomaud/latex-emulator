@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   PROVIDER_IDS,
   PROVIDERS,
+  azureBaseUrl,
   baseUrlProblem,
   buildChatRequest,
   buildModelsRequest,
@@ -30,11 +31,12 @@ const history = [
 ];
 
 describe('providers (ADR 0023)', () => {
-  test('Claude, OpenRouter, Gemini and a local server, Claude first', () => {
+  test('Claude, OpenRouter, Gemini, Azure and a local server, Claude first', () => {
     assert.deepEqual(PROVIDER_IDS, [
       'anthropic',
       'openrouter',
       'gemini',
+      'azure',
       'local',
     ]);
     assert.equal(PROVIDERS.anthropic.defaultModel, 'claude-opus-5-5');
@@ -288,5 +290,77 @@ describe('providers (ADR 0023)', () => {
       'HTTP 500: the server failed.'
     );
     assert.equal(errorMessage(404, '{}'), 'HTTP 404.');
+  });
+});
+
+describe('Azure OpenAI (ADR 0067)', () => {
+  test('any address the portal shows becomes the v1 API', () => {
+    for (const [given, used] of [
+      ['https://uni.openai.azure.com/', 'https://uni.openai.azure.com'],
+      [
+        'https://uni.openai.azure.com/openai/v1/',
+        'https://uni.openai.azure.com',
+      ],
+      [
+        ' https://uni.openai.azure.com/openai/deployments/gpt/chat/completions?api-version=2024-10-21 ',
+        'https://uni.openai.azure.com',
+      ],
+      [
+        'https://uni.services.ai.azure.com/api/projects/p',
+        'https://uni.services.ai.azure.com',
+      ],
+    ])
+      assert.equal(azureBaseUrl(given), `${used}/openai/v1`);
+    // A gateway's address, or nonsense, isn't changed.
+    assert.equal(
+      azureBaseUrl('https://gateway.example.org/ai/v1/'),
+      'https://gateway.example.org/ai/v1'
+    );
+    assert.equal(azureBaseUrl('nonsense'), 'nonsense');
+  });
+
+  test('only Azure’s own hosts over https, or the ones a policy names', () => {
+    const ok = 'https://uni.openai.azure.com/openai/v1';
+    assert.equal(baseUrlProblem('azure', ok), null);
+    for (const bad of [
+      '',
+      'http://uni.openai.azure.com/openai/v1',
+      'https://openai.azure.com/openai/v1',
+      'https://uni.openai.azure.com.evil.example/openai/v1',
+      'https://uni.openai.azure.com:8443/openai/v1',
+      'https://evil.example/openai.azure.com',
+    ])
+      assert.match(baseUrlProblem('azure', bad)!, /endpoint/, bad);
+    const allowed = ['https://gateway.example.org/ai/v1'];
+    assert.equal(baseUrlProblem('azure', allowed[0], allowed), null);
+    assert.match(baseUrlProblem('azure', ok, allowed)!, /organisation allows/);
+    assert.match(baseUrlProblem('azure', '', allowed)!, /organisation allows/);
+  });
+
+  test('the key goes in api-key, and a quick reply uses the newer cap', () => {
+    const request = (quick: boolean) =>
+      buildChatRequest(
+        {
+          provider: 'azure',
+          baseUrl: 'https://uni.openai.azure.com/openai/v1',
+          model: 'our-gpt',
+          apiKey: 'k',
+        },
+        'system',
+        [{ role: 'user', content: 'Hi' }],
+        [],
+        { quick }
+      );
+    const { headers, body } = request(true);
+    assert.equal(headers['api-key'], 'k');
+    assert.equal(headers.authorization, undefined);
+    const sent = JSON.parse(body!);
+    assert.equal(sent.model, 'our-gpt');
+    assert.equal(sent.max_completion_tokens, 4000);
+    assert.equal(sent.max_tokens, undefined);
+    assert.equal(
+      JSON.parse(request(false).body!).max_completion_tokens,
+      undefined
+    );
   });
 });

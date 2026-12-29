@@ -449,3 +449,47 @@ test('a suggested block is inserted at the cursor, or replaces the selection, in
   await page.keyboard.press('ControlOrMeta+z');
   await expect.poll(() => editorValue(page)).toBe(SOURCE);
 });
+
+test('Azure OpenAI: the institution’s resource and deployment, asked with its key', async ({
+  page,
+}) => {
+  const seen = await mock(page, 'https://uni.openai.azure.com/**', (route) =>
+    route.request().method() === 'OPTIONS'
+      ? route.fulfill({
+          status: 204,
+          headers: {
+            'access-control-allow-origin': '*',
+            'access-control-allow-headers': '*',
+          },
+        })
+      : sse(route, openaiStream('Hello from your university.'))
+  );
+  await start(page);
+  await openView(page, 'Assistant setup');
+  const azure = provider(page, 'Azure OpenAI');
+  await azure.getByRole('radio', { name: 'Use Azure OpenAI' }).check();
+  await expect(
+    azure.getByRole('button', { name: 'Load Azure OpenAI models' })
+  ).toBeHidden();
+  const address = azure.getByLabel('Azure OpenAI server address');
+  await address.fill('https://uni.example.org');
+  await address.blur();
+  await expect(azure.getByRole('status')).toContainText('resource’s endpoint');
+  await address.fill('https://uni.openai.azure.com/');
+  await address.blur();
+  await expect(address).toHaveValue('https://uni.openai.azure.com/openai/v1');
+  await azure.getByLabel('Azure OpenAI API key').fill('a-key');
+  await azure.getByLabel('Azure OpenAI model', { exact: true }).fill('our-gpt');
+  await azure
+    .getByRole('button', { name: 'Test Azure OpenAI connection' })
+    .click();
+  await expect(azure.getByRole('status')).toContainText(
+    'Hello from your university.'
+  );
+  const req = seen.find((r) => r.method() === 'POST')!;
+  expect(req.url()).toBe(
+    'https://uni.openai.azure.com/openai/v1/chat/completions'
+  );
+  expect(req.headers()['api-key']).toBe('a-key');
+  expect(req.postDataJSON().model).toBe('our-gpt');
+});

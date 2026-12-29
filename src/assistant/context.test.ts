@@ -37,10 +37,16 @@ describe('assistant context', () => {
     const read = parseAssistantSettings(saved, {
       providers: ['gemini', 'local'],
       localServers: ['https://llm.example.org/v1'],
+      azureResources: ['https://uni.openai.azure.com'],
     });
+    assert.equal(
+      read.azureBaseUrl,
+      'https://uni.openai.azure.com/openai/v1',
+      'given, so the user need not type it'
+    );
     assert.equal(read.provider, 'gemini');
     assert.equal(read.localBaseUrl, 'https://llm.example.org/v1');
-    const none = { providers: [], localServers: [] };
+    const none = { providers: [], localServers: [], azureResources: [] };
     assert.equal(parseAssistantSettings(saved, none).provider, 'local');
     assert.equal(
       parseAssistantSettings(saved, none).localBaseUrl,
@@ -53,6 +59,7 @@ describe('assistant context', () => {
       provider: 'anthropic',
       models: {},
       localBaseUrl: 'http://localhost:8080/v1',
+      azureBaseUrl: '',
       readDocuments: [],
       toolsOff: [],
       reviewDocuments: [],
@@ -76,6 +83,7 @@ describe('assistant context', () => {
         provider: 'local',
         models: { local: 'qwen' },
         localBaseUrl: 'http://127.0.0.1:9000/v1',
+        azureBaseUrl: '',
         readDocuments: ['d1'],
         toolsOff: ['local'],
         reviewDocuments: ['d1'],
@@ -86,12 +94,13 @@ describe('assistant context', () => {
     // An unknown provider or a non-local server URL falls back.
     assert.deepEqual(
       parseAssistantSettings(
-        '{"provider":"evil","localBaseUrl":"https://evil.example/v1","models":[]}'
+        '{"provider":"evil","localBaseUrl":"https://evil.example/v1","azureBaseUrl":"https://evil.example","models":[]}'
       ),
       {
         provider: 'anthropic',
         models: {},
         localBaseUrl: 'http://localhost:8080/v1',
+        azureBaseUrl: '',
         readDocuments: [],
         toolsOff: [],
         reviewDocuments: [],

@@ -10,9 +10,14 @@ files work: [backlog.md](../backlog.md).
   and the encrypted backup.
 - **Locked keys** (#105, ADR 0066) are done: with a passkey, or by the
   system's keychain through the bridge.
+- **Azure OpenAI with a key** (part of #67, ADR 0067) is done.
 
 ## Next
 
+- Try Azure OpenAI with a real resource: does it answer requests from a web
+  page (CORS)?
+- Signing in with Microsoft (#67): waits for the maintainer to register the
+  app with Entra ID. The provider then sends the token in place of the key.
 - Try the keychain on macOS and Windows, and passkeys on real devices: CI has
   neither. The commands are in `src/bridge/keychain.ts`.
 
@@ -26,6 +31,10 @@ files work: [backlog.md](../backlog.md).
   can't offer one on the network yet.
 - Enforcing a licence: #70.
 
+- Extensions (#71): a policy can't allow or forbid them yet. When both are
+  merged, `extensionsAllowed()` in `src/extensions/extensions-service.ts`
+  should ask the policy (off unless it says `extensions: true`).
+
 ## For AGENTS.md
 
 - §5, after `storage/`: "`policy/`: an organisation's policy for its own copy,
@@ -38,5 +47,6 @@ files work: [backlog.md](../backlog.md).
   away: every store must keep to memory when it can't be opened."
 - §9, Secrets: add "or, if the user chooses, encrypted with a key held by a
   passkey or the system's keychain (ADR 0066)".
+- §14, step 14, the providers: add Azure OpenAI with a key (ADR 0067).
 - docs/backlog.md's table: "Private copies and secrets | private.md | G |
   0065–0067".
