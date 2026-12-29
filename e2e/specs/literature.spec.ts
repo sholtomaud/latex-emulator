@@ -102,7 +102,9 @@ test('a question finds papers without a model, and Add puts one in the library',
   const { asked, model } = await mock(page);
   await open(page);
   const panel = finder(page);
-  await expect(panel.getByRole('checkbox')).toBeDisabled();
+  await expect(
+    panel.getByRole('checkbox', { name: 'screened' })
+  ).toBeDisabled();
   expect(asked).toEqual([]);
   await panel.getByLabel('Research question').fill(QUESTION);
   await panel.getByRole('button', { name: 'Find papers' }).click();
@@ -134,6 +136,70 @@ test('a question finds papers without a model, and Add puts one in the library',
   await expect(first.getByRole('button', { name: /^Add/ })).toHaveCount(0);
 });
 
+test('with Zotero connected, Add puts the paper there too; a refusal can be tried again', async ({
+  page,
+}) => {
+  await mock(page);
+  const sent: { csl: unknown }[] = [];
+  let refuse = true;
+  await page.route('http://127.0.0.1:23119/latex-emulator/mcp', (route) => {
+    const { id, method, params } = route.request().postDataJSON();
+    if (method === 'items/add') sent.push(params);
+    const result =
+      method === 'pair/request'
+        ? { token: 'T'.repeat(43) }
+        : method === 'initialize'
+          ? { serverInfo: { version: '0.5.0' }, _meta: {} }
+          : method === 'items/add'
+            ? refuse
+              ? {
+                  isError: true,
+                  content: [{ type: 'text', text: 'Zotero is busy.' }],
+                }
+              : { structuredContent: { key: 'LIGHT234', existed: false } }
+            : { structuredContent: { suggestions: [] } };
+    return route.fulfill({
+      headers: cors,
+      json: { jsonrpc: '2.0', id, result },
+    });
+  });
+  await open(page);
+  const panel = finder(page);
+  const both = panel.getByLabel(/Add papers to Zotero as well/);
+  await expect(both).not.toBeChecked();
+  await page.getByText('Zotero plugin', { exact: true }).click();
+  await page
+    .getByRole('region', { name: 'Zotero plugin' })
+    .getByRole('button', { name: 'Connect' })
+    .click();
+  await expect(both).toBeChecked();
+
+  await panel.getByLabel('Research question').fill(QUESTION);
+  await panel.getByRole('button', { name: 'Find papers' }).click();
+  const first = panel.getByRole('listitem').first();
+  await first.getByRole('button', { name: /to references\.bib/ }).click();
+  await expect(panel.getByRole('status')).toHaveText(
+    'Not added to Zotero: Zotero is busy.'
+  );
+  await expect(first).toContainText('In your library');
+  refuse = false;
+  await first
+    .getByRole('button', { name: 'Add “Light and growth” to Zotero' })
+    .click();
+  await expect(panel.getByRole('status')).toHaveText(
+    'Added “Light and growth” to Zotero.'
+  );
+  await expect(first.getByRole('button', { name: /^Add/ })).toHaveCount(0);
+  expect(sent).toHaveLength(2);
+  expect(sent[1].csl).toMatchObject({
+    type: 'article-journal',
+    title: 'Light and growth',
+    DOI: '10.1000/light',
+    author: [{ family: 'Light', given: 'Ann' }],
+    abstract: 'Plants need light.',
+  });
+});
+
 test('with a model: it words the search, screens, and gives its reasons', async ({
   page,
 }) => {
@@ -147,7 +213,9 @@ test('with a model: it words the search, screens, and gives its reasons', async 
   await openView(page, 'References');
   const panel = finder(page);
   await panel.getByText('Find papers', { exact: true }).first().click();
-  await expect(panel.getByRole('checkbox')).toBeChecked();
+  await expect(
+    panel.getByRole('checkbox', { name: /screen the results/ })
+  ).toBeChecked();
   await panel.getByLabel('Research question').fill(QUESTION);
   await panel.getByLabel('Research question').press('Enter');
   await expect(panel.getByRole('status')).toContainText(

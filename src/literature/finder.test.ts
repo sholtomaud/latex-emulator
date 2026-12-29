@@ -34,6 +34,10 @@ const make = (over: Partial<FinderDeps> = {}) => {
       added.push(p.doi);
       return '';
     },
+    addToZotero: async (p) => {
+      added.push(`Zotero ${p.doi}`);
+      return { ok: true, existed: p.doi === '10.1000/b' };
+    },
     ...over,
   });
   return { finder, asked, added };
@@ -137,15 +141,57 @@ describe('PaperFinder', () => {
     });
     await finder.search('light', false);
     const p = finder.store.getState().results[0].paper;
-    const adding = finder.add(p);
+    const adding = finder.add(p, false);
     assert.equal(finder.store.getState().adding, p);
-    await finder.add(p);
+    await finder.add(p, false);
     await adding;
     assert.equal(calls, 1);
     assert.equal(finder.store.getState().adding, null);
     assert.equal(finder.store.getState().status, problem);
     problem = '';
-    await finder.add(p);
+    await finder.add(p, false);
     assert.equal(calls, 2);
+  });
+  test('Add puts a paper in Zotero too when asked, and says so', async () => {
+    const { finder, added } = make();
+    await finder.search('light', false);
+    const [a, b] = ['10.1000/a', '10.1000/b'].map(
+      (doi) =>
+        finder.store.getState().results.find((r) => r.paper.doi === doi)!.paper
+    );
+    await finder.add(a, false);
+    assert.deepEqual(added, ['10.1000/a']);
+    assert.deepEqual(finder.store.getState().inZotero, []);
+    await finder.add(b, true);
+    assert.deepEqual(added.slice(1), ['10.1000/b', 'Zotero 10.1000/b']);
+    assert.equal(
+      finder.store.getState().status,
+      '“Rocks and light” was already in Zotero.'
+    );
+    await finder.addToZotero(a);
+    const s = finder.store.getState();
+    assert.equal(added.at(-1), 'Zotero 10.1000/a');
+    assert.equal(s.status, 'Added “Light and growth” to Zotero.');
+    assert.deepEqual(s.inZotero, [b, a]);
+    assert.equal(s.adding, null);
+  });
+  test('Zotero’s refusal is told; a paper the library refused isn’t sent to it', async () => {
+    const refused = make({
+      addToZotero: async () => ({ ok: false, message: 'Not connected.' }),
+    }).finder;
+    await refused.search('light', false);
+    const { paper } = refused.store.getState().results[0];
+    await refused.add(paper, true);
+    assert.equal(
+      refused.store.getState().status,
+      'Not added to Zotero: Not connected.'
+    );
+    assert.deepEqual(refused.store.getState().inZotero, []);
+
+    const { finder, added } = make({ add: async () => 'No record.' });
+    await finder.search('light', false);
+    await finder.add(finder.store.getState().results[0].paper, true);
+    assert.equal(finder.store.getState().status, 'No record.');
+    assert.deepEqual(added, []);
   });
 });

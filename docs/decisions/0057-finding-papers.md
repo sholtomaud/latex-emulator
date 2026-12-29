@@ -37,6 +37,11 @@ backend, so whatever is searched must answer a web page directly.
   complete than an index's. Only a paper without a DOI is made from the
   index's record, and the app says to check it. It goes to the document's
   first `.bib` file in the library.
+- **Zotero too** (`items/add`, ADR 0024 §8), while "Add papers to Zotero" is
+  ticked: it is once the plugin is connected, until the author says
+  otherwise. Zotero gets the library entry's details and the index's
+  abstract, and an item with the same DOI isn't added twice. If Zotero
+  refuses, the paper stays in the library and can be sent again.
 - **CSP:** `connect-src` gains `https://api.openalex.org` and
   `https://api.semanticscholar.org`.
 - A retracted work (OpenAlex's flag) is marked and put last.

@@ -8,9 +8,9 @@ Open work on the .bib library, lookups, Zotero search. How these files work: [ba
   OpenAlex, Crossref and Semantic Scholar searched, ranked by its words or
   screened by the chosen model, and Add to the `.bib` library. The
   index on this device ("Ask your papers"), by words, and by meaning with a
-  local embedding server. Next: Add to Zotero as well, through the plugin's
-  `addItem` (#106); offer `recall_papers` to the assistant and the reviewer
-  once the command layer (#92) has landed.
+  local embedding server. Add goes to Zotero as well, through the plugin's
+  `addItem`. Next: offer `recall_papers` to the assistant and the reviewer
+  on the command layer (#92).
 
 - **Related-work radar** (#76, ADR 0058): done.
 
