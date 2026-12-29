@@ -20,6 +20,7 @@ import { writer } from '../../assistant/assistant-controller.ts';
 import type { AssistantState } from '../../assistant/assistant-controller.ts';
 import type { AiSource } from '../../ai-use/provenance.ts';
 import { PROVIDER_IDS, PROVIDERS } from '../../assistant/providers.ts';
+import { policy } from '../../policy/policy-service.ts';
 import type { ProviderId } from '../../assistant/providers.ts';
 import { splitFences } from '../../assistant/fences.ts';
 import { callLine, resultLine } from '../../assistant/tool-lines.ts';
@@ -236,7 +237,7 @@ export class AssistantPanelComponent extends BaseComponent {
     uiStore.addEventListener('change', ((e: CustomEvent<UiState>) =>
       showPane(e.detail)) as EventListener);
 
-    for (const id of PROVIDER_IDS) {
+    for (const id of policy?.assistant.providers ?? PROVIDER_IDS) {
       const option = document.createElement('option');
       option.value = id;
       option.textContent = PROVIDERS[id].name;

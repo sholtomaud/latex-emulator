@@ -5,6 +5,7 @@ import { zoteroPluginActions } from '../../references/zotero-plugin-service.ts';
 import { pluginStatusText } from '../../references/zotero-plugin.ts';
 import { rememberWhere } from '../../storage/vault.ts';
 import type { Suggestion } from '../../../zotero-plugin/src/protocol.ts';
+import { policy } from '../../policy/policy-service.ts';
 import template from './zotero-plugin-panel.html?raw';
 import style from './zotero-plugin-panel.css?raw';
 
@@ -37,6 +38,10 @@ export class ZoteroPluginPanelComponent extends BaseComponent {
     );
 
     const details = this.closest('details');
+    if (policy && !policy.services.includes('zotero-app')) {
+      (details ?? this).hidden = true;
+      return;
+    }
     const check = () => {
       if (!details || details.open) void zoteroPluginActions.check();
     };

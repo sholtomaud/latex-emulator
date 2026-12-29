@@ -6,7 +6,7 @@
  * change, so prompt caches (llama.cpp's, Anthropic's) can reuse them.
  */
 import { PROVIDER_IDS, PROVIDERS, baseUrlProblem } from './providers.ts';
-import type { ProviderId } from './providers.ts';
+import type { AssistantLimits, ProviderId } from './providers.ts';
 
 export const SYSTEM_PROMPT = `You are a writing assistant inside a LaTeX editor. The author writes standard LaTeX that must compile with pdflatex and the CTAN packages it loads.
 
@@ -89,7 +89,10 @@ function modelsIn(v: unknown): Partial<Record<ProviderId, string>> {
 }
 
 /** The remembered `assistant-settings` preference, with safe defaults. */
-export function parseAssistantSettings(text: string | null): AssistantSettings {
+export function parseAssistantSettings(
+  text: string | null,
+  limits: AssistantLimits | null = null
+): AssistantSettings {
   let json: unknown = null;
   try {
     json = JSON.parse(text ?? 'null');
@@ -100,12 +103,16 @@ export function parseAssistantSettings(text: string | null): AssistantSettings {
     string,
     unknown
   >;
+  const allowed = limits?.providers ?? PROVIDER_IDS;
+  const servers = limits?.localServers ?? [];
   const url = typeof o.localBaseUrl === 'string' ? o.localBaseUrl : '';
   return {
-    provider: PROVIDER_IDS.find((id) => id === o.provider) ?? 'anthropic',
+    provider: allowed.find((id) => id === o.provider) ?? allowed[0] ?? 'local',
     models: modelsIn(o.models),
     localBaseUrl:
-      url && !baseUrlProblem('local', url) ? url : PROVIDERS.local.baseUrl,
+      url && !baseUrlProblem('local', url, servers)
+        ? url
+        : (servers[0] ?? PROVIDERS.local.baseUrl),
     readDocuments: strings(o.readDocuments),
     reviewDocuments: strings(o.reviewDocuments),
     suggestDocuments: strings(o.suggestDocuments),

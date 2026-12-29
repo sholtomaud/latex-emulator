@@ -7,6 +7,7 @@
 import { AssistantController, MemoryChats } from './assistant-controller.ts';
 import type { ChatStore } from './assistant-controller.ts';
 import { KeyStore } from './key-store.ts';
+import { policy } from '../policy/policy-service.ts';
 import { AssistantTools } from './assistant-tools.ts';
 import type { AssistantToolDeps } from './assistant-tools.ts';
 import { agents } from '../commands/agents-service.ts';
@@ -25,7 +26,9 @@ import { citeChecker } from '../workspace/workspace-service.ts';
 import { requestEdit } from '../store/editor-bridge.ts';
 import type { WorkspaceStoreState } from '../store/workspace-store.ts';
 
-export const assistantKeys = new KeyStore(vaultSection(appVault, PROVIDER_IDS));
+export const assistantKeys = new KeyStore(
+  appVault.canRemember ? vaultSection(appVault, PROVIDER_IDS) : null
+);
 
 /** Opened lazily; memory when IndexedDB isn't there. */
 const chats: ChatStore = (() => {
@@ -92,6 +95,7 @@ const tools = new AssistantTools({
 });
 
 export const assistant: AssistantController = new AssistantController({
+  limits: policy?.assistant,
   fetch: (url, init) => fetch(url, init),
   chats,
   keys: assistantKeys,

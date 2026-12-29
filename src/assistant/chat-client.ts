@@ -11,6 +11,7 @@ import {
   streamEvent,
 } from './providers.ts';
 import { ReplyAssembler } from './reply.ts';
+import { NotAllowed } from '../policy/guard.ts';
 import type { Reply } from './reply.ts';
 import type { HttpRequest, ProviderId } from './providers.ts';
 
@@ -33,7 +34,7 @@ async function send(req: HttpRequest, { fetch, signal }: ClientOptions) {
       signal,
     });
   } catch (e) {
-    if (signal?.aborted) throw e;
+    if (signal?.aborted || e instanceof NotAllowed) throw e;
     const origin = new URL(req.url).origin;
     throw new Error(
       `Couldn’t reach ${origin}. Is the server running, and does it allow requests from this page (CORS)?`,

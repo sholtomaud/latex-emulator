@@ -8,6 +8,7 @@ import { workspaceStore } from '../store/workspace-store.ts';
 import type { WorkspaceStoreState } from '../store/workspace-store.ts';
 import { MemoryStyles, Styles } from './styles.ts';
 import type { StyleRepository } from './styles.ts';
+import { policy } from '../policy/policy-service.ts';
 
 let ready: Promise<StyleRepository> | null = null;
 const db = () =>
@@ -15,11 +16,24 @@ const db = () =>
     .then((m): Promise<StyleRepository> => m.IndexedDbStyles.open())
     .catch(() => new MemoryStyles()));
 
+/** The organisation's styles (ADR 0065) come before any of the same name. */
+const withProvided = (own: unknown[]): unknown[] => {
+  const names = policy?.styles.map((s) => s.name) ?? [];
+  return [
+    ...(policy?.styles ?? []),
+    ...own.filter((s) => !names.includes((s as { name: string }).name)),
+  ];
+};
+
 export const styles = new Styles({
-  profiles: async () => (await db()).profiles(),
+  profiles: async () => withProvided(await (await db()).profiles()),
   putProfile: async (p) => (await db()).putProfile(p),
   deleteProfile: async (name) => (await db()).deleteProfile(name),
-  document: async (id) => (await db()).document(id),
+  document: async (id) =>
+    (await (await db()).document(id)) ??
+    (policy?.defaultStyle
+      ? { profile: policy.defaultStyle, switches: {} }
+      : undefined),
   putDocument: async (id, s) => (await db()).putDocument(id, s),
   deleteDocument: async (id) => (await db()).deleteDocument(id),
 });

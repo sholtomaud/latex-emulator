@@ -8,6 +8,9 @@ import { rememberWhere } from '../../storage/vault.ts';
 import type { ProviderId } from '../../assistant/providers.ts';
 // Also starts the service: agents are heard whether or not this is open.
 import '../agent-access/agent-access.ts';
+import { agentsAllowed } from '../../commands/agents-service.ts';
+import { policy, ramOnly } from '../../policy/policy-service.ts';
+import { ASSISTANT_OFF } from '../../assistant/assistant-controller.ts';
 import template from './assistant-setup.html?raw';
 import style from './assistant-setup.css?raw';
 
@@ -38,7 +41,9 @@ export class AssistantSetupComponent extends BaseComponent {
         ? 'Keys are kept for this session. Tick “Remember” to save them with this browser’s passwords; the browser may ask first.'
         : how === 'encrypted'
           ? 'Keys are kept for this session. Tick “Remember” to keep them on this device, encrypted: this browser has no password manager the app can use.'
-          : 'This browser can’t store keys safely, so they are kept for this session only and asked for again after a reload.';
+          : ramOnly
+            ? 'Keys are kept in this tab’s memory only.'
+            : 'This browser can’t store keys safely, so they are kept for this session only and asked for again after a reload.';
     unlock.hidden = how !== 'password-manager';
     if (how === 'encrypted') void assistantKeys.unlock();
     unlock.addEventListener('click', async () => {
@@ -50,8 +55,14 @@ export class AssistantSetupComponent extends BaseComponent {
       if (!found) keysNote.textContent = 'No saved keys were found.';
     });
 
+    this.querySelector<HTMLElement>('agent-access')!.hidden = !agentsAllowed;
+    const limits = policy?.assistant;
+    if (limits && !limits.providers.length) {
+      this.querySelector('.setup-intro')!.textContent = ASSISTANT_OFF;
+      keysNote.hidden = unlock.hidden = true;
+    }
     const rows = new Map<ProviderId, () => void>();
-    for (const id of PROVIDER_IDS) {
+    for (const id of limits?.providers ?? PROVIDER_IDS) {
       const info = PROVIDERS[id];
       const row = tpl.content.firstElementChild!.cloneNode(true) as HTMLElement;
       row.dataset.provider = id;
@@ -66,7 +77,10 @@ export class AssistantSetupComponent extends BaseComponent {
       const models = q<HTMLDataListElement>('.provider-models');
       const status = q<HTMLElement>('.provider-status');
       q('.provider-name').textContent = info.name;
-      q('.provider-help').textContent = info.keyHelp;
+      q('.provider-help').textContent =
+        id === 'local' && limits?.localServers.length
+          ? `Provided by ${policy!.organisation}: ${limits.localServers.join(', ')}`
+          : info.keyHelp;
       q('.key-label').textContent = info.needsKey
         ? 'API key'
         : 'API key (optional)';

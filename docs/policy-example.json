@@ -1,0 +1,22 @@
+{
+  "organisation": "Example Institute",
+  "contact": "research-it@example.org",
+  "site": "https://latex.example.org/",
+  "storage": "browser",
+  "services": ["zotero-app"],
+  "assistant": {
+    "providers": ["local"],
+    "localServers": ["https://llm.example.org/v1"]
+  },
+  "library": {
+    "resolver": "https://resolver.example.org/openurl",
+    "proxy": "https://proxy.example.org/login?url="
+  },
+  "styles": [{ "name": "Example thesis", "sentenceWords": 35 }],
+  "defaultStyle": "Example thesis",
+  "licence": {
+    "holder": "Example Institute",
+    "reference": "EX-2027-001",
+    "expires": "31 December 2027"
+  }
+}

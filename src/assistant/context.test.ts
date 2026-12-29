@@ -29,6 +29,25 @@ describe('assistant context', () => {
     );
   });
 
+  test('a policy decides which provider and server are used (ADR 0065)', () => {
+    const saved = JSON.stringify({
+      provider: 'openrouter',
+      localBaseUrl: 'http://localhost:9000/v1',
+    });
+    const read = parseAssistantSettings(saved, {
+      providers: ['gemini', 'local'],
+      localServers: ['https://llm.example.org/v1'],
+    });
+    assert.equal(read.provider, 'gemini');
+    assert.equal(read.localBaseUrl, 'https://llm.example.org/v1');
+    const none = { providers: [], localServers: [] };
+    assert.equal(parseAssistantSettings(saved, none).provider, 'local');
+    assert.equal(
+      parseAssistantSettings(saved, none).localBaseUrl,
+      'http://localhost:9000/v1'
+    );
+  });
+
   test('settings are read back with safe defaults', () => {
     assert.deepEqual(parseAssistantSettings(null), {
       provider: 'anthropic',

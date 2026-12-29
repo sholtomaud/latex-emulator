@@ -1,10 +1,14 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { AssistantController, MemoryChats } from './assistant-controller.ts';
+import {
+  ASSISTANT_OFF,
+  AssistantController,
+  MemoryChats,
+} from './assistant-controller.ts';
 import { KeyStore } from './key-store.ts';
 import { SYSTEM_PROMPT } from './context.ts';
 import type { ProposedEdit } from './edits.ts';
-import type { ChatMessage } from './providers.ts';
+import type { ChatMessage, ProviderId } from './providers.ts';
 
 interface Sent {
   url: string;
@@ -519,5 +523,43 @@ describe('who wrote what (ADR 0040)', () => {
       { text: 'b', by: { provider: 'gemini', model: 'g' } },
       { text: '', by: { provider: 'gemini', model: 'g' } },
     ]);
+  });
+});
+
+describe('an organisation’s policy (ADR 0065)', () => {
+  const limited = (providers: ProviderId[]) => {
+    const s = server();
+    const c = new AssistantController({
+      fetch: s.fetch,
+      chats: new MemoryChats(),
+      keys: new KeyStore(null),
+      readPref: () => null,
+      writePref: () => {},
+      limits: { providers, localServers: [] },
+    });
+    return { c, sent: s.sent };
+  };
+
+  test('a provider it doesn’t allow isn’t asked', async () => {
+    const { c, sent } = limited(['local']);
+    assert.equal(c.store.getState().settings.provider, 'local');
+    assert.equal(c.providerProblem('local'), null);
+    c.setProvider('anthropic');
+    await c.openDocument('d1', 'Thesis');
+    await c.send('Hello', '');
+    assert.match(c.store.getState().error, /doesn’t allow Claude/);
+    assert.match(await c.testConnection('anthropic'), /doesn’t allow/);
+    assert.deepEqual(sent, []);
+  });
+
+  test('with none allowed the assistant is off', async () => {
+    const { c, sent } = limited([]);
+    await c.openDocument('d1', 'Thesis');
+    c.allowReading(true);
+    await c.send('Hello', '');
+    assert.equal(c.store.getState().error, ASSISTANT_OFF);
+    assert.equal(c.suggestProblem(), ASSISTANT_OFF);
+    assert.equal(c.reviewProblem(), ASSISTANT_OFF);
+    assert.deepEqual(sent, []);
   });
 });

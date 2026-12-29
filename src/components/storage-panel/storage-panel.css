@@ -120,6 +120,41 @@
   cursor: pointer;
 }
 
+:host .sealed-note,
+:host .sealed-status {
+  margin: 0;
+  padding: 0 0.75rem 0.5rem;
+  font-size: 0.8rem;
+  color: var(--boba-text-muted);
+}
+
+:host .sealed-status:empty,
+:host .ram-only[hidden] {
+  display: none;
+}
+
+:host .sealed-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  padding: 0 0.75rem 0.5rem;
+  font-size: 0.8rem;
+}
+
+:host .sealed-field input {
+  font: inherit;
+  padding: 0.25rem 0.375rem;
+  border: 1px solid var(--boba-border);
+  border-radius: 0.25rem;
+  background: var(--boba-bg);
+  color: var(--boba-text);
+  min-width: 0;
+}
+
+:host summary.storage-subtitle {
+  cursor: pointer;
+}
+
 :host .link-button:hover {
   color: var(--boba-text);
 }

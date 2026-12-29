@@ -26,11 +26,49 @@
     <input
       class="restore-input"
       type="file"
-      accept=".zip,application/zip"
+      accept=".zip,application/zip,.encrypted"
       hidden
     />
   </div>
   <p class="storage-status" role="status"></p>
+  <details class="sealed">
+    <summary class="storage-subtitle">Encrypted backup</summary>
+    <p class="sealed-note">
+      The same backup, unreadable without its passphrase. Nobody can reset the
+      passphrase: keep it safe. To restore one, type it here first.
+    </p>
+    <label class="sealed-field">
+      Passphrase (12 characters or more)
+      <input
+        type="password"
+        class="sealed-passphrase"
+        autocomplete="off"
+        spellcheck="false"
+      />
+    </label>
+    <label class="sealed-field">
+      Again, to back up
+      <input
+        type="password"
+        class="sealed-again"
+        autocomplete="off"
+        spellcheck="false"
+      />
+    </label>
+    <div class="storage-actions">
+      <button type="button" class="storage-button backup-sealed">
+        Back up encrypted
+      </button>
+    </div>
+    <p class="sealed-status" role="status"></p>
+  </details>
+  <a
+    class="link-button ram-only"
+    target="_blank"
+    rel="noopener"
+    title="A tab that writes nothing to this device. It starts empty, and closing it loses what you haven’t backed up."
+    >Open a RAM-only tab</a
+  >
   <div class="folder" aria-label="This document’s folder" role="group">
     <h3 class="storage-subtitle">This document’s folder</h3>
     <p class="folder-unsupported" hidden></p>

@@ -26,6 +26,9 @@ const meta = JSON.parse(
   site: string;
   zotero: { min: string; max: string };
 };
+// An organisation's own copy (scripts/build-private.ts) is its own site: the
+// one the plugin trusts and updates from.
+meta.site = process.env.LATEX_EMULATOR_SITE || meta.site;
 const xpiUrl = new URL('zotero/latex-emulator-zotero.xpi', meta.site).href;
 const updatesUrl = new URL('zotero/updates.json', meta.site).href;
 

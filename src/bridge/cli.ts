@@ -4,6 +4,9 @@ import path from 'node:path';
 import { start } from './main.ts';
 import { BRIDGE_PORT, BRIDGE_VERSION } from './protocol.ts';
 
+/** An organisation's own copy of the app, set by its build; else ''. */
+declare const __SITE__: string;
+
 const config =
   process.platform === 'win32'
     ? (process.env.APPDATA ?? path.join(os.homedir(), 'AppData', 'Roaming'))
@@ -16,6 +19,7 @@ try {
   await start({
     file: path.join(config, 'latex-emulator', 'bridge.json'),
     port: BRIDGE_PORT,
+    origins: __SITE__ ? [new URL(__SITE__).origin] : undefined,
     say: (text) => console.log(text),
   });
 } catch (e) {

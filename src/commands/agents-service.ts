@@ -10,6 +10,7 @@ import type { AgentStore } from './agents.ts';
 import { appHost } from './commands-service.ts';
 import { WebMcpTools } from './webmcp.ts';
 import type { ModelContext } from './webmcp.ts';
+import { policy } from '../policy/policy-service.ts';
 
 let ready: Promise<AgentStore> | null = null;
 const db = () =>
@@ -46,7 +47,11 @@ workspaceStore.addEventListener('change', ((
   e: CustomEvent<WorkspaceStoreState>
 ) => follow(e.detail)) as EventListener);
 
-const { modelContext } = document as Document & { modelContext?: ModelContext };
+/** A policy lets agents in, or it doesn't (ADR 0065). */
+export const agentsAllowed = !policy || policy.services.includes('agents');
+const modelContext = agentsAllowed
+  ? (document as Document & { modelContext?: ModelContext }).modelContext
+  : undefined;
 /** Whether this browser lets its agents use a page's tools. */
 export const hasWebMcp = modelContext !== undefined;
 if (modelContext) {
