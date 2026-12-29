@@ -366,3 +366,97 @@ Text.
     );
   });
 });
+
+describe('IEEEtran', () => {
+  const read = (name: string) =>
+    readFileSync(`fixtures/ieee-${name}/input.tex`, 'utf8');
+  test('from article: \\thanks says where each author is', () => {
+    const { text } = to(ARTICLE, 'IEEEtran');
+    assert.ok(
+      text.includes(String.raw`\title{Rivers \& Energy\thanks{Funded by X.}}
+\author{Ada Lovelace and Bo Li%
+\thanks{Ada Lovelace is with Dept of Maths, London (e-mail: ada@example.org).}%
+\thanks{Corresponding author: ada@example.org}%
+\thanks{Bo Li is with Dept of Maths, London.}}
+\maketitle
+
+\begin{abstract}
+We study $E$.
+\end{abstract}
+
+\begin{IEEEkeywords}
+rivers, energy.
+\end{IEEEkeywords}`),
+      text
+    );
+    assert.match(text, /^\\documentclass\[journal,a4paper\]\{IEEEtran\}/);
+    assert.match(text, /\\bibliographystyle\{IEEEtran\}/);
+    // And back again.
+    const back = frontMatter(to(text, 'article').text);
+    assert.deepStrictEqual(back.authors, ['Ada Lovelace', 'Bo Li']);
+    assert.deepStrictEqual(back.keywords, ['rivers', 'energy']);
+    assert.match(to(text, 'article').text, /London\\\\ \\texttt\{ada@example/);
+  });
+  test('a journal paper to article: proofs, appendices and the first letter', () => {
+    const { text } = to(read('journal'), 'article');
+    assert.match(
+      text,
+      /\\author\{Ada Lovelace\\thanks\{Manuscript received 1 November 2026\.\}\\\\ Department of Tides, University of the Bay \\and Grace Hopper \\and Mary Somerville\}/
+    );
+    assert.match(text, /\\begin\{proof\}\nEnergy[^]*\\end\{proof\}/);
+    assert.match(text, /\\usepackage\{amsthm\}/);
+    assert.match(text, /\nEstuaries collect/);
+    assert.match(text, /\\appendix\n\\section\{The Meter\}/);
+    assert.doesNotMatch(text, /IEEE|markboth/);
+    assert.doesNotMatch(to(read('journal'), 'llncs').text, /amsthm/);
+  });
+  test('a conference paper’s columns, and marks on names', () => {
+    assert.match(
+      to(read('conference'), 'article').text,
+      /\\author\{Ada Lovelace\\\\ Department of Tides, University of the Bay\\\\ \\texttt\{ada@example\.org\} \\and Grace Hopper/
+    );
+    const marked = String.raw`\documentclass[conference]{IEEEtran}
+\begin{document}
+\title{T}
+\author{\IEEEauthorblockN{A One\IEEEauthorrefmark{1}, B Two\IEEEauthorrefmark{2} and C Three\IEEEauthorrefmark{2}}
+\IEEEauthorblockA{\IEEEauthorrefmark{1}X\\ Email: a@x.org}
+\IEEEauthorblockA{\IEEEauthorrefmark{2}Y\\ \{b@y.org, c@y.org\}}}
+\maketitle
+\begin{IEEEbiography}{A One}was.\end{IEEEbiography}
+\appendix[More]
+Text.
+\end{document}`;
+    const { text, notes } = to(marked, 'article');
+    assert.ok(
+      text.includes(
+        String.raw`\author{A One\\ X\\ \texttt{a@x.org} \and B Two\\ Y\\ \texttt{b@y.org} \and C Three\\ Y\\ \texttt{c@y.org}}`
+      ),
+      text
+    );
+    assert.match(text, /\\appendix\n\\section\{More\}/);
+    assert.ok(notes.some((n) => n.code === 'switch/biography'));
+    assert.match(to(text, 'IEEEtran').text, /A One, B Two, and C Three%/);
+    assert.match(to(text, 'IEEEtran').text, /\\appendices\n/);
+  });
+  test('from llncs and back: ORCID iDs, e-mails and theorems', () => {
+    const llncs = readFileSync('fixtures/llncs-basic/input.tex', 'utf8');
+    const there = to(llncs, 'IEEEtran').text;
+    assert.match(there, /e-mail: [^)]*\\protect\\url\{https:\/\/orcid\.org/);
+    assert.match(
+      to(there, 'llncs').text,
+      /Ada Lovelace(\\inst\{1\})?\\orcidID\{0000-0001-2345-6789\}/
+    );
+    // amsthm changes \\newtheorem, so it comes before the first.
+    assert.match(
+      to(read('journal'), 'article').text,
+      /\\usepackage\{amsthm\}\n\\newtheorem\{theorem\}/
+    );
+  });
+  test('notes nobody is named in are the first author’s', () => {
+    const { text } = to(
+      '\\documentclass{IEEEtran}\n\\begin{document}\n\\author{A Li and B Li\\thanks{Received in May.}\\thanks{The Lis are equal.}}\\maketitle\nHi.\n\\end{document}',
+      'article'
+    );
+    assert.match(text, /A Li\\thanks\{Received in May\.\}\\thanks\{The Lis/);
+  });
+});

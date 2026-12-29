@@ -22,6 +22,7 @@ export type Format =
   | 'article'
   | 'elsarticle'
   | 'llncs'
+  | 'IEEEtran'
   | 'iclr2027_conference'
   | 'neurips_2026'
   | 'tmlr';
@@ -120,7 +121,7 @@ export function switchFormat(source: string, target: Format): Switched {
   const dropped = options.filter(
     (o) =>
       !kept.includes(o) &&
-      !/^(preprint|authoryear|numbers?|nonatbib|final|review|runningheads)$/.test(
+      !/^(preprint|authoryear|numbers?|nonatbib|final|review|runningheads|journal|conference)$/.test(
         o
       )
   );
@@ -209,6 +210,7 @@ export function switchFormat(source: string, target: Format): Switched {
       source,
       top: root.children,
       document: doc!,
+      to: to.class,
       edit,
       note,
       src: (nodes) =>

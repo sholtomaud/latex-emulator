@@ -1,0 +1,80 @@
+\documentclass[journal]{IEEEtran}
+\raggedbottom
+\newtheorem{theorem}{Theorem}
+\markboth{Journal of Estuaries, Vol.~3, No.~1, December~2026}%
+{Lovelace \MakeLowercase{\textit{et al.}}: Energy Flows}
+\begin{document}
+\title{Energy Flows Between the Tide\\ and the River}
+\author{Ada~Lovelace, Grace~Hopper,~\IEEEmembership{Fellow,~IEEE,}
+  and~Mary~Somerville%
+  \thanks{A. Lovelace is with the Department of Tides, University of the Bay.}%
+  \thanks{Manuscript received 1 November 2026.}}
+\maketitle
+\begin{abstract}
+We measured the energy that enters an estuary with the tide, the river and
+the sun, and compared it with the energy that leaves in the same year.
+\end{abstract}
+\begin{IEEEkeywords}
+Energy, estuaries, tides.
+\end{IEEEkeywords}
+
+\section{Introduction}\label{sec:intro}
+\IEEEPARstart{E}{stuaries} collect energy from the tide, the river and the
+sun, and spend it on mixing and on growth. We follow the method of
+Odum~\cite{odum}, which is given in Section~\ref{sec:site}, for one year.
+
+Later paragraphs are indented by one em, as they are in most journals.
+
+\section{Study Site}
+\subsection{The Bay}\label{sec:site}
+The estuary is small enough to be sampled in a day by two people in a boat,
+who visited these places:
+\begin{itemize}
+\item the mouth, where the tide comes in;
+\item the marsh and the jetty.
+\end{itemize}
+The two ends of the bay are not alike, which is why we looked at them both.
+
+\subsubsection{Instruments}
+Each sample was measured twice with the same meter on the bench.
+
+\newpage
+\section{Results}
+The balance of a day is the sum of these flows, which we write in this way:
+\begin{equation}
+  E = T + R + S.
+\end{equation}
+Each of the terms is an average over the year, as Table~\ref{tab:flows} says.
+
+\begin{table}[h]
+\centering
+\caption{Flows measured in the estuary}\label{tab:flows}
+\begin{tabular}{lr}
+\hline
+Source & Flow \\
+\hline
+Tide & 12.5 \\
+River & 8.1 \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{theorem}
+The energy that enters is the energy that leaves or stays.
+\end{theorem}
+\begin{IEEEproof}
+Energy is not made in the bay, and it is not lost there.
+\end{IEEEproof}
+
+\appendices
+\section{The Meter}
+The meter is described by its maker, and we did not change it at all.
+
+\section*{Acknowledgment}
+We thank the harbour office for the boat and for the tide tables.
+
+\begin{thebibliography}{1}
+\bibitem{odum}
+H.~T. Odum, \emph{Systems Ecology: An Introduction}. New York, NY, USA: Wiley, 1983.
+\end{thebibliography}
+\end{document}

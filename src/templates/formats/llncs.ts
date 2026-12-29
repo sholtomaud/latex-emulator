@@ -18,6 +18,7 @@ import {
   notesOf,
   split,
   thanksOf,
+  theoremsAt,
   without,
   withoutThanks,
 } from './front.ts';
@@ -272,5 +273,5 @@ function defineTheorems(doc: Doc) {
     const star = def.counter === null ? '*' : '';
     lines.push(`\\newtheorem${star}{${name}}{${String(def.title)}}`);
   }
-  doc.edit.insert(doc.document.range.start, `${lines.join('\n')}\n`);
+  doc.edit.insert(theoremsAt(doc), `${lines.join('\n')}\n`);
 }

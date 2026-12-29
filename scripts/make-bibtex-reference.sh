@@ -13,7 +13,7 @@ WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 cp test.bib probe.bst "$WORK/"
 for style in plainnat unsrtnat abbrvnat plain unsrt abbrv alpha \
-  elsarticle-num elsarticle-num-names elsarticle-harv splncs04 probe; do
+  elsarticle-num elsarticle-num-names elsarticle-harv splncs04 IEEEtran probe; do
   sed "s/STYLE/$style/" cite-all.tex > "$WORK/doc.tex"
   # \citation{*} in the .aux is all bibtex needs; no pdflatex required.
   printf '\\citation{*}\n\\bibstyle{%s}\n\\bibdata{test}\n' "$style" > "$WORK/doc.aux"

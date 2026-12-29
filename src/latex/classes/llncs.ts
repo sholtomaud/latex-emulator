@@ -92,7 +92,8 @@ export function llncsLayout(
     // \fnum@figure is \figurename\thinspace\thefigure.
     captions: { figure: 'Fig.\u202f', table: 'Table\u00a0', end: '. ' },
     bibLabel: (n) => `${n}.`,
-    citeRanges: true,
+    // \@citex: "1, 3–5" for 1,3,4,5.
+    citeNumbers: { between: ',\\,', dash: '--', ranges: true },
     itemizeLabels: ['–', '•', '∗', '·'],
     theorems: theorems(options),
     names: {

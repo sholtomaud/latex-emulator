@@ -10,6 +10,7 @@ import {
   NSF,
   UKRI,
 } from './grants.ts';
+import { IEEE } from './ieee.ts';
 import { ICLR, ICML, NEURIPS, TMLR } from './openreview.ts';
 import { LNCS } from './springer.ts';
 import { TENDER } from './tender.ts';
@@ -17,6 +18,7 @@ import { TENDER } from './tender.ts';
 /** Every submission pack (ADR 0047), in the order they are offered. */
 export const PACKS: readonly SubmissionPack[] = [
   ELSEVIER,
+  IEEE,
   ICML,
   ICLR,
   NEURIPS,

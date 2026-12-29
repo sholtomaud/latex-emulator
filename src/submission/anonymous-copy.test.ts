@@ -51,4 +51,12 @@ describe('anonymousCopy', () => {
       '\\begin{document}\\begin{credits}\\end{credits}\\end{document}'
     );
   });
+
+  test('IEEEtran: the running heads and biographies go too', () => {
+    const copy = anonymousCopy(
+      '\\documentclass{IEEEtran}\n\\begin{document}\n\\title{T}\n\\author{Ada\\thanks{X}}\n\\markboth{J}{Ada: T}\n\\maketitle\nText.\n\\section*{Acknowledgment}\nBo.\n\\appendices\n\\section{More}\n\\begin{IEEEbiographynophoto}{Ada}was.\\end{IEEEbiographynophoto}\n\\end{document}'
+    );
+    assert.doesNotMatch(copy, /Ada|Bo\./);
+    assert.match(copy, /\\appendices\n\\section\{More\}/);
+  });
 });
