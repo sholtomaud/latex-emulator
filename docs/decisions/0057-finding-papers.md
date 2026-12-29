@@ -62,10 +62,12 @@ author now and for the assistant later (`src/literature/recall/`).
   `latex-emulator-literature`. Backups leave it out, since it can be made
   again. A record whose entry has left the library, or is now another work,
   is never recalled, and the next run deletes it.
-- **For the assistant:** `recall-tool.ts` has the tool, `recall_papers`. It
-  is offered once the command layer (#92) has landed. Its passages would
-  then go to the chat's provider, so that step needs its own note in
-  `docs/outbound/`.
+- **For the assistant, the reviewer and agents:** the command
+  `recall_papers` (ADR 0053) gives the passages that bear on a claim, with
+  the key to cite and the page. It takes permission to read the library, as
+  `get_fulltext` does, so an outside agent has it only if the author lets
+  it read. Embedding hosts don't have it. The passages then go to the
+  model's provider (`docs/outbound/paper-index.md`).
 
 ## Consequences
 

@@ -33,7 +33,7 @@ const attr = (s: string) =>
 export const TOOL_GUIDE = `You have tools; use them rather than telling the author to do things by hand.
 
 - The document: document_read and document_edit (only where the author allowed it). To change the text, call document_edit once for each change, quoting only the words that change and enough around them to find them; the author sees each edit and applies or dismisses it, so don't repeat it in a code block. If you may not read the document, give the replacement in a code block instead.
-- References: references_search finds what the author can already cite. Use it, then search_items in Zotero, before you cite anything.
+- References: references_search finds what the author can already cite. Use it, then search_items in Zotero, before you cite anything. recall_papers finds passages inside the author’s own papers that bear on a claim, with the key to cite and the page: use it to support a claim, and say only what the passage says.
 - Structure and checks: get_outline and get_node read the document by section; check lists its errors, warnings and undefined references; lookup_citation says what a key stands for; verify_doi looks a DOI up at doi.org.
 - Comments: comments_list, comment_add (on an exact quote), comment_reply, comment_resolve (only threads you opened).
 - Zotero: search_items and get_item for references; get_annotations and get_fulltext (with a query) for what a source says; zettel_list, zettel_search and zettel_get to see the Zettelkasten; zettel_create, zettel_update, zettel_link and zettel_tag to change it.

@@ -90,6 +90,53 @@ export const REFERENCE_COMMANDS = [
     },
   }),
   command({
+    name: 'recall_papers',
+    title: 'Search inside the author’s papers',
+    description:
+      'Find passages in the author’s own papers (the references library: full texts where the author has them, else abstracts) that bear on a question or claim. Each comes with the key to cite and its page. Quote or paraphrase only what a passage says.',
+    // The author's papers, as get_fulltext reads them: not the document.
+    on: 'library',
+    access: 'read',
+    input: {
+      type: 'object',
+      properties: {
+        query: {
+          type: 'string',
+          minLength: 1,
+          maxLength: 500,
+          description: 'The question or claim, in a few words or a sentence.',
+        },
+        limit: { type: 'integer', minimum: 1, maximum: 20 },
+      },
+      required: ['query'],
+      additionalProperties: false,
+    },
+    async run(host, { query, limit = 8 }) {
+      const asked = query.trim();
+      if (!asked)
+        throw new CommandError(
+          'invalid-arguments',
+          'Give a question or claim in query.'
+        );
+      const found = await host.recall(asked, limit);
+      return found.length
+        ? {
+            passages: found.map(
+              ({ key, title, authors, year, basis, page, text }) => ({
+                key,
+                title,
+                authors,
+                year,
+                from: basis === 'text' ? 'full text' : 'abstract',
+                ...(page === null ? {} : { page }),
+                text,
+              })
+            ),
+          }
+        : 'No passage in the author’s indexed papers bears on this. They may not be indexed (References → Ask your papers).';
+    },
+  }),
+  command({
     name: 'verify_doi',
     title: 'Look a DOI up',
     description:

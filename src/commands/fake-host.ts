@@ -101,6 +101,7 @@ export async function fakeHost(
         ? { ok: true, result: { zettel: { id: '1', key: 'K', title: 'T' } } }
         : { ok: false, message: 'Zotero: no zettel 9.' };
     },
+    recall: async () => [],
     suggest(e, by) {
       put(e);
       host.suggested.push({ ...e, by });

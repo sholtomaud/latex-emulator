@@ -3,7 +3,8 @@
   <p class="recall-note">
     Finds passages in the papers of your library. Indexing reads their text from
     your Zotero (connect the Zotero plugin below), else their abstracts. The
-    index stays on this computer.
+    index stays on this computer. When the assistant searches it, or an agent
+    you let read, the passages found go to that model.
   </p>
   <div class="recall-actions">
     <button type="button" class="recall-button recall-build">
@@ -38,9 +39,10 @@
       />
     </form>
     <p class="recall-note recall-server-note">
-      With an embedding server on this computer
-      (<code>llama-server --embedding --port 8081</code>), passages are also
-      found by meaning, not only by their words. Index again after setting it.
+      With an embedding server on this computer (<code
+        >llama-server --embedding --port 8081</code
+      >), passages are also found by meaning, not only by their words. Index
+      again after setting it.
     </p>
   </details>
   <template class="recall-hit-template">

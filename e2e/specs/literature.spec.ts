@@ -274,3 +274,63 @@ test('papers are indexed on this device and asked: an added abstract, then full 
   await ask('chlorophyll');
   await expect(passages).toContainText('Chlorophyll absorbs red light.');
 });
+
+test('the assistant finds a passage in the author’s papers, with the key to cite', async ({
+  page,
+}) => {
+  await mock(page);
+  const bodies: { messages: { role: string; content: string }[] }[] = [];
+  await page.route('http://localhost:8080/v1/**', (route) => {
+    bodies.push(route.request().postDataJSON());
+    const delta =
+      bodies.length === 1
+        ? {
+            tool_calls: [
+              {
+                index: 0,
+                id: 'call_1',
+                function: {
+                  name: 'recall_papers',
+                  arguments: '{"query":"what do plants need"}',
+                },
+              },
+            ],
+          }
+        : { content: 'Plants need light \\citep{light_light_2001}.' };
+    return route.fulfill({
+      headers: { ...cors, 'content-type': 'text/event-stream' },
+      body: `data: ${JSON.stringify({ choices: [{ delta }] })}\n\ndata: [DONE]\n\n`,
+    });
+  });
+  await open(page);
+  await finder(page).getByLabel('Research question').fill(QUESTION);
+  await finder(page).getByRole('button', { name: 'Find papers' }).click();
+  await finder(page)
+    .getByRole('button', { name: /Add “Light and growth” to references/ })
+    .click();
+  await expect(finder(page)).toContainText('In your library');
+  await openView(page, 'Assistant setup');
+  await page
+    .getByRole('radio', { name: 'Use Local server (llama.cpp)' })
+    .check();
+  await page.getByRole('button', { name: 'Assistant', exact: true }).click();
+  const chat = page.getByRole('complementary', { name: 'Assistant' });
+  const message = chat.getByLabel('Message the assistant');
+  await message.fill('What do my papers say plants need?');
+  await message.press('ControlOrMeta+Enter');
+  await expect(chat).toContainText('Plants need light \\citep');
+  const answer = bodies[1].messages.at(-1)!;
+  expect(answer.role).toBe('tool');
+  expect(JSON.parse(answer.content)).toEqual({
+    passages: [
+      {
+        key: 'light_light_2001',
+        title: 'Light and growth',
+        authors: 'Light',
+        year: '2001',
+        from: 'abstract',
+        text: 'Plants need light.',
+      },
+    ],
+  });
+});

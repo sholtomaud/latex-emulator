@@ -7,7 +7,8 @@
   ticked Remember.
 - **Sends:** which commands the app has; the name of an agent the user
   adds; and, when an agent calls a command, its result. That can be the
-  document's text, comments, references or Zotero items, but only for a
+  document's text, comments, references or Zotero items, or passages of the
+  author's indexed papers ([paper-index.md](paper-index.md)), but only for a
   document on which the user let that agent read. What the agent then does
   with it, such as sending it to a model, is outside the app.
 - **Why it is allowed:** ADR 0054 (permission for each agent and document)

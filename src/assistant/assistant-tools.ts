@@ -41,6 +41,7 @@ export interface ToolResult {
 /** The commands the reviewer gets, and the chat too. */
 const REVIEW = new Set([
   'references_search',
+  'recall_papers',
   'comments_list',
   'comment_add',
   'comment_reply',
