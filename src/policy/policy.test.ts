@@ -180,8 +180,9 @@ test('origins are matched whole', () => {
 test('every host the published app may reach belongs to a service or provider', () => {
   const known = new Set([
     "'self'",
-    // Vite's development server.
-    'ws:',
+    // Vite's development server. Never ws: alone, which is any host.
+    'ws://localhost:*',
+    'ws://127.0.0.1:*',
     // Any port on this computer: local model servers, Zotero, the bridge.
     'http://localhost:*',
     'http://127.0.0.1:*',

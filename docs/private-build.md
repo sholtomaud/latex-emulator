@@ -64,6 +64,10 @@ contact. You can send the same policy as an HTTP header too.
 The bar at the bottom of the window says the same in words. It says
 “Nothing leaves this device” only when no other computer is allowed.
 
+[cryptography.md](cryptography.md) says what is encrypted and how, for your
+security team, with a command to check that your server offers post-quantum
+TLS.
+
 ## What it doesn't do
 
 - It doesn't stop a user from downloading a file, sharing a link that holds
