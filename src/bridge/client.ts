@@ -8,6 +8,8 @@ import type { Command, CommandResult } from '../commands/command.ts';
 import { APP_PATH, bridgeUrl } from './protocol.ts';
 import type {
   AgentReply,
+  ErrorReply,
+  KeychainReply,
   AppRequest,
   McpTool,
   PairReply,
@@ -17,7 +19,7 @@ import type {
 export type BridgeStatus =
   | { state: 'off' }
   | { state: 'connecting' }
-  | { state: 'connected'; version: string }
+  | { state: 'connected'; version: string; keychain: boolean }
   /** Paired, but the bridge isn't running. */
   | { state: 'waiting' }
   /** It no longer knows this app. */
@@ -50,8 +52,8 @@ export const mcpTool = (c: Command): McpTool => ({
 
 class Refused extends Error {
   status: number;
-  constructor(status: number) {
-    super(`The bridge answered ${status}.`);
+  constructor(status: number, why = '') {
+    super(why || `The bridge answered ${status}.`);
     this.status = status;
   }
 }
@@ -83,7 +85,10 @@ export class BridgeClient {
       body: JSON.stringify(body),
       signal,
     });
-    if (!res.ok) throw new Refused(res.status);
+    if (!res.ok) {
+      const said = await (res.json() as Promise<ErrorReply>).catch(() => null);
+      throw new Refused(res.status, said?.error);
+    }
     return (await res.json()) as T;
   }
 
@@ -112,6 +117,11 @@ export class BridgeClient {
                 : 'refused',
       };
     }
+  }
+
+  /** The token in use, or ''. */
+  get connectedWith(): string {
+    return this.token;
   }
 
   /** Take agents' calls until disconnected. */
@@ -145,6 +155,12 @@ export class BridgeClient {
     return this.post<AgentReply>({ do: 'add-agent', name }).catch(() => null);
   }
 
+  /** This site's key in the system's keychain; rejects saying why not. */
+  async keychainKey(create: boolean): Promise<string | null> {
+    if (!this.token) throw new Error('The bridge isn’t connected.');
+    return (await this.post<KeychainReply>({ do: 'keychain-key', create })).key;
+  }
+
   /** The app refuses a removed agent anyway, so this may fail quietly. */
   async removeAgent(id: string): Promise<void> {
     await this.post({ do: 'remove-agent', id }).catch(() => {});
@@ -156,7 +172,7 @@ export class BridgeClient {
     let greet = true;
     while (!signal.aborted) {
       try {
-        const { version, calls } = await this.post<PollReply>(
+        const { version, calls, keychain } = await this.post<PollReply>(
           {
             do: 'poll',
             tab: this.deps.tab,
@@ -168,7 +184,12 @@ export class BridgeClient {
           signal
         );
         if (signal.aborted) return;
-        if (greet) this.deps.status({ state: 'connected', version });
+        if (greet)
+          this.deps.status({
+            state: 'connected',
+            version,
+            keychain: !!keychain,
+          });
         greet = false;
         wait = first;
         for (const { id, agentId, name, args } of calls)

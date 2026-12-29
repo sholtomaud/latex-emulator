@@ -19,6 +19,8 @@
 
 :host .setup-intro,
 :host .setup-keys-note,
+:host .vault-note,
+:host .vault-status,
 :host .provider-help {
   margin: 0 0 0.5rem;
   color: var(--boba-text-muted);
@@ -63,6 +65,7 @@
   display: none;
 }
 
+:host .vault-kind,
 :host .field input {
   font: inherit;
   padding: 0.25rem 0.375rem;
@@ -99,6 +102,7 @@
 }
 
 :host .setup-button:focus-visible,
+:host .vault-kind:focus-visible,
 :host .field input:focus-visible {
   outline: 2px solid var(--boba-accent);
   outline-offset: 1px;

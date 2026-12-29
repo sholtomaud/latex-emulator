@@ -87,6 +87,15 @@ describe('KeyStore', () => {
     assert.equal(keys.get('anthropic'), 'k');
   });
 
+  test('when the saved keys are given up, nothing counts as remembered', async () => {
+    const keys = new KeyStore(fakeManager('{"anthropic":"sk-saved"}'));
+    await keys.unlock();
+    keys.startedOver();
+    assert.equal(keys.remembered('anthropic'), false);
+    // This session's copy still works.
+    assert.equal(keys.get('anthropic'), 'sk-saved');
+  });
+
   test('the change event fires on every change', async () => {
     const keys = new KeyStore(null);
     let n = 0;

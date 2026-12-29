@@ -11,5 +11,7 @@
   author's indexed papers ([paper-index.md](paper-index.md)), but only for a
   document on which the user let that agent read. What the agent then does
   with it, such as sending it to a model, is outside the app.
-- **Why it is allowed:** ADR 0054 (permission for each agent and document)
-  and ADR 0055.
+  If the user keeps their saved keys locked by the system's keychain: a
+  request for this site's key there. The saved keys themselves aren't sent.
+- **Why it is allowed:** ADR 0054 (permission for each agent and document),
+  ADR 0055 and ADR 0066 (the keychain).

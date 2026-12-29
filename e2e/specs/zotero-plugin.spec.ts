@@ -85,6 +85,10 @@ const working = (call: Call) =>
         : { status: 401, error: { code: -32001, message: 'Pair first.' } }
       : { error: { code: -32601, message: 'no' } };
 
+// After a reload the app's service worker controls the page, and then
+// page.route sometimes misses a request, so the mocks here aren't reached.
+test.use({ serviceWorkers: 'block' });
+
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
   await editorReady(page);

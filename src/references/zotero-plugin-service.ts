@@ -38,14 +38,13 @@ let chose = false;
 /**
  * A remembered token, read only if that can't make the browser ask:
  * search() also serves the citation typeahead, which runs while the user
- * types. Encrypted storage reads silently; the password manager may show
- * its picker, so it is used only once the plugin section has read it.
+ * types. Encrypted storage reads silently; the password manager or a
+ * passkey may show a prompt, so it is used only once the plugin section has read it.
  */
 async function savedTokenSilently(): Promise<string | null> {
-  const token =
-    appVault.how === 'encrypted'
-      ? await appVault.get(TOKEN).catch(() => null)
-      : (appVault.cached(TOKEN) ?? null);
+  const token = appVault.asks
+    ? (appVault.cached(TOKEN) ?? null)
+    : await appVault.get(TOKEN).catch(() => null);
   if (token) sessionToken = token;
   return token;
 }
@@ -103,6 +102,10 @@ async function refresh(token: string): Promise<void> {
   if (info.failure === 'unpaired') await forget();
   show({ state: 'failed', failure: info.failure });
 }
+
+appVault.addEventListener('change', () =>
+  zoteroPluginStore.setState({ how: appVault.how })
+);
 
 export const zoteroPluginActions = {
   /** When the section is first opened: is there a connection, and is it alive? */

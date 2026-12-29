@@ -7,6 +7,7 @@ import path from 'node:path';
 import type { CommandResult } from '../commands/command.ts';
 import { BridgeClient } from './client.ts';
 import type { BridgeStatus } from './client.ts';
+import type { Keychain } from './keychain.ts';
 import { readState, start } from './main.ts';
 
 /** The app's client and agents against the real bridge, over HTTP. */
@@ -18,6 +19,8 @@ let bridge: Awaited<ReturnType<typeof start>>;
 let said: string[] = [];
 let clients: BridgeClient[] = [];
 let n = 0;
+/** The system's, stood in for: a test must not touch the real one. */
+let keychain: Keychain | null = null;
 
 const run = async (port = 0) => {
   said = [];
@@ -26,6 +29,7 @@ const run = async (port = 0) => {
     port,
     say: (t) => said.push(t),
     waits: { poll: 150, app: 200, call: 400 },
+    keychain,
   });
 };
 beforeEach(async () => {
@@ -506,5 +510,69 @@ describe('restarts', () => {
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, '{');
     assert.throws(() => readState(file), /delete it to start over/);
+  });
+});
+
+describe('the keychain (ADR 0066)', () => {
+  const keys = new Map<string, string>();
+  const restart = async (k: Keychain | null) => {
+    await bridge.close();
+    keychain = k;
+    await run();
+  };
+  afterEach(() => {
+    keychain = null;
+    keys.clear();
+  });
+
+  it('gives a paired app the key of its own site', async () => {
+    let made = 0;
+    await restart({
+      async key(origin, create) {
+        const there = keys.get(origin);
+        // Slow, as a keychain is: two at once must not make two keys.
+        await new Promise((r) => setTimeout(r, 5));
+        if (!there && create) keys.set(origin, `key-${++made}`);
+        return there ?? keys.get(origin) ?? null;
+      },
+    });
+    const { client, statuses } = await connected();
+    assert.deepEqual(
+      statuses.filter((s) => s.state === 'connected').map((s) => s.keychain),
+      [true]
+    );
+    assert.equal(await client.keychainKey(false), null);
+    assert.deepEqual(
+      await Promise.all([client.keychainKey(true), client.keychainKey(true)]),
+      ['key-1', 'key-1']
+    );
+    assert.deepEqual([...keys.keys()], [ORIGIN]);
+  });
+
+  it('says why it can’t, and nothing to a page that isn’t paired', async () => {
+    await restart({
+      key: async () => {
+        throw new Error('The keychain is locked.');
+      },
+    });
+    await assert.rejects(
+      tab(async () => ({ ok: true, value: {} })).client.keychainKey(true),
+      /isn’t connected/
+    );
+    const res = await fetch(url('/app'), {
+      method: 'POST',
+      headers: { Origin: ORIGIN, Authorization: 'Bearer guess' },
+      body: JSON.stringify({ do: 'keychain-key', create: true }),
+    });
+    assert.equal(res.status, 401);
+    const { client } = await connected();
+    await assert.rejects(client.keychainKey(true), /is locked/);
+    await restart(null);
+  });
+
+  it('a computer without one says so', async () => {
+    const { client, statuses } = await connected();
+    assert.ok(statuses.some((s) => s.state === 'connected' && !s.keychain));
+    await assert.rejects(client.keychainKey(true), /no keychain/);
   });
 });

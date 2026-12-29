@@ -90,6 +90,13 @@ export class KeyStore extends EventTarget {
     }
   }
 
+  /** The vault was started over: nothing is remembered any more. */
+  startedOver() {
+    this.saved.clear();
+    this.unlocked = false;
+    this.changed();
+  }
+
   private changed() {
     this.dispatchEvent(new Event('change'));
   }

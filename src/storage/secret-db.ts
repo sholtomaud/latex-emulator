@@ -6,6 +6,7 @@
  * Covered by e2e (zotero-plugin.spec.ts), like indexeddb-repository.ts.
  */
 import type { SealedSecret, SecretKv } from './secret-store.ts';
+import type { RowStore, WrappedRow } from './wrapped-vault.ts';
 
 const DB = 'latex-emulator-secrets';
 const STORE = 'secrets';
@@ -39,6 +40,15 @@ async function run<T>(
     db.close();
   }
 }
+
+/** The row of a vault locked with a passkey or by the keychain. */
+export const wrappedRow = (name: string): RowStore => ({
+  get: () => run<WrappedRow | undefined>('readonly', (s) => s.get(name)),
+  put: async (row) => {
+    await run('readwrite', (s) => s.put(row, name));
+  },
+  delete: () => secretDb.delete(name),
+});
 
 export const secretDb: SecretKv = {
   get: (name) => run<SealedSecret | undefined>('readonly', (s) => s.get(name)),

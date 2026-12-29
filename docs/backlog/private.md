@@ -8,6 +8,13 @@ files work: [backlog.md](../backlog.md).
 
 - **Private copies** (#68, ADR 0065) are done: the policy file, RAM-only tabs
   and the encrypted backup.
+- **Locked keys** (#105, ADR 0066) are done: with a passkey, or by the
+  system's keychain through the bridge.
+
+## Next
+
+- Try the keychain on macOS and Windows, and passkeys on real devices: CI has
+  neither. The commands are in `src/bridge/keychain.ts`.
 
 ## Deferred follow-ups
 
@@ -29,5 +36,7 @@ files work: [backlog.md](../backlog.md).
 - §9: "A host added to the CSP belongs to a service in `src/policy/policy.ts`,
   so that a policy can switch it off." And: "RAM-only mode takes IndexedDB
   away: every store must keep to memory when it can't be opened."
+- §9, Secrets: add "or, if the user chooses, encrypted with a key held by a
+  passkey or the system's keychain (ADR 0066)".
 - docs/backlog.md's table: "Private copies and secrets | private.md | G |
   0065–0067".
