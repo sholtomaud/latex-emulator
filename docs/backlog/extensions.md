@@ -12,7 +12,6 @@ Open work on extensions and the zettel workspace. How these files work: [backlog
 - **A web service for an extension**: a permission naming the hosts, with the
   app making the request and `docs/outbound/` saying so.
 - **A list of extensions to choose from, and signatures.**
-- **Point `extensionsAllowed()` at the policy file** (#68).
 - **Drafts of extensions**: loading one from a folder while writing it.
 - **Extensions' commands in the editor's command palette.**
 

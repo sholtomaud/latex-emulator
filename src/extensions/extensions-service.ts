@@ -8,6 +8,7 @@ import type { LoopTools } from '../assistant/run-tools.ts';
 import { changes } from '../changes/changes-service.ts';
 import type { CommandHost } from '../commands/host.ts';
 import { appHost } from '../commands/commands-service.ts';
+import { policy } from '../policy/policy-service.ts';
 import { styles } from '../quality/style-service.ts';
 import { diagnosticsStore } from '../store/diagnostics-store.ts';
 import { documentStore } from '../store/document-store.ts';
@@ -26,8 +27,8 @@ import type { ExtensionFrame } from './frame.ts';
 import type { ExtensionManifest, ExtensionView } from './manifest.ts';
 import { withTools } from './tools.ts';
 
-/** Whether extensions may be used at all: the place for a policy to say no. */
-export const extensionsAllowed = (): boolean => true;
+/** Whether extensions may be used at all: off where a policy leaves them out. */
+export const extensionsAllowed = (): boolean => !policy || policy.extensions;
 
 /** This build's own (extensions/README.md), updated as the app is. */
 const manifests = import.meta.glob<unknown>('/extensions/*/manifest.json', {

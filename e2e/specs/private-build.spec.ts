@@ -146,7 +146,33 @@ test('it reaches only what the policy names, offers only that, and says so', asy
   await address.press('Tab');
   await expect(setup).toContainText('Your organisation allows');
   await expect(page.locator('agent-access')).toBeHidden();
+
+  // Extensions are off, the app's own too, as the policy doesn't allow them.
+  await openView(page, 'Extensions');
+  const off = page.locator('extensions-panel');
+  await expect(off).toContainText(
+    'Your organisation has turned extensions off.'
+  );
+  await expect(
+    off.getByRole('button', { name: 'Add from a file' })
+  ).toBeHidden();
+  await expect(off.getByRole('checkbox')).toHaveCount(0);
   expect(errors).toEqual([]);
+});
+
+test('extensions are offered where the policy allows them', async ({
+  page,
+  serve,
+}) => {
+  await page.goto(await serve({ organisation: 'Example', extensions: true }));
+  await editorReady(page);
+  await openView(page, 'Extensions');
+  const panel = page.locator('extensions-panel');
+  await expect(
+    panel.getByRole('button', { name: 'Add from a file' })
+  ).toBeVisible();
+  await expect(panel.getByRole('checkbox').first()).toBeVisible();
+  await expect(panel).not.toContainText('turned extensions off');
 });
 
 test('with nothing allowed, nothing leaves, and the memory is all there is', async ({

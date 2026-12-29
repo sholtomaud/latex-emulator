@@ -34,10 +34,6 @@ files work: [backlog.md](../backlog.md).
   can't offer one on the network yet.
 - Enforcing a licence: #70.
 
-- Extensions (#71): a policy can't allow or forbid them yet. When both are
-  merged, `extensionsAllowed()` in `src/extensions/extensions-service.ts`
-  should ask the policy (off unless it says `extensions: true`).
-
 ## For AGENTS.md
 
 - §5, after `storage/`: "`policy/`: an organisation's policy for its own copy,

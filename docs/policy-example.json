@@ -8,6 +8,7 @@
     "providers": ["local"],
     "localServers": ["https://llm.example.org/v1"]
   },
+  "extensions": false,
   "library": {
     "resolver": "https://resolver.example.org/openurl",
     "proxy": "https://proxy.example.org/login?url="

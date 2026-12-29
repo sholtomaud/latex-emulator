@@ -67,7 +67,9 @@ export class ExtensionsPanelComponent extends BaseComponent {
 
     let asked: ExtensionsState['pending'] = null;
     const show = (s: ExtensionsState) => {
-      $('.extensions-status').textContent = s.status;
+      $('.extensions-status').textContent = extensionsAllowed()
+        ? s.status
+        : 'Your organisation has turned extensions off.';
       const p = s.pending;
       pending.hidden = !p;
       if (p && p !== asked) {

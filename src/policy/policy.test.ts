@@ -55,7 +55,9 @@ test('a full policy is read', () => {
     styles: [{ name: 'House', sentenceWords: 30 }],
     defaultStyle: 'House',
     licence: { holder: 'Example Institute', reference: 'EX-1' },
+    extensions: true,
   });
+  assert.strictEqual(p.extensions, true);
   assert.strictEqual(p.storage, 'memory');
   // Tidied, so it can be compared and joined with a path.
   assert.deepStrictEqual(p.assistant.localServers, [
@@ -93,6 +95,7 @@ test('mistakes are named, all of them at once', () => {
     styles: [{}],
     defaultStyle: 'None',
     licence: { holder: 3 },
+    extensions: 'yes',
     contact: 5,
     site: 'https://a.example/app',
   });
@@ -109,6 +112,7 @@ test('mistakes are named, all of them at once', () => {
     /styles\[0\]/,
     /defaultStyle/,
     /licence\.holder/,
+    /extensions must be true or false/,
     /contact/,
     /site must end/,
   ])

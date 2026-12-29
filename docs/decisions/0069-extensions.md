@@ -93,7 +93,7 @@ stopped, and says so.
 - Extensions aren't in backups: a restore mustn't bring in code or a
   permission.
 - There is no directory of extensions and no signature.
-- `extensionsAllowed()` in `extensions-service.ts` is the one place for an
-  institution's policy (#68) to switch them off.
+- In an organisation's own copy (ADR 0065) extensions are off, the app's own
+  included, unless its policy says `"extensions": true`.
 - The embeddable components (#77) have no extensions. Both use the same
   commands and the same rules for versions.
