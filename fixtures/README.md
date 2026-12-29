@@ -7,12 +7,13 @@ Each folder is one LaTeX document plus what real `pdflatex` makes of it:
 | `input.tex` | The source |
 | `reference.pdf` | `pdflatex` output (two runs) |
 | `reference-page-N.png` | Each page rasterised at 96 dpi (`pdftoppm -r 96`) |
-| `reference-lines.json` | Every text line's bounding box in PDF points (`pdftotext -bbox-layout`), from the page's top-left |
+| `reference-lines.json` | Every text line's bounding box in PDF points (`pdftotext -bbox-layout`), from the page's top-left; since ADR 0077 its baseline too, from `pdftocairo -svg`, because some fonts give poppler no true box |
 | `reference.version` | The `pdflatex` version that produced them |
 | `images/` | Optional: figures the document includes (`\graphicspath{{images/}}`); the fidelity spec adds them to the document's Images first |
 
 Regenerate with (needs TeX Live and poppler-utils; on Debian or Ubuntu the
-algorithm fixture also needs `texlive-science`, as in CI):
+algorithm fixture also needs `texlive-science`, as in CI, and acmart's need
+`texlive-fonts-extra` and `texlive-plain-generic`):
 
 ```bash
 scripts/make-reference.sh fixtures/<name>

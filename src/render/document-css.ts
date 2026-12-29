@@ -173,6 +173,36 @@ FONT_FACES.push(...TERMES, {
   tie: 250,
 });
 
+/** Linux Libertine and the fonts that go with it, for ACM's papers. */
+FONT_FACES.push(
+  ...(['regular', 'italic', 'bold', 'bolditalic'] as const).map(
+    (cut): FontFace => ({
+      file: `libertine-${cut}`,
+      family: 'Libertine',
+      weight: cut.startsWith('bold') ? 700 : 400,
+      style: cut.endsWith('italic') ? 'italic' : 'normal',
+    })
+  ),
+  ...(['regular', 'italic', 'bold'] as const).map((cut): FontFace => ({
+    file: `biolinum-${cut}`,
+    family: 'Biolinum',
+    weight: cut === 'bold' ? 700 : 400,
+    style: cut === 'italic' ? 'italic' : 'normal',
+  })),
+  {
+    file: 'inconsolata-regular',
+    family: 'Inconsolata',
+    weight: 400,
+    style: 'normal',
+  },
+  {
+    file: 'libertinus-math',
+    family: 'Libertinus Math',
+    weight: 400,
+    style: 'normal',
+  }
+);
+
 /** @font-face rules; `urls` maps a face's `file` to its served URL. */
 export function fontFaceCss(urls: Record<string, string>): string {
   const face = (f: FontFace, extra: string, url: string, format: string) =>

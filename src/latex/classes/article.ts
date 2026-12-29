@@ -274,3 +274,21 @@ export function articleGeometry(options: ClassOptions): ArticleGeometry {
     footnotesep: clo.footnotesep,
   };
 }
+
+/**
+ * How far above TeX's the browser puts a line's baseline, where glyphs have
+ * their own widths (geometricPrecision): it rounds the font's ascent and
+ * descent (80.6% and 19.4%, document-css.ts) and the space over them to whole
+ * pixels, and gives the descent one of the ascent's if it was rounded down
+ * (Chromium's FontMetrics::AscentDescentWithHacks). In a dense paper it shows.
+ */
+export function risen(fontSize: number, baselineskip: number): number {
+  const px = 96 / 72.27;
+  const [fs, line] = [fontSize * px, baselineskip * px];
+  const [ascent, descent] = [0.806 * fs, 0.194 * fs];
+  const moved = Math.round(descent) < descent ? 1 : 0;
+  const up = Math.round(ascent) - moved;
+  const down = Math.round(descent) + moved;
+  const drawn = Math.floor((line - up - down) / 2) + up;
+  return ((line - fs) / 2 + ascent - drawn) / px;
+}

@@ -101,7 +101,8 @@ export function natbibPackageOptions(nodes: Node[]): string[] | null {
 /**
  * Make a .bbl renderable: drop what precedes \begin{thebibliography}, the
  * \providecommand set-up before the first \bibitem, and \penalty0 (a line
- * break opportunity, which the browser finds by itself).
+ * break opportunity, which the browser finds by itself). ACM's style names
+ * each URL before it prints it (\urldef\tempurl).
  */
 export function cleanBbl(bbl: string): string {
   const begin = bbl.search(/\\begin\{thebibliography\}\{[^}]*\}/);
@@ -115,7 +116,12 @@ export function cleanBbl(bbl: string): string {
     first === -1
       ? rest.replace(/^[\s\S]*?(?=\\end\{thebibliography\})/, '')
       : rest.slice(first);
-  return (head + '\n' + body).replace(/\\penalty0 ?/g, '');
+  return (head + '\n' + body)
+    .replace(/\\penalty0 ?/g, '')
+    .replace(
+      /\\urldef\\tempurl%\n(\\url\{[^\n]*\})\n([^]*?)\\tempurl/g,
+      (_, url: string, before: string) => before + url
+    );
 }
 
 /** \bibitem labels of a thebibliography environment, by lower-cased key. */

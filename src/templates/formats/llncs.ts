@@ -19,6 +19,7 @@ import {
   split,
   thanksOf,
   theoremsAt,
+  theoremsOf,
   without,
   withoutThanks,
 } from './front.ts';
@@ -265,6 +266,7 @@ function defineTheorems(doc: Doc) {
   });
   for (const c of doc.commands('newtheorem'))
     used.delete(keyText(mandatory(c)).trim());
+  Object.keys(theoremsOf(doc.to)).forEach((name) => used.delete(name));
   if (!used.size) return;
   proofs.forEach((c) => doc.edit.cut(c.range));
   const lines = ['\\usepackage{amsthm}'];

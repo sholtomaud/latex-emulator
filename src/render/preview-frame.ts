@@ -23,12 +23,13 @@ import type { Zoom } from './zoom.ts';
 import { loadBstStyles } from './bst-styles.ts';
 import { loadLstLanguages, usesListings } from './lst-languages.ts';
 import { describe } from '../accessible/semantics.ts';
+import acmCss from '../styles/document/acm.css?raw';
 import baseCss from '../styles/document/base.css?raw';
 import ieeeCss from '../styles/document/ieee.css?raw';
 import llncsCss from '../styles/document/llncs.css?raw';
 import reportCss from '../styles/document/report.css?raw';
 
-const documentCss = [baseCss, reportCss, llncsCss, ieeeCss].join('\n');
+const documentCss = [baseCss, reportCss, llncsCss, ieeeCss, acmCss].join('\n');
 
 /** Space kept around the page in the preview, in CSS px. */
 const PAGE_GUTTER_PX = 24;

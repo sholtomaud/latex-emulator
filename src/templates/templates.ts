@@ -26,6 +26,7 @@ export const FORMATS: { id: Format; name: string; pack?: string }[] = [
   { id: 'elsarticle', name: 'Elsevier (elsarticle)', pack: 'elsevier' },
   { id: 'llncs', name: 'Springer LNCS (llncs)', pack: 'lncs' },
   { id: 'IEEEtran', name: 'IEEE journal (IEEEtran)', pack: 'ieee' },
+  { id: 'acmart', name: 'ACM journal (acmart)', pack: 'acm' },
   { id: 'iclr2027_conference', name: 'ICLR 2027', pack: 'iclr-2027' },
   { id: 'neurips_2026', name: 'NeurIPS 2026', pack: 'neurips-2026' },
   { id: 'tmlr', name: 'TMLR', pack: 'tmlr' },
@@ -270,6 +271,49 @@ ${SECTIONS.slice(SECTIONS.indexOf('\\section{Methods}'))}
 \end{document}
 `;
 
+const acm = (
+  option: string,
+  where: string
+) => String.raw`\documentclass[${option}]{acmart}
+
+% ACM sends you the right lines for these when the paper is accepted.
+\setcopyright{acmlicensed}
+${where}
+
+\begin{document}
+
+\title{[Title]}
+
+\author{[Name]}
+\orcid{0000-0000-0000-0000}
+\email{[e-mail]}
+\affiliation{%
+  \institution{[University]}
+  \city{[City]}
+  \country{[Country]}}
+
+\begin{abstract}
+[What you asked, what you did, what you found, and what it means.]
+\end{abstract}
+
+% Choose the concepts at https://dl.acm.org/ccs, which writes these lines.
+\ccsdesc[500]{[General concept]~[Specific concept]}
+\keywords{[first], [second], [third]}
+
+\maketitle
+
+${SECTIONS}
+\begin{acks}
+[Who helped, and who paid.]
+\end{acks}
+
+% To cite, add references in the References view, then uncomment these:
+% \bibliographystyle{ACM-Reference-Format}
+% \bibliography{references}
+
+\end{document}
+`;
+
 const venue = (
   style: string,
   after: string
@@ -419,6 +463,37 @@ after the references.]
       '[What is the question, and why does it matter?]'
     ),
     pack: 'ieee',
+  },
+  {
+    id: 'acm-journal',
+    name: 'ACM journal',
+    group: 'Conferences and journals',
+    description: 'acmart, as ACM’s Transactions set it.',
+    source: acm(
+      'acmsmall',
+      String.raw`\acmJournal{TOCHI}
+\acmVolume{1}
+\acmNumber{1}
+\acmArticle{1}
+\acmYear{2027}
+\acmMonth{1}
+\acmDOI{10.1145/0000000.0000000}`
+    ),
+    pack: 'acm',
+  },
+  {
+    id: 'acm-conference',
+    name: 'ACM conference',
+    group: 'Conferences and journals',
+    description: 'acmart’s sigconf, the proceedings’ two columns.',
+    source: acm(
+      'sigconf',
+      String.raw`\acmConference[{[Short name]}]{[Conference]}{[Dates]}{[City, Country]}
+\acmYear{2027}
+\acmISBN{}
+\acmDOI{10.1145/0000000.0000000}`
+    ),
+    pack: 'acm',
   },
   ...GRANTS,
   ...TENDERS,

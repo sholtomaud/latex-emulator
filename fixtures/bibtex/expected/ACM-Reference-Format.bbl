@@ -1,0 +1,259 @@
+%%% -*-BibTeX-*-
+%%% Do NOT edit. File created by BibTeX with style
+%%% ACM-Reference-Format-Journals [18-Jan-2012].
+
+\providecommand{\noopsort}[1]{}
+\begin{thebibliography}{20}
+
+%%% ====================================================================
+%%% NOTE TO THE USER: you can override these defaults by providing
+%%% customized versions of any of these macros before the \bibliography
+%%% command.  Each of them MUST provide its own final punctuation,
+%%% except for \shownote{}, \showDOI{}, and \showURL{}.  The latter two
+%%% do not use final punctuation, in order to avoid confusing it with
+%%% the Web address.
+%%%
+%%% To suppress output of a particular field, define its macro to expand
+%%% to an empty string, or better, \unskip, like this:
+%%%
+%%% \newcommand{\showDOI}[1]{\unskip}   % LaTeX syntax
+%%%
+%%% \def \showDOI #1{\unskip}           % plain TeX syntax
+%%%
+%%% ====================================================================
+
+\ifx \showCODEN    \undefined \def \showCODEN     #1{\unskip}     \fi
+\ifx \showDOI      \undefined \def \showDOI       #1{#1}\fi
+\ifx \showISBNx    \undefined \def \showISBNx     #1{\unskip}     \fi
+\ifx \showISBNxiii \undefined \def \showISBNxiii  #1{\unskip}     \fi
+\ifx \showISSN     \undefined \def \showISSN      #1{\unskip}     \fi
+\ifx \showLCCN     \undefined \def \showLCCN      #1{\unskip}     \fi
+\ifx \shownote     \undefined \def \shownote      #1{#1}          \fi
+\ifx \showarticletitle \undefined \def \showarticletitle #1{#1}   \fi
+\ifx \showURL      \undefined \def \showURL       {\relax}        \fi
+% The following commands are used for tagged output and should be
+% invisible to TeX
+\providecommand\bibfield[2]{#2}
+\providecommand\bibinfo[2]{#2}
+\providecommand\natexlab[1]{#1}
+\providecommand\showeprint[2][]{arXiv:#2}
+
+\bibitem[Anon(1999)]%
+        {anon_booklet_1999}
+Anon \bibinfo{year}{1999}\natexlab{}.
+\newblock \bibinfo{title}{An Anonymous Booklet}.
+\newblock \bibinfo{howpublished}{Distributed at the conference}.
+\newblock
+
+
+\bibitem[Aristotle( 350)]%
+        {aristotle_physics}
+\bibfield{author}{\bibinfo{person}{Aristotle}.}
+  \bibinfo{year}{-350}\natexlab{}.
+\newblock \bibinfo{title}{Physics}.  (\bibinfo{year}{-350}).
+\newblock
+\newblock
+\shownote{Manuscript}.
+
+
+\bibitem[Brown and Ulgiati(2004)]%
+        {brown_emergy_2004}
+\bibfield{author}{\bibinfo{person}{Mark~T. Brown} {and} \bibinfo{person}{Sergio
+  Ulgiati}.} \bibinfo{year}{2004}\natexlab{}.
+\newblock \showarticletitle{Energy quality, emergy, and transformity: {H.T.}
+  {Odum}'s contributions to quantifying and understanding systems}.
+\newblock \bibinfo{journal}{\emph{Ecological Modelling}} \bibinfo{volume}{178},
+  \bibinfo{number}{1--2} (\bibinfo{date}{May} \bibinfo{year}{2004}),
+  \bibinfo{pages}{201--213}.
+\newblock
+\urldef\tempurl%
+\url{https://doi.org/10.1016/j.ecolmodel.2003.12.032}
+\showDOI{\tempurl}
+
+
+\bibitem[de~la Fontaine(1668)]%
+        {fontaine_fables_1668}
+\bibfield{author}{\bibinfo{person}{Jean de~la Fontaine}.}
+  \bibinfo{year}{1668}\natexlab{}.
+\newblock \bibinfo{booktitle}{\emph{Fables Choisies} (\bibinfo{edition}{first}
+  ed.)}. \bibinfo{series}{Classiques}, Vol.~\bibinfo{volume}{1}.
+\newblock \bibinfo{publisher}{Claude Barbin}, \bibinfo{address}{Paris}.
+\newblock
+
+
+\bibitem[Doe(2014)]%
+        {crossref_paper_2014}
+\bibfield{author}{\bibinfo{person}{John Doe}.} \bibinfo{year}{2014}\natexlab{}.
+\newblock \showarticletitle{A Paper Inheriting Its Proceedings}, See
+  \citeN{energy_proc_2014}, \bibinfo{pages}{5--9}.
+\newblock
+
+
+\bibitem[{\'e}tienne {\v{S}}koda et~al\mbox{.}(1750)]%
+        {von_cases}
+\bibfield{author}{\bibinfo{person}{Jean {\'e}tienne {\v{S}}koda},
+  \bibinfo{person}{Charles {de}~Gaulle}, \bibinfo{person}{Ludwig~{van}
+  Beethoven}, \bibinfo{person}{Jean le~Rond d'Alembert}, \bibinfo{person}{Baron
+  de~Montesquieu Charles Louis~de Secondat}, {and} \bibinfo{person}{{\relax
+  Ch}arles Dickens}.} \bibinfo{year}{1750}\natexlab{}.
+\newblock \bibinfo{title}{Von Cases}.
+\newblock
+\newblock
+
+
+\bibitem[Hall et~al\mbox{.}(2014)]%
+        {hall_energy_2014}
+\bibfield{author}{\bibinfo{person}{Charles A.~S. Hall},
+  \bibinfo{person}{Jessica~G. Lambert}, {and} \bibinfo{person}{Stephen~B.
+  Balogh}.} \bibinfo{year}{2014}\natexlab{}.
+\newblock \showarticletitle{{EROI} of different fuels and the implications for
+  society}. In \bibinfo{booktitle}{\emph{Proceedings of the Energy Policy
+  Workshop}}, \bibfield{editor}{\bibinfo{person}{Jane Smith} {and}
+  \bibinfo{person}{John Doe}} (Eds.). \bibinfo{pages}{141--152}.
+\newblock
+\urldef\tempurl%
+\url{https://example.org/eroi}
+\showURL{%
+\tempurl}
+
+
+\bibitem[King(1963)]%
+        {king_letter_1963}
+\bibfield{author}{\bibinfo{person}{Martin~Luther King, Jr.}}
+  \bibinfo{year}{1963}\natexlab{}.
+\newblock \bibinfo{title}{Letter from {Birmingham} Jail}.
+\newblock \bibinfo{howpublished}{Pamphlet}.
+\newblock
+\newblock
+\shownote{Widely reprinted}.
+
+
+\bibitem[Li(2015)]%
+        {li_masters_2015}
+\bibfield{author}{\bibinfo{person}{Wei Li}.} \bibinfo{year}{2015}\natexlab{}.
+\newblock \emph{\bibinfo{title}{Short Names in Bibliographies}}.
+\newblock {MSc} thesis. \bibinfo{school}{MIT}.
+\newblock
+
+
+\bibitem[Ng et~al\mbox{.}(2012)]%
+        {ng_chapter_2012}
+\bibfield{author}{\bibinfo{person}{A.~Y. Ng}, \bibinfo{person}{M.~I. Jordan},
+  {et~al\mbox{.}}} \bibinfo{year}{2012}\natexlab{}.
+\newblock \showarticletitle{A Chapter on Learning}.
+\newblock In \bibinfo{booktitle}{\emph{Advances in Learning}},
+  \bibfield{editor}{\bibinfo{person}{Jean-Paul Sartre}} (Ed.).
+  \bibinfo{publisher}{Springer}, Chapter~3, \bibinfo{pages}{1--20}.
+\newblock
+
+
+\bibitem[Odum(1996)]%
+        {odum_energy_1996}
+\bibfield{author}{\bibinfo{person}{Howard~T. Odum}.}
+  \bibinfo{year}{1996}\natexlab{}.
+\newblock \bibinfo{booktitle}{\emph{Environmental Accounting: {Emergy} and
+  Environmental Decision Making}}.
+\newblock \bibinfo{publisher}{John Wiley \& Sons}, \bibinfo{address}{New York}.
+\newblock
+\showISBNx{978-0-471-11442-0}
+
+
+\bibitem[Odum and Pinkerton(1955a)]%
+        {odum_maximum_1955b}
+\bibfield{author}{\bibinfo{person}{Howard~T. Odum} {and}
+  \bibinfo{person}{Richard~C. Pinkerton}.} \bibinfo{year}{1955}\natexlab{a}.
+\newblock \showarticletitle{A second 1955 paper}.
+\newblock \bibinfo{journal}{\emph{American Scientist}}, Article
+  \bibinfo{articleno}{e17} (\bibinfo{year}{1955}).
+\newblock
+
+
+\bibitem[Odum and Pinkerton(1955b)]%
+        {odum_maximum_1955}
+\bibfield{author}{\bibinfo{person}{Howard~T. Odum} {and}
+  \bibinfo{person}{Richard~C. Pinkerton}.} \bibinfo{year}{1955}\natexlab{b}.
+\newblock \showarticletitle{Time's speed regulator: the optimum efficiency for
+  maximum power output in physical and biological systems}.
+\newblock \bibinfo{journal}{\emph{American Scientist}}  \bibinfo{volume}{43}
+  (\bibinfo{year}{1955}), \bibinfo{pages}{331--343}.
+\newblock
+\showISSN{0003-0996}
+
+
+\bibitem[{\O}stergaard et~al\mbox{.}(2001)]%
+        {foreign_letters}
+\bibfield{author}{\bibinfo{person}{{\AE}lfred {\O}stergaard},
+  \bibinfo{person}{{\l}ukasz {\'E}mile}, \bibinfo{person}{X. de~la
+  {\ss}tra{\ss}e}, \bibinfo{person}{{\i}da {\o}rsted}, {and} \bibinfo{person}{A
+  {\oe}hman}.} \bibinfo{year}{2001}\natexlab{}.
+\newblock \bibinfo{title}{{\AE}sop {\oe}uvre {\'E}cole {\ss} {\i}{\j} {\l}{\L}
+  {\o}{\O} {\aa}{\AA} {\"u}ber: {\'{E}}tude {\TeX} {\`a} la {\c C}a{\c c}a}.
+\newblock
+\newblock
+
+
+\bibitem[{\"O}zt{\"u}rk(2010)]%
+        {ozturk_thesis_2010}
+\bibfield{author}{\bibinfo{person}{Ay{\c s}e {\"O}zt{\"u}rk}.}
+  \bibinfo{year}{2010}\natexlab{}.
+\newblock \emph{\bibinfo{title}{Emergy Synthesis of {Turkish} Agriculture}}.
+\newblock \bibinfo{thesistype}{Ph.\,D. Dissertation}.
+  \bibinfo{school}{University of Florida}.
+\newblock
+
+
+\bibitem[R Core Team(2023)]%
+        {r_manual_2023}
+R Core Team \bibinfo{year}{2023}\natexlab{}.
+\newblock \bibinfo{booktitle}{\emph{R: A Language and Environment for
+  Statistical Computing}}.
+\newblock R Core Team, Vienna, Austria.
+\newblock
+\urldef\tempurl%
+\url{https://www.R-project.org/}
+\showURL{%
+\tempurl}
+
+
+\bibitem[Smith and Doe(2014)]%
+        {energy_proc_2014}
+\bibfield{editor}{\bibinfo{person}{Jane Smith} {and} \bibinfo{person}{John
+  Doe}} (Eds.). \bibinfo{year}{2014}\natexlab{}.
+\newblock \bibinfo{booktitle}{\emph{Proceedings of the Energy Policy
+  Workshop}}. \bibinfo{publisher}{Energy Press}.
+\newblock
+
+
+\bibitem[Tufte(1983)]%
+        {tufte_inbook_1983}
+\bibfield{author}{\bibinfo{person}{Edward~R. Tufte}.}
+  \bibinfo{year}{1983}\natexlab{}.
+\newblock \bibinfo{booktitle}{\emph{The Visual Display of Quantitative
+  Information}}.
+\newblock \bibinfo{publisher}{Graphics Press}, Chapter~2,
+  \bibinfo{pages}{13--52}.
+\newblock
+
+
+\bibitem[van~der Waals(1873)]%
+        {waals_continuity_1873}
+\bibfield{author}{\bibinfo{person}{Johannes~Diderik van~der Waals}.}
+  \bibinfo{year}{1873}\natexlab{}.
+\newblock \showarticletitle{On the Continuity of the Gaseous and Liquid
+  States}.
+\newblock \bibinfo{journal}{\emph{Doctoral Dissertation, " # "Leiden}}
+  (\bibinfo{year}{1873}), \bibinfo{pages}{7}.
+\newblock
+
+
+\bibitem[{World Health Organization}(2020)]%
+        {who_report_2020}
+\bibfield{author}{\bibinfo{person}{{World Health Organization}}.}
+  \bibinfo{year}{2020}\natexlab{}.
+\newblock \bibinfo{booktitle}{\emph{Global Report on Energy and Health}}.
+\newblock \bibinfo{type}{Technical Report} WHO/123. \bibinfo{institution}{WHO},
+  \bibinfo{address}{Geneva}.
+\newblock
+
+
+\end{thebibliography}

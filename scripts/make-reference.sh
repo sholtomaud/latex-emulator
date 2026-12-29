@@ -25,6 +25,12 @@ cp "$WORK/input.pdf" "$DIR/reference.pdf"
 rm -f "$DIR"/reference-page-*.png
 pdftoppm -r 96 -png "$DIR/reference.pdf" "$DIR/reference-page"
 pdftotext -bbox-layout "$DIR/reference.pdf" "$WORK/bbox.html"
-node "$(dirname "$0")/bbox-to-json.mjs" "$WORK/bbox.html" > "$DIR/reference-lines.json"
+# The pages' glyphs, for the lines' baselines.
+for png in "$DIR"/reference-page-*.png; do
+  n=${png##*-}
+  n=${n%.png}
+  pdftocairo -svg -f "$n" -l "$n" "$DIR/reference.pdf" "$WORK/page-$n.svg"
+done
+node "$(dirname "$0")/bbox-to-json.mjs" "$WORK/bbox.html" "$WORK"/page-*.svg > "$DIR/reference-lines.json"
 pdflatex --version | head -1 > "$DIR/reference.version"
 echo "Updated references in $DIR"

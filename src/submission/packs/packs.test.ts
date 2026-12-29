@@ -134,6 +134,26 @@ describe('the packs', () => {
     ]);
   });
 
+  test('ACM: its class, keywords in acmart’s way, and the acks', () => {
+    const codes = (source: string) =>
+      checkPack(findPack('acm')!, {
+        name: 'P',
+        source,
+        bibFiles: {},
+        images: [],
+        bstStyles: {},
+      }).map((f) => `${f.severity} ${f.code}`);
+    const good = codes(
+      '\\documentclass{acmart}\\begin{document}\\keywords{a, b}\\maketitle\\begin{acks}X.\\end{acks}\\end{document}'
+    );
+    assert.ok(!good.some((c) => /^(warning|error)|section/.test(c)), `${good}`);
+    const bad = codes(
+      '\\documentclass{article}\\begin{document}Hi.\\end{document}'
+    );
+    assert.ok(bad.includes('warning pack/class'), `${bad}`);
+    assert.ok(bad.includes('info pack/section'), `${bad}`);
+  });
+
   test('IEEE: its class, and the index terms', () => {
     const codes = (source: string) =>
       checkPack(findPack('ieee')!, {

@@ -28,7 +28,7 @@ import {
   unclosedGroupFixes,
   unclosedMathFixes,
 } from './fixes.ts';
-import type { ArgSpec } from '../commands/registry.ts';
+import type { ArgSpec, CommandSpec } from '../commands/registry.ts';
 
 export interface ParseResult {
   root: RootNode;
@@ -51,6 +51,10 @@ interface Context {
   alignment: boolean;
 }
 
+const SHORT_AUTHORS: Pick<CommandSpec, 'args' | 'raw'> = { args: ['m', 'm'] };
+/** What they take is options: natbib has one called sort&compress. */
+const OPTIONS =
+  /^(usepackage|documentclass|PassOptionsToPackage|biboptions|setcitestyle)$/;
 const CONTROL_WORD = /^[A-Za-z@]+$/;
 
 /**
@@ -431,7 +435,12 @@ class Parser {
     this.i++;
     if (CONTROL_WORD.test(name)) this.skipSpaces({ comments: false });
 
-    const spec = lookupCommand(name);
+    // The one thing acmart's authors redefine, from ACM's own template.
+    const spec =
+      name === 'renewcommand' &&
+      /^\s*\{?\\shortauthors\b/.test(this.src.slice(t.range.end))
+        ? SHORT_AUTHORS
+        : lookupCommand(name);
     const mathOnly = !spec && !ctx.math && isMathCommand(name);
     const near =
       spec || ctx.math || mathOnly ? null : closestName(name, commandNames());
@@ -465,7 +474,13 @@ class Parser {
       nameRange: t.range,
       range: t.range,
     };
-    if (spec) this.parseArgs(node, spec.args, ctx, spec.raw);
+    if (spec)
+      this.parseArgs(
+        node,
+        spec.args,
+        OPTIONS.test(name) ? { ...ctx, raw: true } : ctx,
+        spec.raw
+      );
     else this.parseAdjacentArgs(node, ctx);
     if (name === 'newtheorem')
       this.theorems.add(

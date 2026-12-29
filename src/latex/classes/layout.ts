@@ -1,5 +1,6 @@
 import type { DocumentClass } from '../document/structure.ts';
 import type { TheoremDef } from '../theorems.ts';
+import { acmLayout } from './acmart.ts';
 import { articleGeometry, classOptions } from './article.ts';
 import type { ArticleGeometry } from './article.ts';
 import { elsOptions } from './elsarticle.ts';
@@ -121,6 +122,8 @@ export function classLayout(cls: DocumentClass | undefined): ClassLayout {
       return { ...ARTICLE, ...llncsLayout(options) };
     case 'IEEEtran':
       return { ...ARTICLE, ...ieeeLayout(options) };
+    case 'acmart':
+      return { ...ARTICLE, ...acmLayout(options) };
     case 'report':
       return {
         ...ARTICLE,

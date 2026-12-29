@@ -10,7 +10,8 @@ The classes #51 and #109 still need, one pull request each, stacked:
 - **report**, for theses, done (ADR 0074).
 - **article in two columns**, done (ADR 0075).
 - **IEEEtran**, done (ADR 0076).
-- Then acmart, revtex4-2, apa7, and the ACL and ICML pages.
+- **acmart**, done (ADR 0077).
+- Then revtex4-2, apa7, and the ACL and ICML pages.
 
 ## Next
 
@@ -30,6 +31,9 @@ The classes #51 and #109 still need, one pull request each, stacked:
   `compsoc`, `transmag` and `technote`; biographies with their photograph;
   `\IEEEeqnarray` and the `IEEEtran` list options; `\thanks` at the foot of
   the first column.
+- **acmart (ADR 0077):** `acmlarge`, `acmtog` and `sigplan`; the line
+  numbers of `review`, the colours of `screen`, and `authordraft`; ORCID
+  links; the permission block at the foot of the first column.
 - **amsthm:** `\newtheoremstyle`, `\swapnumbers`, `\qedhere`.
 
 ## For AGENTS.md
@@ -59,3 +63,10 @@ The classes #51 and #109 still need, one pull request each, stacked:
   made as ptmrc7t makes them), with `text-rendering: geometricPrecision`.
 - §7, Pagination: two-column text is shown page by page on screen, where the
   browser has `column-wrap`.
+- §6: `acmart`, in `manuscript`, `acmsmall` and `sigconf` (ADR 0077: its
+  title pages, CCS concepts, reference format, running heads, `acks`,
+  theorems and `ACM-Reference-Format.bst`); natbib's `\setcitestyle`.
+- §7, Fonts: Linux Libertine, Biolinum, Inconsolata and Libertinus Math for
+  acmart, under the OFL (`src/assets/fonts/OFL-LIBERTINE.TXT`).
+- §10: `reference-lines.json` has each line's `baseline`, from
+  `pdftocairo -svg`; the fidelity spec uses it where there is one.
