@@ -29,11 +29,16 @@ for (const [file, sources] of Object.entries(FEEDS)) {
     now: new Date(),
   });
   fs.writeFileSync(path.join(out, file), JSON.stringify(feed));
+  // On the run's page: what each source gave, with one entry to look at. A
+  // problem is a warning; the earlier entries are published again.
   console.log(`${file}: ${feed.items.length} entries`);
   for (const s of feed.sources) {
-    const n = feed.items.filter((o) => o.id.startsWith(`${s.id}:`)).length;
-    console.log(`  ${s.name}: ${n}`);
-    // A warning on the run's page; the earlier entries are published again.
+    const its = feed.items.filter((o) => o.id.startsWith(`${s.id}:`));
+    const described = its.filter((o) => o.summary).length;
+    const example = JSON.stringify(its.find((o) => o.summary) ?? its[0] ?? {});
+    console.log(
+      `::notice title=${s.name}::${its.length} entries, ${described} with a summary. ${example}`
+    );
     if (s.problem) console.log(`::warning title=${s.name}::${s.problem}`);
   }
 }

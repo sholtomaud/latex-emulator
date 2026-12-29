@@ -13,7 +13,7 @@ const API = 'https://api.grants.gov/v1/api';
 const PAGE = 250;
 const MAX_PAGES = 40;
 /** Descriptions asked for in one night; the rest wait for the next. */
-export const MAX_DETAILS = 600;
+export const MAX_DETAILS = 1500;
 const PAUSE = 200;
 
 /** "10/31/2026" as 2026-10-31. */
