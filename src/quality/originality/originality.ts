@@ -72,8 +72,9 @@ export class Originality {
     this.abort?.abort();
   }
 
-  async run(): Promise<void> {
-    if (this.abort) return;
+  /** Returns what it reports at the end. */
+  async run(): Promise<string> {
+    if (this.abort) return 'The originality is being checked already.';
     const abort = new AbortController();
     this.abort = abort;
     this.documentId = this.deps.document().id;
@@ -90,6 +91,7 @@ export class Originality {
     }
     report({ running: false, status });
     if (this.abort === abort) this.abort = null;
+    return status;
   }
 
   private async check(

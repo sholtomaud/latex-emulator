@@ -1,0 +1,46 @@
+<section class="pass" aria-label="Submission pass">
+  <h3 class="pass-title">Get it ready to submit</h3>
+  <form class="pass-form">
+    <textarea
+      class="pass-instruction"
+      rows="2"
+      aria-label="Instruction"
+      placeholder="Clean up section 3 and check we’re safe to submit"
+    ></textarea>
+    <button type="submit" class="pass-button pass-run"></button>
+  </form>
+  <p class="pass-note">
+    Checks everything, or what you ask for. Edits wait for you to accept. The
+    assistant’s model reads the wording; doi.org, Crossref and OpenAlex get the
+    DOIs you cite.
+  </p>
+  <p class="pass-understood" role="status"></p>
+  <ul class="pass-lines" aria-label="Summary"></ul>
+  <p class="pass-left" role="status"></p>
+  <template class="line-template">
+    <li class="pass-line">
+      <details>
+        <summary>
+          <span class="line-name"></span>
+          <span class="line-count"></span>
+          <span class="line-summary"></span>
+        </summary>
+        <div class="line-actions">
+          <button type="button" class="pass-button accept-all">
+            Accept all
+          </button>
+          <button type="button" class="pass-button reject-all">
+            Reject all
+          </button>
+        </div>
+        <ul class="line-items"></ul>
+      </details>
+    </li>
+  </template>
+  <template class="item-template">
+    <li class="line-item">
+      <button type="button" class="item-text"></button>
+      <button type="button" class="pass-button item-action" hidden></button>
+    </li>
+  </template>
+</section>

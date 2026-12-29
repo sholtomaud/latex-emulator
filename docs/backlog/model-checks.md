@@ -15,6 +15,8 @@ Open work on the checks that need a model to read the paper: claims, flow, argum
 - **Originality check** (#111, ADR 0064): done, on this device. Follow-ups:
   Crossref Similarity Check and Turnitin (each needs an institution's
   contract), and words split by a hyphen at a line's end in a PDF's text.
+- **Submission pass** (#111, ADR 0064): done. Follow-ups: tracked changes in
+  the `.bib` file, and trying it on a real paper with each provider.
 
 ## For AGENTS.md
 
@@ -23,5 +25,10 @@ Open work on the checks that need a model to read the paper: claims, flow, argum
   view).
 - §14: step 14: ✅ the claim checker, and the flow checker with its
   reverse outline, and the argument checker (ADR 0063).
+- §5: add `src/quality/originality/` (text shared with other papers) and
+  `src/quality/pass/` (the submission pass), both ADR 0064, and
+  `submission-pass/` (its summary, in the Comments view).
+- §14: step 14: ✅ the originality check and the one-instruction submission
+  pass (ADR 0064).
 - §8: the originality check (ADR 0064) compares the document on this device;
   its findings are comments.

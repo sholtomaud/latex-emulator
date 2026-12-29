@@ -114,11 +114,11 @@ test('Check the writing: a verified edit is suggested, a bad one is sent back', 
   await openView(page, 'Comments');
   await check.click();
   await expect(panel(page)).toContainText(
-    'Checked 11 passages: 1 suggested change, 0 comments.'
+    'Checked 13 passages: 1 suggested change, 0 comments.'
   );
-  // Each paragraph for clarity (one of them twice), its numbers and claims,
+  // Each paragraph for clarity (one of them twice), its grammar, numbers and claims,
   // each section for its flow and argument, and the whole for its story.
-  expect(asked).toHaveLength(12);
+  expect(asked).toHaveLength(14);
   expect(JSON.stringify(asked)).toContain('causes a new problem');
   expect(await value(page)).toContain('shows that the system is stable');
   const results = section(page, 'Results');

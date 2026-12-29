@@ -404,6 +404,40 @@ describe('ModelChecks readings', () => {
     assert.deepEqual(kept(t), ['The', 'A']);
   });
 
+  test('asked for some checks and sections, it leaves the rest as they were', async () => {
+    const other: ModelCheck = { ...clarity, id: 'other', name: 'Other' };
+    const t = await make({
+      source: doc('\\section{One}', P1, '\\section{Two}', P2),
+      checks: [clarity, other],
+      skipped: new Set(['other']),
+    });
+    // What is asked for runs, whatever is switched off.
+    const status = await t.checks.run({
+      only: new Set(['other']),
+      sections: [2, 9], // 0 is what comes before the first heading
+    });
+    assert.equal(status, 'Checked 1 passage: 0 suggested changes, 0 comments.');
+    assert.equal(t.asked.length, 1);
+    assert.match(t.asked[0][0].content, /A second paragraph/);
+    await t.checks.run({ only: new Set(['other']) });
+    assert.equal(t.asked.length, 2);
+    // The other check knows nothing of it.
+    await t.checks.run();
+    assert.equal(t.asked.length, 4);
+    await t.checks.run({ only: new Set(['other', 'clarity']) });
+    assert.equal(t.asked.length, 4);
+  });
+
+  test('a second run while one is on says so', async () => {
+    const t = await make({
+      reply: async () => {
+        assert.equal(await t.checks.run(), 'Another check is running.');
+        return answer();
+      },
+    });
+    await t.checks.run();
+  });
+
   test('each check reads the text the one before it left', async () => {
     const t = await make({
       source: doc(P1),

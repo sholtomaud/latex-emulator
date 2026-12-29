@@ -16,6 +16,7 @@ import { showChangeCards } from '../change-card/change-card.ts';
 import '../paper-reading/paper-reading.ts';
 import '../quality-panel/quality-panel.ts';
 import '../style-panel/style-panel.ts';
+import '../submission-pass/submission-pass.ts';
 import { uiStore } from '../../store/ui-store.ts';
 import type { UiState } from '../../store/ui-store.ts';
 import { originality } from '../../quality/originality/originality-service.ts';

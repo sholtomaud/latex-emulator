@@ -213,6 +213,15 @@ test('checking retractions only also says which works it doesn’t know', async 
   );
 });
 
+test('asked for retractions only, it reads no source and asks no model', async () => {
+  const t = await make({ retracted: ['bad'] });
+  assert.equal(
+    await t.checks.run({ retractionsOnly: true }),
+    'Checked 2 citations for retractions only: 1 comment left.'
+  );
+  assert.equal(t.asked.length, 0);
+});
+
 test('a model that fails stops the run and says why; what was done is kept', async () => {
   const t = await make({
     reply: async (m) => {

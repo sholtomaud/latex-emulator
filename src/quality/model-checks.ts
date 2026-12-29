@@ -20,6 +20,8 @@ import {
 } from '../assistant/review/paragraphs.ts';
 import type { CommentsController } from '../comments/comments-controller.ts';
 import type { Diagnostic } from '../latex/diagnostics.ts';
+import { parse } from '../latex/parser/parser.ts';
+import { documentSections } from '../latex/sections.ts';
 import type { FlatEdit } from './repair.ts';
 import {
   answerFormat,
@@ -131,6 +133,14 @@ const MAX_ANSWERS = 2;
 
 const count = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 
+/** What to run, when not everything the author left switched on. */
+export interface RunOptions {
+  /** The checks' ids; the ones that finish them come along. */
+  only?: ReadonlySet<string>;
+  /** Only passages in these of the document's sections, by index. */
+  sections?: readonly number[] | null;
+}
+
 export class ModelChecks {
   readonly store = new Store<ModelChecksState>({
     running: false,
@@ -166,10 +176,14 @@ export class ModelChecks {
     this.abort?.abort();
   }
 
-  async run(): Promise<void> {
-    if (this.abort) return;
+  /** Returns what it reports at the end. */
+  async run(options: RunOptions = {}): Promise<string> {
+    if (this.abort) return 'Another check is running.';
     const problem = this.deps.problem();
-    if (problem) return this.store.setState({ status: problem });
+    if (problem) {
+      this.store.setState({ status: problem });
+      return problem;
+    }
     const abort = new AbortController();
     this.abort = abort;
     const { id, source } = this.deps.document();
@@ -181,7 +195,7 @@ export class ModelChecks {
     report({ running: true, status: 'Reading the document…' });
     let status: string;
     try {
-      status = await this.check(id, source, abort.signal, (s) =>
+      status = await this.check(id, source, options, abort.signal, (s) =>
         report({ status: s })
       );
     } catch (e) {
@@ -189,16 +203,20 @@ export class ModelChecks {
     }
     report({ running: false, status });
     if (this.abort === abort) this.abort = null;
+    return status;
   }
 
   private async check(
     id: string,
     source: string,
+    { only, sections }: RunOptions,
     signal: AbortSignal,
     say: (status: string) => void
   ): Promise<string> {
     const checks = this.deps.checks();
     const skipped = this.deps.skipped();
+    const off = (check: ModelCheck) =>
+      only ? !only.has(check.partOf ?? check.id) : skipped.has(check.id);
     const slot = `${id}#quality`;
     const before = new Set(await this.deps.settled.get(slot));
     const old = new Map(
@@ -221,10 +239,20 @@ export class ModelChecks {
         };
       return check.tasks({ ...read, readings: [...readings.values()] });
     };
-    const sizes = checks.map((check) =>
-      skipped.has(check.id)
-        ? 0
-        : check.tasks({ ...read, readings: [...old.values()] }).length
+    /** Whether a task is asked for; the others keep what is known of them. */
+    const wanted = (check: ModelCheck) => {
+      if (off(check)) return () => false;
+      if (!sections) return () => true;
+      const all = documentSections(parse(read.source).root, read.source);
+      const inside = sections.flatMap((i) => (all[i] ? [all[i].range] : []));
+      return (t: ModelTask) =>
+        !t.whole && inside.some((r) => t.start >= r.start && t.start < r.end);
+    };
+    const sizes = checks.map(
+      (check) =>
+        check
+          .tasks({ ...read, readings: [...old.values()] })
+          .filter(wanted(check)).length
     );
     const total = () => sizes.reduce((sum, n) => sum + n, 0);
     let done = 0;
@@ -233,18 +261,19 @@ export class ModelChecks {
       for (const [i, check] of checks.entries()) {
         if (signal.aborted) break;
         const tasks = await tasksOf(check);
-        const off = skipped.has(check.id);
-        if (!off) sizes[i] = tasks.length;
+        const isWanted = wanted(check);
+        sizes[i] = tasks.filter(isWanted).length;
         for (const task of tasks) {
           if (signal.aborted) break;
           const h = await hash(check, task.key ?? task.text);
           const known = old.get(h);
+          const asked = isWanted(task);
           if (
             settled.has(h) ||
             (before.has(h) && (!check.reading || known)) ||
-            off
+            !asked
           ) {
-            if (!off) {
+            if (asked) {
               seen.same++;
               done++;
             }
