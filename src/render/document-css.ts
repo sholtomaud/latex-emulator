@@ -1,5 +1,5 @@
 import type { ArticleGeometry, SizeName } from '../latex/classes/article.ts';
-import { toBp } from '../latex/classes/article.ts';
+import { columnWidth, toBp } from '../latex/classes/article.ts';
 import { formatToday } from './typeset-text.ts';
 import { stampHeading } from '../workspace/versions.ts';
 
@@ -186,7 +186,8 @@ const ABOVE_DISPLAY: Record<number, number> = { 10: 10, 11: 11, 12: 12 };
  * Custom properties and @page rules derived from the class geometry. The
  * static rules in styles/document/*.css consume these variables.
  */
-export function geometryCss(g: ArticleGeometry): string {
+export function geometryCss(geometry: ArticleGeometry): string {
+  const g = printedPage(geometry);
   const ex = EX * g.fontSize;
   const em = g.em;
   const { list } = g;
@@ -212,12 +213,19 @@ export function geometryCss(g: ArticleGeometry): string {
     `  --text-top: ${pt(g.textTop)};`,
     `  --text-width: ${pt(g.textWidth)};`,
     `  --text-height: ${pt(g.textHeight)};`,
+    ...(g.columnSep === undefined
+      ? []
+      : [
+          `  --columnsep: ${pt(g.columnSep)};`,
+          `  --columnwidth: ${pt(columnWidth(g))};`,
+          `  --topskip: ${pt(g.topskip)};`,
+        ]),
     `  --fs: ${pt(g.fontSize)};`,
     `  --lh: ${pt(g.baselineskip)};`,
     `  --parindent: ${pt(g.parindent)};`,
     // Blocks add their own leading above the first baseline (see base.css), so
     // shift the text block up by \baselineskip − \topskip.
-    `  --first-line-offset: ${pt(g.topskip - g.baselineskip)};`,
+    `  --first-line-offset: ${pt(g.columnSep === undefined ? g.topskip - g.baselineskip : 0)};`,
     sizeVars,
     `  --rm-family: '${g.options.size === 12 ? 'LM Roman 12' : 'LM Roman 10'}';`,
     `  --section-before: ${pt(3.5 * ex)};`,
@@ -284,6 +292,23 @@ export function geometryCss(g: ArticleGeometry): string {
   size: ${pt(g.paperWidth)} ${pt(g.paperHeight)};
   margin: ${pt(g.textTop)} ${pt(right)} ${pt(bottom)} ${pt(g.textLeft)};
 ${folio}}`;
+}
+
+/**
+ * The page as it is printed. The last line of a column needs its line box's
+ * space below the baseline too, or it goes to the next column, where TeX has
+ * room for it: two-column pages are that much taller, and what is in their
+ * foot stays where it was.
+ */
+export function printedPage(g: ArticleGeometry): ArticleGeometry {
+  if (g.columnSep === undefined) return g;
+  const below = (g.baselineskip - g.fontSize) / 2 + FONT_DESCENT * g.fontSize;
+  const more = below + 0.3;
+  return {
+    ...g,
+    textHeight: g.textHeight + more,
+    footskip: g.footskip - more,
+  };
 }
 
 /** Stamp printed on preprints (see Workspace.preprintOf). */

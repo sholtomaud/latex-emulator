@@ -40,7 +40,7 @@ import type { AlignmentRow, MathLabel } from '../latex/math/mathml.ts';
 import { parseColumnSpec, tabularRows } from './tabular.ts';
 import type { Column } from './tabular.ts';
 import type { LengthContext } from './lengths.ts';
-import { toBp } from '../latex/classes/article.ts';
+import { columnWidth, toBp } from '../latex/classes/article.ts';
 import { graphicsBox, parseKeyval } from './graphics.ts';
 import { resolvePreviewGraphic } from '../images/resolve.ts';
 import { naturalSizeBp } from '../images/header.ts';
@@ -398,6 +398,9 @@ export function renderDocument(
   // with them (forward references included). Only its diagnostics count.
   const lengths: LengthContext = {
     textwidth: toBp(geometry.textWidth),
+    ...(geometry.columnSep === undefined
+      ? {}
+      : { linewidth: toBp(columnWidth(geometry)) }),
     em: toBp(geometry.em),
     // cmr10's x-height is 0.430554 of its quad.
     ex: toBp(geometry.em) * 0.430554,
@@ -415,6 +418,7 @@ export function renderDocument(
     r.algNoend = algNoend;
     r.elsarticle = els;
     r.layout = layout;
+    r.twocolumn = geometry.columnSep !== undefined;
     r.within = countersWithin(layout, parsed.root.children);
     r.theorems = theorems;
     r.root = parsed.root.children;
@@ -440,7 +444,11 @@ export function renderDocument(
     tree: h(
       'article',
       {
-        class: layout.css ? `latex-document ${layout.css}` : 'latex-document',
+        class: [
+          'latex-document',
+          ...(layout.css ? [layout.css] : []),
+          ...(geometry.columnSep === undefined ? [] : ['twocolumn']),
+        ].join(' '),
       },
       blocks
     ),
@@ -571,6 +579,7 @@ class Renderer {
   elsarticle: ElsOptions | null = null;
   /** What the document's class decides (ADR 0073). */
   layout: ClassLayout = classLayout(undefined);
+  twocolumn = false;
   /** Theorem-like environments: the class's and \\newtheorem's. */
   theorems: Record<string, TheoremDef> = {};
   /** Counters for theorems, by name. */
@@ -802,7 +811,14 @@ class Renderer {
         case 'newpage':
         case 'clearpage':
           flush();
-          blocks.push(h('div', { class: 'pagebreak' }));
+          blocks.push(
+            h('div', {
+              class:
+                this.twocolumn && c.name === 'newpage'
+                  ? 'columnbreak'
+                  : 'pagebreak',
+            })
+          );
           // \newpage only ends the paragraph: the next one is indented.
           after = 'par';
           break;
@@ -1061,12 +1077,19 @@ class Renderer {
         // Shown where written (no floating): ADR 0012.
         const outer = this.float;
         this.float = env.name.startsWith('table') ? 'table' : 'figure';
+        // The starred ones are as wide as the page, across the columns.
+        const wide = this.twocolumn && env.name.endsWith('*');
+        const { lengths } = this;
+        if (wide) this.lengths = { ...lengths, linewidth: lengths.textwidth };
         const inner = this.renderBlocks(env.children, ctx);
+        this.lengths = lengths;
         this.float = outer;
         return [
           h(
             'div',
-            { class: `float ${env.name.replace('*', '')}${floatH(env)}` },
+            {
+              class: `float ${env.name.replace('*', '')}${floatH(env)}${wide ? ' wide' : ''}`,
+            },
             inner
           ),
         ];
@@ -1111,6 +1134,12 @@ class Renderer {
                 this.renderBlocks(env.children, ctx, 'block')
               ),
             ]),
+          ];
+        // article.cls: \section*{\abstractname} in two columns.
+        if (this.twocolumn && !this.layout.titlepage)
+          return [
+            h('h2', { class: 'section' }, ['Abstract']),
+            ...this.renderBlocks(env.children, ctx, 'heading'),
           ];
         return [
           ...this.ownPage(

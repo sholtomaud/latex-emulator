@@ -107,6 +107,7 @@ const LENGTHS = [
   'headsep',
   'footskip',
   'bindingoffset',
+  'columnsep',
   'hoffset',
   'voffset',
 ] as const;
@@ -398,6 +399,9 @@ function page(s: Settings, base: ArticleGeometry): ArticleGeometry {
       v.before + (flags.has('head') ? head : 0) + (lengths.voffset ?? 0)
     ),
     footskip,
+    ...(base.columnSep === undefined
+      ? {}
+      : { columnSep: lengths.columnsep ?? base.columnSep }),
   };
 }
 

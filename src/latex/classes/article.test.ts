@@ -1,6 +1,6 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert';
-import { articleGeometry, classOptions, toBp } from './article.ts';
+import { articleGeometry, classOptions, columnWidth, toBp } from './article.ts';
 import reference from '../../../fixtures/article-basic/reference-lines.json' with { type: 'json' };
 
 const close = (actual: number, expected: number, tolerance = 0.01) =>
@@ -8,6 +8,28 @@ const close = (actual: number, expected: number, tolerance = 0.01) =>
     Math.abs(actual - expected) <= tolerance,
     `${actual} is not within ${tolerance} of ${expected}`
   );
+
+describe('two columns', () => {
+  // \the\textwidth and \the\columnwidth in pdflatex, for each option.
+  for (const [options, text, column, indent] of [
+    [[], 469, 229.5, 10],
+    [['a4paper'], 452, 221, 10],
+    [['11pt', 'a4paper'], 452, 221, 10.95],
+  ] as const)
+    test(`article[${['twocolumn', ...options]}]`, () => {
+      const g = articleGeometry(classOptions(['twocolumn', ...options]));
+      assert.strictEqual(g.textWidth, text);
+      assert.strictEqual(g.columnSep, 10);
+      assert.strictEqual(columnWidth(g), column);
+      assert.strictEqual(g.parindent, indent);
+      assert.strictEqual(g.list.leftmargini, 2 * indent);
+    });
+  test('onecolumn after it wins; one column is as wide as the text', () => {
+    const g = articleGeometry(classOptions(['twocolumn', 'onecolumn']));
+    assert.strictEqual(g.columnSep, undefined);
+    assert.strictEqual(columnWidth(g), 345);
+  });
+});
 
 describe('classOptions', () => {
   test('defaults: 10pt, letterpaper', () => {

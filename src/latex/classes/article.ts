@@ -1,7 +1,7 @@
 /**
  * Page and type geometry of the standard `article` class, computed the way
- * article.cls and size10/11/12.clo compute it (one-column, oneside, not in
- * compatibility mode). All lengths are TeX points (1/72.27 in); convert with
+ * article.cls and size10/11/12.clo compute it (oneside, not in compatibility
+ * mode). All lengths are TeX points (1/72.27 in); convert with
  * `toBp` for CSS, whose `pt` is 1/72 in.
  */
 
@@ -17,6 +17,7 @@ export type Paper =
 export interface ClassOptions {
   size: PointSize;
   paper: Paper;
+  twocolumn?: true;
 }
 
 export type SizeName =
@@ -41,6 +42,8 @@ export interface ArticleGeometry {
   paperWidth: number;
   paperHeight: number;
   textWidth: number;
+  /** \columnsep, when the text is set in two columns. */
+  columnSep?: number;
   textHeight: number;
   /** Distance from the left paper edge to the text block (1in + \oddsidemargin). */
   textLeft: number;
@@ -195,17 +198,24 @@ const FOOTSKIP = 30;
 const settopoint = (pt: number) => Math.trunc(pt);
 const round = (n: number) => Math.round(n * 1e6) / 1e6;
 
+/** \columnwidth: the width of a line of text. */
+export const columnWidth = (g: ArticleGeometry) =>
+  g.columnSep === undefined ? g.textWidth : (g.textWidth - g.columnSep) / 2;
+
 /** Interpret \documentclass options the way article.cls does (last one wins). */
 export function classOptions(options: string[]): ClassOptions {
   let size: PointSize = 10;
   let paper: Paper = 'letterpaper';
+  let twocolumn = false;
   for (const option of options) {
     if (option === '10pt') size = 10;
     else if (option === '11pt') size = 11;
     else if (option === '12pt') size = 12;
     else if (option in PAPERS) paper = option as Paper;
+    else if (option === 'twocolumn') twocolumn = true;
+    else if (option === 'onecolumn') twocolumn = false;
   }
-  return { size, paper };
+  return { size, paper, ...(twocolumn ? { twocolumn } : {}) };
 }
 
 export function articleGeometry(options: ClassOptions): ArticleGeometry {
@@ -214,10 +224,11 @@ export function articleGeometry(options: ClassOptions): ArticleGeometry {
   const [paperWidth, paperHeight] = PAPERS[options.paper];
   const { fontSize, baselineskip } = sizes.normalsize;
   const em = fontSize;
+  const { twocolumn } = options;
 
   // size1x.clo, non-compatibility branch.
   const textWidth = settopoint(
-    Math.min(clo.maxTextWidth, paperWidth - 2 * INCH)
+    Math.min((twocolumn ? 2 : 1) * clo.maxTextWidth, paperWidth - 2 * INCH)
   );
   const lines = Math.floor(
     (paperHeight - 2 * INCH - 1.5 * INCH) / baselineskip
@@ -228,14 +239,18 @@ export function articleGeometry(options: ClassOptions): ArticleGeometry {
     paperHeight - 2 * INCH - HEADHEIGHT - HEADSEP - textHeight - FOOTSKIP;
   const topmargin = settopoint(rawTop - 0.5 * rawTop);
 
-  const parindent =
-    typeof clo.parindent === 'number' ? clo.parindent : clo.parindent.em * em;
+  const parindent = twocolumn
+    ? em
+    : typeof clo.parindent === 'number'
+      ? clo.parindent
+      : clo.parindent.em * em;
 
   return {
     options,
     paperWidth,
     paperHeight,
     textWidth,
+    ...(twocolumn ? { columnSep: 10 } : {}),
     textHeight,
     textLeft: round(INCH + oddsidemargin),
     textTop: round(INCH + topmargin + HEADHEIGHT + HEADSEP),
@@ -250,9 +265,9 @@ export function articleGeometry(options: ClassOptions): ArticleGeometry {
     list: {
       ...clo.listi,
       partopsep: clo.partopsep,
-      // article.cls: \labelsep .5em, \leftmargini 2.5em (one column).
+      // article.cls: \labelsep .5em, \leftmargini 2.5em, or 2em in two columns.
       labelsep: round(0.5 * em),
-      leftmargini: round(2.5 * em),
+      leftmargini: round((twocolumn ? 2 : 2.5) * em),
     },
     footnotesep: clo.footnotesep,
   };
