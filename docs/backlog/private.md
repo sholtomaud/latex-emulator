@@ -11,6 +11,9 @@ files work: [backlog.md](../backlog.md).
 - **Locked keys** (#105, ADR 0066) are done: with a passkey, or by the
   system's keychain through the bridge.
 - **Azure OpenAI with a key** (part of #67, ADR 0067) is done.
+- **The cryptography audit** (part of #104) is done:
+  [cryptography.md](../cryptography.md). Post-quantum signatures wait for the
+  first thing the app signs (#70, #91).
 
 ## Next
 
@@ -47,6 +50,8 @@ files work: [backlog.md](../backlog.md).
   away: every store must keep to memory when it can't be opened."
 - §9, Secrets: add "or, if the user chooses, encrypted with a key held by a
   passkey or the system's keychain (ADR 0066)".
+- §9: "Code that uses cryptography is listed in `docs/cryptography.md`; a
+  test checks it. In the CSP, never `ws:` without a host: it means any host."
 - §14, step 14, the providers: add Azure OpenAI with a key (ADR 0067).
 - docs/backlog.md's table: "Private copies and secrets | private.md | G |
   0065–0067".
