@@ -1,0 +1,106 @@
+/*
+ * Conferences whose format is a style file for article (ADR 0080), from the
+ * numbers they publish. Where a page gives none, a comment says so.
+ */
+
+.latex-document.venue {
+  /* Glyphs at their own widths, as in ieee.css. */
+  text-rendering: geometricPrecision;
+}
+
+.latex-document.venue p {
+  word-spacing: normal;
+}
+
+.latex-document.venue
+  :is(h2, h3, h4, .abstract-title, .venue-title, .venue-name) {
+  font-family: var(--rm-family), serif;
+  font-weight: bold;
+}
+
+/* ------------------------------------------------------------ ACL */
+
+/* The text starts 7.5cm from the top of the first page: 5cm for the title. */
+.latex-document.acl > header.maketitle {
+  box-sizing: border-box;
+  min-height: 5cm;
+  padding-bottom: calc(1.5 * var(--lh));
+}
+
+/* 15pt, at the top; its leading isn't published. */
+.latex-document.acl .venue-title {
+  --bfs: calc(15 * var(--pt));
+  --blh: calc(18 * var(--pt));
+  margin-top: calc(var(--b) - 0.1 * var(--blh));
+}
+
+/* 12pt; the space over it isn't published. */
+.latex-document.acl :is(.venue-name, .venue-line) {
+  --bfs: calc(12 * var(--pt));
+  --blh: calc(14 * var(--pt));
+  text-align: center;
+  text-indent: 0;
+}
+
+.latex-document.acl .venue-title + * {
+  margin-top: calc(1.5 * var(--lh));
+}
+
+.latex-document .venue-row {
+  display: flex;
+  justify-content: space-evenly;
+}
+
+.latex-document .venue-row + .venue-row {
+  margin-top: var(--lh);
+}
+
+/* The heading in 12pt, and 10pt text 0.6cm in from both sides. */
+.latex-document.acl .abstract-title {
+  --bfs: var(--fs-large);
+  --blh: var(--lh-large);
+}
+
+.latex-document.acl .abstract-body {
+  --prev-after: calc(0.5 * var(--lh));
+  margin-inline: 0.6cm;
+}
+
+.latex-document.acl .abstract-body > p:first-child {
+  text-indent: 0;
+}
+
+/* 12pt and 11pt; the skips are article's, made smaller: none is published. */
+.latex-document.acl h2 {
+  --bfs: var(--fs-large);
+  --blh: var(--lh-large);
+  --before: calc(0.6 * var(--section-before));
+}
+
+.latex-document.acl :is(h3, h4) {
+  --bfs: var(--fs);
+  --blh: var(--lh);
+  --before: calc(0.55 * var(--subsection-before));
+}
+
+.latex-document.acl h2 + * {
+  --prev-after: calc(0.65 * var(--section-after));
+}
+
+.latex-document.acl :is(h3, h4) + * {
+  --prev-after: calc(0.55 * var(--subsection-after));
+}
+
+/* 10pt. */
+.latex-document.acl :is(.caption, ul.thebibliography) {
+  --fs: var(--fs-small);
+  --lh: var(--lh-small);
+  --bfs: var(--fs-small);
+  --blh: var(--lh-small);
+  font-size: var(--fs);
+}
+
+/* Links are dark blue, #000099. */
+.latex-document.acl a {
+  color: #009;
+}

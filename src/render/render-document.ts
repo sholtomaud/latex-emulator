@@ -54,6 +54,8 @@ import type { TextNode, VerbNode, VerbatimNode } from '../latex/ast/nodes.ts';
 import { Roman } from '../latex/classes/numerals.ts';
 import { acmOptions } from '../latex/classes/acmart.ts';
 import { apaOptions } from '../latex/classes/apa7.ts';
+import { isAnonymous } from '../latex/classes/venues.ts';
+import { aclTitle } from './classes/venues.ts';
 import { apaHeads, apaTitle } from './classes/apa7.ts';
 import { acmHeads, acmReceived, acmTitle } from './classes/acmart.ts';
 import { authorMark, ieeeHeads, ieeeTitle } from './classes/ieeetran.ts';
@@ -280,6 +282,8 @@ const IGNORED = new Set([
   'item',
   'thanks',
   'and',
+  'And',
+  'AND',
   'bibliographystyle',
   'nocite',
   'bibitem',
@@ -1334,9 +1338,20 @@ class Renderer {
       this.footnotes.push(...notes);
       return header;
     }
+    if (this.venue) {
+      const { header, notes } = aclTitle(
+        title ?? [],
+        author ?? [],
+        isAnonymous(this.venue),
+        inline
+      );
+      this.footnotes.push(...notes);
+      return header;
+    }
     const authors: HChild[][] = [[]];
     for (const n of author ?? []) {
-      if (n.kind === 'command' && n.name === 'and') authors.push([]);
+      if (n.kind === 'command' && /^(and|And|AND)$/.test(n.name))
+        authors.push([]);
       else authors.at(-1)!.push(...this.renderInline([n], ctx));
     }
     const dateContent = date
@@ -1352,6 +1367,10 @@ class Renderer {
       ),
       h('div', { class: 'date' }, tidy(dateContent)),
     ]);
+  }
+
+  get venue() {
+    return this.structure.documentClass?.style;
   }
 
   /** acmart's anonymous option. */
@@ -1496,7 +1515,7 @@ class Renderer {
         if (this.layout.css?.startsWith('ieee'))
           return [this.ieeeAbstract(env, 'Abstract', ctx)];
         // article.cls: \section*{\abstractname} in two columns.
-        if (this.twocolumn && !this.layout.titlepage)
+        if (this.twocolumn && !this.layout.titlepage && !this.venue)
           return [
             h('h2', { class: 'section' }, ['Abstract']),
             ...this.renderBlocks(env.children, ctx, 'heading'),

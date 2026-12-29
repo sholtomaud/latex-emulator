@@ -103,6 +103,23 @@ test('switching to llncs: its title page, headings and references', async ({
   await expect(paper).toHaveCSS('print-color-adjust', 'exact');
 });
 
+test('an ACL paper: its page, and a report that finds nothing in the way', async ({
+  page,
+}) => {
+  await page.getByRole('button', { name: 'Templates and formats' }).click();
+  await gallery(page).getByRole('button', { name: 'Use ACL paper' }).click();
+  await expect.poll(() => value(page)).toContain('\\usepackage[review]{acl}');
+  const paper = page.frameLocator('latex-preview iframe').locator('.acl');
+  await expect(paper.locator('.venue-title')).toHaveText('[Title]');
+  await expect(paper).toHaveCSS('font-family', /Termes/);
+  await chooseDownload(page, 'Download arXiv package (.zip)');
+  await expect(
+    page
+      .getByRole('dialog', { name: 'ACL Rolling Review package' })
+      .getByRole('status')
+  ).toHaveText(/^No blocking problems/);
+});
+
 test('an anonymous copy keeps the paper and its figures, not its names', async ({
   page,
 }) => {

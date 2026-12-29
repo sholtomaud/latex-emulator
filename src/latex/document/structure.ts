@@ -4,11 +4,15 @@ import type {
   Node,
   RootNode,
 } from '../ast/nodes.ts';
+import { VENUE_STYLE } from '../classes/venues.ts';
+import type { VenueStyle } from '../classes/venues.ts';
 import type { Diagnostic } from '../diagnostics.ts';
 
 export interface DocumentClass {
   name: string;
   options: string[];
+  /** A conference's style file, which sets the page as a class does. */
+  style?: VenueStyle;
 }
 
 export interface DocumentMetadata {
@@ -141,6 +145,13 @@ export function analyzeDocument(root: RootNode): DocumentStructure {
     }
   };
   walk(root.children);
+
+  const style = packages.find((p) => VENUE_STYLE.test(p));
+  if (documentClass?.name === 'article' && style)
+    documentClass.style = {
+      package: style,
+      options: packageOptions(root.children, style) ?? [],
+    };
 
   if (documentClass && !SUPPORTED_CLASSES.includes(documentClass.name))
     diagnostics.push({

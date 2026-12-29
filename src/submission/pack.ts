@@ -56,6 +56,10 @@ export interface StyleRule {
   package: string;
   /** Options or commands that print the authors' names. */
   reveals?: string[];
+  /** The option without which it prints them. */
+  hides?: string;
+  /** The preview has the venue's page, made from the numbers it publishes. */
+  shown?: boolean;
 }
 
 export interface SectionRule {

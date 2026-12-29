@@ -126,6 +126,11 @@ cmd(
   'preamble'
 );
 cmd('and', '', 'Separates authors in \\author.');
+cmd(
+  ['And', 'AND'],
+  '',
+  'Conference styles: separates authors in \\author, \\AND on a new line.'
+);
 cmd('thanks', 'm', 'Adds a footnote to the title or author.');
 cmd('maketitle', '', 'Typesets the title block.');
 

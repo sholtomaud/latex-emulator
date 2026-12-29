@@ -154,6 +154,25 @@ describe('the packs', () => {
     assert.ok(bad.includes('info pack/section'), `${bad}`);
   });
 
+  test('ACL: the review option, limitations, and 200 words', () => {
+    const paper = (options: string, rest = '\\section*{Limitations}L.') =>
+      `\\documentclass{article}\\usepackage${options}{acl}\\title{T}\\author{Ada Lovelace \\And Bo Li}\\begin{document}\\maketitle\\begin{abstract}S.\\end{abstract}\\section{One}x${rest}\\end{document}`;
+    assert.deepStrictEqual(errors('acl', paper('[review]')), []);
+    assert.deepStrictEqual(errors('acl', paper('')), ['anonymous/authors']);
+    assert.deepStrictEqual(errors('acl', paper('[review]', '')), [
+      'pack/section',
+    ]);
+    const plain = checkPack(findPack('acl')!, {
+      name: 'P',
+      source: paper('[review]').replace('[review]{acl}', '{amsmath}'),
+      bibFiles: {},
+      images: [],
+      bstStyles: {},
+    }).find((f) => f.code === 'pack/style')!;
+    assert.match(plain.message, /add \\usepackage\[review\]\{acl\}/);
+    assert.doesNotMatch(plain.message, /look like article/);
+  });
+
   test('APS: its class, and the acknowledgments', () => {
     const codes = (source: string) =>
       checkPack(findPack('aps')!, {

@@ -1,11 +1,12 @@
 import type { TextEdit } from '../changes/changes.ts';
 import type { CommandNode, EnvironmentNode } from '../latex/ast/nodes.ts';
 import { keyText } from '../latex/ast/to-latex.ts';
+import { analyzeDocument } from '../latex/document/structure.ts';
 import { classLayout } from '../latex/classes/layout.ts';
 import { parse } from '../latex/parser/parser.ts';
 import { scanCitations, walk } from '../render/bibliography.ts';
 import type { Finding, Severity } from '../submission/finding.ts';
-import { CLASS_FORMATS } from './formats/index.ts';
+import { CLASS_FORMATS, VENUE_FORMATS } from './formats/index.ts';
 import { Editor, list, mandatory, optional } from './formats/front.ts';
 import type { Doc } from './formats/front.ts';
 
@@ -26,6 +27,7 @@ export type Format =
   | 'acmart'
   | 'revtex4-2'
   | 'apa7'
+  | 'acl'
   | 'iclr2027_conference'
   | 'neurips_2026'
   | 'tmlr';
@@ -37,7 +39,8 @@ export interface Switched {
 }
 
 /** Style files of venues whose papers are in article. */
-const VENUE_STYLE = /^(iclr20\d\d_conference|neurips_20\d\d|icml20\d\d|tmlr)$/;
+const VENUE_STYLE =
+  /^(acl|iclr20\d\d_conference|neurips_20\d\d|icml20\d\d|tmlr)$/;
 
 /** Packages that set the page or the title, which the new format does too. */
 const LAYOUT = new Set([
@@ -84,20 +87,22 @@ export function switchFormat(source: string, target: Format): Switched {
       'Only a whole document can be switched: this one has no \\documentclass, or no \\begin{document}.'
     );
   const className = keyText(mandatory(cls)).trim();
-  const from = CLASS_FORMATS.find((f) => f.class === className);
-  if (!from)
-    return refuse(
-      `The app can’t switch a document from the ${className} class, only from ${names(CLASS_FORMATS.map((f) => f.class))}.`
-    );
-  // A venue whose style is a file is set in article.
-  const to = CLASS_FORMATS.find((f) => f.class === target) ?? CLASS_FORMATS[0];
-  const venue = to.class === target ? null : target;
-
   const packages = root.children.filter(
     (n): n is CommandNode => n.kind === 'command' && n.name === 'usepackage'
   );
   const loaded = packages.flatMap((p) => list(mandatory(p)));
   const styles = loaded.filter((p) => VENUE_STYLE.test(p));
+  const formatOf = (cls: string, style: string | undefined) =>
+    VENUE_FORMATS.find((f) => f.class === cls && f.style!.test(style ?? '')) ??
+    CLASS_FORMATS.find((f) => f.class === cls);
+  const from = formatOf(className, styles[0]);
+  if (!from)
+    return refuse(
+      `The app can’t switch a document from the ${className} class, only from ${names(CLASS_FORMATS.map((f) => f.class))}.`
+    );
+  // A venue whose style is a file is set in article.
+  const to = formatOf(target, undefined) ?? formatOf('article', target)!;
+  const venue = to.class === target ? null : target;
   const now = from.class === 'article' ? (styles[0] ?? 'article') : from.class;
   if (now === target) {
     note('info', 'same', 'The document is already in this format.');
@@ -109,10 +114,9 @@ export function switchFormat(source: string, target: Format): Switched {
 
   // Citations: author–year or numbered, whichever way the class says it.
   const natbib = packages.find((p) => list(mandatory(p)).includes('natbib'));
-  const { natbib: byClass, bibliographyStyle: ownStyle } = classLayout({
-    name: className,
-    options,
-  });
+  const { natbib: byClass, bibliographyStyle: ownStyle } = classLayout(
+    analyzeDocument(root).documentClass
+  );
   const authorYear = byClass
     ? byClass.includes('authoryear')
     : !!natbib &&
@@ -143,7 +147,7 @@ export function switchFormat(source: string, target: Format): Switched {
       'options',
       `The class options ${dropped.join(', ')} were left out. Add them back if the new format has them.`
     );
-  const classOptions = venue ? [] : to.options(kept, authorYear);
+  const classOptions = venue && !to.style ? [] : to.options(kept, authorYear);
   const head = `\\documentclass${classOptions.length ? `[${classOptions.join(',')}]` : ''}{${to.class}}`;
   const natbibOptions = to.natbib === 'numbers' ? ['numbers'] : byClass;
   edit.replace(
@@ -184,13 +188,13 @@ export function switchFormat(source: string, target: Format): Switched {
     const last = packages.findLast((p) =>
       list(mandatory(p)).some((n) => !remove.has(n))
     );
-    const line = `\\usepackage{${venue}}`;
+    const line = `\\usepackage${to.styleOptions ? `[${to.styleOptions}]` : ''}{${venue}}`;
     if (last) edit.insert(last.range.end, `\n${line}`);
     else edit.insert(cls.range.end, `\n${line}`);
     note(
       'warning',
       'style-file',
-      `Put ${venue}.sty, from the venue’s page, beside the .tex before you compile it. This app can’t lay it out, so the preview looks like article.`
+      `Put ${venue}.sty, from the venue’s page, beside the .tex before you compile it. ${to.style ? 'The preview is made from the numbers the venue publishes, so check the PDF that file makes.' : 'This app can’t lay it out, so the preview looks like article.'}`
     );
   }
 
@@ -200,6 +204,10 @@ export function switchFormat(source: string, target: Format): Switched {
     const old = keyText(mandatory(n)).trim();
     const style = to.bibliographyStyle(old, authorYear, !!(natbib ?? byClass));
     if (style === old) return;
+    if (style === null) {
+      edit.cut(n.range);
+      return;
+    }
     edit.replace(n.range, `\\bibliographystyle{${style}}`);
     note(
       'info',
@@ -212,11 +220,12 @@ export function switchFormat(source: string, target: Format): Switched {
   const listed = doc.children.find(
     (n) => n.kind === 'command' && n.name === 'bibliography'
   );
-  if (ownStyle && listed && !scanCitations(doc.children).style)
-    edit.insert(
-      listed.range.start,
-      `\\bibliographystyle{${to.bibliographyStyle(ownStyle, authorYear, true)}}\n`
-    );
+  const named =
+    ownStyle && listed && !scanCitations(doc.children).style
+      ? to.bibliographyStyle(ownStyle, authorYear, true)
+      : null;
+  if (named)
+    edit.insert(listed!.range.start, `\\bibliographystyle{${named}}\n`);
 
   if (from !== to) titlePage();
   return { edits: edit.done(), notes };

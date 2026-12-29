@@ -731,3 +731,34 @@ describe('apa7', () => {
     );
   });
 });
+
+describe('ACL', () => {
+  test('from article, and back', () => {
+    const { text, notes } = to(ARTICLE, 'acl');
+    assert.match(
+      text,
+      /^\\documentclass\[11pt\]\{article\}\n\\usepackage\{graphicx\}\n\\usepackage\[review\]\{acl\}\n/
+    );
+    assert.match(text, /\\\\ Dept of Maths, London[^\n]* \\And Bo Li/);
+    assert.doesNotMatch(text, /natbib|bibliographystyle/);
+    assert.deepStrictEqual(frontMatter(text).authors, [
+      'Ada Lovelace',
+      'Bo Li',
+    ]);
+    assert.ok(notes.some((n) => /acl\.sty/.test(n.message)));
+    const back = to(text, 'article').text;
+    assert.match(back, /\\usepackage\[authoryear\]\{natbib\}/);
+    assert.match(back, /\\bibliographystyle\{plainnat\}\n\\bibliography/);
+    assert.doesNotMatch(back, /\{acl\}|\\And/);
+    assert.deepStrictEqual(frontMatter(back).authors, [
+      'Ada Lovelace',
+      'Bo Li',
+    ]);
+  });
+  test('to another conference, whose style has no page here', () => {
+    const { text } = to(to(ARTICLE, 'acl').text, 'neurips_2026');
+    assert.match(text, /\\usepackage\{neurips_2026\}/);
+    assert.match(text, /\\bibliographystyle\{plainnat\}/);
+    assert.doesNotMatch(text, /\{acl\}/);
+  });
+});

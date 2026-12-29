@@ -157,9 +157,13 @@ writeAlone(
 function writeAlone(name: string, source: string, beside: string[] = []) {
   const project = buildProject({ name, source, bibFiles: {}, images: [] });
   for (const f of project.files) write(join(out, f.path), f.bytes);
-  // A venue's style isn't ours to ship: an empty one checks the rest.
+  // A venue's style isn't ours to ship: one that takes any option and does
+  // nothing checks the rest.
   for (const file of beside)
-    write(join(out, project.folder, file), new Uint8Array());
+    write(
+      join(out, project.folder, file),
+      new TextEncoder().encode('\\DeclareOption*{}\n\\ProcessOptions\n')
+    );
 }
 
 // Every template a document can start from, and every fixture switched to

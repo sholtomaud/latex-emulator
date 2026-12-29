@@ -42,6 +42,10 @@ export interface Front {
 export interface ClassFormat {
   /** The name in \documentclass. */
   class: string;
+  /** A conference's: the style file that makes article its format. */
+  style?: RegExp;
+  /** The options its style file is loaded with, for a paper under review. */
+  styleOptions?: string;
   /** Class options to give the document, from the ones it may keep. */
   options(kept: string[], authorYear: boolean): string[];
   /**
@@ -49,8 +53,15 @@ export interface ClassFormat {
    * must ask it for numbers.
    */
   natbib: 'class' | 'package' | 'numbers';
-  /** The bibliography style, given the document's own. */
-  bibliographyStyle(old: string, authorYear: boolean, natbib: boolean): string;
+  /**
+   * The bibliography style, given the document's own; null when the format
+   * chooses one itself, and BibTeX would stop at a second.
+   */
+  bibliographyStyle(
+    old: string,
+    authorYear: boolean,
+    natbib: boolean
+  ): string | null;
   /** Take the title page out of the document. */
   read(doc: Doc): Front;
   /** Lines for the preamble, and what stands where the title is printed. */
@@ -106,11 +117,12 @@ export const list = (nodes: Node[]) =>
     .map((s) => s.trim())
     .filter(Boolean);
 
-/** The nodes between commands of this name. */
+/** The nodes between commands of this name, \And and \AND for \and. */
 export function split(nodes: Node[], command: string): Node[][] {
   const parts: Node[][] = [[]];
   for (const n of nodes)
-    if (n.kind === 'command' && n.name === command) parts.push([]);
+    if (n.kind === 'command' && n.name.toLowerCase() === command)
+      parts.push([]);
     else parts.at(-1)!.push(n);
   return parts;
 }
