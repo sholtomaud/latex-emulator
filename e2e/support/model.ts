@@ -44,3 +44,11 @@ export async function letModelRead(page: Page) {
     .getByRole('checkbox', { name: 'Let the assistant read this document' })
     .check();
 }
+
+/** Switch every model check off but this one, in the Comments view. */
+export async function checkOnly(page: Page, name: string) {
+  const list = page.locator('quality-panel .check-choice');
+  await list.locator('summary').click();
+  for (const box of await list.getByRole('checkbox').all()) await box.uncheck();
+  await list.getByRole('checkbox', { name }).check();
+}

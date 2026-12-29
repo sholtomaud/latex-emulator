@@ -26,6 +26,7 @@ import { readPref, writePref } from '../util/browser-prefs.ts';
 import { languageClient } from '../workers/language-service.ts';
 import { claims, summaryClaims } from './checks/claims.ts';
 import { clarity } from './checks/clarity.ts';
+import { flow, story } from './checks/flow.ts';
 import { houseStyle } from './checks/house-style.ts';
 import { notation } from './checks/notation.ts';
 import { numbers } from './checks/numbers.ts';
@@ -48,6 +49,8 @@ const modelCheckList = (): readonly ModelCheck[] => {
     ...(style?.guidance ? [houseStyle(style)] : []),
     claims,
     summaryClaims,
+    flow,
+    story,
   ];
 };
 

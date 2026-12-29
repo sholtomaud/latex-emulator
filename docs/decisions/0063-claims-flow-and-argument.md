@@ -1,6 +1,6 @@
 # 0063: Checking claims, and what a check reads
 
-Status: accepted (December 2026, #58).
+Status: accepted (December 2026, #58 and #60).
 
 ## Context
 
@@ -24,6 +24,17 @@ is slow, costly and too long for a small local model.
   source is a comment, and the model may never name one.
 - **The abstract and the conclusion** are checked last, against the list of
   claims found in the rest of the paper.
+- **Flow** reads a section at a time, since order is the question. Each
+  paragraph's point, in the model's words, is one line of the **reverse
+  outline**, shown by section beside the claims. It also notes the terms a
+  paragraph defines and those it leaves unexplained.
+- **Story** then gets the reverse outline with the full abstract,
+  introduction and conclusion, in one question: do they agree, is each
+  question answered, is each contribution delivered, are terms defined
+  before they are used. It may quote from anywhere in the body; the first
+  place counts.
+- **Flow and Story only comment.** Moving or splitting a paragraph is the
+  author's work.
 - **A reading is checked too.** A claim must be the paragraph's own words,
   its kind and support must be known ones, and "cited" is changed to
   "nothing" when the paragraph cites nothing.
@@ -44,6 +55,8 @@ is slow, costly and too long for a small local model.
 - The abstract is only as well checked as the body's claims were found. The
   model is told that the list may miss some, and each comment is the
   author's to judge.
+- The reverse outline is the model's reading, not a summary to publish. Where
+  it differs from what the author meant, that is the finding.
 - An edit to the body's claims sends the abstract and the conclusion again.
 - Whether a cited source agrees is still the citation checker's question
   (ADR 0039).

@@ -21,6 +21,15 @@ export interface Part {
 const ABSTRACT = /\\begin\{abstract\}[^]*?\\end\{abstract\}/;
 const REFERENCES = /\\begin\{thebibliography\}[^]*?\\end\{thebibliography\}/g;
 
+/** What is typeset: the document environment's inside, or everything. */
+export function bodyRange(source: string): Range {
+  const begin = '\\begin{document}';
+  const at = source.indexOf(begin);
+  const start = at < 0 ? 0 : at + begin.length;
+  const end = source.indexOf('\\end{document}', start);
+  return { start, end: end < 0 ? source.length : end };
+}
+
 /** By its heading; the abstract is usually an environment instead. */
 function roleOf(title: string): Role {
   const t = title.toLowerCase();

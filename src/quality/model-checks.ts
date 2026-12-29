@@ -31,6 +31,7 @@ import {
   retryMessage,
 } from './model-findings.ts';
 import type { ModelFinding, ReadingFormat } from './model-findings.ts';
+import { bodyRange } from './parts.ts';
 import type { Reading, ReadingStore } from './readings.ts';
 
 export interface ModelTask {
@@ -44,6 +45,11 @@ export interface ModelTask {
    * it is `text`, and the text a suggestion leaves needs no second look.
    */
   key?: string;
+  /**
+   * It is about the whole body, whatever `text` is: a quote is looked for
+   * in the text as it is then, and the first place counts.
+   */
+  whole?: boolean;
 }
 
 export interface CheckInput {
@@ -68,6 +74,8 @@ export interface ModelCheck {
   tasks(input: CheckInput): ModelTask[];
   /** Its edits may change formulas and numbers (a notation check's do). */
   mayChangeProtected?: boolean;
+  /** More than MAX_FINDINGS, for a check whose tasks are long. */
+  maxFindings?: number;
   /** What it keeps of each task besides the findings. */
   reading?: ReadingFormat & {
     /** The value to keep, made safe; null when it isn't what was asked. */
@@ -302,7 +310,7 @@ export class ModelChecks {
     seen: Seen
   ): Promise<{ text: string; value: unknown }> {
     const { reading } = check;
-    const system = `${check.instructions}\n\n${answerFormat(reading)}`;
+    const system = `${check.instructions}\n\n${answerFormat(reading, check.maxFindings)}`;
     const history: ChatMessage[] = [{ role: 'user', content: task.message }];
     const raised: string[] = [];
     let text = task.text;
@@ -316,7 +324,10 @@ export class ModelChecks {
           ...task,
           text,
         });
-      const findings = reading && value === null ? null : parseFindings(reply);
+      const findings =
+        reading && value === null
+          ? null
+          : parseFindings(reply, check.maxFindings);
       const failed: { quote: string; why: string }[] = [];
       for (const f of findings ?? []) {
         const result = await this.raise(id, check, { ...task, text }, f);
@@ -329,7 +340,7 @@ export class ModelChecks {
             reading?.edited?.(value, result.quote, f.replacement!) ?? value;
         } else {
           if (result.added) seen.comments++;
-          raised.push(asWritten(text, f.quote));
+          raised.push(f.quote);
         }
       }
       if (findings && !failed.length) break;
@@ -357,24 +368,33 @@ export class ModelChecks {
     return at && { ...at, source: now.source };
   }
 
+  /** A task on the whole body, as the body is now. */
+  private current(id: string, task: ModelTask): ModelTask {
+    const now = this.deps.document();
+    if (!task.whole || now.id !== id) return task;
+    const { start, end } = bodyRange(now.source);
+    return { ...task, start, text: now.source.slice(start, end) };
+  }
+
   /** Verify one finding and show it to the author. */
   private async raise(
     id: string,
     check: ModelCheck,
-    task: ModelTask,
+    asked: ModelTask,
     f: ModelFinding
   ): Promise<
     { why: string } | { text: string; quote: string } | { added: boolean }
   > {
+    const task = this.current(id, asked);
     const quote = asWritten(task.text, f.quote);
-    const offset = locate(task.text, quote);
+    const offset = locate(task.text, quote, task.whole);
     if (typeof offset === 'string') return { why: offset };
     const at = this.find(id, task);
     // The author changed it meanwhile: the next run looks at it again.
     if (!at) return { added: false };
     const start = at.start + offset;
     const range = { start, end: start + quote.length };
-    if (f.replacement !== undefined) {
+    if (f.replacement !== undefined && !task.whole) {
       const { replacement } = f;
       if (!check.mayChangeProtected) {
         const why = changesProtected(quote, replacement);
@@ -426,12 +446,14 @@ export class ModelChecks {
   private async putRight(
     id: string,
     check: ModelCheck,
-    task: ModelTask,
+    asked: ModelTask,
     raised: string[]
   ) {
+    const task = this.current(id, asked);
     const at = this.find(id, task);
     if (!at) return;
-    const still = raised.flatMap((quote) => {
+    const still = raised.flatMap((q) => {
+      const quote = asWritten(task.text, q);
       const offset = task.text.indexOf(quote);
       const start = at.start + offset;
       return offset < 0 ? [] : [{ start, end: start + quote.length }];

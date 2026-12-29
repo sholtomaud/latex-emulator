@@ -1,7 +1,6 @@
 import { test, expect } from '@playwright/test';
-import type { Page } from '@playwright/test';
 import { editorReady, setSource } from '../support/editor.ts';
-import { letModelRead, mockModel } from '../support/model.ts';
+import { checkOnly, letModelRead, mockModel } from '../support/model.ts';
 import { openView } from '../support/views.ts';
 
 /**
@@ -27,13 +26,6 @@ ${RESULT}
 ${FACT}
 \\end{document}
 `;
-
-const only = async (page: Page, name: string) => {
-  const list = page.locator('quality-panel .check-choice');
-  await list.locator('summary').click();
-  for (const box of await list.getByRole('checkbox').all()) await box.uncheck();
-  await list.getByRole('checkbox', { name }).check();
-};
 
 test('claims are listed with their support, and the abstract is held to the body', async ({
   page,
@@ -69,7 +61,7 @@ test('claims are listed with their support, and the abstract is held to the body
   const panel = page.getByRole('region', { name: 'Readiness' });
   const reading = page.getByRole('region', { name: 'As the model reads it' });
   await expect(reading).toBeHidden();
-  await only(page, 'Claims');
+  await checkOnly(page, 'Claims');
   await panel.getByRole('button', { name: 'Check the writing' }).click();
   await expect(panel).toContainText(
     'Checked 3 passages: 1 suggested change, 1 comment.'
@@ -80,10 +72,10 @@ test('claims are listed with their support, and the abstract is held to the body
     `- [Results; result; shown] ${RESULT}`
   );
 
-  await expect(reading.locator('summary')).toHaveText(
+  await expect(reading.getByText(/^Claims: /)).toHaveText(
     'Claims: 3, 2 with no support'
   );
-  await reading.locator('summary').click();
+  await reading.getByText(/^Claims: /).click();
   const items = reading.getByRole('listitem');
   await expect(items).toHaveCount(3);
   await expect(items.nth(0)).toContainText('find that fertiliser helps');
@@ -105,7 +97,7 @@ test('claims are listed with their support, and the abstract is held to the body
   await page.waitForTimeout(900);
   await page.reload();
   await editorReady(page);
-  await expect(reading.locator('summary')).toHaveText(
+  await expect(reading.getByText(/^Claims: /)).toHaveText(
     'Claims: 3, 2 with no support'
   );
   await page.locator('quality-panel .check-choice summary').click();
