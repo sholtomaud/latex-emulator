@@ -132,12 +132,37 @@ describe('collectFeed', () => {
   });
 });
 
-test('askJson fails with the status, not with what came back', async () => {
-  const run = {
-    ...options,
-    fetch: async () => new Response('<html>', { status: 503 }),
-  } as unknown as Collecting;
-  await assert.rejects(askJson(run, 'https://example.org/'), /answered 503/);
+describe('askJson', () => {
+  const run = (answers: Response[]) => {
+    const waits: number[] = [];
+    const collecting = {
+      fetch: async () => answers.shift()!,
+      pause: async (ms: number) => void waits.push(ms),
+    } as unknown as Collecting;
+    return { waits, ask: () => askJson(collecting, 'https://example.org/') };
+  };
+  const busy = (after?: string) =>
+    new Response('', {
+      status: 429,
+      headers: after ? { 'retry-after': after } : {},
+    });
+
+  test('fails with the status and what was said', async () => {
+    const { ask } = run([new Response('<p>Bad query</p>', { status: 400 })]);
+    await assert.rejects(ask(), /^Error: answered 400 Bad query$/);
+  });
+
+  test('waits as long as a busy source asks, within reason', async () => {
+    const { ask, waits } = run([busy('5'), busy(), Response.json({ a: 1 })]);
+    assert.deepEqual(await ask(), { a: 1 });
+    assert.deepEqual(waits, [5000, 10_000]);
+  });
+
+  test('gives up on one that stays busy', async () => {
+    const { ask, waits } = run(Array.from({ length: 4 }, () => busy('9999')));
+    await assert.rejects(ask(), /answered 429/);
+    assert.deepEqual(waits, [120_000, 120_000, 120_000]);
+  });
 });
 
 test('shorten cuts at a word', () => {

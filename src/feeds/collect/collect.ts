@@ -3,6 +3,7 @@
  * the app. Pure: fetch, the clock and the pause between requests are passed
  * in; scripts/collect-feeds.ts does the file I/O.
  */
+import { plainText } from '../../literature/paper.ts';
 import { isOpen } from '../feed.ts';
 import type { Feed, FeedSource, Opportunity } from '../feed.ts';
 
@@ -29,18 +30,33 @@ export interface Source {
   collect(run: Collecting): Promise<Found[]>;
 }
 
-/** Read an answer as JSON, or fail saying which source and why. */
+/** How often a source that says "later" is tried again, and how long after. */
+const RETRIES = 3;
+const MOST_WAIT = 120;
+
+/**
+ * An answer as JSON. A source that says it is busy is given the time it asks
+ * for; any other refusal fails, with the start of what it said.
+ */
 export async function askJson(
-  { fetch }: Collecting,
+  { fetch, pause }: Collecting,
   url: string,
   init: RequestInit = {}
 ): Promise<unknown> {
-  const response = await fetch(url, {
-    ...init,
-    signal: AbortSignal.timeout(60_000),
-  });
-  if (!response.ok) throw new Error(`answered ${response.status}`);
-  return response.json();
+  for (let tries = 1; ; tries++) {
+    const response = await fetch(url, {
+      ...init,
+      signal: AbortSignal.timeout(60_000),
+    });
+    if (response.ok) return response.json();
+    const busy = response.status === 429 || response.status === 503;
+    if (!busy || tries > RETRIES) {
+      const said = plainText(await response.text()).slice(0, 200);
+      throw new Error(`answered ${response.status} ${said}`.trim());
+    }
+    const wait = Number(response.headers.get('retry-after')) || 10;
+    await pause(Math.min(wait, MOST_WAIT) * 1000);
+  }
 }
 
 export const postJson = (run: Collecting, url: string, body: unknown) =>
@@ -49,6 +65,12 @@ export const postJson = (run: Collecting, url: string, body: unknown) =>
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body),
   });
+
+/** HTML in which a tag often stands for the space between two words. */
+export const htmlText = (value: unknown) =>
+  plainText(
+    String(value ?? '').replace(/<\/?(?:br|p|li|ul|div|h\d)\b[^>]*>/gi, ' ')
+  );
 
 const SUMMARY = 600;
 /** Cut at a word, so a feed stays small enough to load whole. */

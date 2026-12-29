@@ -138,7 +138,7 @@ test.describe('github pages', () => {
   }) => {
     await install(page);
     const url = new URL('./feeds/', test.info().project.use.baseURL!).href;
-    for (const file of ['grants.json']) {
+    for (const file of ['grants.json', 'tenders.json']) {
       const { feed, cached } = await page.evaluate(async (address) => {
         const response = await fetch(address);
         return {

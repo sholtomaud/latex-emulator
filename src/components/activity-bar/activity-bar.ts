@@ -1,3 +1,4 @@
+import { alerts } from '../../alerts/alerts-service.ts';
 import { BaseComponent } from '../../core/base-component.ts';
 import { uiStore } from '../../store/ui-store.ts';
 import type { UiState } from '../../store/ui-store.ts';
@@ -52,6 +53,8 @@ export class ActivityBarComponent extends BaseComponent {
     storageStore.addEventListener('change', ((
       e: CustomEvent<StorageStoreState>
     ) => this.renderBadge(e.detail)) as EventListener);
+    this.renderAlerts();
+    alerts.store.addEventListener('change', () => this.renderAlerts());
   }
 
   render({ explorerOpen, sideView, assistantOpen }: UiState) {
@@ -71,6 +74,16 @@ export class ActivityBarComponent extends BaseComponent {
     tab.querySelector('.activity-name')!.textContent = warn
       ? 'Storage (needs attention)'
       : 'Storage';
+  }
+
+  /** New funding or tenders for the open document (#79). */
+  renderAlerts() {
+    const { fresh } = alerts.store.getState();
+    const tab = this.tabs.find((t) => t.dataset.view === 'career')!;
+    tab.querySelector<HTMLElement>('.activity-badge')!.hidden = !fresh;
+    tab.querySelector('.activity-name')!.textContent = fresh
+      ? `Career (${fresh} new)`
+      : 'Career';
   }
 }
 

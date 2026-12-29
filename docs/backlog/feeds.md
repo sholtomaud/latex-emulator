@@ -7,7 +7,14 @@ Open work on the data collected by GitHub Actions and what uses it. How these fi
 - **Public feeds** (#80, ADR 0068): the format, the nightly collection and
   the matching are done, with Grants.gov as the first source.
 
+- **Alerts for funding and tenders** (#79, ADR 0068): done, with Grants.gov,
+  the EU portal, TED and Find a Tender.
+
 ## Deferred follow-ups
+
+- Alerts: put a deadline into a paper's record in Submissions; a calendar
+  file; keywords suggested by the chosen model; tenders outside research and
+  development; push messages, which need tier 2 of ADR 0068.
 
 - Ask UKRI and the Australian Department of Finance whether their
   opportunities may be listed (ADR 0068 says why they aren't).
@@ -20,6 +27,10 @@ Open work on the data collected by GitHub Actions and what uses it. How these fi
 - §5: `src/feeds/` is the public feeds' format, matching on the device
   (pure, tested) and, in `collect/`, the collectors GitHub Actions runs
   (ADR 0068).
+- §5: `src/alerts/` matches the feeds with the open document's keywords (pure,
+  tested), and its browser wiring; `alerts-panel/` is Funding and tenders in
+  the Career view.
+- §14: alerts for funding and tenders in the Career view (ADR 0068).
 - §10, GitHub Actions: `feeds.yml` collects the public feeds; `deploy.yml`
   calls it, runs once a day for them, and publishes them at
   `/latex-emulator/feeds/`. `e2e/support/feeds/` stands in for them locally.

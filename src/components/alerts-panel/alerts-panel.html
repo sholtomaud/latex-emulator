@@ -1,0 +1,75 @@
+<details class="alerts">
+  <summary>Funding and tenders<span class="alerts-count"></span></summary>
+  <p class="alerts-note">
+    Grants, fellowships, prizes and research tenders that match this document.
+    The whole public list is downloaded and compared here, so your keywords
+    stay on this device.
+  </p>
+  <label class="alerts-switch">
+    <input type="checkbox" class="alerts-on" />
+    Look for this document
+  </label>
+  <div class="alerts-body" hidden>
+    <label class="alerts-label">
+      Keywords, separated by commas
+      <textarea class="alerts-words" rows="3"></textarea>
+    </label>
+    <div class="alerts-actions">
+      <button type="button" class="alerts-button alerts-suggest">
+        Suggest from the document
+      </button>
+    </div>
+    <div class="alerts-actions">
+      <select class="alerts-show" aria-label="Show"></select>
+      <select class="alerts-country" aria-label="Offered in">
+        <option value="">Anywhere</option>
+        <option value="EU">European Union</option>
+        <option value="GB">United Kingdom</option>
+        <option value="US">United States</option>
+      </select>
+    </div>
+    <p class="alerts-status" role="status"></p>
+    <ul class="alerts-list" aria-label="Matching opportunities"></ul>
+    <p class="alerts-note alerts-sources"></p>
+    <p class="alerts-note">
+      Not listed here:
+      <a
+        href="https://www.ukri.org/opportunity/"
+        target="_blank"
+        rel="noopener noreferrer"
+        >UKRI</a
+      >,
+      <a
+        href="https://www.grants.gov.au/Go/List"
+        target="_blank"
+        rel="noopener noreferrer"
+        >GrantConnect (Australia)</a
+      >
+      and
+      <a
+        href="https://euraxess.ec.europa.eu/jobs"
+        target="_blank"
+        rel="noopener noreferrer"
+        >EURAXESS</a
+      >.
+    </p>
+  </div>
+  <template class="alerts-item-template">
+    <li class="alerts-item">
+      <span class="alerts-new"></span>
+      <a class="alerts-title" target="_blank" rel="noopener noreferrer"></a>
+      <span class="alerts-due"></span>
+      <span class="alerts-meta"></span>
+      <details class="alerts-more">
+        <summary>Details</summary>
+        <p class="alerts-summary"></p>
+        <p class="alerts-who"></p>
+      </details>
+      <span class="alerts-why"></span>
+      <div class="alerts-actions">
+        <button type="button" class="alerts-button alerts-start"></button>
+        <button type="button" class="alerts-button alerts-hide">Hide</button>
+      </div>
+    </li>
+  </template>
+</details>

@@ -21,6 +21,8 @@ const SMALL = new Set(
     'would you your'
   ).split(' ')
 );
+/** Whether a word says nothing of a text's subject. */
+export const isSmall = (word: string) => SMALL.has(word.toLowerCase());
 const MAX_WORDS = 10;
 
 const wordsOf = (text: string) =>

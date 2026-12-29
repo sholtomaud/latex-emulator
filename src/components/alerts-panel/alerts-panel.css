@@ -1,0 +1,138 @@
+/* Funding and tenders, in Career (#79, ADR 0068). */
+:host {
+  display: block;
+  padding: 0.25rem 0.75rem;
+  font-size: 0.8rem;
+}
+
+:host .alerts > summary {
+  padding: 0.25rem 0;
+  color: var(--boba-text-muted);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+:host .alerts-note,
+:host .alerts-status {
+  margin: 0.375rem 0;
+  color: var(--boba-text-muted);
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+:host .alerts-status {
+  color: var(--boba-text);
+}
+
+:host .alerts-switch {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+:host .alerts-label {
+  display: block;
+  margin: 0.5rem 0 0.25rem;
+}
+
+:host :is(.alerts-words, .alerts-show, .alerts-country) {
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 0.125rem 0.25rem;
+  border: 1px solid var(--boba-border);
+  border-radius: 0.25rem;
+  background: var(--boba-bg);
+  color: var(--boba-text);
+  font: inherit;
+}
+
+:host .alerts-words {
+  display: block;
+  width: 100%;
+  margin-top: 0.25rem;
+  resize: vertical;
+}
+
+:host .alerts-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin: 0.375rem 0;
+}
+
+:host .alerts-button {
+  padding: 0.125rem 0.5rem;
+  border: 1px solid var(--boba-border);
+  border-radius: 0.25rem;
+  background: var(--boba-bg);
+  color: var(--boba-text);
+  font: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+:host .alerts-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+:host .alerts-item {
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--boba-border);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+:host .alerts-new {
+  padding: 0 0.375rem;
+  border: 1px solid var(--boba-accent);
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+:host .alerts-title {
+  display: block;
+  color: var(--boba-text);
+  font-weight: 600;
+}
+
+:host .alerts a[href] {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+:host .alerts-due {
+  display: block;
+}
+
+:host .alerts-due[data-soon] {
+  color: #b91c1c;
+  font-weight: 600;
+}
+
+:host :is(.alerts-meta, .alerts-why) {
+  display: block;
+  color: var(--boba-text-muted);
+  font-size: 0.75rem;
+}
+
+:host .alerts-more > summary {
+  cursor: pointer;
+  font-size: 0.75rem;
+}
+
+:host :is(.alerts-summary, .alerts-who) {
+  margin: 0.25rem 0;
+}
+
+:host .alerts :is(button, summary, textarea, select, a):focus-visible {
+  outline: 2px solid var(--boba-accent);
+  outline-offset: 1px;
+}
+
+:host .alerts [hidden],
+:host .alerts :is(p, .alerts-count):empty {
+  display: none;
+}
