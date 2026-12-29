@@ -28,8 +28,9 @@ packs (ADR 0047), style profiles (ADR 0071) and commands with permissions
 - `RTCPeerConnection` is deleted before the code runs. No policy that Chromium
   has covers WebRTC, and it could carry text out.
 - All it has is a `MessagePort`. The app checks everything that comes through.
-- In Chromium such a frame has a process of its own, so a loop there doesn't
-  stop the app. A late answer ends the frame.
+- Where the browser has site isolation (Chrome and Edge on a computer), such a
+  frame has a process of its own, so a loop there doesn't stop the app. A late
+  answer ends the frame.
 
 Tried in Chromium 159: fetch, pictures, storage, IndexedDB, the parent page,
 `eval`, workers, nested frames, WebRTC and `window.open` are all refused, and
@@ -86,9 +87,9 @@ stopped, and says so.
 - It isn't proof against a determined author: a request to the app's own site
   can still leave by navigating there, which that site's owner could read, and
   other side channels exist. The app says to add only extensions one trusts.
-- Checks were made in Chromium. Firefox and Safari have the same sandbox and
-  policy, but may run the frame in the page's process, where a loop would hang
-  the app.
+- Checks were made in Chromium. Firefox, Safari and Chrome on a phone have the
+  same sandbox and policy, but may run the frame in the page's process, where a
+  loop would hang the app.
 - Extensions aren't in backups: a restore mustn't bring in code or a
   permission.
 - There is no directory of extensions and no signature.

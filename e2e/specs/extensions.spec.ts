@@ -1,5 +1,5 @@
-import { test, expect } from '@playwright/test';
-import type { Page } from '@playwright/test';
+import { test as base, expect } from '@playwright/test';
+import type { LaunchOptions, Page } from '@playwright/test';
 import { zip } from '../../src/util/zip.ts';
 import { editorReady, setSource } from '../support/editor.ts';
 import { openView } from '../support/views.ts';
@@ -8,6 +8,16 @@ import { openView } from '../support/views.ts';
  * Extensions (ADR 0069): added from a file, running in a frame that can
  * reach nothing, and doing only what the author agreed to.
  */
+
+// The headless shell leaves out site isolation, which Chrome on a computer
+// has: it gives the extension's frame a process of its own.
+const test = base.extend<object, { launchOptions: LaunchOptions }>({
+  launchOptions: [
+    ({ launchOptions }, use) =>
+      use({ ...launchOptions, args: ['--site-per-process'] }),
+    { scope: 'worker' },
+  ],
+});
 
 const SOURCE =
   '\\documentclass{article}\n\\begin{document}\nThis is very good, very.\n\\end{document}\n';

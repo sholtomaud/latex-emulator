@@ -1,7 +1,7 @@
 /**
  * An extension's code in a frame that can reach nothing (ADR 0069):
  * sandboxed without its origin, so no storage, cookies or access to the
- * page; with a policy that allows no request; and in Chromium in a process
+ * page; with a policy that allows no request; and in desktop Chrome in a process
  * of its own, so a loop there doesn't stop the app. All it has is the port.
  */
 import frameHtml from './frame.html?raw';
