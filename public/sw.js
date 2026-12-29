@@ -53,6 +53,9 @@ self.addEventListener('fetch', (event) => {
   // The agent-readiness cockpit (ADR 0042) is a site of its own beside the
   // app: always from the network, never the app's start page.
   if (`${url.origin}${url.pathname}/`.startsWith(here('uplift/'))) return;
+  // The public feeds (ADR 0068) change every night, not with the app, which
+  // keeps the last ones it read for when it is offline.
+  if (url.href.startsWith(here('feeds/'))) return;
   event.respondWith(
     (async () => {
       const cache = await caches.open(CACHE);

@@ -159,8 +159,9 @@ export default defineConfig({
         },
         {
           // No -s: like GitHub Pages, unknown paths get the root 404.html.
-          // The cockpit is a stand-in; deploy.yml adds the real one (ADR 0042).
-          command: `UPLIFT_DIR=e2e/support/uplift npm run build:pages && npx serve -p ${PAGES_PORT} .pages`,
+          // The cockpit and the feeds are stand-ins; deploy.yml adds the real
+          // ones (ADRs 0042 and 0068).
+          command: `UPLIFT_DIR=e2e/support/uplift FEEDS_DIR=e2e/support/feeds npm run build:pages && npx serve -p ${PAGES_PORT} .pages`,
           url: `http://localhost:${PAGES_PORT}/latex-emulator/`,
           reuseExistingServer: !process.env.CI,
         },
