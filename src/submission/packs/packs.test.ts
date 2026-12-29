@@ -174,6 +174,31 @@ describe('the packs', () => {
     assert.ok(bad.includes('info pack/section'), `${bad}`);
   });
 
+  test('APA: its class, a short abstract, and openness', () => {
+    const codes = (source: string) =>
+      checkPack(findPack('apa')!, {
+        name: 'P',
+        source,
+        bibFiles: {},
+        images: [],
+        bstStyles: {},
+      }).map((f) => `${f.severity} ${f.code}`);
+    const paper = (abstract: string) =>
+      `\\documentclass[man]{apa7}\\title{T}\\shorttitle{T}\\authorsnames{A}\\authorsaffiliations{B}\\abstract{${abstract}}\\keywords{a, b}\\begin{document}\\maketitle\\section{Method}\\subsection{Transparency and Openness}X.\\end{document}`;
+    const good = codes(paper('S.'));
+    assert.ok(!good.some((c) => /^(warning|error)/.test(c)), `${good}`);
+    const long = codes(paper('word '.repeat(251)));
+    assert.ok(
+      long.some((c) => c.startsWith('error pack/long-abstract')),
+      `${long}`
+    );
+    const bad = codes(
+      '\\documentclass{article}\\begin{document}Hi.\\end{document}'
+    );
+    assert.ok(bad.includes('warning pack/class'), `${bad}`);
+    assert.ok(bad.includes('warning pack/section'), `${bad}`);
+  });
+
   test('IEEE: its class, and the index terms', () => {
     const codes = (source: string) =>
       checkPack(findPack('ieee')!, {

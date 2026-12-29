@@ -89,6 +89,11 @@ const WHO = new Set([
   'altaffiliation',
   'homepage',
   'collaboration',
+  'authorsnames',
+  'authorsaffiliations',
+  'leftheader',
+  'course',
+  'professor',
 ]);
 const BIBLIOGRAPHY = new Set([
   'bibliographystyle',

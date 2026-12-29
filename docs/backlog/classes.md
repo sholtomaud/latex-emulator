@@ -12,7 +12,8 @@ The classes #51 and #109 still need, one pull request each, stacked:
 - **IEEEtran**, done (ADR 0076).
 - **acmart**, done (ADR 0077).
 - **revtex4-2**, done (ADR 0078).
-- Then apa7, and the ACL and ICML pages.
+- **apa7**, done (ADR 0079).
+- Then the ACL and ICML pages.
 
 ## Next
 
@@ -38,6 +39,11 @@ The classes #51 and #109 still need, one pull request each, stacked:
 - **revtex4-2 (ADR 0078):** `widetext` across the page; the references
   across the page, in columns that end together; `rmp` and its
   `apsrmp4-2.bst`; the AIP's journals (`aip4-2.rtx`).
+- **apa7 (ADR 0079):** the `jou` and `doc` modes; citations with biblatex
+  and biber, or with apacite's own commands (`\citeA`); Times and the other
+  fonts; author notes' ORCID icon; `\maskcite`.
+- **Displays after a short line:** TeX puts less space round them
+  (`\abovedisplayshortskip`), in every class.
 - **amsthm:** `\newtheoremstyle`, `\swapnumbers`, `\qedhere`.
 
 ## For AGENTS.md
@@ -75,5 +81,12 @@ The classes #51 and #109 still need, one pull request each, stacked:
 - §6: `revtex4-2` for Physical Review (ADR 0078: affiliations by group or by
   number, `ruledtabular`, `acknowledgments`, appendices, footnotes among the
   references, and `apsrev4-2.bst`).
+- §6: `apa7`, the manuscript and the student paper (ADR 0079: title page,
+  author note, abstract, masked copies, APA's headings and captions, floats at
+  the end, appendices, and `apacite.bst` with the `natbib` option).
+- §7, Paged media: double-spaced pages start higher and end lower, as
+  two-column ones end lower, so that each has as many lines as TeX's
+  (`printedPage`).
+- §10: a fidelity fixture can name the `page` it compares.
 - §10: `reference-lines.json` has each line's `baseline`, from
   `pdftocairo -svg`; the fidelity spec uses it where there is one.

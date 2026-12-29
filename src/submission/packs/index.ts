@@ -1,5 +1,6 @@
 import type { SubmissionPack } from '../pack.ts';
 import { ACM } from './acm.ts';
+import { APA } from './apa.ts';
 import { APS } from './aps.ts';
 import { ELSEVIER } from './elsevier.ts';
 import {
@@ -23,6 +24,7 @@ export const PACKS: readonly SubmissionPack[] = [
   IEEE,
   ACM,
   APS,
+  APA,
   ICML,
   ICLR,
   NEURIPS,

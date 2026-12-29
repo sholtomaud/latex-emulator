@@ -165,13 +165,14 @@ describe('acmart', () => {
     has(eprint('[HAL]'), 'HAL:2401.1');
     assert.doesNotMatch(eprint(''), /9<|9 </);
   });
+  // Sorted either way, as pdflatex prints them.
   test('\\citestyle and \\setcitestyle', () => {
     const cite = (style: string) =>
       html(
         `${style}\\citep{b,a}\\begin{thebibliography}{2}\\bibitem[Li(2001)]{a}A.\\bibitem[Bo(2002)]{b}B.\\end{thebibliography}`
       );
     has(cite(''), '[1, 2]');
-    has(cite('\\citestyle{acmauthoryear}'), '[Bo 2002; Li 2001]');
+    has(cite('\\citestyle{acmauthoryear}'), '[Li 2001; Bo 2002]');
     has(cite('\\setcitestyle{round,nosort,nocompress}'), '(2, 1)');
   });
 });

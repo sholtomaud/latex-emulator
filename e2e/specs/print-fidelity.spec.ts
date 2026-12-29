@@ -51,6 +51,8 @@ const refBaselineTt = (l: RefLine) => l.yMin + ((l.yMax - l.yMin) * 611) / 833;
 
 interface FixtureSpec {
   name: string;
+  /** The page compared, from 1 (the default). It follows a page break. */
+  page?: number;
   /** Text that shows the preview has rendered the fixture. */
   ready: { selector: string; text: string };
   /** .bib files to import into the references library first. */
@@ -933,6 +935,121 @@ const FIXTURES: FixtureSpec[] = [
     secondColumn: 300,
   },
   {
+    name: 'apa7-manuscript',
+    page: 1,
+    ready: { selector: '.apa-title', text: 'Energy Flows' },
+    bibFiles: ['refs.bib'],
+    checked: [
+      'Energy Flows of a Small',
+      'Department of Tides',
+      'Harbour Office',
+      'Author Note',
+      'Ada Lovelace is now',
+      'Correspondence concerning',
+      'email at ada',
+    ],
+    centred: [
+      'Energy Flows of a Small',
+      'Department of Tides',
+      'Harbour Office',
+      'Author Note',
+    ],
+    headings: ['Author Note'],
+    // The author note is part of the title page, which isn't body text.
+    body: [735, 740],
+  },
+  {
+    name: 'apa7-manuscript',
+    page: 2,
+    ready: { selector: '.apa-title', text: 'Energy Flows' },
+    bibFiles: ['refs.bib'],
+    checked: ['Abstract', 'We measured the energy', 'leaves it.', 'Keywords:'],
+    centred: ['Abstract'],
+    headings: ['Abstract'],
+    body: [90, 720],
+  },
+  {
+    name: 'apa7-manuscript',
+    page: 3,
+    ready: { selector: '.apa-title', text: 'Energy Flows' },
+    bibFiles: ['refs.bib'],
+    checked: [
+      'Energy Flows of a Small',
+      'Estuaries collect',
+      'Method',
+      'The first paragraph',
+      'Study Site',
+      'The estuary is small',
+      'Instruments',
+      'Two meters were',
+      'months.',
+      'Limits.',
+      'We looked at',
+      'Weather.',
+      'It was an ordinary',
+      'Table 1',
+      'Flows Measured',
+      'Source',
+      'Tide',
+      'River',
+      'The tide comes',
+      'The river comes',
+    ],
+    centred: ['Energy Flows of a Small', 'Method'],
+    headings: [
+      'Energy Flows of a Small Estuary',
+      'Method',
+      'Study Site',
+      'Instruments',
+    ],
+    body: [75, 720],
+    displayLines: ['Source', 'Flow', 'Tide', '12.5', 'River', '8.1'],
+  },
+  {
+    name: 'apa7-manuscript',
+    page: 4,
+    ready: { selector: '.apa-title', text: 'Energy Flows' },
+    bibFiles: ['refs.bib'],
+    checked: ['References', 'Brown,', 'Hau,', 'Odum,'],
+    centred: ['References'],
+    headings: ['References'],
+    // A line that starts with a volume: 9(1).
+    starts: { '(1),': '9(1),' },
+    body: [90, 720],
+  },
+  {
+    name: 'apa7-manuscript',
+    page: 5,
+    ready: { selector: '.apa-title', text: 'Energy Flows' },
+    bibFiles: ['refs.bib'],
+    checked: ['Appendix', 'The Meters', 'Each meter'],
+    centred: ['Appendix', 'The Meters'],
+    headings: ['Appendix', 'The Meters'],
+    body: [90, 720],
+  },
+  {
+    name: 'apa7-student',
+    ready: { selector: '.apa-title', text: 'Energy Flows' },
+    checked: [
+      'Energy Flows of a Small',
+      'Ada Lovelace',
+      'Department of Tides',
+      'TIDE 101',
+      'Grace Hopper',
+      '28 December 2026',
+    ],
+    centred: [
+      'Energy Flows of a Small',
+      'Ada Lovelace',
+      'Department of Tides',
+      'TIDE 101',
+      'Grace Hopper',
+      '28 December 2026',
+    ],
+    headings: [],
+    body: [735, 740],
+  },
+  {
     name: 'geometry-basic',
     ready: { selector: '.date', text: '28 December 2026' },
     checked: [
@@ -959,6 +1076,8 @@ for (const fixture of FIXTURES) {
   const reference = JSON.parse(
     fs.readFileSync(`fixtures/${fixture.name}/reference-lines.json`, 'utf8')
   ) as { pages: { lines: RefLine[] }[] };
+  const pageNumber = fixture.page ?? 1;
+  reference.pages.splice(0, pageNumber - 1);
   const CHECKED = fixture.checked;
 
   /** Open the app with the fixture's .bib files and source, and wait for it. */
@@ -994,12 +1113,25 @@ for (const fixture of FIXTURES) {
         .locator(fixture.ready.selector)
         .first()
     ).toContainText(fixture.ready.text);
-    return (await (await page
+    const frame = (await (await page
       .locator('latex-preview iframe')
       .elementHandle())!.contentFrame())!;
+    // The page to compare comes first.
+    await frame.evaluate((pages) => {
+      const article = document.querySelector('article')!;
+      while (pages && article.firstElementChild)
+        if (article.firstElementChild.matches('.pagebreak')) {
+          article.firstElementChild.remove();
+          pages--;
+        } else article.firstElementChild.remove();
+    }, pageNumber - 1);
+    return frame;
   }
 
-  test.describe(`print fidelity: ${fixture.name}`, () => {
+  const name = fixture.page
+    ? `${fixture.name}, page ${pageNumber}`
+    : fixture.name;
+  test.describe(`print fidelity: ${name}`, () => {
     test.use({ viewport: { width: 1900, height: 1200 } });
 
     test('every line breaks where pdflatex breaks it', async ({ page }) => {

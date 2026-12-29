@@ -19,6 +19,8 @@ export interface NatbibOptions {
   /** sort and compress: numbers in order, and three or more as a range. */
   sort?: boolean;
   compress?: boolean;
+  /** The first citation of a work names all its authors. */
+  longnamesfirst?: boolean;
   /** Between years of the same authors: "1996, 2007". */
   yrsep: string;
 }
@@ -47,6 +49,7 @@ const BIBSTYLES: Record<string, Punct> = {
   pass: ['(', ')', ';', 'a', ',', ','],
   anngeo: ['(', ')', ';', 'a', ',', ','],
   nlinproc: ['(', ')', ';', 'a', ',', ','],
+  apacite: ['(', ')', ';', 'a', ',', ','],
   plain: ['[', ']', ',', 'n', '', ','],
   alpha: ['[', ']', ',', 'n', '', ','],
   abbrv: ['[', ']', ',', 'n', '', ','],
@@ -70,6 +73,7 @@ export function natbibOptions(
   const o: NatbibOptions = {
     ...(both || given.has('sort') ? { sort: true } : {}),
     ...(both || given.has('compress') ? { compress: true } : {}),
+    ...(given.has('longnamesfirst') ? { longnamesfirst: true } : {}),
     open: '(',
     close: ')',
     sep: ';',
@@ -311,7 +315,9 @@ export function formatCitation(
   labels: Map<string, BibLabel>,
   mode: CitationMode,
   opts: NatbibOptions,
-  numbers: CiteNumbers = { between: ', ', dash: '--' }
+  numbers: CiteNumbers = { between: ', ', dash: '--' },
+  /** The keys cited so far, for longnamesfirst; this citation's are added. */
+  cited: Set<string> = new Set()
 ): CitationResult {
   const undefinedKeys: string[] = [];
   const found = req.keys.map((k) => {
@@ -341,9 +347,23 @@ export function formatCitation(
   const sep = `${opts.sep} `;
   const name = ALIASES[req.command] ?? req.command.toLowerCase();
   const capital = req.command.startsWith('C');
+  const keys = req.keys.map((k) => k.toLowerCase());
+  const firstTime = new Set(
+    opts.longnamesfirst ? keys.filter((k) => !cited.has(k)) : []
+  );
+  for (const k of keys) cited.add(k);
+  // apacite's "&" in brackets is "and" in the text.
+  const inText = !/^cite(p|alp|yearpar)$/.test(name);
   const author = (l: BibLabel, first: boolean) => {
     if (l.numeric) return NO_AUTHOR;
-    const a = req.star || name === 'citefullauthor' ? l.long : l.short;
+    const all =
+      req.star ||
+      name === 'citefullauthor' ||
+      firstTime.has(l.key.toLowerCase());
+    const a = (all ? l.long : l.short).replace(
+      /\\BBA\s*(\{\})?/g,
+      inText ? 'and' : '\\&'
+    );
     return capital && first ? capitalise(a) : a;
   };
   const year = (l: BibLabel) => (l.numeric ? NO_YEAR : l.year);
@@ -386,7 +406,11 @@ export function formatCitation(
 
   /** Author–year groups: consecutive citations of the same authors merge. */
   const items: ({ label: BibLabel; years: string } | null)[] = [];
-  for (const l of found) {
+  const order = (l?: BibLabel) => l?.number ?? 0;
+  const inOrder = opts.sort
+    ? found.toSorted((a, b) => order(a) - order(b))
+    : found;
+  for (const l of inOrder) {
     const last = items.at(-1);
     if (!l || !last || l.numeric || last.label.short !== l.short) {
       items.push(l ? { label: l, years: year(l) } : null);

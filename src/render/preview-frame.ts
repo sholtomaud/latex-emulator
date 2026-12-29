@@ -24,6 +24,7 @@ import { loadBstStyles } from './bst-styles.ts';
 import { loadLstLanguages, usesListings } from './lst-languages.ts';
 import { describe } from '../accessible/semantics.ts';
 import acmCss from '../styles/document/acm.css?raw';
+import apaCss from '../styles/document/apa.css?raw';
 import baseCss from '../styles/document/base.css?raw';
 import ieeeCss from '../styles/document/ieee.css?raw';
 import llncsCss from '../styles/document/llncs.css?raw';
@@ -37,6 +38,7 @@ const documentCss = [
   ieeeCss,
   acmCss,
   revtexCss,
+  apaCss,
 ].join('\n');
 
 /** Space kept around the page in the preview, in CSS px. */

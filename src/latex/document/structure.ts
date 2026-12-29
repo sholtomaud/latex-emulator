@@ -39,6 +39,7 @@ export const SUPPORTED_CLASSES = [
   'IEEEtran',
   'acmart',
   'revtex4-2',
+  'apa7',
 ];
 
 /** Plain text of argument content (commands contribute their mandatory arguments). */

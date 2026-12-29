@@ -199,7 +199,7 @@ cmd(
 cmd(
   'keywords',
   'm',
-  'Keywords: llncs separates them by \\and, in the abstract; acmart by commas, before \\maketitle.'
+  'Keywords: llncs separates them by \\and, in the abstract; acmart and apa7 by commas, before \\maketitle.'
 );
 cmd('ackname', '', 'llncs: the heading “Acknowledgments.”');
 cmd('discintname', '', 'llncs: the heading “Disclosure of Interests.”');
@@ -283,7 +283,11 @@ cmd(
   'm',
   'acmart: the last author’s ORCID, which the PDF links the name to.'
 );
-cmd('authornote', 'm', 'acmart: a note about the last author.');
+cmd(
+  'authornote',
+  'm',
+  'acmart: a note about the last author. apa7: the note at the foot of the title page.'
+);
 cmd('authornotemark', 'o', 'acmart: the mark of an \\authornote again.');
 cmd(['titlenote', 'subtitlenote'], 'm', 'acmart: a note about the title.');
 cmd('authorsaddresses', 'm', 'acmart: the authors’ addresses, in other words.');
@@ -404,6 +408,45 @@ env(
 );
 env('ruledtabular', '', 'revtex: a tabular as wide as the column, with rules.');
 env('widetext', '', 'revtex: text as wide as the page, for long equations.');
+
+// apa7.cls (ADR 0079)
+cmd(
+  'shorttitle',
+  'm',
+  'apa7: the running head, printed in capitals.',
+  'preamble'
+);
+cmd(
+  'authorsnames',
+  'o m',
+  'apa7: the authors, between commas, with the numbers of their affiliations: \\authorsnames[1,{1,2}]{A, B}.',
+  'preamble'
+);
+cmd(
+  'authorsaffiliations',
+  'm',
+  'apa7: the affiliations, between commas; braces around one that has a comma.',
+  'preamble'
+);
+cmd(
+  'abstract',
+  'm',
+  'apa7: the abstract, before \\maketitle, which prints it on its own page.',
+  'preamble'
+);
+cmd(
+  ['course', 'professor', 'duedate'],
+  'm',
+  'apa7: on a student paper’s title page (the option stu).',
+  'preamble'
+);
+cmd('note', 'm', 'apa7: a line under the affiliations.', 'preamble');
+cmd('addORCIDlink', 'm m', 'apa7: a name and its ORCID, in the \\authornote.');
+cmd(
+  ['figurenote', 'tablenote'],
+  'm',
+  'apa7: a note under a figure or a table.'
+);
 
 // Theorems: llncs defines these; elsewhere \newtheorem does
 cmd(

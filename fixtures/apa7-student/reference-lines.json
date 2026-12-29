@@ -1,0 +1,373 @@
+{
+  "pages": [
+    {
+      "width": 595.28,
+      "height": 841.89,
+      "lines": [
+        {
+          "text": "1",
+          "xMin": 517.42,
+          "yMin": 37.71,
+          "xMax": 523.28,
+          "yMax": 48.27,
+          "words": [
+            {
+              "text": "1",
+              "xMin": 517.42,
+              "xMax": 523.28,
+              "yMin": 37.71,
+              "yMax": 48.27
+            }
+          ]
+        },
+        {
+          "text": "Energy Flows of a Small Estuary",
+          "xMin": 200.74,
+          "yMin": 198.51,
+          "xMax": 394.5,
+          "yMax": 209,
+          "baseline": 206.89,
+          "words": [
+            {
+              "text": "Energy",
+              "xMin": 200.74,
+              "xMax": 242.49,
+              "yMin": 198.51,
+              "yMax": 209
+            },
+            {
+              "text": "Flows",
+              "xMin": 246.98,
+              "xMax": 280.54,
+              "yMin": 198.51,
+              "yMax": 209
+            },
+            {
+              "text": "of",
+              "xMin": 285.02,
+              "xMax": 295.86,
+              "yMin": 198.51,
+              "yMax": 209
+            },
+            {
+              "text": "a",
+              "xMin": 300.34,
+              "xMax": 306.88,
+              "yMin": 198.51,
+              "yMax": 209
+            },
+            {
+              "text": "Small",
+              "xMin": 311.36,
+              "xMax": 344.05,
+              "yMin": 198.51,
+              "yMax": 209
+            },
+            {
+              "text": "Estuary",
+              "xMin": 348.53,
+              "xMax": 394.5,
+              "yMin": 198.51,
+              "yMax": 209
+            }
+          ]
+        },
+        {
+          "text": "Ada Lovelace",
+          "xMin": 263.58,
+          "yMin": 246.26,
+          "xMax": 331.7,
+          "yMax": 256.82,
+          "baseline": 254.65,
+          "words": [
+            {
+              "text": "Ada",
+              "xMin": 263.58,
+              "xMax": 284.39,
+              "yMin": 246.26,
+              "yMax": 256.82
+            },
+            {
+              "text": "Lovelace",
+              "xMin": 288.29,
+              "xMax": 331.7,
+              "yMin": 246.26,
+              "yMax": 256.82
+            }
+          ]
+        },
+        {
+          "text": "Department of Tides, University of the Bay",
+          "xMin": 185.88,
+          "yMin": 270.17,
+          "xMax": 409.39,
+          "yMax": 280.73,
+          "baseline": 278.52,
+          "words": [
+            {
+              "text": "Department",
+              "xMin": 185.88,
+              "xMax": 247.18,
+              "yMin": 270.17,
+              "yMax": 280.73
+            },
+            {
+              "text": "of",
+              "xMin": 251.08,
+              "xMax": 260.51,
+              "yMin": 270.17,
+              "yMax": 280.73
+            },
+            {
+              "text": "Tides,",
+              "xMin": 264.4,
+              "xMax": 295.68,
+              "yMin": 270.17,
+              "yMax": 280.73
+            },
+            {
+              "text": "University",
+              "xMin": 299.59,
+              "xMax": 352,
+              "yMin": 270.17,
+              "yMax": 280.73
+            },
+            {
+              "text": "of",
+              "xMin": 355.91,
+              "xMax": 365.34,
+              "yMin": 270.17,
+              "yMax": 280.73
+            },
+            {
+              "text": "the",
+              "xMin": 369.24,
+              "xMax": 385.5,
+              "yMin": 270.17,
+              "yMax": 280.73
+            },
+            {
+              "text": "Bay",
+              "xMin": 389.39,
+              "xMax": 409.39,
+              "yMin": 270.17,
+              "yMax": 280.73
+            }
+          ]
+        },
+        {
+          "text": "TIDE 101: Estuaries",
+          "xMin": 244.33,
+          "yMin": 294.08,
+          "xMax": 350.95,
+          "yMax": 304.63,
+          "baseline": 302.4,
+          "words": [
+            {
+              "text": "TIDE",
+              "xMin": 244.33,
+              "xMax": 273.91,
+              "yMin": 294.08,
+              "yMax": 304.63
+            },
+            {
+              "text": "101:",
+              "xMin": 277.81,
+              "xMax": 298.62,
+              "yMin": 294.08,
+              "yMax": 304.63
+            },
+            {
+              "text": "Estuaries",
+              "xMin": 303.83,
+              "xMax": 350.95,
+              "yMin": 294.08,
+              "yMax": 304.63
+            }
+          ]
+        },
+        {
+          "text": "Grace Hopper",
+          "xMin": 261.83,
+          "yMin": 317.98,
+          "xMax": 333.44,
+          "yMax": 328.54,
+          "baseline": 326.28,
+          "words": [
+            {
+              "text": "Grace",
+              "xMin": 261.83,
+              "xMax": 291.83,
+              "yMin": 317.98,
+              "yMax": 328.54
+            },
+            {
+              "text": "Hopper",
+              "xMin": 295.72,
+              "xMax": 333.44,
+              "yMin": 317.98,
+              "yMax": 328.54
+            }
+          ]
+        },
+        {
+          "text": "28 December 2026",
+          "xMin": 250.9,
+          "yMin": 341.89,
+          "xMax": 344.39,
+          "yMax": 352.45,
+          "baseline": 350.16,
+          "words": [
+            {
+              "text": "28",
+              "xMin": 250.9,
+              "xMax": 262.6,
+              "yMin": 341.89,
+              "yMax": 352.45
+            },
+            {
+              "text": "December",
+              "xMin": 266.5,
+              "xMax": 317.06,
+              "yMin": 341.89,
+              "yMax": 352.45
+            },
+            {
+              "text": "2026",
+              "xMin": 320.97,
+              "xMax": 344.39,
+              "yMin": 341.89,
+              "yMax": 352.45
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "width": 595.28,
+      "height": 841.89,
+      "lines": [
+        {
+          "text": "2",
+          "xMin": 517.42,
+          "yMin": 37.71,
+          "xMax": 523.28,
+          "yMax": 48.27,
+          "words": [
+            {
+              "text": "2",
+              "xMin": 517.42,
+              "xMax": 523.28,
+              "yMin": 37.71,
+              "yMax": 48.27
+            }
+          ]
+        },
+        {
+          "text": "Energy Flows of a Small Estuary",
+          "xMin": 200.74,
+          "yMin": 78.97,
+          "xMax": 394.5,
+          "yMax": 89.46,
+          "baseline": 87.49,
+          "words": [
+            {
+              "text": "Energy",
+              "xMin": 200.74,
+              "xMax": 242.49,
+              "yMin": 78.97,
+              "yMax": 89.46
+            },
+            {
+              "text": "Flows",
+              "xMin": 246.98,
+              "xMax": 280.54,
+              "yMin": 78.97,
+              "yMax": 89.46
+            },
+            {
+              "text": "of",
+              "xMin": 285.02,
+              "xMax": 295.86,
+              "yMin": 78.97,
+              "yMax": 89.46
+            },
+            {
+              "text": "a",
+              "xMin": 300.34,
+              "xMax": 306.88,
+              "yMin": 78.97,
+              "yMax": 89.46
+            },
+            {
+              "text": "Small",
+              "xMin": 311.36,
+              "xMax": 344.05,
+              "yMin": 78.97,
+              "yMax": 89.46
+            },
+            {
+              "text": "Estuary",
+              "xMin": 348.53,
+              "xMax": 394.5,
+              "yMin": 78.97,
+              "yMax": 89.46
+            }
+          ]
+        },
+        {
+          "text": "Estuaries collect energy from the tide.",
+          "xMin": 108,
+          "yMin": 105.7,
+          "xMax": 303.39,
+          "yMax": 116.26,
+          "baseline": 114.26,
+          "words": [
+            {
+              "text": "Estuaries",
+              "xMin": 108,
+              "xMax": 155.12,
+              "yMin": 105.7,
+              "yMax": 116.26
+            },
+            {
+              "text": "collect",
+              "xMin": 159.01,
+              "xMax": 191.53,
+              "yMin": 105.7,
+              "yMax": 116.26
+            },
+            {
+              "text": "energy",
+              "xMin": 195.44,
+              "xMax": 228.92,
+              "yMin": 105.7,
+              "yMax": 116.26
+            },
+            {
+              "text": "from",
+              "xMin": 232.83,
+              "xMax": 256.57,
+              "yMin": 105.7,
+              "yMax": 116.26
+            },
+            {
+              "text": "the",
+              "xMin": 260.47,
+              "xMax": 276.73,
+              "yMin": 105.7,
+              "yMax": 116.26
+            },
+            {
+              "text": "tide.",
+              "xMin": 280.62,
+              "xMax": 303.39,
+              "yMin": 105.7,
+              "yMax": 116.26
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

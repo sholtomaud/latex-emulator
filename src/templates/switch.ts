@@ -25,6 +25,7 @@ export type Format =
   | 'IEEEtran'
   | 'acmart'
   | 'revtex4-2'
+  | 'apa7'
   | 'iclr2027_conference'
   | 'neurips_2026'
   | 'tmlr';
@@ -126,7 +127,7 @@ export function switchFormat(source: string, target: Format): Switched {
   const dropped = options.filter(
     (o) =>
       !kept.includes(o) &&
-      !/^(preprint|authoryear|numbers?|nonatbib|final|review|runningheads|journal|conference|manuscript|acmsmall|acmlarge|acmtog|sigconf|sigplan|anonymous|nonacm|aps|pr[a-z]+|rmp|physrev|reprint|(two|one)column|(superscript|grouped|unsorted|runin)address|show(pacs|keys)|(no)?(longbibliography|footinbib)|ams(math|symb|fonts))$/.test(
+      !/^(preprint|authoryear|numbers?|nonatbib|final|review|runningheads|journal|conference|manuscript|acmsmall|acmlarge|acmtog|sigconf|sigplan|anonymous|nonacm|aps|pr[a-z]+|rmp|physrev|reprint|(two|one)column|(superscript|grouped|unsorted|runin)address|show(pacs|keys)|(no)?(longbibliography|footinbib)|ams(math|symb|fonts)|man|stu|jou|doc|mask|natbib|apacite|biblatex|floatsintext|donotrepeattitle)$/.test(
         o
       )
   );
