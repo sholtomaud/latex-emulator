@@ -8,6 +8,9 @@ import {
 import { folderStore } from '../../store/folder-store.ts';
 import type { FolderState } from '../../workspace/folder-sync.ts';
 import { unsupportedMessage } from '../../workspace/folder-sync.ts';
+import { MIN_PASSPHRASE } from '../../storage/sealed-file.ts';
+import { RAM_ONLY } from '../../policy/ram-only.ts';
+import { ramOnly } from '../../policy/policy-service.ts';
 import template from './storage-panel.html?raw';
 import style from './storage-panel.css?raw';
 
@@ -27,6 +30,9 @@ export class StoragePanelComponent extends BaseComponent {
 
   init() {
     const input = this.querySelector<HTMLInputElement>('.restore-input')!;
+    const passphrase =
+      this.querySelector<HTMLInputElement>('.sealed-passphrase')!;
+    const again = this.querySelector<HTMLInputElement>('.sealed-again')!;
     this.querySelector('.backup-all')!.addEventListener('click', () =>
       storageActions.backup()
     );
@@ -36,8 +42,31 @@ export class StoragePanelComponent extends BaseComponent {
     input.addEventListener('change', async () => {
       const file = input.files?.[0];
       input.value = '';
-      if (file) await storageActions.restore(file);
+      if (!file) return;
+      await storageActions.restore(file, passphrase.value);
+      passphrase.value = '';
     });
+    this.querySelector('.backup-sealed')!.addEventListener(
+      'click',
+      async () => {
+        const say = this.querySelector('.sealed-status')!;
+        say.textContent =
+          passphrase.value.length < MIN_PASSPHRASE
+            ? `Use at least ${MIN_PASSPHRASE} characters.`
+            : passphrase.value !== again.value
+              ? 'The two passphrases differ.'
+              : '';
+        if (say.textContent) return;
+        await storageActions.backup(passphrase.value);
+        passphrase.value = again.value = '';
+      }
+    );
+    const ram = this.querySelector<HTMLAnchorElement>('.ram-only')!;
+    ram.href = `${window.BOBA_BASE_URL ?? '/'}?${RAM_ONLY}`;
+    ram.hidden = ramOnly;
+    if (ramOnly)
+      this.querySelector('.storage-where')!.textContent =
+        'Not stored on this device.';
     const on = (cls: string, fn: () => void) =>
       this.querySelector(cls)!.addEventListener('click', fn);
     on('.folder-save', () => void folderActions.save());

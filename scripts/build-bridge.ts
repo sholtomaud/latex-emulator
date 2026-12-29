@@ -14,6 +14,11 @@ await build({
   // Or a build into public/ would copy public/ into itself.
   publicDir: false,
   logLevel: 'warn',
+  define: {
+    // An organisation's own copy (scripts/build-private.ts): the only site
+    // its bridge answers.
+    __SITE__: JSON.stringify(process.env.LATEX_EMULATOR_SITE || ''),
+  },
   build: {
     outDir: path.resolve(out, 'bridge'),
     emptyOutDir: true,

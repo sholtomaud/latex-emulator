@@ -71,6 +71,13 @@ export const PROVIDERS: Record<ProviderId, ProviderInfo> = {
   },
 };
 
+/** What an organisation's policy leaves of the providers (ADR 0065). */
+export interface AssistantLimits {
+  providers: readonly ProviderId[];
+  /** Addresses for the local provider; none: any on this computer. */
+  localServers: readonly string[];
+}
+
 export interface ProviderConfig {
   provider: ProviderId;
   baseUrl: string;
@@ -356,11 +363,13 @@ export function parseModels(provider: ProviderId, json: unknown): string[] {
 
 /**
  * Why a base URL can't be used, or null. The cloud providers are fixed
- * (the CSP names their hosts); a local server must be on this machine.
+ * (the CSP names their hosts); a local server must be on this machine, or
+ * be one of the organisation's `servers` if its policy lists them.
  */
 export function baseUrlProblem(
   provider: ProviderId,
-  url: string
+  url: string,
+  servers: readonly string[] = []
 ): string | null {
   if (provider !== 'local')
     return url === PROVIDERS[provider].baseUrl
@@ -374,6 +383,10 @@ export function baseUrlProblem(
   }
   if (u.protocol !== 'http:' && u.protocol !== 'https:')
     return 'Use an http:// or https:// address.';
+  if (servers.length)
+    return servers.some((s) => new URL(s).origin === u.origin)
+      ? null
+      : `Your organisation allows ${servers.join(', ')}.`;
   if (u.hostname !== 'localhost' && u.hostname !== '127.0.0.1')
     return 'A local server must be on this computer (localhost or 127.0.0.1).';
   return null;

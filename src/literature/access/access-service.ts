@@ -5,8 +5,17 @@ import { indexKeys } from '../literature-service.ts';
 import { NO_ACCESS, parseAccess } from './links.ts';
 import type { Access } from './links.ts';
 import { findOpenCopy } from './open-copy.ts';
+import { policy } from '../../policy/policy-service.ts';
 
 const PREF = 'library-access';
+
+/** What the organisation's policy gives, where the user set nothing. */
+const provided: Access = { ...NO_ACCESS, ...policy?.library };
+const withProvided = (own: Access): Access => ({
+  ...own,
+  resolver: own.resolver || provided.resolver,
+  proxy: own.proxy || provided.proxy,
+});
 
 function saved(): Access {
   try {
@@ -17,9 +26,9 @@ function saved(): Access {
       proxy: text(v.proxy),
       email: text(v.email),
     });
-    return parsed.ok ? parsed.access : NO_ACCESS;
+    return parsed.ok ? withProvided(parsed.access) : provided;
   } catch {
-    return NO_ACCESS;
+    return provided;
   }
 }
 
@@ -30,7 +39,7 @@ export function setAccess(given: Access): keyof Access | null {
   const parsed = parseAccess(given);
   if (!parsed.ok) return parsed.field;
   writePref(PREF, JSON.stringify(parsed.access));
-  accessStore.setState(parsed.access);
+  accessStore.setState(withProvided(parsed.access));
   return null;
 }
 

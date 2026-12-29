@@ -194,6 +194,16 @@ describe('providers (ADR 0023)', () => {
       assert.ok(baseUrlProblem('local', bad), bad);
   });
 
+  test('an organisation’s own servers replace this computer', () => {
+    const servers = ['https://llm.example.org/v1'];
+    assert.equal(baseUrlProblem('local', servers[0], servers), null);
+    assert.match(
+      baseUrlProblem('local', 'http://localhost:8080/v1', servers)!,
+      /llm\.example\.org/
+    );
+    assert.ok(baseUrlProblem('local', 'nonsense', servers));
+  });
+
   test('Claude stream events: text, the end, a refusal, an error', () => {
     assert.deepEqual(
       streamEvent(

@@ -53,6 +53,8 @@ import { downloadBlob } from '../util/download.ts';
 import { buildProject } from './project.ts';
 import { zip, unzip } from '../util/zip.ts';
 import { storageHealth } from '../storage/storage-health.ts';
+import { isSealed, seal, unseal } from '../storage/sealed-file.ts';
+import { ramOnly } from '../policy/policy-service.ts';
 import { storageStore } from '../store/storage-store.ts';
 import {
   backupFileName,
@@ -95,6 +97,7 @@ const BLOCKED_NOTICE =
   'Close other LaTeX Emulator tabs or windows so the app can finish updating.';
 
 async function openRepository(): Promise<DocumentRepository> {
+  if (ramOnly) return new MemoryRepository();
   try {
     const repo = await IndexedDbRepository.open({
       blocked: () => uiStore.setState({ notice: BLOCKED_NOTICE }),
@@ -211,6 +214,18 @@ export async function startWorkspace(): Promise<void> {
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') void refreshStorage();
   });
+  if (ramOnly) warnBeforeClosing();
+}
+
+/** RAM-only (ADR 0065): work newer than the last backup ends with the tab. */
+let atRisk = false;
+function warnBeforeClosing() {
+  const changed = () => (atRisk = true);
+  for (const store of [documentStore, bibStore, imageStore, comments.store])
+    store.addEventListener('change', changed);
+  window.addEventListener('beforeunload', (e) => {
+    if (atRisk) e.preventDefault();
+  });
 }
 
 const SAVE_FAILED =
@@ -282,6 +297,7 @@ async function refreshStorage(): Promise<void> {
       usage: estimate.usage ?? null,
       quota: estimate.quota ?? null,
       lastBackupAt: lastBackup > 0 ? lastBackup : null,
+      memoryOnly: ramOnly,
       lastEditAt: docs.length
         ? Math.max(...docs.map((d) => d.updatedAt))
         : null,
@@ -545,26 +561,39 @@ async function importProjectZip(w: Workspace, file: File): Promise<void> {
   workspaceStore.setState({ importStatus: status });
 }
 
+/** After .zip in an encrypted backup's name (sealed-file.ts). */
+const SEALED = '.encrypted';
+
 export const storageActions = {
   /** The whole workspace as one zip (ADR 0019). */
-  backup: () =>
+  backup: (passphrase?: string) =>
     storageTask(async (repo) => {
       const now = new Date();
       const files = backupFiles(await snapshot(repo), now.getTime());
+      const archive = await zip(files, now);
+      const name =
+        backupFileName(now) + (passphrase === undefined ? '' : SEALED);
       downloadBlob(
-        backupFileName(now),
-        new Blob([await zip(files, now)], { type: 'application/zip' })
+        name,
+        passphrase === undefined
+          ? new Blob([archive], { type: 'application/zip' })
+          : new Blob([await seal(archive, passphrase)])
       );
+      atRisk = false;
       writePref('last-backup', String(now.getTime()));
       void requestPersistence();
-      return `Backed up to ${backupFileName(now)}. Keep it somewhere other than this browser.`;
+      return `Backed up to ${name}. Keep it somewhere other than this browser.`;
     }),
   /** Merge a backup into this browser: the newer copy of each item wins. */
-  restore: (file: File) =>
+  restore: (file: File, passphrase = '') =>
     storageTask(async (repo) => {
-      const read = await readBackup(
-        await unzip(new Uint8Array(await file.arrayBuffer()))
-      );
+      let archive = new Uint8Array(await file.arrayBuffer());
+      if (isSealed(archive)) {
+        if (!passphrase)
+          return 'That backup is encrypted. Type its passphrase under Encrypted backup, then restore it again.';
+        archive = await unseal(archive, passphrase);
+      }
+      const read = await readBackup(await unzip(archive));
       if (!read.ok) return read.message;
       const now = await snapshot(repo);
       const plan = planRestore(

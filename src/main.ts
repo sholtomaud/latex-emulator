@@ -1,8 +1,11 @@
+// First: the organisation's policy, and RAM-only mode (ADR 0065).
+import './policy/boot.ts';
 import './styles/app.css';
 import { Router } from './core/router/router.ts';
 import { resolveBaseUrl } from './util/base-url.ts';
 import { registerServiceWorker } from './pwa/register.ts';
 import { updateStore } from './store/update-store.ts';
+import { policy, ramOnly } from './policy/policy-service.ts';
 
 // Where the app is served from (e.g. /latex-emulator/ on GitHub Pages),
 // unless the hosting page already set it.
@@ -20,6 +23,11 @@ router.registerRoute({ path: '/', component: 'app-shell' });
 router.registerRoute({ path: '/review', component: 'review-page' });
 
 router.navigate(router.getAppPath());
+
+if (policy || ramOnly)
+  void import('./components/privacy-bar/privacy-bar.ts').then((m) =>
+    m.showPrivacyBar()
+  );
 
 // Offline-first (ADR 0021): the app's files are cached by a service worker;
 // a release downloaded in the background waits for the user to reload.

@@ -18,6 +18,17 @@ const facts = (f: Partial<StorageFacts> = {}): StorageFacts => ({
 });
 
 describe('storageHealth', () => {
+  test('RAM-only: nothing is stored, and work not backed up is at risk at once', () => {
+    const h = storageHealth(facts({ memoryOnly: true }));
+    assert.equal(h.level, 'warn');
+    assert.match(h.protection, /closing this tab loses/);
+    assert.equal(h.usage, '');
+    const backedUp = storageHealth(
+      facts({ memoryOnly: true, lastEditAt: NOW - DAY })
+    );
+    assert.equal(backedUp.level, 'ok');
+  });
+
   test('protected, backed up today: all fine', () => {
     const h = storageHealth(facts());
     assert.equal(h.level, 'ok');

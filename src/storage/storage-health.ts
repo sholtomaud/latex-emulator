@@ -18,6 +18,8 @@ export interface StorageFacts {
   /** The oldest document's creation. */
   firstCreatedAt: number | null;
   now: number;
+  /** RAM-only mode (ADR 0065): the browser stores nothing. */
+  memoryOnly?: boolean;
 }
 
 export interface StorageHealth {
@@ -54,8 +56,9 @@ function daysAgo(then: number, now: number): string {
 }
 
 export function storageHealth(f: StorageFacts): StorageHealth {
-  const protection =
-    f.persisted === true
+  const protection = f.memoryOnly
+    ? 'Kept in memory only: closing this tab loses it.'
+    : f.persisted === true
       ? 'Protected from the browser’s automatic clean-up.'
       : f.persisted === false
         ? 'Not protected: the browser may clear it to free space. Back up often.'
@@ -63,7 +66,7 @@ export function storageHealth(f: StorageFacts): StorageHealth {
 
   let usage = '';
   let full = false;
-  if (f.usage !== null && f.quota) {
+  if (!f.memoryOnly && f.usage !== null && f.quota) {
     full = f.usage / f.quota >= NEARLY_FULL;
     usage = `Using ${formatBytes(f.usage)} of ${formatBytes(f.quota)}${full ? ': nearly full' : ''}.`;
   }
@@ -79,7 +82,7 @@ export function storageHealth(f: StorageFacts): StorageHealth {
     f.lastEditAt !== null &&
     since !== null &&
     f.lastEditAt > (f.lastBackupAt ?? -Infinity) &&
-    f.now - since > BACKUP_DUE;
+    (f.memoryOnly || f.now - since > BACKUP_DUE);
 
   return { level: full || due ? 'warn' : 'ok', protection, usage, backup };
 }

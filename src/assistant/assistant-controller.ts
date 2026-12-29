@@ -25,7 +25,12 @@ import {
   buildChatRequest,
   buildModelsRequest,
 } from './providers.ts';
-import type { ChatMessage, ProviderConfig, ProviderId } from './providers.ts';
+import type {
+  AssistantLimits,
+  ChatMessage,
+  ProviderConfig,
+  ProviderId,
+} from './providers.ts';
 import type { AiSource, Offered } from '../ai-use/provenance.ts';
 
 /** Where conversations are kept, per document. */
@@ -56,6 +61,8 @@ export const writer = (m: ReplyMessage | undefined): AiSource | null =>
   m?.provider ? { provider: m.provider, model: m.model ?? '' } : null;
 
 export interface AssistantDeps {
+  /** What the organisation's policy allows (ADR 0065); null: everything. */
+  limits?: AssistantLimits | null;
   fetch: (url: string, init: RequestInit) => Promise<Response>;
   chats: ChatStore;
   keys: KeyStore;
@@ -91,6 +98,7 @@ export interface AssistantState {
 }
 
 const SETTINGS = 'assistant-settings';
+export const ASSISTANT_OFF = 'Your organisation has turned the assistant off.';
 const needsKey = (p: ProviderId) =>
   `${PROVIDERS[p].name} needs an API key. Add one in Assistant setup.`;
 
@@ -102,7 +110,7 @@ export class AssistantController {
   constructor(deps: AssistantDeps) {
     this.deps = deps;
     this.store = new Store<AssistantState>({
-      settings: parseAssistantSettings(deps.readPref(SETTINGS)),
+      settings: parseAssistantSettings(deps.readPref(SETTINGS), deps.limits),
       documentId: null,
       documentName: '',
       messages: [],
@@ -134,6 +142,18 @@ export class AssistantController {
       model: settings.models[provider] || PROVIDERS[provider].defaultModel,
       apiKey: this.deps.keys.get(provider) || undefined,
     };
+  }
+
+  /** Why a provider can't be asked now, or null. */
+  providerProblem(provider: ProviderId): string | null {
+    const { limits } = this.deps;
+    if (limits && !limits.providers.includes(provider))
+      return limits.providers.length
+        ? `Your organisation doesn’t allow ${PROVIDERS[provider].name}.`
+        : ASSISTANT_OFF;
+    return PROVIDERS[provider].needsKey && !this.deps.keys.get(provider)
+      ? needsKey(provider)
+      : null;
   }
 
   private saveSettings(settings: AssistantSettings) {
@@ -173,7 +193,11 @@ export class AssistantController {
 
   /** Why the address can't be used, or null once it is saved. */
   setLocalBaseUrl(url: string): string | null {
-    const problem = baseUrlProblem('local', url.trim());
+    const problem = baseUrlProblem(
+      'local',
+      url.trim(),
+      this.deps.limits?.localServers
+    );
     if (!problem)
       this.saveSettings({
         ...this.store.getState().settings,
@@ -206,8 +230,8 @@ export class AssistantController {
     const provider = settings.provider;
     if (!mayRead)
       return 'Let the assistant read this document first: the reviewer reads it.';
-    if (PROVIDERS[provider].needsKey && !this.config(provider).apiKey)
-      return needsKey(provider);
+    const problem = this.providerProblem(provider);
+    if (problem) return problem;
     if (!this.toolsEnabled(provider))
       return `The reviewer needs tools: turn them on for ${PROVIDERS[provider].name} in Assistant setup.`;
     return null;
@@ -260,10 +284,7 @@ export class AssistantController {
   suggestProblem(): string | null {
     const { settings, mayRead } = this.store.getState();
     if (!mayRead) return 'Let the assistant read this document first.';
-    return PROVIDERS[settings.provider].needsKey &&
-      !this.config(settings.provider).apiKey
-      ? needsKey(settings.provider)
-      : null;
+    return this.providerProblem(settings.provider);
   }
 
   /** Switch to a document's own conversation. */
@@ -379,8 +400,9 @@ export class AssistantController {
     if (!question || state.streaming) return;
     const provider = state.settings.provider;
     const cfg = this.config(provider);
-    if (PROVIDERS[provider].needsKey && !cfg.apiKey) {
-      this.store.setState({ error: needsKey(provider), draft: question });
+    const problem = this.providerProblem(provider);
+    if (problem) {
+      this.store.setState({ error: problem, draft: question });
       return;
     }
     const content = state.attachment
@@ -480,7 +502,8 @@ export class AssistantController {
   /** A short request to check the address, key and model work together. */
   async testConnection(provider: ProviderId): Promise<string> {
     const cfg = this.config(provider);
-    if (PROVIDERS[provider].needsKey && !cfg.apiKey) return needsKey(provider);
+    const problem = this.providerProblem(provider);
+    if (problem) return problem;
     let reply = '';
     try {
       for await (const piece of streamChat(
