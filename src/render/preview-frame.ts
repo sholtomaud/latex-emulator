@@ -12,6 +12,7 @@ import type { ArticleGeometry } from '../latex/classes/article.ts';
 import type { PreviewImageInfo } from '../images/header.ts';
 import type { LstLanguage } from '../latex/listings/language-types.ts';
 import type { PreprintStamp } from '../workspace/workspace.ts';
+import { pageTextCss } from './page-text.ts';
 import { PageMarks } from './page-marks.ts';
 import type { PageMark } from './page-marks.ts';
 import { FONT_URLS } from './fonts.ts';
@@ -20,7 +21,10 @@ import type { Zoom } from './zoom.ts';
 import { loadBstStyles } from './bst-styles.ts';
 import { loadLstLanguages, usesListings } from './lst-languages.ts';
 import { describe } from '../accessible/semantics.ts';
-import documentCss from '../styles/document/base.css?raw';
+import baseCss from '../styles/document/base.css?raw';
+import llncsCss from '../styles/document/llncs.css?raw';
+
+const documentCss = [baseCss, llncsCss].join('\n');
 
 /** Space kept around the page in the preview, in CSS px. */
 const PAGE_GUTTER_PX = 24;
@@ -351,6 +355,9 @@ export class PreviewFrame extends EventTarget {
       geometryCss(result.geometry) +
       (result.firstPageFooter
         ? `\n${firstPageFooterCss(result.firstPageFooter, result.geometry)}`
+        : '') +
+      (result.pageText
+        ? `\n${pageTextCss(result.pageText, result.geometry)}`
         : '');
     if (this.geometryStyle && this.geometryStyle.textContent !== css) {
       this.geometryStyle.textContent = css;

@@ -5,10 +5,11 @@ import {
   plainText,
 } from '../latex/document/structure.ts';
 import type { DocumentStructure } from '../latex/document/structure.ts';
-import { articleGeometry, classOptions } from '../latex/classes/article.ts';
+import { classLayout } from '../latex/classes/layout.ts';
+import type { ClassLayout } from '../latex/classes/layout.ts';
 import type { ArticleGeometry } from '../latex/classes/article.ts';
 import { applyPreamblePage } from '../latex/classes/geometry-package.ts';
-import { lookupCommand } from '../latex/commands/registry.ts';
+import { THEOREM_NAMES, lookupCommand } from '../latex/commands/registry.ts';
 import { closestName } from '../latex/suggest.ts';
 import type {
   ArgNode,
@@ -52,6 +53,11 @@ import { parseLength } from './lengths.ts';
 import type { TextNode, VerbNode, VerbatimNode } from '../latex/ast/nodes.ts';
 import { elsFrontmatter, elsOptions } from '../latex/classes/elsarticle.ts';
 import type { ElsOptions } from '../latex/classes/elsarticle.ts';
+import { splitAt } from '../latex/classes/llncs.ts';
+import { newTheorems } from '../latex/theorems.ts';
+import type { TheoremDef } from '../latex/theorems.ts';
+import { llncsHeads, llncsTitle } from './classes/llncs.ts';
+import type { PageText } from './page-text.ts';
 import { algorithmicLines } from '../latex/algorithmic/lines.ts';
 import type { AlgPart } from '../latex/algorithmic/lines.ts';
 import { boxExtent, textWidth } from './extent.ts';
@@ -110,6 +116,8 @@ export interface RenderResult {
    * "Preprint submitted to …" left, the date right), when it has one.
    */
   firstPageFooter?: { left: string; right: string };
+  /** What else the class puts in the pages' margins (ADR 0073). */
+  pageText?: PageText[];
 }
 
 /** " H" for float.sty's [H]: set here, in the main list (\float@endH). */
@@ -234,10 +242,11 @@ const SECTIONS: Record<string, { level: number; tag: string }> = {
   subsection: { level: 2, tag: 'h3' },
   subsubsection: { level: 3, tag: 'h4' },
 };
-const RUN_IN = new Set(['paragraph', 'subparagraph']);
 const BLOCK_COMMANDS = new Set([
   ...Object.keys(SECTIONS),
-  ...RUN_IN,
+  'paragraph',
+  'subparagraph',
+  'keywords',
   'maketitle',
   'caption',
   'tableofcontents',
@@ -261,9 +270,16 @@ const IGNORED = new Set([
   'bibliographystyle',
   'nocite',
   'bibitem',
+  'newtheorem',
+  'theoremstyle',
+  'subtitle',
+  'institute',
+  'titlerunning',
+  'authorrunning',
+  'toctitle',
+  'tocauthor',
 ]);
 
-const ITEMIZE_LABELS = ['•', '–', '∗', '·'];
 const LIST_TAGS: Record<string, string> = {
   itemize: 'ul',
   enumerate: 'ol',
@@ -311,21 +327,17 @@ export function renderDocument(
 ): RenderResult {
   const parsed = parse(src);
   const structure = analyzeDocument(parsed.root);
+  const layout = classLayout(structure.documentClass);
   const els =
     structure.documentClass?.name === 'elsarticle'
       ? elsOptions(structure.documentClass.options)
       : null;
-  const classGeometry = articleGeometry(
-    els
-      ? { size: els.size, paper: els.paper }
-      : classOptions(structure.documentClass?.options ?? [])
-  );
   const { geometry, diagnostics: geometryDiagnostics } = applyPreamblePage(
-    classGeometry,
+    layout.geometry,
     parsed.root.children,
     structure.documentClass?.options ?? []
   );
-  const natbib = elsNatbib(els, parsed.root.children);
+  const natbib = classNatbib(layout, parsed.root.children);
   const scan = scanCitations(structure.body);
   const docEnv = parsed.root.children.find(
     (n) => n.kind === 'environment' && n.name === 'document'
@@ -385,6 +397,7 @@ export function renderDocument(
     // cmr10's x-height is 0.430554 of its quad.
     ex: toBp(geometry.em) * 0.430554,
   };
+  const theorems = newTheorems(parsed.root.children, layout.theorems);
   const first = new Renderer(structure, today, citations, {
     labels: new Map(),
     toc: [],
@@ -398,6 +411,9 @@ export function renderDocument(
     false;
   first.algNoend = algNoend;
   first.elsarticle = els;
+  first.layout = layout;
+  first.theorems = theorems;
+  first.root = parsed.root.children;
   first.renderBlocks(structure.body, first.rootContext());
   const renderer = new Renderer(structure, today, citations, {
     labels: first.labelsOut,
@@ -409,6 +425,9 @@ export function renderDocument(
   renderer.listingsPreamble(parsed.root.children);
   renderer.algNoend = algNoend;
   renderer.elsarticle = els;
+  renderer.layout = layout;
+  renderer.theorems = theorems;
+  renderer.root = parsed.root.children;
   renderer.sources = options.sources ?? false;
   renderer.source = src;
   const blocks = renderer.renderBlocks(structure.body, renderer.rootContext());
@@ -417,7 +436,9 @@ export function renderDocument(
   return {
     tree: h(
       'article',
-      { class: els ? 'latex-document elsarticle' : 'latex-document' },
+      {
+        class: layout.css ? `latex-document ${layout.css}` : 'latex-document',
+      },
       blocks
     ),
     ...(els && (els.mode === 'preprint' || els.mode === 'review')
@@ -429,6 +450,10 @@ export function renderDocument(
               : formatToday(today),
           },
         }
+      : {}),
+    ...(structure.documentClass?.name === 'llncs' &&
+    structure.documentClass.options.includes('runningheads')
+      ? { pageText: llncsHeads(parsed.root.children, geometry.textWidth) }
       : {}),
     structure,
     geometry,
@@ -457,14 +482,14 @@ export function renderDocument(
  * [round,authoryear], plus \biboptions{…} (elsarticle.cls); otherwise only
  * an explicit \usepackage[…]{natbib} counts.
  */
-function elsNatbib(els: ElsOptions | null, nodes: Node[]): string[] | null {
+function classNatbib(layout: ClassLayout, nodes: Node[]): string[] | null {
   const loaded = natbibPackageOptions(nodes);
-  if (!els?.natbib) return loaded;
+  if (!layout.natbib) return loaded;
   const extra = preambleText(nodes, 'biboptions')
     .split(',')
     .map((o) => o.trim())
     .filter(Boolean);
-  return [...els.natbib, ...(loaded ?? []), ...extra];
+  return [...layout.natbib, ...(loaded ?? []), ...extra];
 }
 
 /** The plain text of a preamble command's argument, e.g. \journal{…}. */
@@ -519,6 +544,14 @@ class Renderer {
   graphicsMissing = new Set<string>();
   /** elsarticle's options when the document uses that class (ADR 0018). */
   elsarticle: ElsOptions | null = null;
+  /** What the document's class decides (ADR 0073). */
+  layout: ClassLayout = classLayout(undefined);
+  /** Theorem-like environments: the class's and \\newtheorem's. */
+  theorems: Record<string, TheoremDef> = {};
+  /** Counters for theorems, by name. */
+  theoremCounts = new Map<string, number>();
+  /** The whole document, for title pages whose commands are anywhere. */
+  root: Node[] = [];
   lstLanguages: Record<string, LstLanguage> = {};
   /** listings' settings so far (\lstset), and its named styles. */
   lst: LstSettings = DEFAULT_LST;
@@ -631,12 +664,9 @@ class Renderer {
       inline = [];
       if (!content.length && !runIn) return;
       const children = runIn ? [runIn, ...content] : content;
-      // article's headings have a negative \@startsection beforeskip, which
-      // drops the next paragraph's indent; elsarticle's are positive, so it
-      // keeps it (latex.ltx \@startsection, \@afterindentfalse).
       const unindented =
         noindent ||
-        (after === 'heading' && !this.elsarticle) ||
+        (after === 'heading' && !this.layout.indentAfterHeading) ||
         after === 'block';
       const cls = runIn ? 'runin' : unindented ? 'noindent' : '';
       blocks.push(h('p', cls ? { class: cls } : {}, children));
@@ -756,6 +786,23 @@ class Renderer {
           blocks.push(this.renderTitle(c, ctx));
           after = 'par';
           break;
+        case 'keywords':
+          flush();
+          blocks.push(
+            h('p', { class: 'keywords' }, [
+              h('span', { class: 'bf' }, [
+                this.layout.names.keywordname ?? 'Keywords:',
+              ]),
+              ...splitAt(lastMandatory(c)?.children ?? [], 'and').flatMap(
+                (k, j) => [
+                  ...(j ? [' · '] : []),
+                  ...tidy(this.renderInline(k, ctx)),
+                ]
+              ),
+            ])
+          );
+          after = 'par';
+          break;
         case 'caption':
           flush();
           blocks.push(this.renderCaption(c, ctx));
@@ -782,11 +829,11 @@ class Renderer {
           break;
         }
         default:
-          if (RUN_IN.has(c.name)) {
+          if (this.layout.runIn.has(c.name)) {
             flush();
             runIn = h(
               'span',
-              { class: 'runin-heading' },
+              { class: `runin-heading ${c.name}` },
               tidy(this.renderArg(lastMandatory(c), ctx))
             );
             // Spaces after a run-in heading are skipped.
@@ -837,20 +884,22 @@ class Renderer {
       this.counters.subsubsection = 0;
     } else this.counters.subsubsection++;
     const { section, subsection, subsubsection } = this.counters;
-    const number = [section, subsection, subsubsection]
-      .slice(0, level)
-      .join('.');
+    const counters = [section, subsection, subsubsection].slice(0, level);
+    const number = this.layout.sectionNumber(counters);
+    if (level === 1) this.resetTheorems('section');
     this.currentRef = number;
     this.tocOut.push({ level, number, title });
-    // elsarticle.cls: \@seccntformat puts \@seccntDot (.) after the number.
     return h(tag, { class: c.name }, [
-      h('span', { class: 'secnum' }, [this.elsarticle ? `${number}.` : number]),
+      h('span', { class: 'secnum' }, [
+        this.layout.headingNumber?.(counters) ?? number,
+      ]),
       ...title,
     ]);
   }
 
   renderTitle(c: CommandNode, ctx: Context): HElement {
     const { title, author, date } = this.structure.metadata;
+    const inline = (nodes: Node[]) => tidy(this.renderInline(nodes, ctx));
     if (!title)
       this.warn(
         c.range,
@@ -858,6 +907,7 @@ class Renderer {
         '\\maketitle needs a \\title first.',
         'error'
       );
+    if (this.layout.css === 'llncs') return llncsTitle(this.root, inline);
     const authors: HChild[][] = [[]];
     for (const n of author ?? []) {
       if (n.kind === 'command' && n.name === 'and') authors.push([]);
@@ -885,7 +935,10 @@ class Renderer {
     const cls = vertical ? `${env.name} vmode` : env.name;
     if (LIST_TAGS[env.name]) return [this.renderList(env, ctx, cls)];
     if (MATH_ENVS.has(env.name)) return [this.renderMathEnvironment(env)];
+    if (Object.hasOwn(this.theorems, env.name))
+      return [this.renderTheorem(env, this.theorems[env.name], ctx)];
     const body = () => this.renderBlocks(env.children, ctx);
+    if (THEOREM_NAMES.includes(env.name)) this.undefinedTheorem(env);
     switch (env.name) {
       case 'document':
         return body();
@@ -946,7 +999,18 @@ class Renderer {
       case 'frontmatter':
         if (this.elsarticle) return [this.renderFrontmatter(env, ctx)];
         return body();
+      case 'credits':
+        return [h('div', { class: 'credits' }, body())];
       case 'abstract':
+        if (this.layout.css === 'llncs')
+          return [
+            h('div', { class: 'abstract' }, [
+              ...runInto(
+                h('span', { class: 'abstract-label bf' }, ['Abstract.']),
+                this.renderBlocks(env.children, ctx, 'block')
+              ),
+            ]),
+          ];
         return [
           h('div', { class: 'abstract' }, [
             h('div', { class: 'abstract-title' }, ['Abstract']),
@@ -962,6 +1026,89 @@ class Renderer {
           ),
         ];
     }
+  }
+
+  /** A theorem, lemma, proof…: its heading runs into its first paragraph. */
+  renderTheorem(env: EnvironmentNode, def: TheoremDef, ctx: Context): HElement {
+    const heading: HChild[] =
+      typeof def.title === 'string'
+        ? [def.title]
+        : tidy(this.renderInline(def.title, ctx));
+    if (def.counter !== null) {
+      const n = (this.theoremCounts.get(def.counter) ?? 0) + 1;
+      this.theoremCounts.set(def.counter, n);
+      const within =
+        def.within === 'section' ? `${this.counters.section}.` : '';
+      this.currentRef = `${within}${n}`;
+      heading.push(` ${this.currentRef}`);
+    }
+    const note = env.args.find((a) => a.optional);
+    if (note) {
+      const text = tidy(this.renderInline(note.children, ctx));
+      if (def.noteIsTitle) heading.splice(0, heading.length, ...text);
+      else if (def.noteFont)
+        heading.push(
+          ' ',
+          h('span', { class: `theorem-note ${def.noteFont}` }, [
+            '(',
+            ...text,
+            ')',
+          ])
+        );
+      else heading.push(' (', ...text, ')');
+    }
+    if (def.end) heading.push(def.end);
+    const blocks = this.renderBlocks(env.children, ctx, 'block');
+    if (def.qed) {
+      const box = h('span', { class: 'qed' }, ['□']);
+      const last = blocks.at(-1);
+      if (last?.tag === 'p') last.children.push(box);
+      else blocks.push(h('p', { class: 'noindent' }, [box]));
+    }
+    return h(
+      'div',
+      {
+        class: `theorem ${def.body}${def.skip ? ` ${def.skip}-skip` : ''}`,
+      },
+      runInto(
+        h(
+          'span',
+          { class: `theorem-head normalfont ${def.head}` },
+          tidy(heading)
+        ),
+        blocks
+      )
+    );
+  }
+
+  /** A counter that others are numbered within has stepped. */
+  resetTheorems(within: string) {
+    for (const d of Object.values(this.theorems))
+      if (d.within === within && d.counter)
+        this.theoremCounts.delete(d.counter);
+  }
+
+  undefinedTheorem(env: EnvironmentNode) {
+    const title = env.name[0].toUpperCase() + env.name.slice(1);
+    const at = this.root.find(
+      (n) => n.kind === 'environment' && n.name === 'document'
+    )?.range.start;
+    const line = `\\newtheorem{${env.name}}{${title}}`;
+    this.warn(
+      { start: env.range.start, end: env.range.start + env.name.length + 8 },
+      'syntax/undefined-theorem',
+      `This document’s class has no ${env.name} environment: pdflatex stops here. Define it with ${line}.`,
+      'warning',
+      'syntax',
+      at === undefined
+        ? undefined
+        : [
+            {
+              title: `Add ${line}`,
+              edits: [{ range: { start: at, end: at }, text: `${line}\n` }],
+            },
+          ]
+    );
   }
 
   /**
@@ -994,7 +1141,9 @@ class Renderer {
         b.tag === 'p' ? h('p', {}, b.children) : b
       );
       if (shown !== null) {
-        const labelNode = h('span', { class: 'item-label' }, [`[${shown}]`]);
+        const labelNode = h('span', { class: 'item-label' }, [
+          this.layout.bibLabel(shown),
+        ]);
         if (blocks[0]?.tag === 'p')
           blocks[0] = h('p', {}, [labelNode, ...blocks[0].children]);
         else blocks.unshift(h('p', {}, [labelNode]));
@@ -1026,7 +1175,8 @@ class Renderer {
       },
       bibliography.labels,
       mode,
-      natbib
+      natbib,
+      this.layout.citeRanges
     );
     for (const key of result.undefinedKeys) {
       const { message, fixes } = bibliography.explain(key);
@@ -1074,12 +1224,14 @@ class Renderer {
         children
       );
     }
-    const name = this.float === 'table' ? 'Table' : 'Figure';
+    const { captions } = this.layout;
     // article.cls \@makecaption: `#1: #2`. The space sits inside the label:
     // a whitespace-only text node directly in the caption (display: table)
     // would be dropped by CSS table fix-up.
     return h('p', { class: 'caption' }, [
-      h('span', { class: 'caption-label' }, [`${name}\u00a0${n}: `]),
+      h('span', { class: 'caption-label' }, [
+        `${captions[this.float]}${n}${captions.end}`,
+      ]),
       ...text,
     ]);
   }
@@ -1675,7 +1827,7 @@ class Renderer {
       let label: HChild[];
       if (custom) label = tidy(this.renderInline(custom.children, inner));
       else if (kind === 'itemize')
-        label = [ITEMIZE_LABELS[Math.min(depth.itemize, 4) - 1]];
+        label = [this.layout.itemizeLabels[Math.min(depth.itemize, 4) - 1]];
       else if (kind === 'enumerate') {
         label = [enumerateLabel(depth.enumerate, ++counter)];
         // \theenumi is 1, \theenumii is a, with \p@enumii = \theenumi: "1a".
@@ -1848,6 +2000,22 @@ class Renderer {
             'X',
           ]),
         ];
+      case 'inst':
+        return [h('sup', {}, arg())];
+      case 'orcidID':
+        return [
+          h('sup', {}, [
+            // Set in maths, where a hyphen is a minus sign.
+            `[${keyText(lastMandatory(c)?.children ?? []).replace(/-/g, '−')}]`,
+          ]),
+        ];
+      case 'email':
+        return [h('span', { class: 'tt' }, arg())];
+      case 'qed':
+        return [h('span', { class: 'qed' }, ['□'])];
+      case 'ackname':
+      case 'discintname':
+        return [this.layout.names[c.name] ?? ''];
       case 'includegraphics':
         return [this.renderGraphic(c)];
       case 'lstset':
@@ -2057,6 +2225,14 @@ function lastMandatoryEnv(env: EnvironmentNode): Node[] {
 
 function lastMandatory(c: CommandNode): ArgNode | undefined {
   return c.args.filter((a) => !a.optional).at(-1);
+}
+
+/** Start the first paragraph with a run-in label. */
+function runInto(label: HElement, blocks: HElement[]): HElement[] {
+  const [first, ...rest] = blocks;
+  return first?.tag === 'p'
+    ? [h('p', first.attrs, [label, ...first.children]), ...rest]
+    : [h('p', { class: 'noindent' }, [label]), ...blocks];
 }
 
 function withFont(ctx: Context, cls: string): Context {

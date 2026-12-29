@@ -47,6 +47,8 @@ export interface ArticleGeometry {
   /** Distance from the top paper edge to the text block (1in + \topmargin + \headheight + \headsep). */
   textTop: number;
   topskip: number;
+  /** From the running head's baseline to the text block. */
+  headsep: number;
   footskip: number;
   /** False when \pagestyle{empty} leaves out the page number. */
   folio?: false;
@@ -238,6 +240,7 @@ export function articleGeometry(options: ClassOptions): ArticleGeometry {
     textLeft: round(INCH + oddsidemargin),
     textTop: round(INCH + topmargin + HEADHEIGHT + HEADSEP),
     topskip: clo.topskip,
+    headsep: HEADSEP,
     footskip: FOOTSKIP,
     fontSize,
     baselineskip,

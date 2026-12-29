@@ -103,4 +103,34 @@ describe('the packs', () => {
     assert.strictEqual(count('ukri', 'font'), 0);
     assert.strictEqual(count('arc-dp27', 'section'), 2);
   });
+
+  test('LNCS: its class, an abstract, keywords and a disclosure', () => {
+    const codes = (source: string) =>
+      checkPack(findPack('lncs')!, {
+        name: 'P',
+        source,
+        bibFiles: {},
+        images: [],
+        bstStyles: {},
+      })
+        .filter((f) => f.severity !== 'info')
+        .map((f) => f.code);
+    const paper = (cls: string, end: string, keywords = '') =>
+      `\\documentclass{${cls}}\\begin{document}\\begin{abstract}A.${keywords}\\end{abstract}\\section{One}x${end}\\end{document}`;
+    assert.deepStrictEqual(
+      codes(
+        paper(
+          'llncs',
+          '\\begin{credits}\\subsubsection{\\discintname} None.\\end{credits}',
+          '\\keywords{a \\and b}'
+        )
+      ),
+      []
+    );
+    assert.deepStrictEqual(codes(paper('article', '')), [
+      'pack/class',
+      'pack/keywords',
+      'pack/section',
+    ]);
+  });
 });

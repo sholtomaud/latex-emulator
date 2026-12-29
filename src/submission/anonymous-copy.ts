@@ -30,11 +30,11 @@ export function anonymousCopy(source: string): string {
     if (WHO.has(n.name)) cuts.push(line(source, n));
   });
 
-  const { body } = analyzeDocument(root);
   const thanks = outline(source).sections.find((s) =>
     /^acknowledge?ments?\b/i.test(s.title)
   );
   if (thanks) {
+    const body = siblings(analyzeDocument(root).body, thanks.range.start);
     const at = body.findIndex((n) => n.range.start === thanks.range.start);
     const next = body
       .slice(at + 1)
@@ -61,6 +61,9 @@ const WHO = new Set([
   'cortext',
   'fntext',
   'tnotetext',
+  'institute',
+  'authorrunning',
+  'tocauthor',
 ]);
 const BIBLIOGRAPHY = new Set([
   'bibliographystyle',
@@ -72,6 +75,18 @@ const HEADINGS = ['section', 'subsection', 'subsubsection', 'paragraph'];
 
 const nameOf = (n: Node) =>
   n.kind === 'command' || n.kind === 'environment' ? n.name : '';
+
+/** The nodes beside the one that starts here, in llncs's credits or not. */
+function siblings(body: Node[], start: number): Node[] {
+  const credits = body.find(
+    (n) =>
+      n.kind === 'environment' &&
+      n.name === 'credits' &&
+      n.range.start < start &&
+      start < n.range.end
+  );
+  return credits?.kind === 'environment' ? credits.children : body;
+}
 
 /** A heading that ends a section of this level. */
 function ends(n: Node, level: number): boolean {

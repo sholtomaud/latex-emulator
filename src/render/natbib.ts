@@ -208,11 +208,27 @@ function capitalise(s: string): string {
   return s.replace(/[A-Za-z]/, (c) => c.toUpperCase());
 }
 
+/** Numbers that follow each other, three or more, as 1--3 (\\@citeo). */
+function numberRanges(labels: string[]): string {
+  const runs: string[][] = [];
+  for (const l of labels) {
+    const last = runs.at(-1);
+    if (last && /^\d+$/.test(l) && Number(last.at(-1)) + 1 === Number(l))
+      last.push(l);
+    else runs.push([l]);
+  }
+  return runs
+    .flatMap((r) => (r.length > 2 ? [`${r[0]}--${r.at(-1)}`] : r))
+    .join(',\\,');
+}
+
 export function formatCitation(
   req: CitationRequest,
   labels: Map<string, BibLabel>,
   mode: CitationMode,
-  opts: NatbibOptions
+  opts: NatbibOptions,
+  /** llncs's \\@citex: "1, 3–5" for 1,3,4,5. */
+  ranges = false
 ): CitationResult {
   const undefinedKeys: string[] = [];
   const found = req.keys.map((k) => {
@@ -227,6 +243,11 @@ export function formatCitation(
   const withNotes = (s: string) =>
     `${pre ? `${pre} ` : ''}${s}${post ? `, ${post}` : ''}`;
   const result = (latex: string): CitationResult => ({ latex, undefinedKeys });
+
+  if (mode === 'classic' && ranges)
+    return result(
+      `[${withNotes(numberRanges(found.map((l) => l?.text ?? UNDEFINED)))}]`
+    );
 
   // Classic LaTeX: \cite[note]{a,b} → [label, label, note].
   if (mode === 'classic')

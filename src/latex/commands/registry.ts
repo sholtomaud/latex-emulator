@@ -36,6 +36,27 @@ export function parseSignature(signature: string): ArgSpec[] {
   return signature.split(/\s+/).filter(Boolean) as ArgSpec[];
 }
 
+/** Environments llncs.cls defines and other documents make for themselves. */
+export const THEOREM_NAMES = [
+  'theorem',
+  'lemma',
+  'corollary',
+  'proposition',
+  'definition',
+  'conjecture',
+  'example',
+  'exercise',
+  'remark',
+  'note',
+  'case',
+  'claim',
+  'problem',
+  'property',
+  'question',
+  'solution',
+  'proof',
+];
+
 const commands = new Map<string, CommandSpec>();
 const environments = new Map<string, EnvironmentSpec>();
 
@@ -77,6 +98,12 @@ cmd(
   'pagestyle',
   'm',
   'What heads and foots each page: plain (the page number) or empty.',
+  'preamble'
+);
+cmd(
+  ['raggedbottom', 'flushbottom'],
+  '',
+  'Whether pages end where their text does, or stretch to one height. The preview’s always do the first.',
   'preamble'
 );
 cmd('title', 'm', 'Sets the document title used by \\maketitle.', 'preamble');
@@ -140,6 +167,54 @@ cmd(
   'elsarticle: marks an author or the title with a labelled note.'
 );
 cmd('sep', '', 'elsarticle: separates keywords.');
+
+// llncs.cls front matter (ADR 0073)
+cmd('subtitle', 'm', 'llncs: a line under the title.', 'preamble');
+cmd(
+  'institute',
+  'm',
+  'llncs: the authors’ addresses, separated by \\and and numbered for \\inst.',
+  'preamble'
+);
+cmd('inst', 'm', 'llncs: the number of an author’s \\institute.');
+cmd('orcidID', 'm', 'llncs: an author’s ORCID iD.');
+cmd('email', 'm', 'llncs: an e-mail address in \\institute.');
+cmd(
+  ['titlerunning', 'authorrunning'],
+  'm',
+  'llncs: the short form for the head of each page (class option runningheads).',
+  'preamble'
+);
+cmd(
+  ['toctitle', 'tocauthor'],
+  'm',
+  'llncs: the form for the volume’s contents.',
+  'preamble'
+);
+cmd('keywords', 'm', 'llncs: keywords, separated by \\and, in the abstract.');
+cmd('ackname', '', 'llncs: the heading “Acknowledgments.”');
+cmd('discintname', '', 'llncs: the heading “Disclosure of Interests.”');
+env('credits', '', 'llncs: acknowledgements and declarations, in small type.');
+
+// Theorems: llncs defines these; elsewhere \newtheorem does
+cmd(
+  'newtheorem',
+  's m o m o',
+  'Defines a theorem-like environment: \\newtheorem{name}[counter]{Title}[within].',
+  'preamble'
+);
+cmd(
+  'theoremstyle',
+  'm',
+  'amsthm: how the \\newtheorem’s after it look: plain, definition or remark.',
+  'preamble'
+);
+cmd('qed', '', 'Ends a proof with a box at the right margin.');
+env(
+  THEOREM_NAMES,
+  'o',
+  'A theorem-like environment: llncs defines it, and in other classes \\newtheorem does.'
+);
 
 // Sectioning
 cmd(

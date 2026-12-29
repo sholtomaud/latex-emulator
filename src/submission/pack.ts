@@ -26,7 +26,8 @@ export interface SubmissionPack {
     over: Severity;
     why: string;
   };
-  keywords?: { max: number };
+  /** Asked for, with the most there can be where the venue says. */
+  keywords?: { max?: number };
   highlights?: { min: number; max: number; maxCharacters: number };
   sections: SectionRule[];
   pages?: PageRule;

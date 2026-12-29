@@ -252,3 +252,117 @@ describe('details that go wrong by hand', () => {
     assert.ok(notes.some((n) => /geometry/.test(n.message)));
   });
 });
+
+describe('llncs', () => {
+  const LLNCS = readFileSync('fixtures/llncs-basic/input.tex', 'utf8');
+  const front = (s: string) => {
+    const { title, authors, abstract, keywords } = frontMatter(s);
+    return { title, authors, abstract: abstract!.text, keywords };
+  };
+  test('from article: names, institutes, and numbered citations', () => {
+    const { text, notes } = to(ARTICLE, 'llncs');
+    assert.ok(
+      text.includes(String.raw`\title{Rivers \& Energy\thanks{Funded by X.}}
+\author{Ada Lovelace\thanks{Corresponding author: ada@example.org} \and Bo Li}
+\institute{Dept of Maths, London\\ \email{ada@example.org}}
+\maketitle
+\begin{abstract}
+We study $E$.
+\keywords{rivers \and energy}
+\end{abstract}`),
+      text
+    );
+    assert.match(
+      text,
+      /^\\documentclass\[runningheads\]\{llncs\}\n\\usepackage\[numbers\]\{natbib\}/
+    );
+    assert.match(text, /\\bibliographystyle\{splncs04\}/);
+    assert.ok(text.includes(BODY));
+    assert.ok(!notes.some((n) => /textual/.test(n.code)));
+  });
+  test('to elsarticle and back keeps the title page', () => {
+    const there = to(LLNCS, 'elsarticle').text;
+    assert.deepStrictEqual(front(there), front(LLNCS));
+    const back = to(there, 'llncs').text;
+    assert.deepStrictEqual(front(back), front(LLNCS));
+    assert.match(
+      back,
+      /Ada Lovelace\\inst\{1\}\\orcidID\{0000-0001-2345-6789\}/
+    );
+    assert.match(back, /Howard T\. Odum\\inst\{1,2\}/);
+  });
+  test('to article: its theorems, with amsthm, and the credits as sections', () => {
+    const { text } = to(LLNCS, 'article');
+    assert.match(
+      text,
+      /\\usepackage\{amsthm\}\n\\newtheorem\{theorem\}\{Theorem\}\n/
+    );
+    assert.doesNotMatch(text, /\\qed|credits|\\ackname|titlerunning/);
+    assert.match(text, /\\section\*\{Acknowledgements\}/);
+    assert.match(text, /\\bibliographystyle\{plain\}/);
+  });
+  const paper = (body: string, preamble = '') =>
+    `\\documentclass{llncs}\n${preamble}\\begin{document}\n${body}\n\\end{document}\n`;
+  test('e-mail addresses go to whoever they belong to', () => {
+    const { text } = to(
+      paper(
+        '\\title{T}\n\\subtitle{S}\n\\author{A\\fnmsep\\inst{1} \\and B\\inst{1} \\and \\and C\\inst{2}}\n\\institute{X,\\\\ \\email{a@x.org, b@x.org} \\and Y \\url{https://y.org} \\email{c@y.org}}\n\\maketitle\nHi.\\begin{claim}Yes.\\end{claim}'
+      ),
+      'article'
+    );
+    assert.ok(
+      text.includes(
+        String.raw`\author{A\\ X\\ \texttt{a@x.org} \and B\\ X\\ \texttt{b@x.org} \and C\\ Y\\ \texttt{c@y.org}\\ \url{https://y.org}}`
+      ),
+      text
+    );
+    assert.match(text, /\\title\{T: S\}/);
+    assert.match(text, /\\usepackage\{url\}/);
+    assert.match(text, /\\newtheorem\*\{claim\}\{Claim\}/);
+  });
+  test('one institute is everybody’s; with no title page, nothing is made', () => {
+    const { text } = to(
+      paper(
+        '\\title{T}\\author{A \\and B}\\institute{X}\\maketitle\\begin{abstract}Z\\end{abstract}'
+      ),
+      'article'
+    );
+    assert.match(text, /\\author\{A\\\\ X \\and B\\\\ X\}/);
+    assert.doesNotMatch(
+      to(paper('Hi.', '\\newtheorem{fact}{Fact}\n'), 'article').text,
+      /\\maketitle|\\title|amsthm/
+    );
+  });
+  test('what the class defines is not defined again', () => {
+    const { text, notes } = to(
+      '\\documentclass{article}\n\\usepackage{amsmath,amsthm}\n\\usepackage{natbib}\n\\theoremstyle{definition}\n\\newtheorem{lemma}{Lemma}\n\\newtheorem{fact}{Fact}\n\\begin{document}\n\\title{T}\\author{A\\\\ \\texttt{a@b.org}}\\maketitle\n\\begin{lemma}x\\end{lemma}\\citet{k}\n\\end{document}\n',
+      'llncs'
+    );
+    assert.doesNotMatch(text, /amsthm|theoremstyle|\{lemma\}\{Lemma\}/);
+    assert.match(text, /\\newtheorem\{fact\}\{Fact\}/);
+    assert.match(text, /\\institute\{\\email\{a@b\.org\}\}/);
+    const codes = notes.map((n) => n.code);
+    assert.ok(codes.includes('switch/theorem-style'));
+    assert.ok(codes.includes('switch/textual-citations'));
+  });
+  test('highlights and links have a place, if only as a comment', () => {
+    const els = String.raw`\documentclass{elsarticle}
+\begin{document}
+\begin{frontmatter}
+\title{T}
+\author{A}
+\ead[url]{https://a.org}
+\begin{highlights}
+\item One
+\end{highlights}
+\end{frontmatter}
+Text.
+\end{document}`;
+    const { text, notes } = to(els, 'llncs');
+    assert.match(text, /^% \\item One/m);
+    assert.match(text, /\\institute\{\\url\{https:\/\/a\.org\}\}/);
+    assert.ok(
+      notes.some((n) => /llncs has no place for highlights/.test(n.message))
+    );
+  });
+});

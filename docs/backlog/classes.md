@@ -2,11 +2,33 @@
 
 Open work on elsarticle and the classes after it. How these files work: [backlog.md](../backlog.md).
 
+## In progress
+
+The classes #51 and #109 still need, one pull request each, stacked:
+
+- **llncs**, done (ADR 0073).
+- Then report, IEEEtran, acmart, revtex4-2, apa7, and the ACL and ICML pages.
+
 ## Next
 
 - **elsarticle phase B (ADR 0018):** `review` (1.5 line spacing); `1p` and
   `3p` (elsarticle.cls's geometry values, two-sided); the class's list
-  spacing; `\newtheorem`/`\newproof`/`\newdefinition` (needs theorem
-  environments); `\footnotesize` captions; `highlights` and
-  `graphicalabstract`. Then `5p` (two columns). Each measured with a
+  spacing; `\newproof`/`\newdefinition` (as `\newtheorem`, ADR 0073);
+  `\footnotesize` captions; `highlights` and `graphicalabstract`. Then `5p` (two columns). Each measured with a
   fixture.
+- **llncs (ADR 0073):** the `citeauthoryear` and `envcountreset` options.
+- **amsthm:** `\newtheoremstyle`, `\swapnumbers`, `\qedhere`.
+
+## For AGENTS.md
+
+- §5: `src/latex/classes/layout.ts` says what each document class decides,
+  as data (ADR 0073); `src/render/classes/` has the title pages,
+  `src/styles/document/<class>.css` the look, and `src/render/page-text.ts`
+  the running heads. `src/latex/theorems.ts` reads `\newtheorem` and amsthm.
+  `src/templates/formats/` has one module for each class a document can be
+  switched to.
+- §6, Preamble: `llncs` too (ADR 0073: its title page, running heads,
+  theorems, `credits`, captions and `splncs04.bst`). Theorems: `\newtheorem`,
+  amsthm's `\theoremstyle`, `\newtheorem*` and `proof`; take "theorem-style
+  environments" out of Tier 3.
+- §7, Fonts: LM Roman 9 sets 9pt text.

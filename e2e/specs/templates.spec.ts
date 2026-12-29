@@ -88,6 +88,21 @@ test('switching the format: see the changes, switch, and undo', async ({
   await expect.poll(() => value(page)).toBe(before);
 });
 
+test('switching to llncs: its title page, headings and references', async ({
+  page,
+}) => {
+  await page.getByRole('button', { name: 'Templates and formats' }).click();
+  const g = gallery(page);
+  await g.getByLabel('Format', { exact: true }).selectOption('llncs');
+  await g.getByRole('button', { name: 'See what changes' }).click();
+  await g.getByRole('button', { name: 'Switch format' }).click();
+  await expect(g).toBeHidden();
+  const paper = page.frameLocator('latex-preview iframe').locator('.llncs');
+  await expect(paper.locator('.llncs-title')).toHaveText('A Short Example');
+  // Table rules are backgrounds, which printing leaves out unless told not to.
+  await expect(paper).toHaveCSS('print-color-adjust', 'exact');
+});
+
 test('an anonymous copy keeps the paper and its figures, not its names', async ({
   page,
 }) => {

@@ -24,6 +24,7 @@ export interface Template {
 export const FORMATS: { id: Format; name: string; pack?: string }[] = [
   { id: 'article', name: 'Article (LaTeX’s own)' },
   { id: 'elsarticle', name: 'Elsevier (elsarticle)', pack: 'elsevier' },
+  { id: 'llncs', name: 'Springer LNCS (llncs)', pack: 'lncs' },
   { id: 'iclr2027_conference', name: 'ICLR 2027', pack: 'iclr-2027' },
   { id: 'neurips_2026', name: 'NeurIPS 2026', pack: 'neurips-2026' },
   { id: 'tmlr', name: 'TMLR', pack: 'tmlr' },
@@ -131,6 +132,43 @@ in this paper.]
 \end{document}
 `;
 
+const LNCS = String.raw`\documentclass[runningheads]{llncs}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+
+\begin{document}
+
+\title{[Title]}
+\author{[Name]\inst{1}\orcidID{[0000-0000-0000-0000]} \and
+[Name]\inst{2}}
+\authorrunning{[F. Author and S. Author]}
+\institute{[Department, University, City, Country]\\
+\email{[e-mail]} \and
+[Department, University, City, Country]}
+\maketitle
+
+\begin{abstract}
+[What you asked, what you did, what you found, and what it means, in 150 to
+250 words.]
+\keywords{[First] \and [Second] \and [Third]}
+\end{abstract}
+
+${SECTIONS}
+\begin{credits}
+\subsubsection{\ackname} [Who helped, and who paid.]
+
+\subsubsection{\discintname} [The authors have no competing interests to
+declare that are relevant to the content of this article.]
+\end{credits}
+
+% To cite, add references in the References view, then uncomment these:
+% \bibliographystyle{splncs04}
+% \bibliography{references}
+
+\end{document}
+`;
+
 const venue = (
   style: string,
   after: string
@@ -226,6 +264,15 @@ after the references.]
     source: venue('tmlr', ''),
     pack: 'tmlr',
     styleFile: 'tmlr.sty',
+  },
+  {
+    id: 'lncs',
+    name: 'Springer LNCS',
+    group: 'Conferences and journals',
+    description:
+      'llncs, the class of the Lecture Notes in Computer Science proceedings.',
+    source: LNCS,
+    pack: 'lncs',
   },
   ...GRANTS,
   ...TENDERS,

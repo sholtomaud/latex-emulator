@@ -1,3 +1,4 @@
+import { keyText } from '../ast/to-latex.ts';
 import { tokenize } from '../lexer/lexer.ts';
 import type { Token } from '../lexer/lexer.ts';
 import type {
@@ -66,6 +67,8 @@ class Parser {
   diagnostics: Diagnostic[] = [];
   /** Names of the environments currently open, innermost last. */
   envStack: string[] = [];
+  /** Environments the document defines with \newtheorem. */
+  theorems = new Set<string>();
   src: string;
 
   constructor(src: string) {
@@ -464,6 +467,10 @@ class Parser {
     };
     if (spec) this.parseArgs(node, spec.args, ctx, spec.raw);
     else this.parseAdjacentArgs(node, ctx);
+    if (name === 'newtheorem')
+      this.theorems.add(
+        keyText(node.args.find((a) => !a.optional)?.children ?? []).trim()
+      );
     if (unknown && mathOnly) {
       const text = this.src.slice(node.range.start, node.range.end);
       unknown.fixes = [
@@ -683,7 +690,8 @@ class Parser {
       return undefined;
     }
 
-    const spec = lookupEnvironment(name);
+    // A theorem's own name takes the arguments of \begin{theorem}.
+    const spec = lookupEnvironment(this.theorems.has(name) ? 'theorem' : name);
     const near = spec ? null : closestName(name, environmentNames());
     const unknown = spec
       ? null

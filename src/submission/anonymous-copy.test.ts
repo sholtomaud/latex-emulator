@@ -33,4 +33,22 @@ describe('anonymousCopy', () => {
       '\\begin{document}a\n\\bibliographystyle{plain}\n\\bibliography{r}\n\\end{document}'
     );
   });
+  test('llncs: institutes, and the acknowledgements in its credits', () => {
+    const copy = anonymousCopy(
+      readFileSync('fixtures/llncs-basic/input.tex', 'utf8').replace(
+        '\\end{credits}',
+        '\\subsubsection{\\discintname} None.\n\\end{credits}'
+      )
+    );
+    assert.doesNotMatch(copy, /Lovelace|Florida|\\ackname|nobody/);
+    assert.match(copy, /\\begin\{credits\}\n\\subsubsection\{\\discintname\}/);
+    assert.deepStrictEqual(parse(copy).diagnostics, []);
+    const alone = anonymousCopy(
+      '\\begin{document}\\begin{credits}\\subsubsection{\\ackname} X.\\end{credits}\\end{document}'
+    );
+    assert.strictEqual(
+      alone,
+      '\\begin{document}\\begin{credits}\\end{credits}\\end{document}'
+    );
+  });
 });

@@ -26,7 +26,9 @@ import { myWorks } from '../src/career/works.ts';
 import { beamer, visualAbstract } from '../src/outreach/make.ts';
 import { coverLetter } from '../src/submission/cover-letter.ts';
 import { preflight } from '../src/submission/preflight.ts';
+import { CLASS_FORMATS } from '../src/templates/formats/index.ts';
 import { applyEdits, switchFormat } from '../src/templates/switch.ts';
+import type { Format } from '../src/templates/switch.ts';
 import { TEMPLATES } from '../src/templates/templates.ts';
 import { SAMPLE_DOCUMENT } from '../src/store/sample-document.ts';
 import { SAMPLE_REFERENCES } from '../src/store/sample-references.ts';
@@ -161,19 +163,26 @@ function writeAlone(name: string, source: string, beside: string[] = []) {
 }
 
 // Every template a document can start from, and every fixture switched to
-// the other class (ADR 0048), with its library and figures.
+// another class (ADR 0048), with its library and figures.
 for (const t of TEMPLATES)
   writeAlone(`template ${t.id}`, t.source, t.styleFile ? [t.styleFile] : []);
 for (const input of inputs) {
-  const target = input.source.includes('{elsarticle}')
-    ? 'article'
-    : 'elsarticle';
-  const { edits } = switchFormat(input.source, target);
-  const project = buildProject({
-    ...input,
-    name: `switched ${input.name}`,
-    source: applyEdits(input.source, edits),
-  });
-  for (const f of project.files) write(join(out, f.path), f.bytes);
+  const { class: from } =
+    CLASS_FORMATS.find((f) => input.source.includes(`{${f.class}}`)) ??
+    CLASS_FORMATS[0];
+  const others = CLASS_FORMATS.map((f) => f.class).filter((c) => c !== from);
+  // The title pages and citations go to every class, the rest to one.
+  const targets = /article-basic|natbib|llncs/.test(input.name)
+    ? others
+    : others.slice(0, 1);
+  for (const target of targets) {
+    const { edits } = switchFormat(input.source, target as Format);
+    const project = buildProject({
+      ...input,
+      name: `switched ${input.name} to ${target}`,
+      source: applyEdits(input.source, edits),
+    });
+    for (const f of project.files) write(join(out, f.path), f.bytes);
+  }
 }
 if (problems) process.exit(1);
