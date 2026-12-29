@@ -10,6 +10,7 @@ describe('side views (ADR 0022)', () => {
       'references',
       'storage',
       'comments',
+      'career',
       'assistant',
     ]);
   });

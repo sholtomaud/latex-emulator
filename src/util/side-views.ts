@@ -11,6 +11,8 @@ export const SIDE_VIEWS = [
   'storage',
   // Comment threads on the open document (ADR 0025).
   'comments',
+  // Submissions, and what else a career needs (ADR 0062).
+  'career',
   // Assistant setup: providers, keys and models (ADR 0023).
   'assistant',
 ] as const;

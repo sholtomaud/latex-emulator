@@ -10,7 +10,7 @@ import { DRAFT_SYSTEM, draftMessage, draftOf } from './draft.ts';
 import { responseLetter } from './letter.ts';
 import { findPassage } from './passages.ts';
 import type { Passage, PassageRef } from './passages.ts';
-import { parseRevision } from './revision.ts';
+import { parseRevision, roundOf } from './revision.ts';
 import type { Point, RevisionRecord } from './revision.ts';
 
 export interface RevisionStore {
@@ -64,7 +64,11 @@ export interface RevisionState {
   from: string;
   to: string;
   passages: Passage[];
+  /** The points of the round shown. */
   points: Point[];
+  round: number;
+  /** How many review rounds there have been. */
+  rounds: number;
   /** The point a reply is being drafted for. */
   drafting: string | null;
   /** Why something couldn't be done ('' when nothing to say). */
@@ -88,10 +92,14 @@ export class RevisionController {
     to: CURRENT,
     passages: [],
     points: [],
+    round: 1,
+    rounds: 1,
     drafting: null,
     problem: '',
   });
   private deps: RevisionDeps;
+  /** Every round's points. */
+  private every: Point[] = [];
   private asking: AbortController | null = null;
   /** Saves are written one after another. */
   private saving: Promise<void> = Promise.resolve();
@@ -103,12 +111,38 @@ export class RevisionController {
   async open(documentId: string, from: string): Promise<void> {
     if (this.store.getState().documentId !== documentId) {
       this.stop();
-      this.store.setState({ documentId, points: [], passages: [] });
+      this.every = [];
+      this.store.setState({ documentId, passages: [] });
+      this.showRound(1, 1);
       const record = parseRevision(await this.deps.store.get(documentId));
       if (this.store.getState().documentId !== documentId) return;
-      this.store.setState({ points: record?.points ?? [] });
+      this.every = record?.points ?? [];
+      const rounds = Math.max(1, ...this.every.map(roundOf));
+      this.showRound(rounds, rounds);
     }
     await this.choose(from, CURRENT);
+  }
+
+  /** Show another round's points, or start a round after the last. */
+  showRound(round: number, rounds = this.store.getState().rounds) {
+    this.stop();
+    this.store.setState({
+      round,
+      rounds: Math.max(round, rounds),
+      points: this.every.filter((p) => roundOf(p) === round),
+    });
+  }
+
+  /** The last round's points, and how many have no reply, of any document. */
+  async count(documentId: string): Promise<{ points: number; left: number }> {
+    await this.saving.catch(() => {});
+    const all = parseRevision(await this.deps.store.get(documentId))?.points;
+    const last = Math.max(1, ...(all ?? []).map(roundOf));
+    const points = (all ?? []).filter((p) => roundOf(p) === last);
+    return {
+      points: points.length,
+      left: points.filter((p) => !p.reply.trim()).length,
+    };
   }
 
   /** Compare these two. */
@@ -130,13 +164,19 @@ export class RevisionController {
 
   /** Add points, leaving out any that are there already. */
   async add(found: Pick<Point, 'reviewer' | 'text'>[]): Promise<number> {
-    const { points } = this.store.getState();
+    const { points, round } = this.store.getState();
     const key = (p: Pick<Point, 'reviewer' | 'text'>) =>
       `${p.reviewer}\n${p.text}`;
     const have = new Set(points.map(key));
     const added = found
       .filter((p) => p.text.trim() && !have.has(key(p)))
-      .map((p) => ({ ...p, id: this.deps.newId(), reply: '', changes: [] }));
+      .map((p) => ({
+        ...p,
+        id: this.deps.newId(),
+        reply: '',
+        changes: [],
+        ...(round > 1 ? { round } : {}),
+      }));
     if (added.length) await this.save([...points, ...added]);
     return added.length;
   }
@@ -147,6 +187,15 @@ export class RevisionController {
 
   async reply(id: string, reply: string): Promise<void> {
     await this.edit(id, (p) => ({ ...p, reply }));
+  }
+
+  /** Say who is answering a point ('' for nobody in particular). */
+  async assign(id: string, name: string): Promise<void> {
+    await this.edit(id, (p) => {
+      const { who: _was, ...rest } = p;
+      const who = name.trim();
+      return who ? { ...rest, who } : rest;
+    });
   }
 
   /** Say that a change answers a point, or no longer does. */
@@ -240,10 +289,15 @@ export class RevisionController {
   }
 
   private save(points: Point[]): Promise<void> {
-    const { documentId } = this.store.getState();
+    const { documentId, round } = this.store.getState();
+    this.every = [...this.every.filter((p) => roundOf(p) !== round), ...points];
     this.store.setState({ points });
     if (!documentId) return Promise.resolve();
-    const record = { documentId, points, updatedAt: this.deps.now() };
+    const record = {
+      documentId,
+      points: this.every,
+      updatedAt: this.deps.now(),
+    };
     return (this.saving = this.saving
       .catch(() => {})
       .then(() => this.deps.store.put(record)));

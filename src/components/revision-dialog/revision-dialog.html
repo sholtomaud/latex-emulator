@@ -26,6 +26,15 @@
     <h3 class="revision-subtitle" id="revision-letter-title">
       Response to reviewers
     </h3>
+    <div class="revision-rounds">
+      <label
+        >Review round
+        <select class="revision-round"></select
+      ></label>
+      <button type="button" class="revision-next-round">
+        Start the next round
+      </button>
+    </div>
     <form class="revision-add">
       <textarea
         class="revision-report"
@@ -53,6 +62,10 @@
     <li class="revision-point">
       <div class="point-head">
         <span class="point-reviewer"></span>
+        <label class="point-who-label"
+          >Who answers
+          <input type="text" class="point-who" autocomplete="off"
+        /></label>
         <button type="button" class="point-remove">Remove</button>
       </div>
       <p class="point-text"></p>

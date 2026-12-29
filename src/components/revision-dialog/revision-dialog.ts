@@ -1,6 +1,7 @@
 import { BaseComponent } from '../../core/base-component.ts';
 import type { Passage } from '../../revision/passages.ts';
 import type { Point } from '../../revision/revision.ts';
+import { onDialogRequest } from '../../store/dialog-requests.ts';
 import template from './revision-dialog.html?raw';
 import style from './revision-dialog.css?raw';
 
@@ -34,6 +35,7 @@ export class RevisionDialogComponent extends BaseComponent {
 
   init() {
     this.dialog = this.$('dialog');
+    onDialogRequest('revision', () => void this.open());
     this.$('.revision-close').addEventListener('click', () =>
       this.dialog.close()
     );
@@ -69,6 +71,14 @@ export class RevisionDialogComponent extends BaseComponent {
       'click',
       () => void revision.add(s.reviewerPoints())
     );
+    const round = this.$<HTMLSelectElement>('.revision-round');
+    round.addEventListener('change', () =>
+      revision.showRound(Number(round.value))
+    );
+    this.$('.revision-next-round').addEventListener('click', () => {
+      revision.showRound(revision.store.getState().rounds + 1);
+      report.focus();
+    });
     revision.store.addEventListener('change', () => this.show());
     return s;
   }
@@ -100,6 +110,19 @@ export class RevisionDialogComponent extends BaseComponent {
     const alert = this.$('.revision-problem');
     alert.textContent = problem;
     alert.hidden = !problem;
+
+    const { round, rounds } = s.revision.store.getState();
+    this.$('.revision-round').replaceChildren(
+      ...Array.from(
+        { length: rounds },
+        (_, i) =>
+          new Option(String(i + 1), String(i + 1), false, i + 1 === round)
+      )
+    );
+    this.$('.revision-rounds').hidden = rounds === 1 && !points.length;
+    // An empty round isn't followed by another.
+    this.$<HTMLButtonElement>('.revision-next-round').disabled =
+      round !== rounds || !points.length;
 
     const list = this.$('.revision-points');
     const old = new Map(
@@ -142,6 +165,9 @@ export class RevisionDialogComponent extends BaseComponent {
       'input',
       () => void revision.reply(p.id, reply.value)
     );
+    const who = item.querySelector<HTMLInputElement>('.point-who')!;
+    who.setAttribute('aria-label', `Who answers “${short(p.text)}”`);
+    who.addEventListener('change', () => void revision.assign(p.id, who.value));
     item
       .querySelector('.point-remove')!
       .addEventListener('click', () => void revision.remove(p.id));
@@ -157,6 +183,8 @@ export class RevisionDialogComponent extends BaseComponent {
     const { drafting } = revision.store.getState();
     const reply = item.querySelector<HTMLTextAreaElement>('.point-reply')!;
     if (reply.value !== p.reply) reply.value = p.reply;
+    const who = item.querySelector<HTMLInputElement>('.point-who')!;
+    if (document.activeElement !== who) who.value = p.who ?? '';
     const draft = item.querySelector<HTMLButtonElement>('.point-draft')!;
     draft.textContent = drafting === p.id ? 'Stop drafting' : 'Draft reply';
     draft.disabled = drafting !== null && drafting !== p.id;

@@ -26,6 +26,7 @@ test('one view at a time; clicking the open view closes the side bar', async ({
     'References',
     'Storage',
     'Comments',
+    'Career',
     'Assistant setup',
   ]);
   await tab(page, 'Versions').click();
@@ -84,6 +85,8 @@ test('arrow keys move between views, as in a tablist', async ({ page }) => {
   await page.keyboard.press('ArrowUp');
   // Up from the first wraps to the last: Assistant setup (ADR 0023).
   await expect(tab(page, 'Assistant setup')).toBeFocused();
+  await page.keyboard.press('ArrowUp');
+  await expect(tab(page, 'Career')).toBeFocused();
   await page.keyboard.press('ArrowUp');
   await expect(tab(page, 'Comments')).toBeFocused();
   await page.keyboard.press('ArrowUp');

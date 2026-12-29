@@ -13,7 +13,13 @@ export interface Point {
   reply: string;
   /** The changes that answer it. */
   changes: PassageRef[];
+  /** Who is answering it, when more than one author is. */
+  who?: string;
+  /** The review round it came in; the first when absent. */
+  round?: number;
 }
+
+export const roundOf = (p: Point) => p.round ?? 1;
 
 export interface RevisionRecord {
   documentId: string;
@@ -122,6 +128,10 @@ export function parseRevision(v: unknown): RevisionRecord | null {
       changes: p.changes
         .filter((c) => isObj(c) && isStr(c.old) && isStr(c.text))
         .map((c) => ({ old: c.old, text: c.text })),
+      ...(isStr(p.who) && p.who ? { who: p.who } : {}),
+      ...(Number.isInteger(p.round) && Number(p.round) > 1
+        ? { round: Number(p.round) }
+        : {}),
     });
   }
   return {

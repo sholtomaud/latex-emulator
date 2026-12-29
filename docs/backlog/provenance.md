@@ -15,9 +15,14 @@ Open work on the AI-use record, timestamps, archives. How these files work: [bac
 - **Internet Archive** (#75, ADR 0061): built. To check live: that
   `archive.org`'s availability, metadata and reference-checker addresses
   answer the deployed site, and that its upload page still fills itself in.
+- **Submissions** (#84, ADR 0062): built.
 
 ## Deferred follow-ups
 
+- **Reviewers' points in workspace backups**, which leave them out (ADR 0044).
+- **Deadline reminders**: a calendar file (`.ics`) for each deadline, or a
+  mark on the Career icon.
+- **Next journals from a model**, given the paper's audience (#81).
 - **A dead-link check that doesn't depend on a research service**, through
   the Zotero plugin or another program on the user's computer (ADR 0061).
 - **Copies in the printed reference list**: styles ignore `archiveurl`, so
@@ -40,3 +45,10 @@ Open work on the AI-use record, timestamps, archives. How these files work: [bac
   both printed in the preprint footer (ADR 0060).
 - §14 step 6: cited web links are checked for archived copies, which are kept
   in their entries; a version can be a public Internet Archive item (ADR 0061).
+- §5: `src/career/` holds where each paper is (pure, tested) and its browser
+  wiring; `submissions-panel/` is the Career view, `submission-dialog/` one
+  paper; `src/store/dialog-requests.ts` opens a dialog held elsewhere
+  (ADR 0062). The side bar's views gain Career.
+- §14: a Career view records each paper's submissions, deadlines and next
+  journals, and the revision pack keeps the reviewers' points by round
+  (ADR 0062).

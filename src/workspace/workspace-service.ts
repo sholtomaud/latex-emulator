@@ -1,13 +1,14 @@
 import { changeRecords, changes } from '../changes/changes-service.ts';
 import { aiUse, aiUseRecords } from '../ai-use/ai-use-service.ts';
 import { report } from '../ai-use/report.ts';
+import { papers } from '../career/career-service.ts';
 import {
   provenanceRecords,
   timestampSaved,
 } from '../provenance/provenance-service.ts';
 import { comments, commentRecords } from '../comments/comments-service.ts';
 import { Workspace } from './workspace.ts';
-import type { SavedVersion } from './workspace.ts';
+import type { SavedVersion, VersionMeta } from './workspace.ts';
 import { fileNameFor } from './names.ts';
 import { IndexedDbRepository } from '../storage/indexeddb-repository.ts';
 import { MemoryRepository } from '../storage/memory-repository.ts';
@@ -25,7 +26,11 @@ import type { SideView } from '../util/side-views.ts';
 import { downloadText } from '../util/download.ts';
 import { requestPrint } from '../store/print-requests.ts';
 import type { Bump } from './versions.ts';
-import { labelMessage, versionSavedMessage } from './versions.ts';
+import {
+  compareVersions,
+  labelMessage,
+  versionSavedMessage,
+} from './versions.ts';
 import { BibLibrary } from './bib-library.ts';
 import { bibStore } from '../store/bib-store.ts';
 import { SAMPLE_REFERENCES } from '../store/sample-references.ts';
@@ -319,6 +324,7 @@ async function snapshot(repo: DocumentRepository): Promise<WorkspaceSnapshot> {
     changes: await changeRecords.all(),
     aiUse: await aiUseRecords.all(),
     provenance: await provenanceRecords.all(),
+    papers: await papers.all(),
   };
 }
 
@@ -570,6 +576,7 @@ export const storageActions = {
           changes: now.changes,
           aiUse: now.aiUse,
           provenance: now.provenance,
+          papers: now.papers,
           untouched: {
             documents: new Set(
               now.documents
@@ -598,6 +605,7 @@ export const storageActions = {
       for (const c of plan.changes) await changeRecords.put(c);
       for (const r of plan.aiUse) await aiUseRecords.put(r);
       for (const r of plan.provenance) await provenanceRecords.restore(r);
+      for (const p of plan.papers) await papers.restore(p);
       await reload();
       await commentRecords.reload();
       await changeRecords.reload();
@@ -699,6 +707,13 @@ export const workspaceActions = {
       if (saved.created) void folders?.saveVersions();
       timestampSaved(saved);
     }),
+  /** The versions of any document, newest first. */
+  versionsOf: async (id: string): Promise<VersionMeta[]> =>
+    repository
+      ? (await repository.listVersions(id)).sort((a, b) =>
+          compareVersions(b.version, a.version)
+        )
+      : [],
   /** Label a version ("submitted"…); an empty label removes it. */
   setVersionLabel: (versionId: string, label: string) =>
     act(async (w) => {
