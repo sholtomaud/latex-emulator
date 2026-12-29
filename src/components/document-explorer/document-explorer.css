@@ -164,6 +164,7 @@
 }
 
 :host .version-item {
+  position: relative;
   display: flex;
   align-items: center;
   padding: 0.25rem 0.25rem 0.25rem 0.75rem;
@@ -198,7 +199,11 @@
   font-size: 0.7rem;
 }
 
+/* On the version number's line, so the date and hash keep their width. */
 :host .version-actions {
+  position: absolute;
+  top: 0.125rem;
+  right: 0.25rem;
   display: flex;
   opacity: 0;
 }

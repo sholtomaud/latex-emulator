@@ -119,6 +119,25 @@ describe('fontFaceCss', () => {
 });
 
 describe('preprintCss', () => {
+  test('a DOI and a timestamp go on a second line (ADR 0060)', () => {
+    const css = preprintCss(
+      {
+        ...stamp,
+        doi: '10.5281/zenodo.1',
+        timestampedAt: Date.UTC(2026, 11, 28, 12, 57, 19),
+      },
+      g11
+    );
+    assert.match(
+      css,
+      /@bottom-left \{[^}]*October 31, 2026\\A https:\/\/doi\.org\/10\.5281\/zenodo\.1"/
+    );
+    assert.match(
+      css,
+      /@bottom-right \{[^}]*ba7816bf8f01cfea\\A Timestamped 2026-12-28 12:57 UTC"/
+    );
+  });
+
   const stamp = {
     version: '0.1.1',
     date: new Date(2026, 9, 31).getTime(),

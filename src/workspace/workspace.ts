@@ -57,6 +57,10 @@ export interface PreprintStamp {
   sha256: string;
   /** The version's label, which heads the stamp instead of "Preprint". */
   label?: string;
+  /** Its DOI, once a repository has reserved it (ADR 0060). */
+  doi?: string;
+  /** When a timestamp authority signed the hash. */
+  timestampedAt?: number;
 }
 
 export interface Preprint {

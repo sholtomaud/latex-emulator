@@ -603,3 +603,52 @@ describe('the AI-use record in backups (ADR 0040)', () => {
     assert.equal(bad.ok, false);
   });
 });
+
+describe('timestamps and deposits in a backup (ADR 0060)', () => {
+  const record = (updatedAt: number, documentId = 'd1') => ({
+    documentId,
+    updatedAt,
+    versions: { v: { timestamp: { authority: 'x', at: 5, reply: 'AA==' } } },
+  });
+  const base = {
+    documents: [],
+    versionIds: new Set<string>(),
+    bibFiles: [],
+    images: [],
+    blobShas: new Set<string>(),
+  };
+  test('the newer record comes back, a malformed one is damage', async () => {
+    const files = backupFiles(
+      { ...snapshot(), provenance: [record(30), record(30, 'gone')] },
+      CREATED
+    );
+    const r = await readBackup(files);
+    assert.ok(r.ok);
+    const fresh = planRestore(base, r.backup);
+    assert.deepEqual(fresh.provenance, [record(30)]);
+    assert.match(
+      restoreSummary(fresh),
+      /the timestamps and deposits of 1 document/
+    );
+    assert.deepEqual(
+      planRestore({ ...base, provenance: [record(40)] }, r.backup).provenance,
+      []
+    );
+    const manifest = JSON.parse(new TextDecoder().decode(files[0].bytes));
+    const again = (provenance: unknown) =>
+      readBackup([
+        {
+          path: 'workspace.json',
+          bytes: new TextEncoder().encode(
+            JSON.stringify({ ...manifest, provenance })
+          ),
+        },
+        ...files.slice(1),
+      ]);
+    assert.equal((await again([1])).ok, false);
+    assert.equal((await again([{}])).ok, false);
+    const old = await again(undefined);
+    assert.ok(old.ok);
+    assert.deepEqual(old.backup.provenance, []);
+  });
+});

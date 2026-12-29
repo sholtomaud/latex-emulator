@@ -270,6 +270,9 @@ export interface PreprintStampInput {
   sha256: string;
   /** Heads the stamp instead of "Preprint" (e.g. "Submitted"). */
   label?: string;
+  /** On a second line: its DOI, and when it was timestamped (ADR 0060). */
+  doi?: string;
+  timestampedAt?: number;
 }
 
 /**
@@ -285,7 +288,8 @@ const cssString = (s: string) =>
 
 /**
  * Footer stamp for preprints: version and date bottom-left, short SHA-256
- * bottom-right, on the page number's baseline in \footnotesize. App-level
+ * bottom-right, on the page number's baseline in \footnotesize, with the
+ * DOI and the timestamp under them when there are any. App-level
  * only; the document's LaTeX is not changed (AGENTS.md §14 rule).
  */
 export function preprintCss(
@@ -302,9 +306,13 @@ export function preprintCss(
     font-family: ${family};
     font-size: ${pt(fontSize)};
     line-height: ${pt(baselineskip)};
-    white-space: nowrap;`;
-  const left = `${stampHeading(stamp.label)} · v${stamp.version} · ${formatToday(new Date(stamp.date))}`;
-  const right = `SHA-256 ${stamp.sha256.slice(0, 16)}`;
+    white-space: pre;`;
+  const doi = stamp.doi ? `\nhttps://doi.org/${stamp.doi}` : '';
+  const signed = stamp.timestampedAt
+    ? `\nTimestamped ${new Date(stamp.timestampedAt).toISOString().slice(0, 16).replace('T', ' ')} UTC`
+    : '';
+  const left = `${stampHeading(stamp.label)} · v${stamp.version} · ${formatToday(new Date(stamp.date))}${doi}`;
+  const right = `SHA-256 ${stamp.sha256.slice(0, 16)}${signed}`;
   // Watermark: the heading in capitals across the text block at 45°, pale
   // enough to read through. A fixed box repeats on every page in
   // Chromium's print engine. Caps average under 0.75em in LM Roman, so the
