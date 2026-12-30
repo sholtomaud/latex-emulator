@@ -128,7 +128,11 @@ async function runExtension(id: string) {
 
 export function runUiCommand(id: string): void {
   if (id.startsWith('ext:')) return void runExtension(id);
+  const visible = (el: Element | null) =>
+    !!el?.checkVisibility({ visibilityProperty: true });
   const before = document.activeElement;
+  // The list's own box can keep the focus for a moment after it has closed.
+  const inPanel = before !== document.body && visible(before);
   const act = ACTIONS[id];
   if (act) act();
   else {
@@ -136,10 +140,7 @@ export function runUiCommand(id: string): void {
     if (place) goTo(place);
   }
   // The panel you were in has closed: go back to the text.
-  const visible = (el: Element | null) =>
-    !!el?.checkVisibility({ visibilityProperty: true });
-  if (before && before !== document.body && !visible(before))
-    requestEditorFocus();
+  if (inPanel && !visible(before)) requestEditorFocus();
 }
 
 /** Handle the app's shortcuts. The page passes its keys on (latex-preview). */
