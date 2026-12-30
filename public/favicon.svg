@@ -1,21 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
-  <style>
-    .bg { fill: #0f172a; }
-    .fg { fill: #ffffff; stroke: #ffffff; }
-    @media (prefers-color-scheme: dark) {
-      .bg { fill: #f8fafc; }
-      .fg { fill: #0f172a; stroke: #0f172a; }
-    }
-  </style>
-  <rect class="bg" width="32" height="32" rx="8"/>
-  <g class="fg" transform="translate(4, 4)">
-    <path d="M15 2.5L12 8" stroke-width="2" stroke-linecap="round"/>
-    <rect x="4.5" y="8" width="15" height="2.2" rx="1.1"/>
-    <path d="M6 10.2L7.38 19.16C7.57 20.78 8.94 22 10.58 22H13.42C15.06 22 16.43 20.78 16.62 19.16L18 10.2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-    <circle cx="9.3" cy="18.3" r="1.3"/>
-    <circle cx="12" cy="18.8" r="1.3"/>
-    <circle cx="14.7" cy="18.3" r="1.3"/>
-    <circle cx="10.6" cy="15.7" r="1.3"/>
-    <circle cx="13.4" cy="15.7" r="1.3"/>
-  </g>
+  <!-- LE for LaTeX Emulator, the E dropped as in the LaTeX logo. Outlines of
+       Latin Modern Roman 10 Bold (src/assets/fonts/, GUST Font License). -->
+  <rect width="32" height="32" rx="7" fill="#0f766e"/>
+  <path fill="#fff" d="M16.08 14.52H15.14C14.98 15.9 14.64 19.06 11.06 19.06H9V7.22H11.7V6.28C10.82 6.34 8.64 6.34 7.66 6.34C6.78 6.34 4.76 6.34 4 6.28V7.22H6.16V19.06H4V20H15.46Z"/>
+  <path fill="#fff" d="M28.66 19.92H27.72C27.28 22.68 26.72 24.46 23.02 24.46H19.98V18.82H21.08C23 18.82 23.2 19.68 23.2 21.16H24.14V15.54H23.2C23.2 17.02 23.02 17.88 21.08 17.88H19.98V12.74H23.02C26.24 12.74 26.76 14.2 27.08 16.62H28.02L27.4 11.8H14.98V12.74H17.14V24.46H14.98V25.4H27.74Z"/>
 </svg>
