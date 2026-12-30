@@ -155,6 +155,10 @@
   min-height: 0;
 }
 
+:host .pane > editor-footer {
+  flex: none;
+}
+
 :host .pane-preview {
   position: relative;
   border-left: 1px solid var(--boba-border);
@@ -358,7 +362,7 @@
 /* A new release is ready (ADR 0021): a quiet bar, never a forced reload. */
 :host .app-update {
   position: fixed;
-  bottom: 1rem;
+  bottom: 2.25rem; /* above the editor's footer */
   left: 50%;
   transform: translateX(-50%);
   z-index: 10;
