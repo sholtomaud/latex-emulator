@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import type { Page, Request, Route } from '@playwright/test';
 import { editorReady, setSource } from '../support/editor.ts';
 import { openView } from '../support/views.ts';
+import { assistantSettings } from '../support/assistant.ts';
 
 /**
  * The assistant's chat (ADR 0023): providers chosen and keyed in Assistant
@@ -99,7 +100,8 @@ test('a local llama.cpp server: no key, the reply streams in, code gets a Copy b
   await start(page);
   await chooseLocal(page);
   await openChat(page);
-  await expect(panel(page).getByLabel('Provider')).toHaveValue('local');
+  const settings = await assistantSettings(page);
+  await expect(settings.getByLabel('Provider')).toHaveValue('local');
   await ask(page, 'How do I italicise a word?');
   const items = log(page).getByRole('listitem');
   await expect(items).toHaveCount(2);
@@ -145,19 +147,21 @@ test('the document is sent only once the author allows it, and only for that doc
     '\\documentclass{article}\n\\begin{document}\nSecret draft.\n\\end{document}\n'
   );
   await openChat(page);
-  const read = panel(page).getByRole('checkbox', {
+  const settings = await assistantSettings(page);
+  const read = settings.getByRole('checkbox', {
     name: 'Let the assistant read this document',
   });
   await expect(read).not.toBeChecked();
-  await expect(panel(page)).toContainText('Only your messages are sent');
+  await expect(settings).toContainText('Only your messages are sent');
   await ask(page, 'one');
   await expect(log(page).getByRole('listitem')).toHaveCount(2);
   expect(seen[0].postDataJSON().messages[0].content).not.toContain(
     'Secret draft'
   );
 
+  await assistantSettings(page);
   await read.check();
-  await expect(panel(page)).toContainText(
+  await expect(settings).toContainText(
     'Each message sends this document’s source to Local server (llama.cpp).'
   );
   await ask(page, 'two');
@@ -170,6 +174,7 @@ test('the document is sent only once the author allows it, and only for that doc
   await openView(page, 'Explorer');
   await page.getByRole('button', { name: 'New document' }).click();
   await expect(log(page).getByRole('listitem')).toHaveCount(0);
+  await assistantSettings(page);
   await expect(read).not.toBeChecked();
 });
 
@@ -189,7 +194,11 @@ test('Claude: the key from setup, the browser-access header, the default model',
   await expect(input(page)).toHaveValue('Hi');
   expect(seen).toHaveLength(0);
 
-  await panel(page).getByRole('button', { name: 'Setup' }).click();
+  await (
+    await assistantSettings(page)
+  )
+    .getByRole('button', { name: 'Assistant setup' })
+    .click();
   await setup(page)
     .getByLabel('Claude (Anthropic) API key')
     .fill('sk-ant-test');

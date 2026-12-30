@@ -86,7 +86,7 @@ export const revision = new RevisionController({
     const { mayRead, settings } = assistant.store.getState();
     const provider = PROVIDERS[settings.provider];
     if (!mayRead)
-      return 'To draft replies, tick “Let the assistant read this document” in the Assistant pane.';
+      return 'To draft replies, tick “Let the assistant read this document” in the Assistant’s settings.';
     if (provider.needsKey && !config().apiKey)
       return `To draft replies, add a key for ${provider.name} in Assistant setup.`;
     return null;

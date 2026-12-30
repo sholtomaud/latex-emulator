@@ -3,6 +3,7 @@ import type { LaunchOptions, Page } from '@playwright/test';
 import { zip } from '../../src/util/zip.ts';
 import { editorReady, setSource } from '../support/editor.ts';
 import { openView } from '../support/views.ts';
+import { letAssistantRead } from '../support/assistant.ts';
 
 /**
  * Extensions (ADR 0069): added from a file, running in a frame that can
@@ -304,9 +305,7 @@ test('its tools reach the model only where the assistant may read', async ({
   };
   await ask();
   await expect(chat).toContainText('I can’t count.');
-  await chat
-    .getByRole('checkbox', { name: 'Let the assistant read this document' })
-    .check();
+  await letAssistantRead(page);
   await ask();
   await expect(chat).toContainText('There are two.');
 });

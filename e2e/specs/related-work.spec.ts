@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { editorReady, setSource } from '../support/editor.ts';
 import { openView } from '../support/views.ts';
+import { letAssistantRead } from '../support/assistant.ts';
 
 /**
  * The related-work radar (ADR 0058). The indexes, DataCite, doi.org and the
@@ -132,9 +133,7 @@ test('what has been said already, who works on it, and framing a replication', a
   const assistant = page.getByRole('complementary', { name: 'Assistant' });
   if (!(await assistant.isVisible()))
     await page.getByRole('button', { name: 'Assistant', exact: true }).click();
-  await assistant
-    .getByRole('checkbox', { name: 'Let the assistant read this document' })
-    .check();
+  await letAssistantRead(page);
   await openView(page, 'References');
   sent.length = 0;
   await panel

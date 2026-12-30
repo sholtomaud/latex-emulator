@@ -108,6 +108,9 @@ Open work on the assistant, its tools, our Zotero plugin, the embeddable compone
 
 ## For AGENTS.md
 
+- §5, `assistant/`: add "`pane-status.ts`: what the pane says is sent, and
+  its problems". §14, step 14: "✅ The pane is all chat, its settings behind
+  a button (ADR 0023, #220)."
 - §5, after `assistant/`: "`commands/`: the command layer (ADR 0053): what
   the assistant, agents and embedding hosts can do, as named commands with
   schemas and permissions (pure, tested), and its browser wiring."

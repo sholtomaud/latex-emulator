@@ -141,7 +141,7 @@ const editTool = (propose: (edit: ProposedEdit) => void) =>
   });
 
 const DENIED =
-  'The author hasn’t allowed you to read this document. Ask them to tick “Let the assistant read this document” in the assistant pane.';
+  'The author hasn’t allowed you to read this document. Ask them to tick “Let the assistant read this document” in the assistant’s settings.';
 
 const fail = (message: string): ToolResult => ({
   content: message,

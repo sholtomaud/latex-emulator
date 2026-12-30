@@ -42,6 +42,12 @@ import {
   resizeByKey,
   widthFromPointer,
 } from '../../assistant/pane.ts';
+import {
+  Dismissals,
+  pointsToSetup,
+  privacyNote,
+  privacySummary,
+} from '../../assistant/pane-status.ts';
 import template from './assistant-panel.html?raw';
 import style from './assistant-panel.css?raw';
 
@@ -90,6 +96,42 @@ export class AssistantPanelComponent extends BaseComponent {
     const reviewAll = $<HTMLButtonElement>('.assistant-review-all');
     const reviewStop = $<HTMLButtonElement>('.assistant-review-stop');
     const reviewLine = $<HTMLElement>('.assistant-review-status');
+    const settings = $<HTMLElement>('.assistant-settings');
+    const settingsButton = $<HTMLButtonElement>('.assistant-settings-open');
+    const summary = $<HTMLButtonElement>('.assistant-summary');
+    const problem = $<HTMLElement>('.assistant-problem');
+    const problemText = $<HTMLElement>('.assistant-problem-text');
+    const problemFix = $<HTMLButtonElement>('.assistant-problem-fix');
+
+    // The settings open over the chat, which has the rest of the pane
+    // (#220). Escape, or going anywhere else, closes them.
+    const showSettings = (open: boolean) => {
+      settings.hidden = !open;
+      settingsButton.setAttribute('aria-expanded', String(open));
+      if (open) provider.focus();
+    };
+    const elsewhere = (e: Event) => {
+      const at = e.target as Node;
+      if (
+        !settings.hidden &&
+        !settings.contains(at) &&
+        !settingsButton.contains(at) &&
+        !summary.contains(at)
+      )
+        showSettings(false);
+    };
+    settingsButton.addEventListener('click', () =>
+      showSettings(!!settings.hidden)
+    );
+    summary.addEventListener('click', () => showSettings(!!settings.hidden));
+    document.addEventListener('pointerdown', elsewhere);
+    document.addEventListener('focusin', elsewhere);
+    this.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || settings.hidden) return;
+      e.preventDefault();
+      showSettings(false);
+      settingsButton.focus();
+    });
 
     // The reviewing agent (ADR 0025 §3): it needs to read the document.
     reviewOn.addEventListener('change', () =>
@@ -115,13 +157,35 @@ export class AssistantPanelComponent extends BaseComponent {
       suggestOn.disabled = !a.mayRead;
       suggestOn.parentElement!.title = why;
       reviewStop.hidden = !r.whole && r.reviewing === null;
-      reviewLine.textContent = [
-        reviewStatus(r),
-        inlineStatus(inlineSuggester.store.getState()),
-      ]
+      const suggestions = inlineStatus(inlineSuggester.store.getState());
+      reviewLine.textContent = [reviewStatus(r), suggestions]
         .filter(Boolean)
         .join(' ');
+
+      // What stopped, over the message box until it is put away; the mark
+      // on the settings stays until it is fixed.
+      const wrong = [r.error && reviewStatus(r), suggestions]
+        .filter(Boolean)
+        .join(' ');
+      const shown = dismissals.show(wrong);
+      problem.hidden = !shown;
+      if (problemText.textContent !== shown) problemText.textContent = shown;
+      problemFix.hidden = !pointsToSetup(shown);
+      const attention =
+        !!wrong || !!assistant.providerProblem(a.settings.provider);
+      settingsButton.querySelector<HTMLElement>('.assistant-badge')!.hidden =
+        !attention;
+      settingsButton.setAttribute(
+        'aria-label',
+        `Assistant settings${attention ? ' (needs attention)' : ''}`
+      );
     };
+    const dismissals = new Dismissals();
+    $('.assistant-problem-dismiss').addEventListener('click', () => {
+      dismissals.dismiss(problemText.textContent ?? '');
+      showReview();
+      input.focus();
+    });
     review.store.addEventListener('change', showReview);
     inlineSuggester.store.addEventListener('change', showReview);
 
@@ -191,11 +255,14 @@ export class AssistantPanelComponent extends BaseComponent {
       workspaceActions.setAssistantPinned(!uiStore.getState().assistantPinned)
     );
     clear.addEventListener('click', () => void assistant.clear());
-    $('.assistant-setup-open').addEventListener('click', () => {
+    const openSetup = () => {
       const ui = uiStore.getState();
       if (!ui.explorerOpen || ui.sideView !== 'assistant')
         workspaceActions.showView('assistant');
-    });
+      showSettings(false);
+    };
+    $('.assistant-setup-open').addEventListener('click', openSetup);
+    problemFix.addEventListener('click', openSetup);
 
     // The left edge: drag it, or use the arrow keys (a window splitter).
     const setWidth = (w: number) => workspaceActions.setAssistantWidth(w);
@@ -451,13 +518,15 @@ export class AssistantPanelComponent extends BaseComponent {
       modelName.title = cfg.model;
       read.checked = s.mayRead;
       read.disabled = !s.documentId;
-      consentNote.textContent = s.mayRead
-        ? `Each message sends this document’s source to ${PROVIDERS[p].name}.${
-            s.suggesting
-              ? ` As you type, the text around the cursor goes there too${assistant.suggestConfig().model && ` (${assistant.suggestConfig().model})`}.`
-              : ''
-          }`
-        : 'Only your messages are sent, not the document.';
+      const facts = {
+        provider: PROVIDERS[p].name,
+        mayRead: s.mayRead,
+        suggesting: s.suggesting,
+        suggestModel: assistant.suggestConfig().model,
+        ready: !assistant.providerProblem(p),
+      };
+      consentNote.textContent = privacyNote(facts);
+      summary.textContent = privacySummary(facts);
       // Keep the view at the bottom while a reply arrives, unless the
       // reader has scrolled up.
       const stay = atBottom();
@@ -551,9 +620,10 @@ export class AssistantPanelComponent extends BaseComponent {
       e: CustomEvent<AssistantState>
     ) => render(e.detail)) as EventListener);
     // A key added or removed changes nothing shown, but the model name may.
-    assistantKeys.addEventListener('change', () =>
-      render(assistant.store.getState())
-    );
+    assistantKeys.addEventListener('change', () => {
+      render(assistant.store.getState());
+      showReview();
+    });
   }
 }
 

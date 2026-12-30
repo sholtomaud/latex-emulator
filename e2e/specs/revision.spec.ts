@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test';
 import fs from 'node:fs';
 import { editorReady, setSource } from '../support/editor.ts';
 import { openView } from '../support/views.ts';
+import { letAssistantRead } from '../support/assistant.ts';
 
 /**
  * The revision pack (ADR 0044): a PDF marking what changed between two
@@ -157,9 +158,7 @@ test('a drafted reply: the point and the linked change are sent, not the documen
   const assistant = page.getByRole('complementary', { name: 'Assistant' });
   if (!(await assistant.isVisible()))
     await page.getByRole('button', { name: 'Assistant', exact: true }).click();
-  await assistant
-    .getByRole('checkbox', { name: 'Let the assistant read this document' })
-    .check();
+  await letAssistantRead(page);
 
   await openRevision(page);
   await dialog(page).getByLabel('Reviewers’ report').fill('Too few samples.');

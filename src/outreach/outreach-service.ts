@@ -28,7 +28,7 @@ export const kit = new Kit({
   link,
   problem: () => {
     if (!assistant.store.getState().mayRead)
-      return 'To have a draft written, tick “Let the assistant read this document” in the Assistant pane.';
+      return 'To have a draft written, tick “Let the assistant read this document” in the Assistant’s settings.';
     return modelReady()
       ? null
       : `To have a draft written, add a key for ${modelName()} in Assistant setup.`;
