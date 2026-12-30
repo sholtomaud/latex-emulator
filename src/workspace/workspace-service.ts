@@ -21,6 +21,8 @@ import { SAMPLE_DOCUMENT } from '../store/sample-document.ts';
 import { debounce } from '../util/debounce.ts';
 import { readPref, writePref } from '../util/browser-prefs.ts';
 import { parsePaneState } from '../assistant/pane.ts';
+import { parsePreviewPane } from '../util/pane-layout.ts';
+import type { PaneView } from '../util/pane-layout.ts';
 import { activateView, parseSideView } from '../util/side-views.ts';
 import type { SideView } from '../util/side-views.ts';
 import { downloadText } from '../util/download.ts';
@@ -132,6 +134,7 @@ export async function startWorkspace(): Promise<void> {
       assistantPinned: pinned,
       assistantWidth: width,
     }))(parsePaneState(readPref('assistant-pane'))),
+    ...parsePreviewPane(readPref('preview-pane')),
   });
   uiStore.addEventListener('change', ((e: CustomEvent) => {
     writePref('explorer-open', String(e.detail.explorerOpen));
@@ -143,6 +146,14 @@ export async function startWorkspace(): Promise<void> {
       JSON.stringify({
         pinned: e.detail.assistantPinned,
         width: e.detail.assistantWidth,
+      })
+    );
+    writePref(
+      'preview-pane',
+      JSON.stringify({
+        view: e.detail.view,
+        pinned: e.detail.previewPinned,
+        share: e.detail.previewShare,
       })
     );
   }) as EventListener);
@@ -999,7 +1010,22 @@ export const workspaceActions = {
   toggleAssistant: () =>
     uiStore.setState({ assistantOpen: !uiStore.getState().assistantOpen }),
   closeAssistant: () => uiStore.setState({ assistantOpen: false }),
-  /** Pinned beside the preview, or floating over it (ADR 0023). */
+  /** Both panes, or only one of them (#217). */
+  setPaneView: (view: PaneView) => uiStore.setState({ view }),
+  /** Close the preview, or bring it back. */
+  togglePreview: () =>
+    uiStore.setState({
+      view: uiStore.getState().view === 'editor' ? 'both' : 'editor',
+    }),
+  /** Only the page, or the editor beside it again. */
+  togglePageOnly: () =>
+    uiStore.setState({
+      view: uiStore.getState().view === 'preview' ? 'both' : 'preview',
+    }),
+  setPreviewPinned: (previewPinned: boolean) =>
+    uiStore.setState({ previewPinned }),
+  setPreviewShare: (previewShare: number) => uiStore.setState({ previewShare }),
+  /** Pinned as a column, or floating (ADR 0023). */
   setAssistantPinned: (pinned: boolean) =>
     uiStore.setState({ assistantPinned: pinned }),
   setAssistantWidth: (width: number) =>

@@ -183,6 +183,29 @@ VS Code's answer is familiar to most of our users:
      edge and remembered. Assistant setup is a fifth view of the primary
      side bar. The left side bar's width is still fixed.
 
+### The preview is a pane like the others (#217, December 2026)
+
+On a laptop the editor, the preview, the side bar and the assistant don't all
+fit, and nothing could be done about the preview.
+
+- **Closed or alone.** The preview closes from its bar or the toolbar's
+  button, and "Show only the page" closes the editor instead. A closed pane is
+  still laid out, out of sight: the preview is what prints and what is
+  measured (`src/commands/measure-layout.ts`), so it is never
+  `display: none`.
+- **Pinned** (the default), it has a column nothing covers. An unpinned
+  assistant therefore floats over the editor beside it, no longer over the
+  page. **Unpinned**, it lies over the editor and goes when you go back
+  there, and the assistant floats at the window's edge as before.
+- **A divider** between the two, dragged or moved with the arrow keys.
+- **What gives way.** The editor and a pinned preview each keep 320px. When
+  the columns don't fit, the side bar floats over the editor; if that isn't
+  enough the assistant does instead, and then both. Choices are kept, so the
+  columns come back with the room. A floating side bar closes on a click in
+  the text, a floating assistant when the editor takes the focus.
+- The rules are pure (`src/util/pane-layout.ts`). At 768px and below the panes
+  are still stacked, and closing one gives the other the height.
+
 ### The toolbar: one Download menu
 
 The toolbar had four download buttons (.tex, .zip, Preprint, PDF). They

@@ -269,8 +269,10 @@ export class AssistantPanelComponent extends BaseComponent {
     handle.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       handle.setPointerCapture(e.pointerId);
+      // Floating beside a pinned preview, it ends at the preview's edge.
+      const aside = window.innerWidth - this.getBoundingClientRect().right;
       const move = (ev: PointerEvent) =>
-        setWidth(widthFromPointer(ev.clientX, window.innerWidth));
+        setWidth(widthFromPointer(ev.clientX + aside, window.innerWidth));
       const up = () => {
         handle.removeEventListener('pointermove', move);
         handle.removeEventListener('pointerup', up);
@@ -296,8 +298,8 @@ export class AssistantPanelComponent extends BaseComponent {
     const showPane = ({ assistantPinned, assistantWidth }: UiState) => {
       pin.setAttribute('aria-pressed', String(assistantPinned));
       pin.title = assistantPinned
-        ? 'Pinned beside the preview. Unpin to float over it.'
-        : 'Floating over the preview; it closes when you go back to the editor. Pin it to keep it beside the preview.';
+        ? 'Pinned: it has its own column where there is room. Unpin to let it float.'
+        : 'Floating; it closes when you go back to the editor. Pin it to give it its own column.';
       handle.setAttribute('aria-valuenow', String(assistantWidth));
     };
     showPane(uiStore.getState());

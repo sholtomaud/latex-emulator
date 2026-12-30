@@ -25,6 +25,9 @@ import {
   isToggleExplorerShortcut,
   isTrackChangesShortcut,
 } from '../../util/shortcuts.ts';
+import { clampShare, layoutPanes, shareByKey } from '../../util/pane-layout.ts';
+import type { PaneLayout } from '../../util/pane-layout.ts';
+import { editorRequests } from '../../store/editor-bridge.ts';
 import template from './app-shell.html?raw';
 import style from './app-shell.css?raw';
 
@@ -47,30 +50,14 @@ export class AppShellComponent extends BaseComponent {
     const panes = this.querySelector<HTMLElement>('.panes')!;
     const showExplorer = ({ explorerOpen }: UiState) => {
       explorer.hidden = !explorerOpen;
-      panes.classList.toggle('with-explorer', explorerOpen);
       toggle.setAttribute('aria-expanded', String(explorerOpen));
     };
     const assistant = this.querySelector<HTMLElement>('assistant-panel')!;
-    const showAssistant = ({
-      assistantOpen,
-      assistantPinned,
-      assistantWidth,
-    }: UiState) => {
+    const showAssistant = ({ assistantOpen, assistantWidth }: UiState) => {
       assistant.hidden = !assistantOpen;
-      panes.classList.toggle('with-assistant', assistantOpen);
-      panes.classList.toggle('assistant-pinned', assistantPinned);
       panes.style.setProperty('--assistant-width', `${assistantWidth}px`);
     };
-    // Unpinned, the assistant floats over the preview (ADR 0023) and gets
-    // out of the way when you go back to the editor.
-    this.querySelector('.pane:not(.pane-preview)')!.addEventListener(
-      'focusin',
-      () => {
-        const ui = uiStore.getState();
-        if (ui.assistantOpen && !ui.assistantPinned)
-          workspaceActions.closeAssistant();
-      }
-    );
+    const layOut = this.connectPanes(panes);
     const notice = this.querySelector<HTMLElement>('.app-notice')!;
     const showNotice = ({ notice: text }: UiState) => {
       notice.textContent = text;
@@ -91,10 +78,12 @@ export class AppShellComponent extends BaseComponent {
 
     showExplorer(uiStore.getState());
     showAssistant(uiStore.getState());
+    layOut();
     showNotice(uiStore.getState());
     uiStore.addEventListener('change', ((e: CustomEvent<UiState>) => {
       showExplorer(e.detail);
       showAssistant(e.detail);
+      layOut();
       showNotice(e.detail);
     }) as EventListener);
 
@@ -146,6 +135,117 @@ export class AppShellComponent extends BaseComponent {
     // Opened from a reviewer's reply link: their comments join the document.
     void startWorkspace().then(() => importReplyLink());
     startLanguageService();
+  }
+
+  /**
+   * The editor and the preview, and the panels beside them (#217). Returns
+   * what lays them out, for each change of state.
+   */
+  connectPanes(panes: HTMLElement): () => void {
+    const $ = <T extends HTMLElement>(s: string) => this.querySelector<T>(s)!;
+    const editor = $('.pane-editor');
+    const preview = $('.pane-preview');
+    const handle = $('.split-handle');
+    const toggle = $<HTMLButtonElement>('.preview-toggle');
+    const only = $<HTMLButtonElement>('.preview-only');
+    const pin = $<HTMLButtonElement>('.preview-pin');
+    let layout: PaneLayout | null = null;
+
+    const layOut = () => {
+      const ui = uiStore.getState();
+      layout = layoutPanes(ui, window.innerWidth);
+      panes.style.gridTemplateColumns = layout?.columns ?? '';
+      for (const [name, px] of [
+        ['--preview-width', layout?.previewWidth],
+        ['--preview-right', layout?.previewRight],
+        ['--assistant-right', layout?.assistantRight],
+      ] as const)
+        if (px === undefined) panes.style.removeProperty(name);
+        else panes.style.setProperty(name, `${px}px`);
+      for (const panel of ['explorer', 'assistant', 'preview'] as const)
+        panes.classList.toggle(`${panel}-floats`, !!layout?.floating[panel]);
+      for (const view of ['editor', 'preview'] as const)
+        panes.classList.toggle(`view-${view}`, ui.view === view);
+
+      const open = ui.view !== 'editor';
+      toggle.setAttribute('aria-expanded', String(open));
+      toggle.title = open ? 'Close the preview' : 'Show the preview';
+      const alone = ui.view === 'preview';
+      only.setAttribute('aria-pressed', String(alone));
+      only.title = alone ? 'Show the editor too' : 'Show only the page';
+      pin.setAttribute('aria-pressed', String(ui.previewPinned));
+      pin.title = ui.previewPinned
+        ? 'Pinned: nothing covers it. Unpin to lay it over the editor.'
+        : 'Lying over the editor; it closes when you go back to the editor. Pin it to keep it beside the editor.';
+      handle.setAttribute(
+        'aria-valuenow',
+        String(Math.round(ui.previewShare * 100))
+      );
+    };
+    window.addEventListener('resize', layOut);
+
+    toggle.addEventListener('click', () => workspaceActions.togglePreview());
+    only.addEventListener('click', () => workspaceActions.togglePageOnly());
+    pin.addEventListener('click', () =>
+      workspaceActions.setPreviewPinned(!uiStore.getState().previewPinned)
+    );
+    $('.preview-close').addEventListener('click', () => {
+      workspaceActions.setPaneView('editor');
+      // Its buttons are gone: give focus to the one that brings it back.
+      toggle.focus();
+    });
+
+    // What floats over the editor gets out of the way when you go back to
+    // it. On a phone the assistant is a drawer, which only does so unpinned.
+    editor.addEventListener('focusin', () => {
+      const ui = uiStore.getState();
+      if (layout ? layout.floating.assistant : !ui.assistantPinned)
+        if (ui.assistantOpen) workspaceActions.closeAssistant();
+      if (layout?.floating.preview) workspaceActions.setPaneView('editor');
+    });
+    // A click only: the side bar's own buttons also move to places in the
+    // text, and it stays open for the next one.
+    editor.addEventListener('pointerdown', () => {
+      if (layout?.floating.explorer) workspaceActions.toggleExplorer();
+    });
+    // Asked for a place in the text while only the page shows. Before the
+    // editor handles it, which can't take focus out of sight.
+    for (const type of ['reveal', 'insert'])
+      editorRequests.addEventListener(
+        type,
+        () => {
+          if (uiStore.getState().view === 'preview')
+            workspaceActions.setPaneView('both');
+        },
+        { capture: true }
+      );
+
+    handle.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      handle.setPointerCapture(e.pointerId);
+      const drag = new AbortController();
+      const { signal } = drag;
+      handle.addEventListener(
+        'pointermove',
+        (ev) => {
+          const left = editor.getBoundingClientRect().left;
+          const { right } = preview.getBoundingClientRect();
+          workspaceActions.setPreviewShare(
+            clampShare((right - ev.clientX) / (right - left))
+          );
+        },
+        { signal }
+      );
+      for (const end of ['pointerup', 'pointercancel'])
+        handle.addEventListener(end, () => drag.abort(), { signal });
+    });
+    handle.addEventListener('keydown', (e) => {
+      const share = shareByKey(e.key, uiStore.getState().previewShare);
+      if (share === null) return;
+      e.preventDefault();
+      workspaceActions.setPreviewShare(share);
+    });
+    return layOut;
   }
 }
 
