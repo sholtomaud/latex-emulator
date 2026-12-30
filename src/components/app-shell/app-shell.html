@@ -23,6 +23,17 @@
         <span aria-hidden="true">✎</span>
         <span class="track-changes-text">Track changes</span>
       </button>
+      <button
+        type="button"
+        class="toolbar-icon preview-toggle"
+        aria-label="Toggle preview"
+        aria-controls="preview"
+        aria-expanded="true"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 5h16v14H4zM13 5v14M15.5 9h2M15.5 12h2" />
+        </svg>
+      </button>
       <download-menu></download-menu>
     </div>
   </header>
@@ -34,11 +45,55 @@
   <main class="panes">
     <activity-bar></activity-bar>
     <document-explorer id="explorer" hidden></document-explorer>
-    <section class="pane" aria-label="LaTeX source">
+    <section class="pane pane-editor" aria-label="LaTeX source">
       <latex-editor></latex-editor>
     </section>
-    <section class="pane pane-preview" aria-label="Document preview">
+    <section
+      class="pane pane-preview"
+      id="preview"
+      aria-label="Document preview"
+    >
+      <div
+        class="split-handle"
+        role="separator"
+        tabindex="0"
+        aria-orientation="vertical"
+        aria-label="Resize preview"
+        aria-valuemin="20"
+        aria-valuemax="80"
+        title="Drag to resize (or use ← →; Enter for halves)"
+      ></div>
       <latex-preview></latex-preview>
+      <div class="preview-tools">
+        <button
+          type="button"
+          class="preview-tool preview-only"
+          aria-label="Show only the page"
+          aria-pressed="false"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" />
+          </svg>
+        </button>
+        <button
+          type="button"
+          class="preview-tool preview-pin"
+          aria-label="Pin preview"
+          aria-pressed="true"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M9 4h6l-1 5 3 3H7l3-3zM12 12v8" />
+          </svg>
+        </button>
+        <button
+          type="button"
+          class="preview-tool preview-close"
+          aria-label="Close preview"
+          title="Close the preview"
+        >
+          <span aria-hidden="true">×</span>
+        </button>
+      </div>
     </section>
     <assistant-panel id="assistant" hidden></assistant-panel>
   </main>

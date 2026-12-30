@@ -59,6 +59,10 @@ Open work on the preview and PDF, track changes, comments, Word files. How these
 
 ## For AGENTS.md
 
+- §14, step 13: "✅ The preview closes, stands alone, or is pinned, with a
+  divider, and the panels make room in a narrow window (ADR 0022, #217)."
+- §11, what `localStorage` holds: add "pane layout".
+
 - §10: in an e2e test, find and measure text in the editor in one step
   (`selectWord()` in `e2e/support/editor.ts`): Monaco may redraw a line
   between two.

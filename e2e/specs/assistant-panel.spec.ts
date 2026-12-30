@@ -6,7 +6,8 @@ import { editorReady } from '../support/editor.ts';
  * The secondary side bar (ADR 0022, 0023): the Assistant on the right,
  * opened from the bottom of the activity bar or with Ctrl/⌘+Alt+B.
  * Pinned (the default), it is a column like the left side bar; unpinned,
- * it floats over the preview and closes when you go back to the editor.
+ * it floats, never over a pinned preview (#217), and closes when you go
+ * back to the editor.
  * Its left edge resizes it. On phones it is a drawer.
  */
 
@@ -66,7 +67,7 @@ test('Ctrl/⌘+Alt+B toggles it, even from the editor, and leaves the explorer a
   await expect(panel(page)).toBeHidden();
 });
 
-const editorBox = (page: Page) => box(page, '.pane[aria-label="LaTeX source"]');
+const editorBox = (page: Page) => box(page, '.pane-editor');
 const pinButton = (page: Page) =>
   panel(page).getByRole('button', { name: 'Pin assistant' });
 
@@ -89,7 +90,7 @@ test('pinned, it is a column: the editor and preview make room, at any width', a
   }
 });
 
-test('unpinned, it floats over the preview and closes when you go back to the editor', async ({
+test('unpinned, it floats beside a pinned preview and closes when you go back to the editor', async ({
   page,
 }) => {
   await start(page, 1280);
@@ -99,14 +100,19 @@ test('unpinned, it floats over the preview and closes when you go back to the ed
   await expect(pinButton(page)).toHaveAttribute('aria-pressed', 'false');
   expect((await editorBox(page)).width).toBeCloseTo(before.width, 0);
   const preview = await box(page, '.pane-preview');
-  const aside = await box(page, 'assistant-panel');
-  expect(aside.x).toBeGreaterThan(preview.x);
+  let aside = await box(page, 'assistant-panel');
+  expect(aside.x + aside.width).toBeCloseTo(preview.x, 0);
+  // Over an unpinned one, at the window's edge.
+  await page.getByRole('button', { name: 'Pin preview' }).click();
+  aside = await box(page, 'assistant-panel');
   expect(aside.x + aside.width).toBeCloseTo(1280, 0);
 
   // Typing in it keeps it open; clicking into the editor closes it.
   await panel(page).getByLabel('Message the assistant').click();
   await expect(panel(page)).toBeVisible();
-  await page.locator('latex-editor .monaco-editor').click();
+  await page
+    .locator('latex-editor .monaco-editor')
+    .click({ position: { x: 100, y: 300 } });
   await expect(panel(page)).toBeHidden();
 
   // Unpinned is remembered.
