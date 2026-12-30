@@ -3,6 +3,7 @@ import '../activity-bar/activity-bar.ts';
 import '../assistant-panel/assistant-panel.ts';
 import '../download-menu/download-menu.ts';
 import '../document-explorer/document-explorer.ts';
+import '../editor-footer/editor-footer.ts';
 import '../latex-editor/latex-editor.ts';
 import '../latex-preview/latex-preview.ts';
 import { importReplyLink } from '../../share/share-service.ts';
