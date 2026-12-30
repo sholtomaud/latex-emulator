@@ -350,6 +350,7 @@
 
 :host .assistant-quick[hidden],
 :host .assistant-apply-all[hidden],
+:host .assistant-open-plan[hidden],
 :host .assistant-attachment[hidden],
 :host .assistant-ask-selection[hidden] {
   display: none;

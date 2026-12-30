@@ -1,0 +1,72 @@
+<section class="plan" aria-label="Plan">
+  <h2 class="plan-title">Plan</h2>
+  <form class="plan-ask" aria-label="Suggest a plan">
+    <textarea
+      class="plan-input plan-goal"
+      rows="2"
+      aria-label="What should this article become?"
+      placeholder="What should this article become? For example: expand it to 5,000 words."
+    ></textarea>
+    <div class="plan-actions">
+      <button type="button" class="plan-button plan-stop" hidden>Stop</button>
+      <button type="submit" class="plan-button primary plan-suggest">
+        Suggest a plan
+      </button>
+    </div>
+  </form>
+  <p class="plan-status" role="status"></p>
+  <div class="plan-waiting" role="group" aria-label="The whole plan" hidden>
+    <span class="plan-count"></span>
+    <button type="button" class="plan-button plan-reject-all">
+      Reject all
+    </button>
+    <button type="button" class="plan-button primary plan-approve-all">
+      Approve all
+    </button>
+  </div>
+  <p class="plan-empty">
+    This document has no sections yet. Ask for a plan above, or write a
+    \section.
+  </p>
+  <ol class="plan-rows" aria-label="Sections"></ol>
+  <template class="row-template">
+    <li class="plan-row">
+      <div class="plan-line">
+        <button
+          type="button"
+          class="plan-heading"
+          title="Show this section in the text"
+        ></button>
+        <span class="plan-tag" hidden></span>
+        <span class="plan-words"></span>
+      </div>
+      <button type="button" class="plan-others" hidden></button>
+      <div class="plan-cards"></div>
+    </li>
+  </template>
+  <template class="card-template">
+    <article class="plan-card">
+      <h3 class="plan-card-title"></h3>
+      <p class="plan-about"></p>
+      <ol class="plan-messages"></ol>
+      <form class="plan-reply">
+        <textarea
+          class="plan-input"
+          rows="1"
+          aria-label="Reply"
+          placeholder="Reply…"
+        ></textarea>
+        <div class="plan-actions">
+          <button type="submit" class="plan-button">Reply</button>
+        </div>
+        <thread-actions></thread-actions>
+      </form>
+    </article>
+  </template>
+  <template class="message-template">
+    <li class="plan-message">
+      <span class="message-author"></span>
+      <span class="message-text"></span>
+    </li>
+  </template>
+</section>

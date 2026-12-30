@@ -7,3 +7,7 @@
   has written in, in a document they allowed it to read. Reject sends nothing.
 - **Sends:** the document, and that comment: the text it is on and its messages.
 - **Why it is allowed:** ADR 0083.
+
+Suggest a plan, in the Plan view, sends a message in the chat, as
+[assistant-chat.md](assistant-chat.md) says. Approving a suggested section sends
+nothing. Write it sends what Approve does (ADR 0084).

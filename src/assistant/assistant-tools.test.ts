@@ -323,6 +323,8 @@ describe('proposing edits (ADR 0034)', () => {
       'check',
       'lookup_citation',
       'verify_doi',
+      'section_suggest',
+      'section_revise',
       'suggest_fix',
       'suggest_merge',
       'note_add',

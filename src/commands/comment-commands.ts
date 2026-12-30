@@ -1,12 +1,12 @@
 /** The document's comment threads (ADR 0025) as commands. Pure. */
-import { canResolve } from '../comments/threads.ts';
+import { canResolve, isSuggestedSection } from '../comments/threads.ts';
 import { CommandError, command } from './command.ts';
 import type { Caller } from './command.ts';
 import { openDocument } from './document-commands.ts';
 import type { CommandHost } from './host.ts';
 
 /** An outside agent's words carry its name: threads know only "assistant". */
-const signed = (text: string, { name }: Caller) =>
+export const signed = (text: string, { name }: Caller) =>
   name && text.trim() ? `${name}: ${text}` : text;
 
 function threadOf(host: CommandHost, id: string) {
@@ -35,6 +35,7 @@ export const COMMENT_COMMANDS = [
           quote: t.anchor.quote,
           openedBy: t.openedBy,
           status: t.status,
+          suggestedSection: isSuggestedSection(t) ? t.section.title : undefined,
           textGone: comments.isLost(t) || undefined,
           messages: t.messages.map((m) => ({ author: m.author, text: m.text })),
         })),

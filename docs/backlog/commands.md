@@ -39,9 +39,11 @@ Open work on the assistant, its tools, our Zotero plugin, the embeddable compone
   ~~Inline suggestions while typing~~ (done, ADR 0036, #130). Follow-ups:
   a shortcut that asks for one on demand, suggestions in the middle of a
   line, and measuring the wait against live providers (tests mock them).
-- **Settling suggestions in comments** (#234, ADR 0083): done. Follow-ups: the
-  Plan view (#235), which uses the same buttons, and asking the assistant to
-  answer a comment of the author's own.
+- **Settling suggestions in comments** (#234, ADR 0083): done. Follow-up:
+  asking the assistant to answer a comment of the author's own.
+- **The Plan view** (#235, ADR 0084): done. Follow-ups: a target length for each
+  section, moving sections by dragging them, and a planned section of the
+  author's own, without the assistant.
 - **Zotero plugin with Zettelkasten tools** (ADR 0024), taken ahead of
   versions on disk and local style rules at the maintainer's request
   (November 2026). Phase 1 is done: the plugin (MCP on Zotero's port,
@@ -128,6 +130,11 @@ Open work on the assistant, its tools, our Zotero plugin, the embeddable compone
 - §5, `assistant/`: add "`pane-status.ts`: what the pane says is sent, and
   its problems". §14, step 14: "✅ The pane is all chat, its settings behind
   a button (ADR 0023, #220)."
+- §5, after `comments/`: "`plan/`: the article's plan (ADR 0084): the document's
+  sections and those suggested, and settling them (pure, tested), and its browser
+  wiring"; under `components/`: "`plan-panel/`: the Plan view". §14, step 14:
+  "✅ The article's plan: suggested, approved and written section by section
+  (ADR 0084)."
 - §5, `assistant/`: add "`threads/`: the assistant at work in a comment (ADR
   0083)"; under `components/`: "`thread-actions/`: Approve and Reject on a
   comment, in the margin and the Comments view". §14, step 14: "✅ Approve,

@@ -7,6 +7,7 @@ describe('side views (ADR 0022)', () => {
     assert.deepEqual(SIDE_VIEWS, [
       'explorer',
       'versions',
+      'plan',
       'references',
       'zettels',
       'storage',

@@ -14,7 +14,7 @@ import {
   setResolved,
   sortThreads,
 } from './threads.ts';
-import type { Author, Thread } from './threads.ts';
+import type { Author, PlannedSection, Thread } from './threads.ts';
 
 /** Where threads are kept, per document. */
 export interface ThreadStore {
@@ -148,7 +148,8 @@ export class CommentsController {
   async add(
     anchor: Anchor,
     text: string,
-    author: Author
+    author: Author,
+    section?: PlannedSection
   ): Promise<Thread | null> {
     if (anchor.end <= anchor.start || !text.trim()) return null;
     const thread = newThread({
@@ -157,6 +158,7 @@ export class CommentsController {
       author,
       text,
       at: this.deps.now(),
+      section,
     });
     await this.commit(sortThreads([...this.store.getState().threads, thread]));
     return thread;
@@ -235,6 +237,13 @@ export class CommentsController {
   async resolve(id: string, resolved: boolean, who: Author) {
     await this.update(id, (t) =>
       setResolved(t, resolved, who, this.deps.now())
+    );
+  }
+
+  /** Change threads otherwise: the plan's sections (ADR 0084). */
+  async revise(change: (t: Thread) => Thread) {
+    await this.commit(
+      sortThreads(this.store.getState().threads.map((t) => change(t)))
     );
   }
 

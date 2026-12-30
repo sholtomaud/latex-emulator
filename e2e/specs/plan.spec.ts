@@ -1,0 +1,226 @@
+import { test, expect } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { editorReady, setSource } from '../support/editor.ts';
+import { openView } from '../support/views.ts';
+import { letModelRead } from '../support/model.ts';
+
+/**
+ * The Plan view (ADR 0084): the document's sections with those the
+ * assistant suggests in their places, approved into the text and written
+ * from there. The model is mocked.
+ */
+
+const DOC = `\\documentclass{article}
+\\begin{document}
+\\section{Introduction}
+Models are tools.
+\\section{Discussion}
+What they are for.
+\\end{document}
+`;
+
+type Call = [name: string, args: object];
+
+/** Answers each request with the calls `turn` gives, or words. */
+async function model(page: Page) {
+  const asked: string[] = [];
+  await page.route('http://localhost:8080/v1/**', async (route) => {
+    const { messages } = route.request().postDataJSON() as {
+      messages: { role: string; content: string }[];
+    };
+    const last = messages.at(-1)!;
+    let calls: Call[] = [];
+    let content = 'Three suggestions.';
+    if (last.role !== 'tool') {
+      asked.push(last.content);
+      if (last.content.startsWith('Suggest a plan'))
+        calls = [
+          [
+            'section_suggest',
+            {
+              title: 'Mathematical formulation',
+              about: 'The balance equations.',
+              after: 'section:introduction',
+            },
+          ],
+          [
+            'section_suggest',
+            {
+              title: 'Case study',
+              about: 'One worked model.',
+              inside: 'section:introduction',
+            },
+          ],
+          [
+            'comment_add',
+            { quote: '\\section{Discussion}', text: 'Add an example.' },
+          ],
+        ];
+      else if (last.content.includes('Write it'))
+        calls = [
+          [
+            'propose_edit',
+            {
+              quote: '\\section{Mathematical formulation}',
+              place: 'after',
+              replacement: '\nEach store obeys a balance.',
+              intent: 'The section',
+            },
+          ],
+        ];
+      else if (last.content.includes('has replied')) {
+        const [, id] = /thread_id ([\w-]+)/.exec(last.content)!;
+        calls = [['section_revise', { thread_id: id, title: 'The equations' }]];
+      }
+    } else if (
+      messages.some(
+        (m) => m.role === 'user' && /has (approved|replied)/.test(m.content)
+      )
+    )
+      content = 'Done.';
+    const delta = calls.length
+      ? {
+          tool_calls: calls.map(([name, args], index) => ({
+            index,
+            id: `c${index}`,
+            function: { name, arguments: JSON.stringify(args) },
+          })),
+        }
+      : { content };
+    await route.fulfill({
+      headers: {
+        'access-control-allow-origin': '*',
+        'content-type': 'text/event-stream',
+      },
+      body: `data: ${JSON.stringify({ choices: [{ delta }] })}\n\ndata: [DONE]\n\n`,
+    });
+  });
+  return asked;
+}
+
+const view = (page: Page) => page.getByRole('region', { name: 'Plan' });
+const rows = (page: Page) =>
+  view(page).getByRole('list', { name: 'Sections' }).locator('.plan-row');
+const suggestion = (page: Page, title: string) =>
+  view(page).getByRole('article', {
+    name: `Suggested section “${title}”`,
+  });
+const preview = (page: Page) =>
+  page.frameLocator('latex-preview iframe').locator('.latex-page');
+
+async function planned(page: Page) {
+  const asked = await model(page);
+  await page.goto('/');
+  await editorReady(page);
+  await setSource(page, DOC);
+  await letModelRead(page);
+  await openView(page, 'Plan');
+  await expect(rows(page)).toHaveCount(2);
+  await view(page)
+    .getByLabel('What should this article become?')
+    .fill('About 5,000 words');
+  await view(page).getByRole('button', { name: 'Suggest a plan' }).click();
+  await expect(view(page)).toContainText('3 suggestions waiting');
+  return asked;
+}
+
+test.use({ viewport: { width: 1600, height: 900 } });
+
+test('the plan is the document: its sections, their words, and what is typed since', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await editorReady(page);
+  await setSource(page, DOC);
+  await page.keyboard.press('ControlOrMeta+k');
+  await page.keyboard.press('p');
+  await expect(rows(page)).toHaveText([
+    /1 Introduction\s+3 words/,
+    /2 Discussion\s+4 words/,
+  ]);
+  await setSource(page, DOC.replace('{Discussion}', '{Conclusion}'));
+  await expect(rows(page).nth(1)).toContainText('2 Conclusion');
+  // Without a model to ask, it says what is missing.
+  await view(page).getByRole('button', { name: 'Suggest a plan' }).click();
+  await expect(view(page).getByRole('status').first()).toContainText(
+    'Let the assistant read this document first'
+  );
+});
+
+test('suggest a plan, approve a section into the text, then have it written', async ({
+  page,
+}) => {
+  const asked = await planned(page);
+  expect(asked[0]).toContain('About 5,000 words');
+  await expect(rows(page)).toHaveText([
+    /1 Introduction/,
+    /Case study/,
+    /Mathematical formulation/,
+    /2 Discussion[\s\S]*Add an example\./,
+  ]);
+  const maths = suggestion(page, 'Mathematical formulation');
+  await expect(maths).toContainText('The balance equations.');
+  await maths.getByRole('button', { name: 'Approve' }).click();
+  // Its heading is in the text, as a change to accept; no model was asked.
+  await expect(preview(page)).toContainText('Mathematical formulation');
+  await expect(page.locator('latex-editor')).toContainText(
+    '\\section{Mathematical formulation}'
+  );
+  await expect(rows(page).nth(2)).toContainText('2 Mathematical formulation');
+  await expect(rows(page).nth(2)).toContainText('approved, not written');
+  await expect(view(page)).toContainText('2 suggestions waiting');
+  expect(asked).toHaveLength(1);
+
+  await rows(page).nth(2).getByRole('button', { name: 'Write it' }).click();
+  await expect(preview(page)).toContainText('Each store obeys a balance.');
+  await expect(rows(page).nth(2)).toContainText('5 words');
+  await expect(rows(page).nth(2)).not.toContainText('not written');
+  expect(asked).toHaveLength(2);
+});
+
+test('reply to change a suggestion; reject it; the plan outlives a reload', async ({
+  page,
+}) => {
+  await planned(page);
+  const maths = suggestion(page, 'Mathematical formulation');
+  await maths.getByLabel('Reply').fill('Call it The equations.');
+  await maths.getByRole('button', { name: 'Reply' }).click();
+  const renamed = suggestion(page, 'The equations');
+  await expect(renamed).toContainText('Assistant Done.');
+  await renamed.getByRole('button', { name: 'Reject' }).click();
+  await expect(renamed).toHaveCount(0);
+  await expect(view(page)).toContainText('2 suggestions waiting');
+  await page.reload();
+  await editorReady(page);
+  await openView(page, 'Plan');
+  await expect(suggestion(page, 'Case study')).toBeVisible();
+  await expect(rows(page)).toHaveCount(3);
+});
+
+test('approve all: sections go in, and what is suggested for headings is made', async ({
+  page,
+}) => {
+  const asked = await planned(page);
+  await view(page).getByRole('button', { name: 'Approve all' }).click();
+  await expect(rows(page)).toHaveText([
+    /1 Introduction/,
+    /1\.1 Case study/,
+    /2 Mathematical formulation/,
+    /3 Discussion/,
+  ]);
+  await expect(view(page).locator('.plan-waiting')).toContainText(
+    '1 suggestion waiting'
+  );
+  await expect
+    .poll(() => asked.filter((a) => a.includes('has approved')).length)
+    .toBe(1);
+});
+
+test('the chat leads to the plan', async ({ page }) => {
+  await planned(page);
+  await openView(page, 'Comments');
+  await page
+    .getByRole('button', { name: 'See the plan: 2 suggested sections' })
+    .click();
+  await expect(suggestion(page, 'Case study')).toBeVisible();
+});
