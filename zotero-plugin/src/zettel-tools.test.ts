@@ -285,3 +285,12 @@ test('rejecting trashes a zettel that waits in the inbox, and no other', async (
   await assert.rejects(rejectZettel(port, 'K1000006'), /not in the inbox/);
   assert.ok(port.notes.some((n) => n.key === 'K1000001'));
 });
+
+test('zettel_create: tags of the caller’s come beside zk/inbox', async () => {
+  const port = kasten();
+  await run(port, 'zettel_create', {
+    title: 'T',
+    tags: ['zk/llm', 'zk/inbox'],
+  });
+  assert.deepStrictEqual(port.notes.at(-1)!.tags, ['zk/inbox', 'zk/llm']);
+});

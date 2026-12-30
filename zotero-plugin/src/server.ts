@@ -14,6 +14,8 @@
 import {
   ADD_ITEM_METHOD,
   DECIDE_METHOD,
+  LIBRARY_METHOD,
+  MATERIAL_METHOD,
   PAIR_METHOD,
   PROTOCOL_VERSIONS,
   REJECT_ZETTEL_METHOD,
@@ -28,6 +30,7 @@ import {
 import type { PairResult, Scope } from './protocol.ts';
 import type { ZoteroPort } from './port.ts';
 import { addItem, decide } from './library-tools.ts';
+import { material } from './source-tools.ts';
 import { ToolError, runTool, toolsFor } from './tools.ts';
 import { allZettels, rejectZettel } from './zettel-tools.ts';
 
@@ -224,6 +227,14 @@ export function createServer(deps: ServerDeps) {
         );
       case ZETTELS_METHOD:
         return forApp(id, client, 'read', () => allZettels(deps.port));
+      case LIBRARY_METHOD:
+        return forApp(id, client, 'read', async () => ({
+          items: await deps.port.list(),
+        }));
+      case MATERIAL_METHOD:
+        return forApp(id, client, 'read', () =>
+          material(deps.port, String(params.key))
+        );
       case REJECT_ZETTEL_METHOD:
         return forApp(id, client, 'write-notes', () =>
           rejectZettel(deps.port, String(params.key))

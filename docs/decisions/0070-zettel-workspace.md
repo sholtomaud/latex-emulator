@@ -54,6 +54,33 @@ on a work the section cites, so it shows something before any link is made. It
 adds their neighbours, by a link or by place in the sequence, up to 24 notes.
 The layout is our own (about 60 lines) and always the same for the same notes.
 
+### 6. Zettels drafted for a whole library
+
+A job in the Zettels view asks a model for up to three drafts on each work, from
+the abstract, the reader's marks and the notes under it.
+
+- **Only the local server** (Assistant setup's llama.cpp address), whatever the
+  chat uses. A library's notes and thousands of requests don't go to a company.
+- **First what it would do:** how many works, how many requests. Then a try on
+  three works that saves nothing. Then the run.
+- **Into the inbox only,** linked to the work and tagged `zk/llm`. `zk/inbox`
+  already says "a draft", so there is no `zk/draft` as well. `zk/llm` stays once
+  accepted.
+- **A draft must quote the words it rests on,** and the app looks for them in
+  what the model was given. Without them it is dropped. That catches an invented
+  source, not a wrong reading, so the author still reads each one.
+- **One work at a time,** with a second between. What the model reads is cut to
+  14,000 characters, for an 8K context.
+- **Each work once.** The app keeps the works it has an answer for. A work with a
+  `zk/llm` zettel counts too, so another browser knows. A rejected draft isn't
+  made again. A work with nothing to read is looked at again next time.
+- **It can be stopped and gone on with.** It gives up after three failures in a
+  row, or at once when Zotero doesn't answer. It runs in one tab at a time, and
+  only while that tab is open.
+
+Notes tagged `added-by-ai` aren't read: a model's words are no evidence for
+another's. The works' full text isn't read yet.
+
 ## Consequences
 
 - A connection made before the plugin could write notes can't accept or reject.
@@ -64,3 +91,5 @@ The layout is our own (about 60 lines) and always the same for the same notes.
 - An agent's zettel loses `zk/inbox` once accepted, so its text counts as the
   author's from then on.
 - New zettels are still written in Zotero, or by the assistant.
+- The drafts depend on the model. The try is there so the author sees how good
+  they are before there are hundreds.

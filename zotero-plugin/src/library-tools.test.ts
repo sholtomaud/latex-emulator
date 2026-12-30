@@ -125,7 +125,7 @@ describe('notes', () => {
     const { port, run } = setup();
     const made = await run('note_add', { key: ODUM.key, text: 'A & B.\n\nC.' });
     assert.equal(made.item, ODUM.key);
-    assert.deepEqual(port.childNotes, [
+    assert.deepEqual(port.addedNotes, [
       {
         parent: ODUM.key,
         tags: ['added-by-ai'],
@@ -137,7 +137,7 @@ describe('notes', () => {
   it('in reply to an annotation, which stays as it is', async () => {
     const { port, run } = setup();
     await run('note_add', { annotation: MARK.key, text: 'See p. 3.' });
-    const [{ parent, html }] = port.childNotes;
+    const [{ parent, html }] = port.addedNotes;
     assert.equal(parent, ODUM.key);
     assert.match(html, /<h1>Reply by Claude Code/);
     assert.match(

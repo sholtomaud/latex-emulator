@@ -183,6 +183,12 @@ export const zoteroPort: ZoteroPort = {
       .slice(0, limit)
       .map(toPortItem);
   },
+  async list() {
+    return (await Zotero.Items.getAll(library(), true, false))
+      .filter((i) => i.isRegularItem())
+      .sort((a, b) => b.dateAdded.localeCompare(a.dateAdded))
+      .map((i) => ({ key: i.key, title: i.getField('title') }));
+  },
   async getItem(key) {
     const item = await regularItem(key);
     return item ? toPortItem(item) : null;
@@ -305,6 +311,13 @@ export const zoteroPort: ZoteroPort = {
     for (const tag of tags) note.addTag(tag);
     await note.saveTx();
     return note.key;
+  },
+  async childNotes(parent) {
+    const item = await mustBeRegular(parent);
+    return (await Zotero.Items.getAsync(item.getNotes())).map((n) => ({
+      html: n.getNote(),
+      tags: n.getTags().map((t) => t.tag),
+    }));
   },
   async annotation(key) {
     const item = await Zotero.Items.getByLibraryAndKeyAsync(library(), key);

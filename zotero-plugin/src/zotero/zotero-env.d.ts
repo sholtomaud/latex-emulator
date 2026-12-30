@@ -31,6 +31,9 @@ interface ZoteroItem {
   getField(name: string): string;
   setField(name: string, value: string): boolean;
   getAttachments(): number[];
+  /** Notes under it, not the trash's. */
+  getNotes(): number[];
+  dateAdded: string;
   attachmentContentType: string;
   /** A PDF, EPUB or snapshot kept as a file (not a link to a web page). */
   isFileAttachment(): boolean;
@@ -112,6 +115,11 @@ declare const Zotero: {
   Items: {
     getAsync(ids: number[]): Promise<ZoteroItem[]>;
     get(ids: number[]): ZoteroItem[];
+    getAll(
+      libraryID: number,
+      onlyTopLevel: boolean,
+      includeDeleted: boolean
+    ): Promise<ZoteroItem[]>;
     getByLibraryAndKeyAsync(
       libraryID: number,
       key: string

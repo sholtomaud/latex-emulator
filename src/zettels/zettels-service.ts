@@ -16,17 +16,21 @@ import type { WorkspaceStoreState } from '../store/workspace-store.ts';
 import { citeChecker } from '../workspace/workspace-service.ts';
 import { INBOX_TAG } from '../../zotero-plugin/src/protocol.ts';
 import type { ZettelNode } from '../../zotero-plugin/src/protocol.ts';
+import { MemoryDone } from './backfill.ts';
+import type { DoneStore } from './backfill.ts';
 import { draftParagraph, insertionAt } from './draft.ts';
 import { bodyRange } from './links.ts';
 import { LLM_TAG } from './tags.ts';
 import { MemoryLinks, ZettelsController } from './zettels-controller.ts';
 import type { LinkStore } from './zettels-controller.ts';
 
-let ready: Promise<LinkStore> | null = null;
-const db = () =>
+type ZettelStore = LinkStore & { done: DoneStore };
+let ready: Promise<ZettelStore> | null = null;
+/** This feature's storage; backfill-service.ts keeps its progress there. */
+export const db = () =>
   (ready ??= import('./zettels-db.ts')
-    .then((m): Promise<LinkStore> => m.IndexedDbLinks.open())
-    .catch(() => new MemoryLinks()));
+    .then((m): Promise<ZettelStore> => m.IndexedDbLinks.open())
+    .catch(() => Object.assign(new MemoryLinks(), { done: new MemoryDone() })));
 
 export const zettels = new ZettelsController({
   list: () => zoteroPluginActions.zettels(),

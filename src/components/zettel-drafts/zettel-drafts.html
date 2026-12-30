@@ -1,0 +1,30 @@
+<details class="drafts">
+  <summary>Draft zettels from your library</summary>
+  <p class="drafts-note drafts-about"></p>
+  <p class="drafts-status" role="status"></p>
+  <div class="drafts-actions">
+    <button type="button" class="drafts-button drafts-plan">
+      See what it would do
+    </button>
+    <button type="button" class="drafts-button drafts-try" hidden>
+      Try 3 works, save nothing
+    </button>
+    <button type="button" class="drafts-button drafts-start" hidden></button>
+    <button type="button" class="drafts-button drafts-stop" hidden>Stop</button>
+  </div>
+  <ul class="drafts-samples" aria-label="Drafts, not saved"></ul>
+</details>
+<template class="sample-template">
+  <li class="sample">
+    <p class="sample-work"></p>
+    <p class="drafts-note sample-none"></p>
+    <ul></ul>
+  </li>
+</template>
+<template class="draft-template">
+  <li class="draft">
+    <p class="draft-title"></p>
+    <p class="draft-body"></p>
+    <p class="drafts-note draft-quote"></p>
+  </li>
+</template>

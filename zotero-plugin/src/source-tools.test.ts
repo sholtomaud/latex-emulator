@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert';
 import { runTool, ToolError, TOOLS } from './tools.ts';
+import { material } from './source-tools.ts';
 import { fakePort, IPCC, ODUM } from './fake-port.ts';
 import type { PortAnnotation, PortItem } from './port.ts';
 import type { FullTextResult, ItemAnnotations } from './protocol.ts';
@@ -169,3 +170,44 @@ test('get_fulltext with a query: the passages with most of its words, in reading
     says(/words to look for/)
   );
 });
+
+test('material: abstract, marks and the reader’s own notes, not an agent’s', async () => {
+  const port = fakePort(
+    [{ ...ODUM, fields: { ...ODUM.fields, abstractNote: 'On emergy.' } }],
+    [],
+    [],
+    {
+      annotations: {
+        PDFK2345: [
+          { ...MARK, key: 'M1', text: 'Emergy is memory', comment: 'Nice' },
+          { ...MARK, key: 'M2', text: '', comment: '' },
+        ],
+      },
+    }
+  );
+  await port.addChildNote(ODUM.key, '<p>Read <b>twice</b></p>', []);
+  await port.addChildNote(ODUM.key, '<p>A model’s</p>', ['added-by-ai']);
+  assert.deepStrictEqual(await material(port, ODUM.key), {
+    key: ODUM.key,
+    title: ODUM.fields.title,
+    creators: ['Odum, Howard T.'],
+    year: '1996',
+    abstract: 'On emergy.',
+    annotations: [
+      { text: 'Emergy is memory', comment: 'Nice', pageLabel: '3' },
+    ],
+    notes: ['Read twice'],
+  });
+  const bare = await material(fakePort([IPCC]), IPCC.key);
+  assert.deepStrictEqual([bare.abstract, bare.annotations], ['', []]);
+  await assert.rejects(material(port, 'ZZZZ9999'), /No item/);
+});
+
+const MARK: PortAnnotation = {
+  key: '',
+  type: 'highlight',
+  text: '',
+  comment: '',
+  pageLabel: '3',
+  tags: [],
+};
