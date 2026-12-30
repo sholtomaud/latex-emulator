@@ -1,7 +1,8 @@
 // Render the app icons from public/favicon.svg (ADR 0021):
 //   node scripts/make-icons.ts
 // Writes public/icon-192.png, icon-512.png and icon-maskable-512.png (the
-// glyph inside the maskable safe zone, the middle 80%, on a full square).
+// glyph inside the maskable safe zone, the middle 80%, on a full square of
+// the icon's own colour).
 import fs from 'node:fs';
 import { chromium } from 'playwright';
 
@@ -16,7 +17,7 @@ async function render(file: string, size: number, maskable: boolean) {
   await page.setViewportSize({ width: size, height: size });
   await page.setContent(`<!doctype html><html><body style="margin:0;
       width:${size}px;height:${size}px;display:grid;place-items:center;
-      background:${maskable ? '#0f172a' : 'transparent'}">
+      background:${maskable ? '#0f766e' : 'transparent'}">
     <img src="data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}"
       width="${inner}" height="${inner}"></body></html>`);
   await page.locator('img').evaluate((img: HTMLImageElement) => img.decode());
