@@ -3,7 +3,9 @@ import type { CiteEntry } from '../references/cite-index.ts';
 import type { StyleProfile } from '../latex/lint/style.ts';
 import type { Section } from '../latex/sections.ts';
 import type { FlatEdit, Repair } from '../quality/repair.ts';
+import type { DocumentStats } from '../stats/document-stats.ts';
 import {
+  isCountResponse,
   isDiagnosticsResponse,
   isLibraryResponse,
   isRepairResponse,
@@ -11,6 +13,8 @@ import {
 } from './language-protocol.ts';
 import type {
   AnalyzeRequest,
+  CountRequest,
+  CountResponse,
   LibraryRequest,
   RepairRequest,
   RepairResponse,
@@ -25,6 +29,9 @@ export type ResultListener = (
   diagnostics: Diagnostic[],
   sections: Section[]
 ) => void;
+
+/** The answers to questions, which carry an id. */
+type Answer = RepairResponse | TryResponse | CountResponse;
 
 /** Just what we use of a Worker, so the client is tested without one. */
 export interface WorkerLike {
@@ -49,10 +56,7 @@ export class LanguageClient {
   private index: CiteEntry[] | null = null;
 
   /** Questions waiting for their answer, by id; null: there won't be one. */
-  private waiting = new Map<
-    number,
-    (answer: RepairResponse | TryResponse | null) => void
-  >();
+  private waiting = new Map<number, (answer: Answer | null) => void>();
   private lastId = 0;
 
   constructor(worker: WorkerLike, onResult: ResultListener) {
@@ -111,9 +115,18 @@ export class LanguageClient {
     return answer?.type === 'try' ? answer.introduced : null;
   }
 
+  /** What a text holds (#230); null without a worker. */
+  async count(source: string): Promise<DocumentStats | null> {
+    const answer = await this.ask({ type: 'count', source });
+    return answer?.type === 'count' ? answer.stats : null;
+  }
+
   private ask(
-    question: Omit<RepairRequest, 'id'> | Omit<TryRequest, 'id'>
-  ): Promise<RepairResponse | TryResponse | null> {
+    question:
+      | Omit<RepairRequest, 'id'>
+      | Omit<TryRequest, 'id'>
+      | Omit<CountRequest, 'id'>
+  ): Promise<Answer | null> {
     const { worker } = this;
     if (!worker) return Promise.resolve(null);
     const id = ++this.lastId;
@@ -135,7 +148,11 @@ export class LanguageClient {
       if (data.version === this.libraryVersion) this.index = data.entries;
       return;
     }
-    if (isRepairResponse(data) || isTryResponse(data)) {
+    if (
+      isRepairResponse(data) ||
+      isTryResponse(data) ||
+      isCountResponse(data)
+    ) {
       this.waiting.get(data.id)?.(data);
       this.waiting.delete(data.id);
       return;

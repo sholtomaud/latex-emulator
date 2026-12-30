@@ -130,6 +130,20 @@ describe('LanguageClient', () => {
     );
   });
 
+  test('a text’s counts are answered by id (#230)', async () => {
+    const w = fakeWorker();
+    const client = new LanguageClient(w.worker, () => {});
+    const whole = client.count('one two');
+    const selection = client.count('one');
+    w.answer(1);
+    w.answer(0);
+    assert.equal((await whole)?.words, 2);
+    assert.equal((await selection)?.words, 1);
+    const never = client.count('three');
+    client.dispose();
+    assert.equal(await never, null);
+  });
+
   test('a new house style gives the latest text new findings', () => {
     const w = fakeWorker();
     const codes: string[][] = [];
