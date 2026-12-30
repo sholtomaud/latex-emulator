@@ -30,8 +30,16 @@ const isMac = /mac|iphone|ipad/i.test(navigator.platform);
 const KEYS = shortcuts();
 const sequence = new KeySequence(KEYS, isMac);
 
-/** The command list, open or not, and what an extension's command said. */
-export const paletteStore = new Store({ open: false, said: '' });
+/** How long what a command said stays on screen, in ms. */
+const SAID_MS = 8000;
+const SAID_BRIEFLY_MS = 2000;
+
+/** The command list, open or not, and what a command said. */
+export const paletteStore = new Store({
+  open: false,
+  said: '',
+  saidFor: SAID_MS,
+});
 
 export const keysLabel = (keys: readonly string[]): string =>
   keys.length ? keyLabel(keys[0], isMac) : '';
@@ -101,6 +109,7 @@ const ACTIONS: Record<string, () => void> = {
   'pin-assistant': () =>
     workspaceActions.setAssistantPinned(!uiStore.getState().assistantPinned),
   'focus-editor': () => requestEditorFocus(),
+  'save-document': () => void saveDocument(),
   'new-document': () => void workspaceActions.create(),
   'track-changes': () =>
     void changes.setTracking(!changes.store.getState().tracking),
@@ -119,11 +128,18 @@ const ACTIONS: Record<string, () => void> = {
   ),
 };
 
+async function saveDocument() {
+  // Cleared first, so that a second save is announced too.
+  paletteStore.setState({ said: '' });
+  const said = await workspaceActions.save();
+  paletteStore.setState({ said, saidFor: SAID_BRIEFLY_MS });
+}
+
 async function runExtension(id: string) {
   const [, extension, command] = /^ext:([^/]+)\/(.+)$/.exec(id)!;
   paletteStore.setState({ said: '' });
   const said = await extensions.command(extension, command);
-  paletteStore.setState({ said });
+  paletteStore.setState({ said, saidFor: SAID_MS });
 }
 
 export function runUiCommand(id: string): void {

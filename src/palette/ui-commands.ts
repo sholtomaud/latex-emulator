@@ -198,6 +198,13 @@ export const UI_COMMANDS: readonly UiCommand[] = [
     place: { assistant: true, click: '.assistant-settings-open' },
   },
   {
+    id: 'save-document',
+    title: 'Save the document',
+    group: 'Documents',
+    words: 'store now',
+    keys: ['Mod+S'],
+  },
+  {
     id: 'new-document',
     title: 'New document',
     group: 'Documents',

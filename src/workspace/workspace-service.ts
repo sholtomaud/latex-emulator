@@ -10,6 +10,7 @@ import { comments, commentRecords } from '../comments/comments-service.ts';
 import { Workspace } from './workspace.ts';
 import type { SavedVersion, VersionMeta } from './workspace.ts';
 import { fileNameFor } from './names.ts';
+import { saveMessage } from './save-message.ts';
 import { IndexedDbRepository } from '../storage/indexeddb-repository.ts';
 import { MemoryRepository } from '../storage/memory-repository.ts';
 import type { DocumentRepository } from '../storage/types.ts';
@@ -242,15 +243,15 @@ function warnBeforeClosing() {
 const SAVE_FAILED =
   'Your latest changes could not be saved in this browser. Copy your text somewhere safe, then reload the page.';
 
-/** Save the editor's text to the open document now. */
-async function flush(): Promise<void> {
-  if (!workspace) return;
+/** Save the editor's text to the open document now. False when it can't. */
+async function flush(): Promise<boolean> {
+  if (!workspace) return false;
   try {
     await workspace.save(documentStore.getState().source);
   } catch (error) {
     console.error('Saving failed.', error);
     if (!uiStore.getState().readOnly) uiStore.setState({ notice: SAVE_FAILED });
-    return;
+    return false;
   }
   if (uiStore.getState().notice === SAVE_FAILED)
     uiStore.setState({ notice: '' });
@@ -260,6 +261,7 @@ async function flush(): Promise<void> {
     persistAsked = true;
     void requestPersistence();
   }
+  return true;
 }
 
 /**
@@ -685,6 +687,12 @@ async function noteAiUse(w: Workspace, saved: SavedVersion): Promise<void> {
 }
 
 export const workspaceActions = {
+  /** Save by hand (#226), without the autosave's wait. Says how it went. */
+  save: async (): Promise<string> =>
+    saveMessage({
+      saved: await flush(),
+      memoryOnly: repository instanceof MemoryRepository,
+    }),
   open: (id: string) => act((w) => w.open(id)),
   create: () => act((w) => w.create()),
   /** Open a new document that starts with this text (a cover letter). */

@@ -11,8 +11,6 @@ import { menuFocusIndex } from '../../util/menu-keys.ts';
 import template from './command-list.html?raw';
 import style from './command-list.css?raw';
 
-const SAID_MS = 8000;
-
 /**
  * The command list (#218, Ctrl/⌘+Shift+P or F1): every command with its
  * shortcut, found by typing. A combobox: the focus stays in the box while
@@ -50,7 +48,7 @@ export class CommandListComponent extends BaseComponent {
       if (now.said)
         timer = window.setTimeout(
           () => paletteStore.setState({ said: '' }),
-          SAID_MS
+          now.saidFor
         );
     });
     // Escape closes the dialog itself, which gives the focus back.
