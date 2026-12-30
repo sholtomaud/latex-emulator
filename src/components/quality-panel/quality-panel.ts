@@ -3,11 +3,11 @@ import {
   checkChoices,
   chooseCheck,
   fixCertain,
-  makeNotationTable,
   modelChecks,
   qualityStore,
 } from '../../quality/quality-service.ts';
 import type { QualityState } from '../../quality/quality-service.ts';
+import { extensions } from '../../extensions/extensions-service.ts';
 import type { ModelChecksState } from '../../quality/model-checks.ts';
 import { LIGHT_LABELS, countFindings } from '../../quality/readiness.ts';
 import type { Finding, SectionReadiness } from '../../quality/readiness.ts';
@@ -47,9 +47,29 @@ export class QualityPanelComponent extends BaseComponent {
     const check = $<HTMLButtonElement>('.model-check');
 
     fix.addEventListener('click', () => void fixCertain());
-    const table = $<HTMLButtonElement>('.notation-table');
-    table.title = 'List the symbols the text defines, before the first section';
-    table.addEventListener('click', makeNotationTable);
+    // Extensions' commands that belong with the checks (ADR 0069).
+    const showCommands = () =>
+      $('.extension-commands').replaceChildren(
+        ...extensions.active().flatMap((m) =>
+          m.commands
+            .filter((c) => c.panel === 'checks')
+            .map((c) => {
+              const button = document.createElement('button');
+              button.type = 'button';
+              button.className = 'quality-button';
+              button.textContent = c.title;
+              button.title = c.about;
+              button.addEventListener('click', async () =>
+                qualityStore.setState({
+                  status: await extensions.command(m.id, c.id),
+                })
+              );
+              return button;
+            })
+        )
+      );
+    showCommands();
+    extensions.store.addEventListener('change', showCommands);
     check.addEventListener('click', () => {
       if (modelChecks.store.getState().running) modelChecks.stop();
       else void modelChecks.run();

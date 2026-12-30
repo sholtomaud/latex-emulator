@@ -1,0 +1,19 @@
+/* The side bar view of an extension (ADR 0069): its frame fills it. */
+:host {
+  display: contents;
+}
+
+:host .extension-view {
+  height: 100%;
+}
+
+:host .extension-view[hidden] {
+  display: none;
+}
+
+:host iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: none;
+}

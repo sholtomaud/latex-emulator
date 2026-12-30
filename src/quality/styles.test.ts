@@ -101,6 +101,31 @@ describe('Styles', () => {
   });
 });
 
+test('profiles from extensions come and go; the document keeps its choice', async () => {
+  const { styles, state, repository } = await make();
+  const society = { ...LAB, name: 'Society' };
+  styles.provide([society]);
+  await styles.choose('Society');
+  assert.equal(styles.style()?.name, 'Society');
+  await styles.remove();
+  assert.match(state().status, /comes from an extension/);
+  styles.provide([]);
+  assert.equal(state().profile, null);
+  await styles.switch('lint/grim', false);
+  await styles.openDocument('b');
+  await styles.openDocument('a');
+  assert.equal(state().profile, null);
+  styles.provide([society]);
+  assert.equal(state().profile?.name, 'Society');
+  // One the author saved under the same name is theirs.
+  await styles.save({ ...society, sentenceWords: 9 });
+  assert.equal(state().profiles.filter((p) => p.name === 'Society').length, 1);
+  assert.equal(state().profile?.sentenceWords, 9);
+  assert.equal((await repository.profiles()).length, 1);
+  await styles.remove();
+  assert.equal(state().profiles.length, 1);
+});
+
 test('the form’s text and back', () => {
   const banned = [
     { phrase: 'in order to', instead: 'to' },

@@ -11,6 +11,7 @@ import { policy } from '../policy/policy-service.ts';
 import { AssistantTools } from './assistant-tools.ts';
 import type { AssistantToolDeps } from './assistant-tools.ts';
 import { agents } from '../commands/agents-service.ts';
+import { withExtensionTools } from '../extensions/extensions-service.ts';
 import { appHost } from '../commands/commands-service.ts';
 import { ZOTERO_COMMANDS } from '../commands/reference-commands.ts';
 import { documentStore } from '../store/document-store.ts';
@@ -101,7 +102,7 @@ export const assistant: AssistantController = new AssistantController({
   keys: assistantKeys,
   readPref,
   writePref,
-  tools,
+  tools: withExtensionTools(tools, () => assistant.store.getState().mayRead),
   edits: proposals,
   checkCitations: (latex) => void citeChecker.checkText(latex),
 });

@@ -130,6 +130,10 @@
   margin-top: 0.375rem;
 }
 
+:host .extension-commands {
+  display: contents;
+}
+
 :host .quality-button {
   font: inherit;
   font-size: 0.75rem;

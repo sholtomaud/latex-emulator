@@ -15,11 +15,11 @@ import {
   UKRI,
 } from './grants.ts';
 import { IEEE } from './ieee.ts';
-import { ICLR, ICML, NEURIPS, TMLR } from './openreview.ts';
+import { ICLR, ICML, NEURIPS } from './openreview.ts';
 import { LNCS } from './springer.ts';
 import { TENDER } from './tender.ts';
 
-/** Every submission pack (ADR 0047), in the order they are offered. */
+/** The app's own submission packs (ADR 0047), in the order they are offered. */
 export const PACKS: readonly SubmissionPack[] = [
   ELSEVIER,
   IEEE,
@@ -30,7 +30,6 @@ export const PACKS: readonly SubmissionPack[] = [
   ICML,
   ICLR,
   NEURIPS,
-  TMLR,
   LNCS,
   NIH_R01,
   NIH_R21,
@@ -43,5 +42,15 @@ export const PACKS: readonly SubmissionPack[] = [
   TENDER,
 ];
 
+let extensions: () => readonly SubmissionPack[] = () => [];
+
+/** Where to find the packs of the extensions that are on (ADR 0069). */
+export function packsFrom(source: () => readonly SubmissionPack[]): void {
+  extensions = source;
+}
+
+/** The app's packs and the extensions'. */
+export const allPacks = (): SubmissionPack[] => [...PACKS, ...extensions()];
+
 export const findPack = (id: string): SubmissionPack | undefined =>
-  PACKS.find((p) => p.id === id);
+  allPacks().find((p) => p.id === id);

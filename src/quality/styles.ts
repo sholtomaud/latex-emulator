@@ -71,6 +71,10 @@ export class Styles {
     status: '',
   });
   private repository: StyleRepository;
+  /** From extensions (ADR 0069); one the author saved wins over them. */
+  private provided: StyleProfile[] = [];
+  /** The name kept for the document, which may be of one not here now. */
+  private wanted: string | null = null;
 
   constructor(repository: StyleRepository) {
     this.repository = repository;
@@ -84,7 +88,26 @@ export class Styles {
       : null;
   }
 
+  /** The extensions' profiles, which come and go as those are switched. */
+  provide(provided: StyleProfile[]): void {
+    const { profiles } = this.store.getState();
+    const own = profiles.filter((p) => !this.provided.includes(p));
+    this.provided = provided;
+    const all = this.withProvided(own);
+    this.store.setState({
+      profiles: all,
+      profile: all.find((p) => p.name === this.wanted) ?? null,
+    });
+  }
+
+  private withProvided = (own: StyleProfile[]) =>
+    sorted([
+      ...own,
+      ...this.provided.filter((p) => !own.some((o) => o.name === p.name)),
+    ]);
+
   async openDocument(documentId: string): Promise<void> {
+    this.wanted = null;
     this.store.setState({
       documentId,
       profile: null,
@@ -96,7 +119,8 @@ export class Styles {
       this.repository.document(documentId),
     ]);
     if (this.store.getState().documentId !== documentId) return;
-    const profiles = sorted(
+    this.wanted = own?.profile ?? null;
+    const profiles = this.withProvided(
       saved.flatMap((p) => {
         const profile = readProfile(p);
         return profile ? [profile] : [];
@@ -111,6 +135,7 @@ export class Styles {
 
   /** Use a profile for this document; null for none. */
   async choose(name: string | null): Promise<void> {
+    this.wanted = name;
     const { profiles } = this.store.getState();
     this.store.setState({
       profile: profiles.find((p) => p.name === name) ?? null,
@@ -170,9 +195,18 @@ export class Styles {
   async remove(): Promise<void> {
     const { profile, profiles } = this.store.getState();
     if (!profile) return;
+    if (this.provided.includes(profile))
+      return this.store.setState({
+        status: `“${profile.name}” comes from an extension. Turn it off under Extensions.`,
+      });
     await this.repository.deleteProfile(profile.name);
+    this.wanted = null;
     this.store.setState({
-      profiles: profiles.filter((p) => p.name !== profile.name),
+      profiles: this.withProvided(
+        profiles.filter(
+          (p) => p.name !== profile.name && !this.provided.includes(p)
+        )
+      ),
       profile: null,
       status: `Deleted “${profile.name}”.`,
     });
@@ -189,6 +223,7 @@ export class Styles {
     switches: Switches
   ) {
     await this.repository.putProfile(profile);
+    this.wanted = profile.name;
     const { profiles } = this.store.getState();
     this.store.setState({
       profiles: sorted([
@@ -206,7 +241,8 @@ export class Styles {
     const { documentId, profile, switches } = this.store.getState();
     if (documentId)
       await this.repository.putDocument(documentId, {
-        profile: profile?.name ?? null,
+        // One whose extension is off now is still this document's.
+        profile: profile?.name ?? this.wanted,
         switches,
       });
   }

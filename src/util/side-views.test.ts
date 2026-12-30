@@ -12,6 +12,7 @@ describe('side views (ADR 0022)', () => {
       'comments',
       'career',
       'assistant',
+      'extensions',
     ]);
   });
 
@@ -19,6 +20,8 @@ describe('side views (ADR 0022)', () => {
     assert.equal(parseSideView('versions'), 'versions');
     assert.equal(parseSideView(null), 'explorer');
     assert.equal(parseSideView('nonsense'), 'explorer');
+    assert.equal(parseSideView('ext:words/count'), 'ext:words/count');
+    assert.equal(parseSideView('ext:words'), 'explorer');
   });
 
   test('clicking a view opens it; clicking the open view closes the side bar', () => {

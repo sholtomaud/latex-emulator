@@ -94,6 +94,8 @@ export interface Policy {
     /** Addresses for Azure OpenAI (or a gateway to it); none: any resource. */
     azureResources: string[];
   };
+  /** Whether extensions run, the app's own included (ADR 0069). */
+  extensions: boolean;
   library: { resolver: string; proxy: string };
   styles: StyleProfile[];
   /** The style of a document that hasn't been given one. */
@@ -110,6 +112,7 @@ export const LOCKED: Policy = {
   storage: 'browser',
   services: [],
   assistant: { providers: [], localServers: [], azureResources: [] },
+  extensions: false,
   library: { resolver: '', proxy: '' },
   styles: [],
   defaultStyle: '',
@@ -200,6 +203,10 @@ export function parsePolicy(
   if (storage !== 'browser' && storage !== 'memory')
     problems.push('storage must be “browser” or “memory”.');
 
+  const extensions = json.extensions ?? false;
+  if (typeof extensions !== 'boolean')
+    problems.push('extensions must be true or false.');
+
   const assistant = section('assistant', [
     'providers',
     'localServers',
@@ -251,6 +258,7 @@ export function parsePolicy(
     storage: storage === 'memory' ? 'memory' : 'browser',
     services: oneOf(list(json, 'services'), SERVICE_IDS, 'services'),
     assistant: { providers, localServers, azureResources },
+    extensions: extensions === true,
     library: {
       resolver: web(library, 'resolver', 'library.'),
       proxy: web(library, 'proxy', 'library.'),

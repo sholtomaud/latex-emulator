@@ -1,0 +1,31 @@
+{
+  "id": "tmlr",
+  "name": "TMLR submissions",
+  "version": "1.0.0",
+  "api": "1.0",
+  "publisher": "LaTeX Emulator",
+  "description": "Checks a paper against the author guide of Transactions on Machine Learning Research. Choose TMLR under Submit to in the arXiv package report.",
+  "packs": [
+    {
+      "id": "tmlr",
+      "name": "TMLR",
+      "group": "Journals",
+      "url": "https://jmlr.org/tmlr/author-guide.html",
+      "read": "December 2026",
+      "upload": "OpenReview takes the PDF. Compile this package with pdflatex and tmlr.sty, from the venue’s page, and upload what it makes. This app can’t lay out that style, so don’t upload the app’s own PDF.",
+      "style": { "package": "tmlr", "reveals": ["accepted", "preprint"] },
+      "abstract": { "over": "warning" },
+      "sections": [
+        {
+          "name": "Broader Impact Statement",
+          "titles": ["broader impact", "impact statement"],
+          "missing": "info",
+          "why": "It is required if the work carries a significant risk of harm.",
+          "text": "[Say what the risks are, and what lessens them.]"
+        }
+      ],
+      "anonymous": true,
+      "coverLetter": false
+    }
+  ]
+}

@@ -7,7 +7,8 @@ export type ViewName =
   | 'Storage'
   | 'Comments'
   | 'Career'
-  | 'Assistant setup';
+  | 'Assistant setup'
+  | 'Extensions';
 
 /**
  * Show a view in the primary side bar (ADR 0022), opening the side bar if
