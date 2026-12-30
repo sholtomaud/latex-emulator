@@ -9,10 +9,13 @@ import type { ShareState } from '../../store/share-store.ts';
 import { createShareLink } from '../../share/share-service.ts';
 import { citationChecks } from '../../assistant/citation-check-service.ts';
 import type { CitationCheckState } from '../../assistant/review/citation-checks.ts';
+import { threadWork } from '../../assistant/threads/thread-work-service.ts';
 import { changes } from '../../changes/changes-service.ts';
 import type { ChangesState } from '../../changes/changes-controller.ts';
 import { groupChanges } from '../../changes/changes.ts';
 import { showChangeCards } from '../change-card/change-card.ts';
+import '../thread-actions/thread-actions.ts';
+import type { ThreadActionsComponent } from '../thread-actions/thread-actions.ts';
 import '../paper-reading/paper-reading.ts';
 import '../quality-panel/quality-panel.ts';
 import '../style-panel/style-panel.ts';
@@ -169,7 +172,7 @@ export class CommentsPanelComponent extends BaseComponent {
       input.setAttribute('aria-label', 'Reply');
       const send = () => {
         if (!input.value.trim()) return;
-        void comments.reply(t.id, 'you', input.value);
+        threadWork.reply(t.id, input.value);
       };
       reply.addEventListener('submit', (e) => {
         e.preventDefault();
@@ -190,6 +193,17 @@ export class CommentsPanelComponent extends BaseComponent {
       );
       return li;
     };
+
+    // Approve, Reject and what the assistant is doing (ADR 0083).
+    const showWork = (threads: Thread[]) => {
+      const actions = list.querySelectorAll<ThreadActionsComponent>(
+        '.comment-thread thread-actions'
+      );
+      threads.forEach((t, i) => actions[i]?.show(t));
+    };
+    threadWork.store.addEventListener('change', () =>
+      showWork(comments.store.getState().threads)
+    );
 
     let shownDraft: CommentsState['draft'] = null;
     const render = (s: CommentsState) => {
@@ -223,6 +237,7 @@ export class CommentsPanelComponent extends BaseComponent {
           return li;
         })
       );
+      showWork(s.threads);
     };
     render(comments.store.getState());
     comments.store.addEventListener('change', ((

@@ -216,15 +216,19 @@ describe('AssistantController', () => {
     });
     await c.openDocument('d1', 'Thesis');
     assert.match(c.reviewProblem()!, /Let the assistant read this document/);
+    assert.match(c.commentProblem()!, /Let the assistant read this document/);
     c.allowReading(true);
     assert.match(c.reviewProblem()!, /Claude \(Anthropic\) needs an API key/);
+    assert.match(c.commentProblem()!, /needs an API key/);
     await keys.set('anthropic', 'sk-ant-x', false);
     assert.equal(c.reviewProblem(), null);
+    assert.equal(c.commentProblem(), null);
     c.setToolsEnabled('anthropic', false);
     assert.match(
       c.reviewProblem()!,
       /reviewer needs tools: turn them on for Claude \(Anthropic\) in Assistant setup/
     );
+    assert.match(c.commentProblem()!, /needs tools to work in comments/);
   });
 
   test('each document keeps its own conversation', async () => {

@@ -225,8 +225,11 @@ export class CommentsController {
     return added.length;
   }
 
-  async reply(id: string, author: Author, text: string) {
-    await this.update(id, (t) => addMessage(t, author, text, this.deps.now()));
+  /** `edits`: the changes made to the text with it (ADR 0083). */
+  async reply(id: string, author: Author, text: string, edits = 0) {
+    await this.update(id, (t) =>
+      addMessage(t, author, text, this.deps.now(), edits)
+    );
   }
 
   async resolve(id: string, resolved: boolean, who: Author) {

@@ -260,6 +260,19 @@ export class AssistantController {
     return null;
   }
 
+  /** Why the assistant can't work in a comment now (ADR 0083), or null. */
+  commentProblem(): string | null {
+    const { settings, mayRead } = this.store.getState();
+    const { provider } = settings;
+    if (!mayRead)
+      return 'Let the assistant read this document first, in the assistant’s settings.';
+    const problem = this.providerProblem(provider);
+    if (problem) return problem;
+    return this.toolsEnabled(provider)
+      ? null
+      : `The assistant needs tools to work in comments: turn them on for ${PROVIDERS[provider].name} in Assistant setup.`;
+  }
+
   /** Review the open document as the author writes, or stop. */
   setReviewing(on: boolean) {
     const { settings, documentId, mayRead } = this.store.getState();
