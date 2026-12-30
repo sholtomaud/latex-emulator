@@ -4,8 +4,7 @@ import '../assistant-panel/assistant-panel.ts';
 import '../download-menu/download-menu.ts';
 import '../document-explorer/document-explorer.ts';
 import '../latex-editor/latex-editor.ts';
-import { isPrintShortcut } from '../latex-preview/latex-preview.ts';
-import { requestPrint } from '../../store/print-requests.ts';
+import '../latex-preview/latex-preview.ts';
 import { importReplyLink } from '../../share/share-service.ts';
 import { startLanguageService } from '../../workers/language-service.ts';
 import { updateStore } from '../../store/update-store.ts';
@@ -21,10 +20,12 @@ import {
 import { changes } from '../../changes/changes-service.ts';
 import type { ChangesState } from '../../changes/changes-controller.ts';
 import {
-  isToggleAssistantShortcut,
-  isToggleExplorerShortcut,
-  isTrackChangesShortcut,
-} from '../../util/shortcuts.ts';
+  runUiCommand,
+  showKeys,
+  startShortcuts,
+  withKeys,
+} from '../../palette/palette-service.ts';
+import '../command-list/command-list.ts';
 import { clampShare, layoutPanes, shareByKey } from '../../util/pane-layout.ts';
 import type { PaneLayout } from '../../util/pane-layout.ts';
 import { editorRequests } from '../../store/editor-bridge.ts';
@@ -106,31 +107,12 @@ export class AppShellComponent extends BaseComponent {
       )) as EventListener);
 
     toggle.addEventListener('click', () => workspaceActions.toggleExplorer());
-
-    // Capture phase: the editor handles (and may swallow) its own key events.
-    window.addEventListener(
-      'keydown',
-      (e) => {
-        if (isPrintShortcut(e)) {
-          e.preventDefault();
-          e.stopPropagation();
-          requestPrint();
-        } else if (isToggleAssistantShortcut(e)) {
-          e.preventDefault();
-          e.stopPropagation();
-          workspaceActions.toggleAssistant();
-        } else if (isTrackChangesShortcut(e)) {
-          e.preventDefault();
-          e.stopPropagation();
-          toggleTracking();
-        } else if (isToggleExplorerShortcut(e)) {
-          e.preventDefault();
-          e.stopPropagation();
-          workspaceActions.toggleExplorer();
-        }
-      },
-      { capture: true }
+    this.querySelector('.commands-open')!.addEventListener('click', () =>
+      runUiCommand('command-list')
     );
+
+    showKeys(this);
+    startShortcuts();
 
     // Opened from a reviewer's reply link: their comments join the document.
     void startWorkspace().then(() => importReplyLink());
@@ -169,7 +151,10 @@ export class AppShellComponent extends BaseComponent {
 
       const open = ui.view !== 'editor';
       toggle.setAttribute('aria-expanded', String(open));
-      toggle.title = open ? 'Close the preview' : 'Show the preview';
+      toggle.title = withKeys(
+        open ? 'Close the preview' : 'Show the preview',
+        'toggle-preview'
+      );
       const alone = ui.view === 'preview';
       only.setAttribute('aria-pressed', String(alone));
       only.title = alone ? 'Show the editor too' : 'Show only the page';
@@ -210,7 +195,7 @@ export class AppShellComponent extends BaseComponent {
     });
     // Asked for a place in the text while only the page shows. Before the
     // editor handles it, which can't take focus out of sight.
-    for (const type of ['reveal', 'insert'])
+    for (const type of ['reveal', 'insert', 'focus', 'action'])
       editorRequests.addEventListener(
         type,
         () => {

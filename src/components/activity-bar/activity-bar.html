@@ -9,6 +9,7 @@
     role="tab"
     class="activity"
     data-view="explorer"
+    data-command="view-explorer"
     aria-controls="side-view-explorer"
     title="Explorer: documents and images"
   >
@@ -24,6 +25,7 @@
     role="tab"
     class="activity"
     data-view="versions"
+    data-command="view-versions"
     aria-controls="side-view-versions"
     title="Versions"
   >
@@ -38,6 +40,7 @@
     role="tab"
     class="activity"
     data-view="references"
+    data-command="view-references"
     aria-controls="side-view-references"
     title="References: .bib library, DOI and Zotero"
   >
@@ -51,6 +54,7 @@
     role="tab"
     class="activity"
     data-view="zettels"
+    data-command="view-zettels"
     aria-controls="side-view-zettels"
     title="Zettels: your notes in Zotero, and the paragraphs that draw on them"
   >
@@ -67,6 +71,7 @@
     role="tab"
     class="activity"
     data-view="storage"
+    data-command="view-storage"
     aria-controls="side-view-storage"
     title="Storage: backup, restore and folders"
   >
@@ -84,8 +89,9 @@
     role="tab"
     class="activity"
     data-view="comments"
+    data-command="view-comments"
     aria-controls="side-view-comments"
-    title="Comments on this document (Ctrl/⌘ Alt M on a selection)"
+    title="Comments on this document"
   >
     <svg viewBox="0 0 24 24" aria-hidden="true">
       <path d="M4 5h16v11H9l-5 4z" />
@@ -98,6 +104,7 @@
     role="tab"
     class="activity"
     data-view="career"
+    data-command="view-career"
     aria-controls="side-view-career"
     title="Career: where each paper is"
   >
@@ -112,6 +119,7 @@
     role="tab"
     class="activity"
     data-view="assistant"
+    data-command="view-assistant"
     aria-controls="side-view-assistant"
     title="Assistant setup: providers, keys and models"
   >
@@ -128,6 +136,7 @@
     role="tab"
     class="activity"
     data-view="extensions"
+    data-command="view-extensions"
     aria-controls="side-view-extensions"
     title="Extensions: add checkers, packs, views and tools"
   >
@@ -152,7 +161,8 @@
   class="activity assistant-toggle"
   aria-controls="assistant"
   aria-expanded="false"
-  title="Assistant (Ctrl/⌘ Alt B)"
+  title="Assistant"
+  data-command="toggle-assistant"
 >
   <svg viewBox="0 0 24 24" aria-hidden="true">
     <path

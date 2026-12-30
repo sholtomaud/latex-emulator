@@ -310,6 +310,20 @@ test('its tools reach the model only where the assistant may read', async ({
   await expect(chat).toContainText('There are two.');
 });
 
+test('its command is in the command list, and says what it did', async ({
+  page,
+}) => {
+  await add(page, MANIFEST, CODE);
+  await agree(page).click();
+  await expect(weak(page).first()).toBeVisible();
+  await page.keyboard.press('ControlOrMeta+Shift+p');
+  await page.getByRole('combobox', { name: 'Find a command' }).fill('cut them');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('command-list .commands-said')).toHaveText(
+    'Suggested.'
+  );
+});
+
 test('a pack that ships as an extension goes when it is switched off', async ({
   page,
 }) => {

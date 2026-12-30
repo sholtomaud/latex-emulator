@@ -1,0 +1,178 @@
+/**
+ * The interface's commands in the browser (#218, ADR 0082): their shortcuts
+ * and what each does. Most press the control that already does it, so the
+ * command and the button can't differ.
+ */
+import { Store } from '../core/store.ts';
+import { changes } from '../changes/changes-service.ts';
+import { extensions } from '../extensions/extensions-service.ts';
+import {
+  editorBridge,
+  requestEditorAction,
+  requestEditorFocus,
+} from '../store/editor-bridge.ts';
+import { requestPrint } from '../store/print-requests.ts';
+import { uiStore } from '../store/ui-store.ts';
+import { workspaceActions } from '../workspace/workspace-service.ts';
+import { SIDE_VIEWS } from '../util/side-views.ts';
+import type { SideView } from '../util/side-views.ts';
+import { KeySequence, keyLabel } from './keys.ts';
+import {
+  UI_COMMANDS,
+  VIEW_COMMANDS,
+  extensionEntries,
+  listCommands,
+  shortcuts,
+} from './ui-commands.ts';
+import type { ListedCommand, Place } from './ui-commands.ts';
+
+const isMac = /mac|iphone|ipad/i.test(navigator.platform);
+const KEYS = shortcuts();
+const sequence = new KeySequence(KEYS, isMac);
+
+/** The command list, open or not, and what an extension's command said. */
+export const paletteStore = new Store({ open: false, said: '' });
+
+export const keysLabel = (keys: readonly string[]): string =>
+  keys.length ? keyLabel(keys[0], isMac) : '';
+
+/** A tooltip with the command's shortcut. */
+export const withKeys = (text: string, id: string): string =>
+  KEYS[id] ? `${text} (${keysLabel(KEYS[id])})` : text;
+
+/** Put the shortcut in the tooltip of each control with a `data-command`. */
+export function showKeys(root: ParentNode): void {
+  for (const el of root.querySelectorAll<HTMLElement>('[data-command]'))
+    el.title = withKeys(el.title, el.dataset.command!);
+}
+
+export function commandsNow(): ListedCommand[] {
+  return [
+    ...listCommands({
+      ...uiStore.getState(),
+      tracking: changes.store.getState().tracking,
+      selection: !!editorBridge.getState().selection,
+    }),
+    ...extensionEntries(extensions.active()),
+  ];
+}
+
+/** The side bar's view goes where the keyboard is. */
+function focusView(view: SideView) {
+  const panel = document.querySelector<HTMLElement>(
+    `#side-view-${CSS.escape(view)}`
+  );
+  if (!panel) return;
+  panel.tabIndex = -1;
+  panel.focus();
+}
+
+function goTo({ view, assistant, unfold, focus, click }: Place) {
+  const ui = uiStore.getState();
+  const $ = (selector: string) => document.querySelector<HTMLElement>(selector);
+  if (view && !(ui.explorerOpen && ui.sideView === view))
+    workspaceActions.showView(view);
+  if (assistant && !ui.assistantOpen) workspaceActions.toggleAssistant();
+  if (unfold) {
+    const details = $(unfold);
+    if (details instanceof HTMLDetailsElement) details.open = true;
+  }
+  if (focus) $(focus)?.focus();
+  if (click) $(click)?.click();
+}
+
+const ACTIONS: Record<string, () => void> = {
+  'command-list': () => {
+    // Another dialog keeps the page to itself.
+    const { open } = paletteStore.getState();
+    if (open || !document.querySelector('dialog:modal'))
+      paletteStore.setState({ open: !open });
+  },
+  'toggle-side-bar': () => workspaceActions.toggleExplorer(),
+  'toggle-preview': () => workspaceActions.togglePreview(),
+  'toggle-assistant': () => {
+    workspaceActions.toggleAssistant();
+    if (uiStore.getState().assistantOpen)
+      document.querySelector<HTMLElement>('.assistant-input')?.focus();
+  },
+  'page-only': () => workspaceActions.togglePageOnly(),
+  'pin-preview': () =>
+    workspaceActions.setPreviewPinned(!uiStore.getState().previewPinned),
+  'pin-assistant': () =>
+    workspaceActions.setAssistantPinned(!uiStore.getState().assistantPinned),
+  'focus-editor': () => requestEditorFocus(),
+  'new-document': () => void workspaceActions.create(),
+  'track-changes': () =>
+    void changes.setTracking(!changes.store.getState().tracking),
+  'comment-selection': () => requestEditorAction('latex.addComment'),
+  'ask-selection': () =>
+    requestEditorAction('latex.askAssistantAboutSelection'),
+  'download-pdf': () => requestPrint(),
+  ...Object.fromEntries(
+    SIDE_VIEWS.map((view) => [
+      VIEW_COMMANDS[view],
+      () => {
+        workspaceActions.showView(view);
+        if (uiStore.getState().explorerOpen) focusView(view);
+      },
+    ])
+  ),
+};
+
+async function runExtension(id: string) {
+  const [, extension, command] = /^ext:([^/]+)\/(.+)$/.exec(id)!;
+  paletteStore.setState({ said: '' });
+  const said = await extensions.command(extension, command);
+  paletteStore.setState({ said });
+}
+
+export function runUiCommand(id: string): void {
+  if (id.startsWith('ext:')) return void runExtension(id);
+  const before = document.activeElement;
+  const act = ACTIONS[id];
+  if (act) act();
+  else {
+    const place = UI_COMMANDS.find((c) => c.id === id)?.place;
+    if (place) goTo(place);
+  }
+  // The panel you were in has closed: go back to the text.
+  const visible = (el: Element | null) =>
+    !!el?.checkVisibility({ visibilityProperty: true });
+  if (before && before !== document.body && !visible(before))
+    requestEditorFocus();
+}
+
+/** Handle the app's shortcuts. The page passes its keys on (latex-preview). */
+export function startShortcuts(): void {
+  const editorHas = (e: Event) =>
+    e.target instanceof Element && !!e.target.closest('.monaco-editor');
+  // Capture phase: the editor handles (and may swallow) its own key events.
+  window.addEventListener(
+    'keydown',
+    (e) => {
+      if (e.defaultPrevented) return;
+      const press = sequence.press(e);
+      if (!press) return;
+      if ('pending' in press) {
+        // Not the browser's search bar. The editor sees it too: it has
+        // sequences of its own that start the same way.
+        e.preventDefault();
+        return;
+      }
+      const command = UI_COMMANDS.find((c) => c.id === press.run)!;
+      if (command.inEditor && editorHas(e)) return;
+      const { open } = paletteStore.getState();
+      e.preventDefault();
+      if (open && command.id !== 'command-list') return;
+      if (command.keys!.some((k) => k.includes(' '))) {
+        // The second stroke ends the editor's own wait for one, and then it
+        // takes the focus back: let it, first.
+        setTimeout(() => runUiCommand(command.id));
+        return;
+      }
+      e.stopPropagation();
+      runUiCommand(command.id);
+    },
+    { capture: true }
+  );
+}

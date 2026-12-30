@@ -17,7 +17,6 @@ Open work on extensions and the zettel workspace. How these files work: [backlog
   app making the request and `docs/outbound/` saying so.
 - **A list of extensions to choose from, and signatures.**
 - **Drafts of extensions**: loading one from a folder while writing it.
-- **Extensions' commands in the editor's command palette.**
 - **Zettel links in backups**: `latex-emulator-zettels` isn't in
   `src/workspace/backup.ts` yet.
 - **Drafts from a work's full text**, a part at a time and then put together,

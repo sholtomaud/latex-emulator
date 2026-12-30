@@ -6,7 +6,8 @@
       aria-label="Toggle documents"
       aria-controls="explorer"
       aria-expanded="false"
-      title="Documents (Ctrl/⌘ B)"
+      title="Documents"
+      data-command="toggle-side-bar"
     >
       <span aria-hidden="true">☰</span>
     </button>
@@ -15,10 +16,22 @@
     <div class="toolbar-actions">
       <button
         type="button"
+        class="toolbar-icon commands-open"
+        aria-label="Commands"
+        title="Commands and their shortcuts"
+        data-command="command-list"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M5 7l5 5-5 5M12.5 17H19" />
+        </svg>
+      </button>
+      <button
+        type="button"
         class="track-changes"
         aria-pressed="false"
         aria-label="Track changes"
-        title="Track changes (Ctrl/⌘ Shift E)"
+        title="Track changes"
+        data-command="track-changes"
       >
         <span aria-hidden="true">✎</span>
         <span class="track-changes-text">Track changes</span>
@@ -90,6 +103,7 @@
           class="preview-tool preview-close"
           aria-label="Close preview"
           title="Close the preview"
+          data-command="toggle-preview"
         >
           <span aria-hidden="true">×</span>
         </button>
@@ -97,4 +111,5 @@
     </section>
     <assistant-panel id="assistant" hidden></assistant-panel>
   </main>
+  <command-list></command-list>
 </div>

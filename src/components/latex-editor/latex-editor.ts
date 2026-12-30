@@ -170,6 +170,9 @@ export class LatexEditorComponent extends BaseComponent {
     editorRequests.addEventListener('reveal', ((
       e: CustomEvent<{ start: number; end: number }>
     ) => this.editor?.reveal(e.detail)) as EventListener);
+    editorRequests.addEventListener('focus', () => this.editor?.focus());
+    editorRequests.addEventListener('action', ((e: CustomEvent<string>) =>
+      this.editor?.run(e.detail)) as EventListener);
     // The assistant's Insert (ADR 0023); refused while the tab is read-only.
     editorRequests.addEventListener('insert', ((
       e: CustomEvent<InsertRequest>

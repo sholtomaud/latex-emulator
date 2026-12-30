@@ -1,0 +1,117 @@
+/* The command list (#218), at the top of the window as in VS Code. */
+:host .commands {
+  width: min(36rem, calc(100vw - 1.5rem));
+  max-height: min(28rem, calc(100vh - 6rem));
+  margin: 3.5rem auto auto;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--boba-border);
+  border-radius: 0.5rem;
+  background: var(--boba-surface);
+  color: var(--boba-text);
+  box-shadow: 0 8px 32px rgb(0 0 0 / 0.35);
+}
+
+:host .commands[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+:host .commands::backdrop {
+  background: rgb(0 0 0 / 0.2);
+}
+
+:host .commands-query {
+  flex: none;
+  margin: 0.5rem;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--boba-border);
+  border-radius: 0.25rem;
+  background: var(--boba-bg);
+  color: inherit;
+  font: inherit;
+  font-size: 0.875rem;
+}
+
+:host .commands-query:focus-visible {
+  outline: 2px solid var(--boba-accent);
+  outline-offset: -1px;
+}
+
+:host .commands-list {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0 0.25rem 0.25rem;
+  overflow-y: auto;
+  list-style: none;
+}
+
+:host .command {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  padding: 0.3rem 0.5rem;
+  border-radius: 0.25rem;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+:host .command:hover,
+:host .command[aria-selected='true'] {
+  background: var(--boba-border);
+}
+
+:host .command-title {
+  flex: 1;
+  min-width: 0;
+}
+
+:host .command-group {
+  color: var(--boba-text-muted);
+  font-size: 0.75rem;
+}
+
+:host .command-keys {
+  font: inherit;
+  font-size: 0.75rem;
+  white-space: nowrap;
+  padding: 0 0.375rem;
+  border: 1px solid var(--boba-border);
+  border-radius: 0.25rem;
+  background: var(--boba-bg);
+}
+
+:host .command-keys:empty {
+  display: none;
+}
+
+:host .commands-none {
+  margin: 0;
+  padding: 0 1rem 0.75rem;
+  color: var(--boba-text-muted);
+  font-size: 0.875rem;
+}
+
+:host .commands-none:empty,
+:host .commands-said:empty {
+  display: none;
+}
+
+/* What an extension's command answered. */
+:host .commands-said {
+  position: fixed;
+  bottom: 1rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  max-width: min(36rem, calc(100vw - 2rem));
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--boba-border);
+  border-radius: 0.375rem;
+  background: var(--boba-surface);
+  color: var(--boba-text);
+  font-size: 0.875rem;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.15);
+}
