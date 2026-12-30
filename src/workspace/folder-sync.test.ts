@@ -105,6 +105,34 @@ describe('FolderSync', () => {
     );
   });
 
+  test('a save says whether the folder has the text now', async () => {
+    const { sync, parent } = setup();
+    assert.equal(await sync.save(project('v0')), false, 'no document');
+    await sync.open('doc-1');
+    assert.equal(await sync.save(project('v1')), true);
+    assert.equal(await sync.save(project('v1')), true, 'nothing had changed');
+    const f = folder(parent).entriesMap.get('a-short-example.tex') as FakeFile;
+    f.bytes = text('edited elsewhere');
+    assert.equal(await sync.save(project('v2')), false);
+    assert.equal(await sync.save(project('v2'), { overwrite: true }), true);
+  });
+
+  test('saves that overlap take turns: none finds the other’s files changed', async () => {
+    // ⌘S during an automatic save (#226): start it at every point of the other.
+    for (let steps = 0; steps < 40; steps++) {
+      const { sync, parent, last } = setup();
+      await sync.open('doc-1');
+      await sync.save(project('v1'));
+      await sync.setAuto(true);
+      const first = sync.autoSave(project('v2'));
+      for (let i = 0; i < steps; i++) await Promise.resolve();
+      assert.equal(await sync.save(project('v3')), true, `after ${steps}`);
+      await first;
+      assert.deepEqual(last().conflicts, []);
+      assert.equal(read(folder(parent), 'a-short-example.tex'), 'v3');
+    }
+  });
+
   test('cancelling the folder picker changes nothing', async () => {
     const { sync, last } = setup({ pick: null });
     await sync.open('doc-1');

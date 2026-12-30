@@ -131,8 +131,11 @@ const ACTIONS: Record<string, () => void> = {
 async function saveDocument() {
   // Cleared first, so that a second save is announced too.
   paletteStore.setState({ said: '' });
-  const said = await workspaceActions.save();
-  paletteStore.setState({ said, saidFor: SAID_BRIEFLY_MS });
+  const { text, brief } = await workspaceActions.save();
+  paletteStore.setState({
+    said: text,
+    saidFor: brief ? SAID_BRIEFLY_MS : SAID_MS,
+  });
 }
 
 async function runExtension(id: string) {

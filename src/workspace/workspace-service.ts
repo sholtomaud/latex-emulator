@@ -11,6 +11,7 @@ import { Workspace } from './workspace.ts';
 import type { SavedVersion, VersionMeta } from './workspace.ts';
 import { fileNameFor } from './names.ts';
 import { saveMessage } from './save-message.ts';
+import type { FolderResult, SaveMessage } from './save-message.ts';
 import { IndexedDbRepository } from '../storage/indexeddb-repository.ts';
 import { MemoryRepository } from '../storage/memory-repository.ts';
 import type { DocumentRepository } from '../storage/types.ts';
@@ -446,6 +447,22 @@ const saveToFolderLater = debounce(async () => {
   if (project) await folders.autoSave(project);
 }, 1500);
 
+/** Save to the open document's folder; null when it has none. */
+async function saveToLinkedFolder(): Promise<FolderResult | null> {
+  const { link, documentId } = folderStore.getState();
+  if (!folders || !link || documentId !== workspaceStore.getState().activeId)
+    return null;
+  let saved = false;
+  try {
+    const project = await openProject();
+    saved = !!project && (await folders.save(project));
+  } catch (error) {
+    folders.say(error instanceof Error ? error.message : String(error));
+  }
+  const { status } = folderStore.getState();
+  return { name: link.folderName, saved, status };
+}
+
 export const folderActions = {
   /** Save the open document's project to its folder (picking one the first time). */
   save: (overwrite = false) =>
@@ -687,12 +704,20 @@ async function noteAiUse(w: Workspace, saved: SavedVersion): Promise<void> {
 }
 
 export const workspaceActions = {
-  /** Save by hand (#226), without the autosave's wait. Says how it went. */
-  save: async (): Promise<string> =>
-    saveMessage({
-      saved: await flush(),
+  /**
+   * Save by hand (#226), without the autosave's wait, and to the document's
+   * folder when it has one. Says how it went.
+   */
+  save: async (): Promise<SaveMessage> => {
+    // Together: the browser may ask to allow the folder, which it only does
+    // soon after a key or a click.
+    const [saved, folder] = await Promise.all([flush(), saveToLinkedFolder()]);
+    return saveMessage({
+      saved,
       memoryOnly: repository instanceof MemoryRepository,
-    }),
+      folder,
+    });
+  },
   open: (id: string) => act((w) => w.open(id)),
   create: () => act((w) => w.create()),
   /** Open a new document that starts with this text (a cover letter). */

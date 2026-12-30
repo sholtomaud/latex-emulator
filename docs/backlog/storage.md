@@ -25,9 +25,6 @@ Open work on browser storage, project folders, versions and cloud drives. How th
 
 ## Deferred follow-ups
 
-- Saving by hand (#226): Ctrl/⌘+S stores the document in the browser, like
-  the autosave. A linked folder is written only when it saves as you type;
-  the keys could write to it either way.
 - Folders (ADR 0015 B): "Back up all" into a chosen folder on a schedule; detect a folder's
   `.tex` changed elsewhere and offer to load it (today a save just
   reports the conflict).
