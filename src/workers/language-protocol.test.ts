@@ -45,6 +45,8 @@ describe('language worker protocol', () => {
       { type: 'library', version: 1, sources: null },
       { type: 'library', version: 1, sources: { a: 3 } },
       { type: 'library', sources: {} },
+      { type: 'count', id: 1, source: 3 },
+      { type: 'count', source: '' },
     ])
       assert.equal(respond(m), null);
   });

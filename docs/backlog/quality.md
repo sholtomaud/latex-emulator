@@ -23,6 +23,11 @@ Open work on lint rules, spelling, the language worker, the editor, the reviewin
   address, line spacing and margins as rules (they need setspace and
   geometry), sentence rhythm, and rules on quotations.
 
+- **Counts under the editor** (#230): done: words (and of the selection),
+  sections, figures, tables, equations, works cited, errors and warnings,
+  and the cursor's place. Follow-ups: a word goal, or the limit the document
+  states, beside the count; and pages, which need a layout pass.
+
 ## Next
 
 - Steps 12–13 of AGENTS §14. Done: the language worker, the first six
@@ -53,6 +58,9 @@ Open work on lint rules, spelling, the language worker, the editor, the reviewin
 
 ## For AGENTS.md
 
+- §5: add `src/stats/` (what a document holds, for the footer under the
+  editor: pure and tested, counted in the language worker) and
+  `editor-footer/` (#230).
 - §5: add `src/quality/` (the quality pipeline, ADR 0050: readiness per
   section, checked fixes, model checks; pure and tested, and its browser
   wiring), `src/latex/sections.ts` and `quality-panel/` (Readiness, in the

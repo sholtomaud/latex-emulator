@@ -8,6 +8,8 @@ import type { StyleProfile } from '../latex/lint/style.ts';
 import type { Section } from '../latex/sections.ts';
 import { applyTextEdits, introduced, repair } from '../quality/repair.ts';
 import type { FlatEdit, Repair } from '../quality/repair.ts';
+import { documentStats } from '../stats/document-stats.ts';
+import type { DocumentStats } from '../stats/document-stats.ts';
 
 /**
  * Messages between the editor and the language worker (ADR 0026).
@@ -24,6 +26,8 @@ import type { FlatEdit, Repair } from '../quality/repair.ts';
  * - `repair` and `try` carry an id and are always answered (ADR 0050):
  *   the rules' own fixes that hold up, and what a proposed edit would
  *   make worse.
+ * - `count` carries an id and is always answered (#230): what a text, the
+ *   document or a selection, holds.
  */
 export interface AnalyzeRequest {
   type: 'analyze';
@@ -56,6 +60,12 @@ export interface TryRequest {
   edits: FlatEdit[];
 }
 
+export interface CountRequest {
+  type: 'count';
+  id: number;
+  source: string;
+}
+
 export interface DiagnosticsResponse {
   type: 'diagnostics';
   version: number;
@@ -76,6 +86,12 @@ export interface TryResponse {
   introduced: Diagnostic[];
 }
 
+export interface CountResponse {
+  type: 'count';
+  id: number;
+  stats: DocumentStats;
+}
+
 export interface LibraryResponse {
   type: 'library';
   version: number;
@@ -83,7 +99,11 @@ export interface LibraryResponse {
 }
 
 export type WorkerResponse =
-  DiagnosticsResponse | LibraryResponse | RepairResponse | TryResponse;
+  | DiagnosticsResponse
+  | LibraryResponse
+  | RepairResponse
+  | TryResponse
+  | CountResponse;
 
 const isRecord = (x: unknown): x is Record<string, unknown> =>
   typeof x === 'object' && x !== null;
@@ -133,6 +153,15 @@ function isRepairRequest(m: unknown): m is RepairRequest {
   );
 }
 
+function isCountRequest(m: unknown): m is CountRequest {
+  return (
+    isRecord(m) &&
+    m.type === 'count' &&
+    typeof m.id === 'number' &&
+    typeof m.source === 'string'
+  );
+}
+
 function isTryRequest(m: unknown): m is TryRequest {
   return (
     isRecord(m) &&
@@ -158,6 +187,15 @@ export function isTryResponse(m: unknown): m is TryResponse {
     m.type === 'try' &&
     typeof m.id === 'number' &&
     Array.isArray(m.introduced)
+  );
+}
+
+export function isCountResponse(m: unknown): m is CountResponse {
+  return (
+    isRecord(m) &&
+    m.type === 'count' &&
+    typeof m.id === 'number' &&
+    isRecord(m.stats)
   );
 }
 
@@ -212,6 +250,8 @@ export function createResponder(): Responder {
           version: m.version,
           entries: indexLibrary(m.sources),
         };
+      if (isCountRequest(m))
+        return { type: 'count', id: m.id, stats: documentStats(m.source) };
       if (isRepairRequest(m))
         // Without the dictionary: no rule's fix changes a word.
         return {
