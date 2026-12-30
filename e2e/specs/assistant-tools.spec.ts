@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import type { Page, Route } from '@playwright/test';
 import { editorReady, setSource } from '../support/editor.ts';
 import { openView } from '../support/views.ts';
+import { letAssistantRead } from '../support/assistant.ts';
 
 /**
  * Tools in the chat (ADR 0025): the model calls tools, each runs (the
@@ -222,9 +223,7 @@ test('the model comments on the document, where the author allowed it to read', 
       .locator('.comment-thread')
   ).toHaveCount(0);
 
-  await panel(page)
-    .getByRole('checkbox', { name: 'Let the assistant read this document' })
-    .check();
+  await letAssistantRead(page);
   await ask(page, 'Comment on my claim.');
   await expect(log(page)).toContainText('I left a comment.');
   const thread = page
@@ -281,7 +280,7 @@ test('the model reads a section and checks the document (ADR 0053)', async ({
     '\\documentclass{article}\n\\begin{document}\n\\section{Aims}\nSee \\ref{nowhere} and \\foo{this}.\n\\end{document}\n'
   );
   await page.getByRole('button', { name: 'Assistant', exact: true }).click();
-  await panel(page).getByLabel('Let the assistant read this document').check();
+  await letAssistantRead(page);
   await ask(page, 'Is anything wrong?');
   await expect(log(page)).toContainText('Two problems.');
   const answer = (i: number) => JSON.parse(bodies[i].messages.at(-1)!.content);

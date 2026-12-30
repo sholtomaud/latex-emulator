@@ -146,6 +146,64 @@ test('its left edge resizes it, by dragging or with the arrow keys; the width is
   expect((await box(page, 'assistant-panel')).width).toBeCloseTo(280, 0);
 });
 
+test('the whole pane is the chat: the settings open over it, and a line says what is sent', async ({
+  page,
+}) => {
+  await start(page, 1280);
+  await toggle(page).click();
+  const aside = await box(page, 'assistant-panel');
+  const chat = await box(page, '.assistant-scroll');
+  // Only the header above it.
+  expect(chat.y - aside.y).toBeLessThan(45);
+  expect(chat.height).toBeGreaterThan(aside.height * 0.75);
+
+  // No key yet: the button is marked, and the line says so.
+  const open = panel(page).getByRole('button', { name: /^Assistant settings/ });
+  await expect(open).toHaveAccessibleName(
+    'Assistant settings (needs attention)'
+  );
+  const line = panel(page).locator('.assistant-summary');
+  await expect(line).toHaveText('Claude (Anthropic) isn’t set up yet');
+
+  const settings = panel(page).getByRole('dialog', {
+    name: 'Assistant settings',
+  });
+  await expect(settings).toBeHidden();
+  await open.click();
+  await expect(settings.getByLabel('Provider')).toBeFocused();
+  // They lie over the chat, which keeps its size.
+  expect((await box(page, '.assistant-scroll')).height).toBe(chat.height);
+  await settings.getByLabel('Provider').selectOption('local');
+  await expect(open).toHaveAccessibleName('Assistant settings');
+  await expect(line).toHaveText(
+    'Local server (llama.cpp) gets your messages, not the document'
+  );
+  await settings.getByLabel('Let the assistant read this document').check();
+  await expect(line).toHaveText('Local server (llama.cpp) gets this document');
+
+  // Escape closes them, and so does going back to the chat.
+  await page.keyboard.press('Escape');
+  await expect(settings).toBeHidden();
+  await expect(open).toBeFocused();
+  await line.click();
+  await expect(settings).toBeVisible();
+  await panel(page).getByLabel('Message the assistant').click();
+  await expect(settings).toBeHidden();
+});
+
+test('the message box is one line, and grows as you type', async ({ page }) => {
+  await start(page);
+  await toggle(page).click();
+  const input = panel(page).getByLabel('Message the assistant');
+  const height = async () => (await input.boundingBox())!.height;
+  const one = await height();
+  expect(one).toBeLessThan(36);
+  await input.fill('one\ntwo\nthree\nfour');
+  expect(await height()).toBeGreaterThan(one * 2);
+  await input.fill('line\n'.repeat(200));
+  expect(await height()).toBeLessThanOrEqual(800 * 0.4);
+});
+
 test('on a phone it is a drawer from the right, inside the screen', async ({
   page,
 }) => {

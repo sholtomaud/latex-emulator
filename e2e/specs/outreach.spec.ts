@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { editorReady, setSource } from '../support/editor.ts';
 import { openView } from '../support/views.ts';
+import { letAssistantRead } from '../support/assistant.ts';
 
 /** The communication kit (ADR 0062). */
 
@@ -93,9 +94,7 @@ test('drafts from the model, a page and slides made from them', async ({
   const assistant = page.getByRole('complementary', { name: 'Assistant' });
   if (!(await assistant.isVisible()))
     await page.getByRole('button', { name: 'Assistant', exact: true }).click();
-  await assistant
-    .getByRole('checkbox', { name: 'Let the assistant read this document' })
-    .check();
+  await letAssistantRead(page);
 
   await openKit(page);
   await dialog(page)

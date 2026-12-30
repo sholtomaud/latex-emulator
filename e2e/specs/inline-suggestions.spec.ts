@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { editorInput, editorReady, setSource } from '../support/editor.ts';
 import { openView } from '../support/views.ts';
+import { assistantSettings, letAssistantRead } from '../support/assistant.ts';
 
 /**
  * AI inline suggestions (ADR 0036): grey text after the cursor from the
@@ -61,10 +62,10 @@ async function setUp(page: Page) {
 }
 
 async function turnOn(page: Page) {
+  await assistantSettings(page);
   await expect(suggestBox(page)).toBeDisabled();
-  await panel(page)
-    .getByRole('checkbox', { name: 'Let the assistant read this document' })
-    .check();
+  await letAssistantRead(page);
+  await assistantSettings(page);
   await suggestBox(page).check();
 }
 

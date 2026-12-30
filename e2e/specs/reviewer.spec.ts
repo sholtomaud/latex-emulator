@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import type { Page, Route } from '@playwright/test';
 import { editorReady, setSource } from '../support/editor.ts';
 import { openView } from '../support/views.ts';
+import { assistantSettings, letAssistantRead } from '../support/assistant.ts';
 
 /**
  * The reviewing agent (ADR 0025 §3): with "Review as I write" on, a pause
@@ -95,12 +96,12 @@ test('review as I write: each paragraph once, comments on the right one, an edit
   await setUp(page);
   const on = panel(page).getByRole('checkbox', { name: 'Review as I write' });
   // Reviewing reads the document: allowed first.
+  await assistantSettings(page);
   await expect(on).toBeDisabled();
-  await panel(page)
-    .getByRole('checkbox', { name: 'Let the assistant read this document' })
-    .check();
+  await letAssistantRead(page);
+  await assistantSettings(page);
   await on.check();
-  const status = panel(page).getByRole('status');
+  const status = panel(page).locator('.assistant-review-status');
   await expect(status).toHaveText(
     'All paragraphs reviewed. Last: Nothing to add.',
     { timeout: 15_000 }
@@ -150,14 +151,23 @@ test('review the whole document with the switch off; a failure pauses it and say
   const all = panel(page).getByRole('button', {
     name: 'Review whole document',
   });
+  await assistantSettings(page);
   await expect(all).toBeDisabled();
-  await panel(page)
-    .getByRole('checkbox', { name: 'Let the assistant read this document' })
-    .check();
+  await letAssistantRead(page);
+  await assistantSettings(page);
   await all.click();
   const status = panel(page).getByRole('status');
   await expect(status).toContainText('Review paused:');
   await expect(status).toContainText('model not loaded');
+  // Put away, the reason stays in the settings, with a mark on their button.
+  await panel(page).getByRole('button', { name: 'Dismiss' }).click();
+  await expect(status).toBeHidden();
+  await expect(
+    panel(page).getByRole('button', {
+      name: 'Assistant settings (needs attention)',
+    })
+  ).toBeVisible();
+  await expect(await assistantSettings(page)).toContainText('Review paused:');
   fail = false;
   await all.click();
   await expect.poll(() => reviews.length).toBe(2);

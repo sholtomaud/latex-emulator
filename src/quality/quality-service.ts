@@ -168,7 +168,7 @@ export function modelProblem(): string | null {
   const { mayRead, settings } = assistant.store.getState();
   const provider = PROVIDERS[settings.provider];
   if (!mayRead)
-    return 'Tick “Let the assistant read this document” in the Assistant pane first.';
+    return 'Tick “Let the assistant read this document” in the Assistant’s settings first.';
   if (provider.needsKey && !config().apiKey)
     return `Add a key for ${provider.name} in Assistant setup first.`;
   return null;

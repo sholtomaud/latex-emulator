@@ -16,7 +16,7 @@ export const radar = new Radar({
   keys: indexKeys,
   modelProblem: () => {
     if (!assistant.store.getState().mayRead)
-      return 'To have them compared with your draft, tick “Let the assistant read this document” in the Assistant pane.';
+      return 'To have them compared with your draft, tick “Let the assistant read this document” in the Assistant’s settings.';
     return modelReady()
       ? null
       : `To have them compared with your draft, add a key for ${modelName()} in Assistant setup.`;

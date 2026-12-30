@@ -12,6 +12,23 @@
     <span class="assistant-tools">
       <button
         type="button"
+        class="assistant-icon assistant-settings-open"
+        aria-label="Assistant settings"
+        aria-haspopup="dialog"
+        aria-expanded="false"
+        aria-controls="assistant-settings"
+        title="Provider, and what the assistant may do with this document"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M5 7h8M17 7h2M5 12h3M12 12h7M5 17h10M19 17h0" />
+          <circle cx="15" cy="7" r="2" />
+          <circle cx="10" cy="12" r="2" />
+          <circle cx="17" cy="17" r="2" />
+        </svg>
+        <span class="assistant-badge" hidden></span>
+      </button>
+      <button
+        type="button"
         class="assistant-icon assistant-clear"
         aria-label="Clear conversation"
         title="Clear this document’s conversation"
@@ -40,47 +57,65 @@
       </button>
     </span>
   </header>
-  <div class="assistant-model">
-    <label class="assistant-provider-label">
-      <span class="visually-hidden">Provider</span>
-      <select class="assistant-provider" aria-label="Provider"></select>
+  <div
+    class="assistant-settings"
+    id="assistant-settings"
+    role="dialog"
+    aria-label="Assistant settings"
+    hidden
+  >
+    <div class="assistant-model">
+      <label class="assistant-provider-label">
+        <span class="visually-hidden">Provider</span>
+        <select class="assistant-provider" aria-label="Provider"></select>
+      </label>
+      <span class="assistant-model-name"></span>
+    </div>
+    <label class="assistant-consent">
+      <input type="checkbox" class="assistant-read" />
+      <span>Let the assistant read this document</span>
     </label>
-    <span class="assistant-model-name"></span>
-    <button type="button" class="assistant-link assistant-setup-open">
-      Setup
-    </button>
-  </div>
-  <label class="assistant-consent">
-    <input type="checkbox" class="assistant-read" />
-    <span>Let the assistant read this document</span>
-  </label>
-  <div class="assistant-review">
     <label class="assistant-consent">
       <input type="checkbox" class="assistant-review-on" />
       <span>Review as I write</span>
     </label>
-    <button type="button" class="assistant-link assistant-review-all">
-      Review whole document
-    </button>
-    <button type="button" class="assistant-link assistant-review-stop" hidden>
-      Stop reviewing
-    </button>
+    <label class="assistant-consent">
+      <input type="checkbox" class="assistant-suggest-on" />
+      <span>Suggest as I type (Tab accepts)</span>
+    </label>
+    <p class="assistant-consent-note"></p>
+    <p class="assistant-review-status"></p>
+    <div class="assistant-settings-links">
+      <button type="button" class="assistant-link assistant-review-all">
+        Review whole document
+      </button>
+      <button type="button" class="assistant-link assistant-setup-open">
+        Assistant setup
+      </button>
+    </div>
   </div>
-  <label class="assistant-consent">
-    <input type="checkbox" class="assistant-suggest-on" />
-    <span>Suggest as I type (Tab accepts)</span>
-  </label>
-  <p class="assistant-review-status" role="status"></p>
-  <p class="assistant-consent-note"></p>
   <div class="assistant-scroll">
     <div class="assistant-empty">
       <p>Ask about your document, LaTeX or your writing.</p>
       <p class="assistant-empty-hint">
-        Choose a provider and add its key in Setup. A local llama.cpp server
-        needs no key, and nothing leaves this computer.
+        Choose a provider and add its key in Assistant setup. A local llama.cpp
+        server needs no key, and nothing leaves this computer.
       </p>
     </div>
     <ol class="assistant-messages" role="log" aria-label="Conversation"></ol>
+  </div>
+  <div class="assistant-problem" hidden>
+    <p class="assistant-problem-text" role="status"></p>
+    <button type="button" class="assistant-link assistant-problem-fix" hidden>
+      Assistant setup
+    </button>
+    <button
+      type="button"
+      class="assistant-icon assistant-problem-dismiss"
+      aria-label="Dismiss"
+    >
+      <span aria-hidden="true">×</span>
+    </button>
   </div>
   <p class="assistant-error" role="alert" hidden></p>
   <div class="assistant-attach">
@@ -115,7 +150,7 @@
   <form class="assistant-composer">
     <textarea
       class="assistant-input"
-      rows="3"
+      rows="1"
       aria-label="Message the assistant"
       placeholder="Ask… (Ctrl/⌘ Enter to send)"
     ></textarea>
@@ -128,6 +163,16 @@
       </button>
     </div>
   </form>
+  <div class="assistant-meta">
+    <button
+      type="button"
+      class="assistant-summary"
+      title="Change this in the assistant’s settings"
+    ></button>
+    <button type="button" class="assistant-link assistant-review-stop" hidden>
+      Stop reviewing
+    </button>
+  </div>
   <template class="message-template">
     <li class="message">
       <span class="message-role"></span>

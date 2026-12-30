@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import type { Page, Route } from '@playwright/test';
 import { editorReady, setSource } from '../support/editor.ts';
 import { openView } from '../support/views.ts';
+import { letAssistantRead } from '../support/assistant.ts';
 
 /**
  * Small edits from the assistant, and citations that must exist (ADR 0034):
@@ -139,9 +140,7 @@ async function setUp(page: Page) {
     .check();
   if (!(await panel(page).isVisible()))
     await page.getByRole('button', { name: 'Assistant', exact: true }).click();
-  await panel(page)
-    .getByRole('checkbox', { name: 'Let the assistant read this document' })
-    .check();
+  await letAssistantRead(page);
 }
 
 async function ask(page: Page, text: string) {

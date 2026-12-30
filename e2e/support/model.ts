@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { openView } from './views.ts';
+import { letAssistantRead } from './assistant.ts';
 
 /** A request to the model, as the local server gets it. */
 export interface Asked {
@@ -40,9 +41,7 @@ export async function letModelRead(page: Page) {
   const assistant = page.getByRole('complementary', { name: 'Assistant' });
   if (!(await assistant.isVisible()))
     await page.getByRole('button', { name: 'Assistant', exact: true }).click();
-  await assistant
-    .getByRole('checkbox', { name: 'Let the assistant read this document' })
-    .check();
+  await letAssistantRead(page);
 }
 
 /** Switch every model check off but this one, in the Comments view. */

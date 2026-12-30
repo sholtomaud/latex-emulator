@@ -41,7 +41,7 @@ export const citationChecks = new CitationChecks({
     const { mayRead, settings } = assistant.store.getState();
     const provider = PROVIDERS[settings.provider];
     if (!mayRead)
-      return 'To check claims too, tick “Let the assistant read this document” in the Assistant pane.';
+      return 'To check claims too, tick “Let the assistant read this document” in the Assistant’s settings.';
     if (provider.needsKey && !config().apiKey)
       return `To check claims too, add a key for ${provider.name} in Assistant setup.`;
     return null;

@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { editorReady, setSource } from '../support/editor.ts';
 import { openView } from '../support/views.ts';
+import { letAssistantRead } from '../support/assistant.ts';
 
 /**
  * The citation checker (ADR 0039): each citing sentence against what its
@@ -141,9 +142,7 @@ test('Check citations: retractions and unsupported claims become comments; the r
   const assistant = page.getByRole('complementary', { name: 'Assistant' });
   if (!(await assistant.isVisible()))
     await page.getByRole('button', { name: 'Assistant', exact: true }).click();
-  await assistant
-    .getByRole('checkbox', { name: 'Let the assistant read this document' })
-    .check();
+  await letAssistantRead(page);
   await openView(page, 'Comments');
   await group.getByRole('button', { name: 'Check citations' }).click();
   await expect(status).toHaveText(

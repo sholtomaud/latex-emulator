@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { editorInput, editorReady, setSource } from '../support/editor.ts';
 import { openView } from '../support/views.ts';
+import { assistantSettings, letAssistantRead } from '../support/assistant.ts';
 
 /**
  * The AI-use record (ADR 0040): what the assistant wrote in the document,
@@ -176,10 +177,10 @@ test('an accepted inline suggestion is recorded; typed letters are not', async (
 }) => {
   await model(page, 'energy into heat.');
   await setUp(page, '');
-  await assistant(page)
-    .getByRole('checkbox', { name: 'Let the assistant read this document' })
-    .check();
-  await assistant(page)
+  await letAssistantRead(page);
+  await (
+    await assistantSettings(page)
+  )
     .getByRole('checkbox', { name: /Suggest as I type/ })
     .check();
   await editorInput(page).focus();
@@ -234,9 +235,7 @@ test('an applied edit counts only the words it changed, while tracking too', asy
     });
   });
   await setUp(page);
-  await assistant(page)
-    .getByRole('checkbox', { name: 'Let the assistant read this document' })
-    .check();
+  await letAssistantRead(page);
   await page.getByRole('button', { name: 'Track changes' }).click();
   const input = assistant(page).getByLabel('Message the assistant');
   await input.fill('Tighten.');

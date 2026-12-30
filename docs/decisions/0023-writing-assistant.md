@@ -317,6 +317,24 @@ links back to the document and version.
   allow a public site to reach `localhost` (local network access); the
   error message points at the server and CORS.
 
+### The pane is the chat (#220, December 2026)
+
+The provider, the switches and the notes took up almost half of the pane.
+Only the header is above the conversation now.
+
+- **Settings** open over the chat from a button in the header: provider,
+  "Let the assistant read this document", "Review as I write", "Suggest as
+  I type", the full wording of what is sent, the reviewer's status, "Review
+  whole document" and Assistant setup. Escape, or going elsewhere, closes
+  them.
+- **What is sent stays in view.** A line under the message box always names
+  the provider and says whether it gets the document
+  (`src/assistant/pane-status.ts`). It wraps and is never cut off. It opens
+  the settings.
+- **Problems** (a paused review, a missing key) show over the message box
+  until dismissed, and come back if they change or happen again. A mark on
+  the settings button stays until the cause is fixed.
+
 ## Consequences
 
 - The cheapest useful part, the local style rules, needs no model and can
