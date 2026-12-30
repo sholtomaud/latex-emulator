@@ -10,6 +10,8 @@ import { comments, commentRecords } from '../comments/comments-service.ts';
 import { Workspace } from './workspace.ts';
 import type { SavedVersion, VersionMeta } from './workspace.ts';
 import { fileNameFor } from './names.ts';
+import { saveMessage } from './save-message.ts';
+import type { FolderResult, SaveMessage } from './save-message.ts';
 import { IndexedDbRepository } from '../storage/indexeddb-repository.ts';
 import { MemoryRepository } from '../storage/memory-repository.ts';
 import type { DocumentRepository } from '../storage/types.ts';
@@ -242,15 +244,15 @@ function warnBeforeClosing() {
 const SAVE_FAILED =
   'Your latest changes could not be saved in this browser. Copy your text somewhere safe, then reload the page.';
 
-/** Save the editor's text to the open document now. */
-async function flush(): Promise<void> {
-  if (!workspace) return;
+/** Save the editor's text to the open document now. False when it can't. */
+async function flush(): Promise<boolean> {
+  if (!workspace) return false;
   try {
     await workspace.save(documentStore.getState().source);
   } catch (error) {
     console.error('Saving failed.', error);
     if (!uiStore.getState().readOnly) uiStore.setState({ notice: SAVE_FAILED });
-    return;
+    return false;
   }
   if (uiStore.getState().notice === SAVE_FAILED)
     uiStore.setState({ notice: '' });
@@ -260,6 +262,7 @@ async function flush(): Promise<void> {
     persistAsked = true;
     void requestPersistence();
   }
+  return true;
 }
 
 /**
@@ -443,6 +446,22 @@ const saveToFolderLater = debounce(async () => {
   const project = await openProject();
   if (project) await folders.autoSave(project);
 }, 1500);
+
+/** Save to the open document's folder; null when it has none. */
+async function saveToLinkedFolder(): Promise<FolderResult | null> {
+  const { link, documentId } = folderStore.getState();
+  if (!folders || !link || documentId !== workspaceStore.getState().activeId)
+    return null;
+  let saved = false;
+  try {
+    const project = await openProject();
+    saved = !!project && (await folders.save(project));
+  } catch (error) {
+    folders.say(error instanceof Error ? error.message : String(error));
+  }
+  const { status } = folderStore.getState();
+  return { name: link.folderName, saved, status };
+}
 
 export const folderActions = {
   /** Save the open document's project to its folder (picking one the first time). */
@@ -685,6 +704,20 @@ async function noteAiUse(w: Workspace, saved: SavedVersion): Promise<void> {
 }
 
 export const workspaceActions = {
+  /**
+   * Save by hand (#226), without the autosave's wait, and to the document's
+   * folder when it has one. Says how it went.
+   */
+  save: async (): Promise<SaveMessage> => {
+    // Together: the browser may ask to allow the folder, which it only does
+    // soon after a key or a click.
+    const [saved, folder] = await Promise.all([flush(), saveToLinkedFolder()]);
+    return saveMessage({
+      saved,
+      memoryOnly: repository instanceof MemoryRepository,
+      folder,
+    });
+  },
   open: (id: string) => act((w) => w.open(id)),
   create: () => act((w) => w.create()),
   /** Open a new document that starts with this text (a cover letter). */

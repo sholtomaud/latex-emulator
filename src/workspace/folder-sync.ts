@@ -118,6 +118,8 @@ export class FolderSync {
   private paused = false;
   /** Bumped by every open() and link(): a slower, older open() gives way. */
   private generation = 0;
+  /** The last write started: the next one waits for it. */
+  private writing: Promise<unknown> = Promise.resolve();
 
   constructor(links: FolderLinkStore, options: FolderSyncOptions) {
     this.links = links;
@@ -141,18 +143,24 @@ export class FolderSync {
     this.publish();
   }
 
-  /** Save the open document's project (a click: may pick and prompt). */
+  /**
+   * Save the open document's project (a click or ⌘S: may pick and prompt).
+   * True when the folder has it.
+   */
   async save(
     project: Project,
     options: { overwrite?: boolean } = {}
-  ): Promise<void> {
+  ): Promise<boolean> {
     const documentId = this.documentId;
-    if (!this.options.supported || documentId === null) return;
+    if (!this.options.supported || documentId === null) return false;
     let link = this.current;
     try {
       if (!link) {
         const parent = await this.options.pick();
-        if (!parent) return this.publish();
+        if (!parent) {
+          this.publish();
+          return false;
+        }
         const handle = await parent.getDirectoryHandle(project.folder, {
           create: true,
         });
@@ -172,15 +180,17 @@ export class FolderSync {
       this.state = await permission(link.handle, true);
       if (this.state !== 'granted') {
         this.status = 'The browser didn’t allow saving to that folder.';
-        return this.publish();
+        this.publish();
+        return false;
       }
     } catch (e) {
-      if (e instanceof DOMException && e.name === 'AbortError')
-        return this.publish();
-      return this.fail(e);
+      if (e instanceof DOMException && e.name === 'AbortError') this.publish();
+      else this.fail(e);
+      return false;
     }
-    if (await this.write(link, project, options.overwrite ?? false))
-      this.paused = false;
+    const written = await this.write(link, project, options.overwrite ?? false);
+    if (written) this.paused = false;
+    return written;
   }
 
   /** Whether autoSave would do anything (so callers can skip building). */
@@ -286,7 +296,25 @@ export class FolderSync {
     this.publish();
   }
 
-  private async write(
+  /**
+   * One write at a time: a save during another (⌘S while an automatic one
+   * runs) would take the files just written for someone else's changes.
+   */
+  private write(
+    link: FolderLink,
+    project: Project,
+    overwrite: boolean
+  ): Promise<boolean> {
+    const turn = this.writing.then(() => {
+      const now = this.current;
+      const same = now?.documentId === link.documentId;
+      return this.writeNow(same ? now : link, project, overwrite);
+    });
+    this.writing = turn.catch(() => {});
+    return turn;
+  }
+
+  private async writeNow(
     link: FolderLink,
     project: Project,
     overwrite: boolean

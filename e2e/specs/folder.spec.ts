@@ -174,6 +174,39 @@ test('“Save there as I type” keeps the folder up to date, and the folder is 
   ).toBe('two');
 });
 
+test('Ctrl/⌘+S saves to the linked folder too, and never overwrites a changed file', async ({
+  page,
+}) => {
+  const TEX = 'Papers/a-short-example/a-short-example.tex';
+  const said = page.locator('.commands-said');
+  await fakePicker(page);
+  await openExplorer(page);
+  await setSource(page, 'one');
+
+  // Without a folder it saves in the browser, and doesn't ask for one.
+  await page.keyboard.press('ControlOrMeta+s');
+  await expect(said).toHaveText('Saved.');
+  expect(await readDisk(page, TEX)).toBeNull();
+
+  await panel(page).getByRole('button', { name: 'Save to folder…' }).click();
+  await expect(panel(page)).toContainText('1 file written.');
+  await setSource(page, 'two');
+  await page.keyboard.press('ControlOrMeta+s');
+  await expect(said).toHaveText('Saved, also to a-short-example/.');
+  expect(await readDisk(page, TEX)).toBe('two');
+
+  await writeDisk(page, TEX, 'theirs');
+  await setSource(page, 'three');
+  await page.keyboard.press('ControlOrMeta+s');
+  await expect(said).toContainText(
+    'Saved in this browser, but not to a-short-example/.'
+  );
+  await expect(said).toContainText('changed in the folder');
+  expect(await readDisk(page, TEX)).toBe('theirs');
+  await panel(page).getByRole('button', { name: 'Overwrite' }).click();
+  await expect.poll(() => readDisk(page, TEX)).toBe('three');
+});
+
 test('Open folder reads a project into a new document, with its images and .bib file', async ({
   page,
 }) => {

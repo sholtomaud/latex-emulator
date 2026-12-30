@@ -48,6 +48,12 @@ describe('the shortcuts', () => {
       assert.ok(keys[VIEW_COMMANDS[view]]?.length, view);
   });
 
+  test('Ctrl/⌘+S saves the document; saving a version is another command', () => {
+    assert.deepEqual(shortcuts()['save-document'], ['Mod+S']);
+    assert.equal(first('save'), 'save-document');
+    assert.equal(first('save version'), 'save-version');
+  });
+
   test('every command has its own id', () => {
     const ids = UI_COMMANDS.map((c) => c.id);
     assert.equal(new Set(ids).size, ids.length);

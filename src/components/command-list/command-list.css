@@ -98,7 +98,7 @@
   display: none;
 }
 
-/* What an extension's command answered. */
+/* What a command answered: an extension's, or a save. */
 :host .commands-said {
   position: fixed;
   bottom: 1rem;
