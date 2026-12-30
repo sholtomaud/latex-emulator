@@ -24,8 +24,6 @@ import type { PreviewZoomComponent } from '../preview-zoom/preview-zoom.ts';
 import template from './latex-preview.html?raw';
 import style from './latex-preview.css?raw';
 
-export { isPrintShortcut } from '../../render/preview-frame.ts';
-
 const PREVIEW_DEBOUNCE_MS = 150;
 const ZOOM_PREF = 'previewZoom';
 const MARKS_PREF = 'page-marks';
@@ -103,6 +101,22 @@ export class LatexPreviewComponent extends BaseComponent {
       const on = !pageMarks.getState().on;
       writePref(MARKS_PREF, String(on));
       pageMarks.setState({ on });
+    });
+    // The page is a window of its own: its keys never reach the app's
+    // shortcuts, so pass on those it doesn't use (#218).
+    win.addEventListener('keydown', (e) => {
+      if (e.defaultPrevented) return;
+      const copy = new KeyboardEvent('keydown', {
+        key: e.key,
+        code: e.code,
+        ctrlKey: e.ctrlKey,
+        metaKey: e.metaKey,
+        altKey: e.altKey,
+        shiftKey: e.shiftKey,
+        bubbles: true,
+        cancelable: true,
+      });
+      if (!this.dispatchEvent(copy)) e.preventDefault();
     });
     // A click on a mark is a click on its card.
     win.addEventListener('click', (e) => {

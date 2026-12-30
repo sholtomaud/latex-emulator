@@ -48,6 +48,7 @@ import {
   privacyNote,
   privacySummary,
 } from '../../assistant/pane-status.ts';
+import { showKeys } from '../../palette/palette-service.ts';
 import template from './assistant-panel.html?raw';
 import style from './assistant-panel.css?raw';
 
@@ -65,6 +66,7 @@ export class AssistantPanelComponent extends BaseComponent {
   }
 
   init() {
+    showKeys(this);
     const $ = <T extends Element>(s: string) => this.querySelector<T>(s)!;
     const close = $<HTMLButtonElement>('.assistant-close');
     const pin = $<HTMLButtonElement>('.assistant-pin');

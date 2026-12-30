@@ -1,0 +1,29 @@
+<dialog class="commands" aria-label="Commands">
+  <input
+    class="commands-query"
+    type="text"
+    role="combobox"
+    aria-label="Find a command"
+    aria-autocomplete="list"
+    aria-expanded="true"
+    aria-controls="commands-list"
+    placeholder="Find a command, a panel or a setting…"
+    autocomplete="off"
+    spellcheck="false"
+  />
+  <ul
+    class="commands-list"
+    id="commands-list"
+    role="listbox"
+    aria-label="Commands"
+  ></ul>
+  <p class="commands-none" role="status"></p>
+</dialog>
+<p class="commands-said" role="status"></p>
+<template class="command-template">
+  <li class="command" role="option" aria-selected="false">
+    <span class="command-title"></span>
+    <span class="command-group"></span>
+    <kbd class="command-keys"></kbd>
+  </li>
+</template>

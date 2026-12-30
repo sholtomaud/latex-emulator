@@ -51,7 +51,8 @@
         type="button"
         class="assistant-icon assistant-close"
         aria-label="Close assistant"
-        title="Close (Ctrl/⌘ Alt B)"
+        title="Close"
+        data-command="toggle-assistant"
       >
         <span aria-hidden="true">×</span>
       </button>
@@ -132,7 +133,8 @@
     <button
       type="button"
       class="assistant-link assistant-ask-selection"
-      title="Send the selected lines with your next question (Ctrl/⌘ Shift A in the editor)"
+      title="Send the selected lines with your next question"
+      data-command="ask-selection"
       hidden
     ></button>
     <span

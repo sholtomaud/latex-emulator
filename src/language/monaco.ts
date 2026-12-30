@@ -42,6 +42,7 @@ import {
 } from './latex-language.ts';
 import { fixesAt, toMarkers } from './markers.ts';
 import { createPositionMap, selectedLines } from './positions.ts';
+import { shortcuts } from '../palette/ui-commands.ts';
 import { plainMarkdown } from './plain-markdown.ts';
 import type { TextEdit as ChangeEdit } from '../changes/changes.ts';
 import { latexCompletionsAt } from './latex-completions.ts';
@@ -515,6 +516,8 @@ export interface LatexEditor {
   setValue(value: string): void;
   setDiagnostics(source: string, diagnostics: Diagnostic[]): void;
   focus(): void;
+  /** Run one of its menu's commands, by its id. */
+  run(action: string): void;
   setReadOnly(readOnly: boolean): void;
   /** Insert at the cursor, replacing the selection; one undo step. */
   insert(text: string): void;
@@ -546,6 +549,17 @@ export interface LatexEditor {
   /** Free Monaco's editor and its text; nothing works after this. */
   dispose(): void;
 }
+
+/** A command's shortcuts (src/palette/ui-commands.ts), as Monaco has them. */
+const keybindings = (command: string): number[] =>
+  (shortcuts()[command] ?? []).map((k) =>
+    k.split('+').reduce((all, part) => {
+      if (part === 'Mod') return all | monaco.KeyMod.CtrlCmd;
+      if (part === 'Alt') return all | monaco.KeyMod.Alt;
+      if (part === 'Shift') return all | monaco.KeyMod.Shift;
+      return all | monaco.KeyCode[`Key${part}` as 'KeyA'];
+    }, 0)
+  );
 
 /**
  * Keep the list of keys open while one is typed in \cite{…} or \ref{…}.
@@ -649,9 +663,7 @@ export function createLatexEditor(
     editor.addAction({
       id: 'latex.addComment',
       label: 'Add Comment',
-      keybindings: [
-        monaco.KeyMod.CtrlCmd | monaco.KeyMod.Alt | monaco.KeyCode.KeyM,
-      ],
+      keybindings: keybindings('comment-selection'),
       precondition: 'editorHasSelection',
       contextMenuGroupId: 'navigation',
       contextMenuOrder: 1,
@@ -685,9 +697,7 @@ export function createLatexEditor(
     editor.addAction({
       id: 'latex.askAssistantAboutSelection',
       label: 'Ask the Assistant about the Selection',
-      keybindings: [
-        monaco.KeyMod.CtrlCmd | monaco.KeyMod.Shift | monaco.KeyCode.KeyA,
-      ],
+      keybindings: keybindings('ask-selection'),
       precondition: 'editorHasSelection',
       contextMenuGroupId: 'navigation',
       contextMenuOrder: 0,
@@ -747,6 +757,7 @@ export function createLatexEditor(
     },
     setValue: (v) => model.setValue(v),
     focus: () => editor.focus(),
+    run: (action) => void editor.getAction(action)?.run(),
     setReadOnly: (readOnly) => editor.updateOptions({ readOnly }),
     setComments(marks) {
       commentDecorations.set(

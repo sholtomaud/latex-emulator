@@ -167,7 +167,7 @@ VS Code's answer is familiar to most of our users:
      `aria-controls`, because it opens a second region rather than
      choosing the primary side bar's view. Ctrl+Alt+B (⌘⌥B) toggles it,
      as VS Code's secondary side bar; the shortcut matches the physical
-     key, because ⌥B types "∫" on a Mac (`src/util/shortcuts.ts`).
+     key, because ⌥B types "∫" on a Mac (now `src/palette/keys.ts`).
    - `uiStore.assistantOpen`, remembered as the `assistant-open`
      preference.
    - **Layout.** At 1440px and wider it is a fourth column (20rem).

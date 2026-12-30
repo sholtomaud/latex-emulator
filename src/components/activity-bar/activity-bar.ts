@@ -7,6 +7,7 @@ import type { StorageStoreState } from '../../store/storage-store.ts';
 import { workspaceActions } from '../../workspace/workspace-service.ts';
 import { extensionView, parseSideView } from '../../util/side-views.ts';
 import { extensions } from '../../extensions/extensions-service.ts';
+import { showKeys } from '../../palette/palette-service.ts';
 import template from './activity-bar.html?raw';
 import style from './activity-bar.css?raw';
 
@@ -26,6 +27,7 @@ export class ActivityBarComponent extends BaseComponent {
   }
 
   init() {
+    showKeys(this);
     this.tabs = [...this.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
     // The Assistant toggles the secondary side bar: a plain button with
     // aria-expanded, not a tab, because it opens a second region.

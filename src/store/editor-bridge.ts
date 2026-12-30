@@ -21,6 +21,7 @@ export const caretStore = new Store({ offset: 0 });
 /**
  * Requests for <latex-editor>: 'insert' (CustomEvent<InsertRequest>), 'reveal'
  * (CustomEvent<{ start, end }>: select that range and scroll to it),
+ * 'focus', 'action' (CustomEvent<string>: one of its menu's commands),
  * 'edit' (CustomEvent<EditRequest>: an edit made for someone else) and
  * 'edits' (CustomEvent<TextEdit[]>: track changes' own, made as they are).
  * The editor calls preventDefault() on the last two once it has made them.
@@ -56,6 +57,18 @@ export function requestReveal(range: { start: number; end: number }): void {
     new CustomEvent<{ start: number; end: number }>('reveal', {
       detail: range,
     })
+  );
+}
+
+/** Put the cursor back in the text. */
+export function requestEditorFocus(): void {
+  editorRequests.dispatchEvent(new Event('focus'));
+}
+
+/** Run one of the editor's own commands, by its id. */
+export function requestEditorAction(id: string): void {
+  editorRequests.dispatchEvent(
+    new CustomEvent<string>('action', { detail: id })
   );
 }
 

@@ -185,7 +185,8 @@
 }
 
 :host .preview-tool svg,
-:host .preview-toggle svg {
+:host .preview-toggle svg,
+:host .commands-open svg {
   width: 1rem;
   height: 1rem;
   fill: none;
@@ -195,7 +196,8 @@
   stroke-linejoin: round;
 }
 
-:host .preview-toggle svg {
+:host .preview-toggle svg,
+:host .commands-open svg {
   width: 1.25rem;
   height: 1.25rem;
 }
@@ -266,7 +268,8 @@
 @media (max-width: 768px) {
   :host .brand,
   :host .doc-name,
-  :host .track-changes-text {
+  :host .track-changes-text,
+  :host .commands-open {
     display: none;
   }
 
