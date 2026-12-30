@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   addMessage,
   authorLabel,
+  awaitsDecision,
   canResolve,
   newThread,
   parseThreads,
@@ -128,5 +129,39 @@ describe('comment threads', () => {
     assert.equal(canResolve(r, 'you'), true);
     assert.equal(canResolve(r, 'assistant'), false);
     assert.equal(canResolve(r, 'reviewer'), false);
+  });
+});
+
+describe('settling the assistant’s suggestions (ADR 0083)', () => {
+  const by = (author: 'you' | 'assistant') =>
+    newThread({ id: 's', anchor: t.anchor, author, text: 'Add a table.', at });
+
+  test('a suggestion waits until the assistant has changed the text for it', () => {
+    const s = by('assistant');
+    assert.equal(awaitsDecision(s), true);
+    const approved = addMessage(s, 'you', 'Approved.', 2000);
+    // Not done yet: a failed attempt can be approved again.
+    assert.equal(awaitsDecision(approved), true);
+    const asked = addMessage(approved, 'assistant', 'Which data?', 3000);
+    assert.equal(awaitsDecision(asked), true);
+    const done = addMessage(approved, 'assistant', 'Added it.', 3000, 1);
+    assert.equal(done.messages.at(-1)!.edits, 1);
+    assert.equal(awaitsDecision(done), false);
+    // A new suggestion after that waits again.
+    const more = addMessage(done, 'assistant', 'A caption too?', 4000);
+    assert.equal(awaitsDecision(more), true);
+  });
+
+  test('nothing to decide without the assistant, or once resolved', () => {
+    assert.equal(awaitsDecision(by('you')), false);
+    const s = by('assistant');
+    assert.equal(awaitsDecision(setResolved(s, true, 'you', 2000)), false);
+  });
+
+  test('how many changes a message made is kept in storage', () => {
+    const done = addMessage(by('assistant'), 'assistant', 'Done.', 2000, 2);
+    assert.deepEqual(parseThreads(JSON.parse(JSON.stringify([done]))), [done]);
+    const odd = { ...done, messages: [{ ...done.messages[0], edits: 'x' }] };
+    assert.deepEqual(parseThreads([odd]), []);
   });
 });

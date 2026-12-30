@@ -77,6 +77,34 @@ const CHAT = new Set([
   'item_add',
 ]);
 
+/** What the assistant reads with in a comment (ADR 0083). */
+const THREAD_READ = [
+  'get_outline',
+  'get_node',
+  'check',
+  'comments_list',
+  'lookup_citation',
+  'verify_doi',
+  'references_search',
+  'recall_papers',
+  'search_items',
+  'get_item',
+  'get_annotations',
+  'get_fulltext',
+  'zettel_list',
+  'zettel_get',
+  'zettel_search',
+];
+/**
+ * Its tools there: to edit, only once the author has approved. An edit is a
+ * tracked change. What it says is its last message, so it needs no tool to
+ * comment.
+ */
+export const THREAD_TOOLS: Record<'approve' | 'reply', ReadonlySet<string>> = {
+  approve: new Set([...THREAD_READ, 'propose_edit']),
+  reply: new Set(THREAD_READ),
+};
+
 const READ = command({
   name: 'document_read',
   title: 'Read the document',
@@ -152,8 +180,13 @@ export class AssistantTools {
   private deps: AssistantToolDeps;
   private commands: Command[];
 
-  constructor(deps: AssistantToolDeps) {
+  /** `only`: exactly these commands, in place of the chat's or reviewer's. */
+  constructor(deps: AssistantToolDeps, only?: ReadonlySet<string>) {
     this.deps = deps;
+    if (only) {
+      this.commands = COMMANDS.filter((c) => only.has(c.name));
+      return;
+    }
     const { propose } = deps;
     const offered = propose ? CHAT : REVIEW;
     this.commands = [

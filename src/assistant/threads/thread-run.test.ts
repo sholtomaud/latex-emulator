@@ -1,0 +1,164 @@
+import { describe, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { THREAD_SYSTEM, answerThread, threadMessage } from './thread-run.ts';
+import { AssistantTools, THREAD_TOOLS } from '../assistant-tools.ts';
+import { fakeHost } from '../../commands/fake-host.ts';
+import { addMessage, newThread } from '../../comments/threads.ts';
+
+const SOURCE =
+  '\\documentclass{article}\n\\begin{document}\n\\section{System}\nIt runs.\n\\end{document}\n';
+const quote = '\\section{System}';
+const start = SOURCE.indexOf(quote);
+const thread = addMessage(
+  newThread({
+    id: 't1',
+    anchor: { start, end: start + quote.length, quote },
+    author: 'assistant',
+    text: 'Add a subsection on solvers.',
+    at: 1,
+  }),
+  'you',
+  'Approved: keep it short.',
+  2
+);
+const cfg = {
+  provider: 'local' as const,
+  baseUrl: 'http://localhost:8080/v1',
+  model: 'm',
+};
+
+type Turn = { text?: string; call?: { name: string; args: unknown } } | number;
+
+function server(turns: Turn[]) {
+  const bodies: {
+    messages: { role: string; content: string }[];
+    tools?: { function: { name: string } }[];
+  }[] = [];
+  const fetch = async (_url: string, init: RequestInit) => {
+    bodies.push(JSON.parse(init.body as string));
+    const t = turns.shift() ?? {};
+    if (typeof t === 'number') return new Response('{}', { status: t });
+    const delta = t.call
+      ? {
+          tool_calls: [
+            {
+              index: 0,
+              id: `c${bodies.length}`,
+              function: {
+                name: t.call.name,
+                arguments: JSON.stringify(t.call.args),
+              },
+            },
+          ],
+        }
+      : { content: t.text ?? '' };
+    return new Response(
+      `data: ${JSON.stringify({ choices: [{ delta }] })}\n\ndata: [DONE]\n\n`
+    );
+  };
+  return { fetch, bodies };
+}
+
+async function setUp(turns: Turn[]) {
+  const s = server(turns);
+  const host = await fakeHost(SOURCE);
+  let edits = 0;
+  const run = (ask: 'approve' | 'reply', signal?: AbortSignal) =>
+    answerThread({
+      cfg,
+      ask,
+      document: host.document()!,
+      thread,
+      tools: new AssistantTools(
+        {
+          ...host,
+          document: () => host.document(),
+          suggest: (e, by) => {
+            edits++;
+            return host.suggest(e, by);
+          },
+        },
+        THREAD_TOOLS[ask]
+      ),
+      edits: () => edits,
+      fetch: s.fetch,
+      signal: signal ?? new AbortController().signal,
+    });
+  return { s, host, run };
+}
+
+const EDIT: Turn = {
+  call: {
+    name: 'propose_edit',
+    args: {
+      quote: 'It runs.',
+      place: 'after',
+      replacement: '\n\n\\subsection{Solvers}\nIt solves.',
+      intent: 'The approved subsection',
+    },
+  },
+};
+
+describe('the assistant at work in a comment (ADR 0083)', () => {
+  test('approved: it changes the text and says what it did', async () => {
+    const { s, host, run } = await setUp([EDIT, { text: 'Added 1.1.' }]);
+    assert.deepEqual(await run('approve'), {
+      text: 'Added 1.1.',
+      edits: 1,
+      error: '',
+    });
+    assert.match(host.source, /It runs\.\n\n\\subsection\{Solvers\}/);
+    const [first] = s.bodies;
+    assert.equal(first.messages[0].content, THREAD_SYSTEM);
+    assert.match(first.messages[1].content, /has approved/);
+    assert.match(first.messages[1].content, /keep it short/);
+    assert.ok(first.messages[1].content.includes(SOURCE));
+    const names = first.tools!.map((t) => t.function.name);
+    assert.ok(names.includes('propose_edit') && names.includes('get_outline'));
+    // It works in this comment only, and leaves Zotero as it is.
+    for (const n of ['comment_add', 'comment_resolve', 'zettel_create'])
+      assert.ok(!names.includes(n), n);
+  });
+
+  test('replied to: it can read, not edit', async () => {
+    const { s, host, run } = await setUp([EDIT, { text: 'Because.' }]);
+    assert.deepEqual(await run('reply'), {
+      text: 'Because.',
+      edits: 0,
+      error: '',
+    });
+    assert.equal(host.source, SOURCE);
+    assert.ok(
+      !s.bodies[0].tools!.some((t) => t.function.name === 'propose_edit')
+    );
+    assert.match(s.bodies[0].messages[1].content, /has replied/);
+  });
+
+  test('a failure is reported, with the changes made before it', async () => {
+    const failed = await (await setUp([500])).run('approve');
+    assert.equal(failed.edits, 0);
+    assert.match(failed.error, /500/);
+    const after = await (await setUp([EDIT, 500])).run('approve');
+    assert.equal(after.edits, 1);
+    assert.match(after.error, /500/);
+  });
+
+  test('no words and no change is a failure; a change without words is said', async () => {
+    const none = await (await setUp([{ text: ' ' }])).run('approve');
+    assert.match(none.error, /no answer/);
+    const quiet = await (await setUp([EDIT, { text: '' }])).run('approve');
+    assert.deepEqual(quiet, {
+      text: 'Done: see the tracked change.',
+      edits: 1,
+      error: '',
+    });
+  });
+
+  test('the message names the place, also when its text is gone', () => {
+    const at = (t = thread) =>
+      threadMessage('reply', { name: 'P', source: SOURCE }, t);
+    assert.match(at(), /line 3/);
+    const gone = { ...thread, anchor: { start: 0, end: 0, quote: 'Old.' } };
+    assert.match(at(gone), /no longer in the document/);
+  });
+});

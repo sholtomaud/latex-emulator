@@ -15,6 +15,8 @@ export interface Message {
   text: string;
   /** ms since the epoch */
   at: number;
+  /** Changes the assistant made to the text before saying this (ADR 0083). */
+  edits?: number;
 }
 
 export interface Thread {
@@ -62,16 +64,33 @@ export function addMessage(
   thread: Thread,
   author: Author,
   text: string,
-  at: number
+  at: number,
+  edits = 0
 ): Thread {
   const body = text.trim();
   if (!body) return thread;
   return {
     ...thread,
-    messages: [...thread.messages, { author, text: body, at }],
+    messages: [
+      ...thread.messages,
+      { author, text: body, at, ...(edits ? { edits } : {}) },
+    ],
     updatedAt: at,
   };
 }
+
+/** The assistant has written in it: it answers replies there (ADR 0083). */
+export const hasAssistant = (thread: Thread) =>
+  thread.messages.some((m) => m.author === 'assistant');
+
+/**
+ * A suggestion of the assistant's to approve or reject: it has said
+ * something, and not yet changed the text for it.
+ */
+export const awaitsDecision = (thread: Thread) =>
+  thread.status === 'open' &&
+  hasAssistant(thread) &&
+  !thread.messages.findLast((m) => m.author === 'assistant')!.edits;
 
 /** You resolve any thread; the assistant only those it opened; a reviewer none. */
 export const canResolve = (thread: Thread, who: Author) =>
@@ -123,7 +142,8 @@ function parseThread(v: unknown): Thread | null {
       !isAuthor(m.author) ||
       typeof m.text !== 'string' ||
       !isNum(m.at) ||
-      (m.name !== undefined && typeof m.name !== 'string')
+      (m.name !== undefined && typeof m.name !== 'string') ||
+      (m.edits !== undefined && !isNum(m.edits))
     )
       return null;
     messages.push({
@@ -131,6 +151,7 @@ function parseThread(v: unknown): Thread | null {
       ...(typeof m.name === 'string' ? { name: m.name } : {}),
       text: m.text,
       at: m.at,
+      ...(isNum(m.edits) ? { edits: m.edits } : {}),
     });
   }
   return {

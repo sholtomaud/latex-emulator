@@ -9,7 +9,10 @@ import { isShown } from '../../comments/margin-view.ts';
 import { requestReveal } from '../../store/editor-bridge.ts';
 import { pageMarks } from '../../store/page-marks.ts';
 import { uiStore } from '../../store/ui-store.ts';
+import { threadWork } from '../../assistant/threads/thread-work-service.ts';
 import { showChangeCards } from '../change-card/change-card.ts';
+import '../thread-actions/thread-actions.ts';
+import type { ThreadActionsComponent } from '../thread-actions/thread-actions.ts';
 import template from './review-margin.html?raw';
 import style from './review-margin.css?raw';
 
@@ -93,6 +96,7 @@ export class ReviewMarginComponent extends BaseComponent {
     const update = () => this.update();
     comments.store.addEventListener('change', update);
     changes.store.addEventListener('change', update);
+    threadWork.store.addEventListener('change', update);
     uiStore.addEventListener('change', update);
     pageMarks.addEventListener('change', update);
     // Deferred a frame: showing the margin resizes the text beside it.
@@ -169,6 +173,7 @@ export class ReviewMarginComponent extends BaseComponent {
         item.querySelector('.message-text')!.textContent = m.text;
         messages.append(item);
       }
+      card.querySelector<ThreadActionsComponent>('thread-actions')!.show(t);
     }
     for (const gone of old.values()) gone.remove();
   }
@@ -182,7 +187,7 @@ export class ReviewMarginComponent extends BaseComponent {
     const input = card.querySelector('textarea')!;
     const send = () => {
       if (!input.value.trim()) return;
-      void comments.reply(t.id, 'you', input.value);
+      threadWork.reply(t.id, input.value);
       input.value = '';
     };
     form.addEventListener('submit', (e) => {
