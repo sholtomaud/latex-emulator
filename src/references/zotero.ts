@@ -16,7 +16,17 @@ export interface ZoteroHit {
   year: string;
   /** The CSL-JSON item, for cslToEntry. */
   csl: unknown;
+  /** Its key in Zotero, for zoteroLink. */
+  key?: string;
 }
+
+/** The key in an answer, if it is one: it goes into a link. */
+export const zoteroKeyIn = (id: unknown): string | undefined =>
+  /^(?:\d+\/)?([A-Z0-9]{8})$/.exec(String(id))?.[1];
+
+/** Shows the item in the Zotero app. */
+export const zoteroLink = (key: string): string =>
+  `zotero://select/library/items/${key}`;
 
 export type ZoteroSearch =
   { ok: true; hits: ZoteroHit[] } | { ok: false; message: string };
@@ -81,7 +91,15 @@ export function parseZoteroItems(json: unknown): ZoteroHit[] {
         /\d{4}/.exec(
           String(issued?.['date-parts']?.[0]?.[0] ?? issued?.raw ?? '')
         )?.[0] ?? '';
-      return { title: item.title as string, creators, year, csl: item };
+      // Zotero's own ids are <library>/<key>.
+      const key = zoteroKeyIn(item.id);
+      return {
+        title: item.title as string,
+        creators,
+        year,
+        csl: item,
+        ...(key ? { key } : {}),
+      };
     });
 }
 

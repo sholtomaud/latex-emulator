@@ -11,12 +11,15 @@ import {
   requestEditorAction,
   requestEditorFocus,
 } from '../store/editor-bridge.ts';
+import type { ZoteroHit } from '../references/zotero.ts';
 import { requestPrint } from '../store/print-requests.ts';
 import { uiStore } from '../store/ui-store.ts';
 import { workspaceActions } from '../workspace/workspace-service.ts';
+import { readPref, writePref } from '../util/browser-prefs.ts';
 import { SIDE_VIEWS } from '../util/side-views.ts';
 import type { SideView } from '../util/side-views.ts';
 import { KeySequence, keyLabel } from './keys.ts';
+import { addRecent, parseRecent } from './recent.ts';
 import {
   UI_COMMANDS,
   VIEW_COMMANDS,
@@ -34,9 +37,10 @@ const sequence = new KeySequence(KEYS, isMac);
 const SAID_MS = 8000;
 const SAID_BRIEFLY_MS = 2000;
 
-/** The command list, open or not, and what a command said. */
+/** The command list and the Zotero search, open or not, and what a command said. */
 export const paletteStore = new Store({
   open: false,
+  zotero: false,
   said: '',
   saidFor: SAID_MS,
 });
@@ -63,6 +67,17 @@ export function commandsNow(): ListedCommand[] {
     }),
     ...extensionEntries(extensions.active()),
   ];
+}
+
+const RECENT = 'recent-commands';
+
+/** The ids of the last commands used from the list, newest first. */
+export const recentCommands = (): string[] => parseRecent(readPref(RECENT));
+
+/** Run a command chosen in the list; those are the ones it remembers. */
+export function runFromList(id: string): void {
+  writePref(RECENT, JSON.stringify(addRecent(recentCommands(), id)));
+  runUiCommand(id);
 }
 
 /** The side bar's view goes where the keyboard is. */
@@ -117,6 +132,7 @@ const ACTIONS: Record<string, () => void> = {
   'ask-selection': () =>
     requestEditorAction('latex.askAssistantAboutSelection'),
   'download-pdf': () => requestPrint(),
+  'search-zotero': () => paletteStore.setState({ zotero: true }),
   ...Object.fromEntries(
     SIDE_VIEWS.map((view) => [
       VIEW_COMMANDS[view],
@@ -136,6 +152,13 @@ async function saveDocument() {
     said: text,
     saidFor: brief ? SAID_BRIEFLY_MS : SAID_MS,
   });
+}
+
+/** Add a work found in Zotero to the .bib file, and say so. */
+export async function addFromZotero(hit: ZoteroHit): Promise<void> {
+  paletteStore.setState({ said: '' });
+  const said = await workspaceActions.addFromZotero(hit);
+  paletteStore.setState({ said, saidFor: SAID_MS });
 }
 
 async function runExtension(id: string) {

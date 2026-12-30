@@ -2,6 +2,7 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert';
 import {
   parseZoteroItems,
+  zoteroLink,
   searchZotero,
   zoteroSearchRequest,
 } from './zotero.ts';
@@ -164,4 +165,19 @@ describe('searchZotero', () => {
       /Type something to search for/
     );
   });
+});
+
+test('a hit knows its item in Zotero, to open it there (#229)', () => {
+  const [web, plain, odd] = parseZoteroItems([
+    { id: '123456/ABCD1234', title: 'One' },
+    { id: 'smith2020', title: 'Two' },
+    { id: '1/ABCD1234?x=1', title: 'Three' },
+  ]);
+  assert.equal(web.key, 'ABCD1234');
+  assert.equal(plain.key, undefined);
+  assert.equal(odd.key, undefined);
+  assert.equal(
+    zoteroLink('ABCD1234'),
+    'zotero://select/library/items/ABCD1234'
+  );
 });

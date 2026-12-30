@@ -40,7 +40,12 @@ import { bibStore } from '../store/bib-store.ts';
 import { SAMPLE_REFERENCES } from '../store/sample-references.ts';
 import { entryFromCsl, lookupReference } from '../references/lookup.ts';
 import { searchZotero } from '../references/zotero.ts';
-import type { ZoteroSearch, ZoteroSource } from '../references/zotero.ts';
+import type {
+  ZoteroHit,
+  ZoteroSearch,
+  ZoteroSource,
+} from '../references/zotero.ts';
+import { inLibrary } from '../references/library-match.ts';
 import { zoteroPluginActions } from '../references/zotero-plugin-service.ts';
 import { zoteroPluginStore } from '../store/zotero-plugin-store.ts';
 import { indexLibrary } from '../references/cite-index.ts';
@@ -951,21 +956,13 @@ export const workspaceActions = {
     });
   },
   searchZotero: async (query: string) => {
-    const { source, userId } = bibStore.getState().zotero;
     bibStore.setState({ status: 'Searching Zotero…', zoteroHits: [] });
-    const r = await searchLibrary(
-      source === 'web'
-        ? { kind: 'web', userId, apiKey: zoteroKey }
-        : { kind: 'local' },
-      query
-    );
+    const r = await searchLibrary(zoteroSource(), query);
     bibStore.setState(
       r.ok
         ? {
             zoteroHits: r.hits,
-            status: r.hits.length
-              ? `${r.hits.length} ${r.hits.length === 1 ? 'item' : 'items'} in Zotero.`
-              : 'Nothing in Zotero matches.',
+            status: foundInZotero(r.hits.length),
           }
         : { status: r.message }
     );
@@ -973,16 +970,22 @@ export const workspaceActions = {
   /** Add the Zotero search result at `index` to `fileName`.bib. */
   addZoteroHit: async (index: number, fileName: string) => {
     const hit = bibStore.getState().zoteroHits[index];
-    if (!library || !hit) return;
-    try {
-      const { key, text } = entryFromCsl(hit.csl, library.keys());
-      await library.addEntry(fileName, text);
-      bibStore.setState({
-        status: `Added ${key} to ${fileName}.bib. Cite it with \\citep{${key}}.`,
-      });
-    } catch {
-      bibStore.setState({ status: 'That Zotero item could not be converted.' });
-    }
+    if (hit) await addHit(hit, fileName);
+  },
+  /** Search Zotero without showing the results in References (#229). */
+  findInZotero: (query: string): Promise<ZoteroSearch> =>
+    searchLibrary(zoteroSource(), query),
+  /** Where addFromZotero puts an entry. */
+  citedFile: (): string => citedFile(),
+  /** The library's entry for a work found in Zotero, if it has one. */
+  entryFor: (hit: ZoteroHit): CiteEntry | undefined =>
+    inLibrary(hit, libraryEntries()),
+  /** Add it to the document's .bib file, once. Returns what to say. */
+  addFromZotero: async (hit: ZoteroHit): Promise<string> => {
+    const has = workspaceActions.entryFor(hit);
+    return has
+      ? `${has.key} is already in ${has.file}.bib. Cite it with \\citep{${has.key}}.`
+      : addHit(hit, citedFile());
   },
   deleteBib: async (name: string) => {
     await library?.delete(name);
@@ -1068,6 +1071,27 @@ export const workspaceActions = {
     uiStore.setState(activateView(uiStore.getState(), view)),
 };
 
+/** The count of a Zotero search's results, in words. */
+export const foundInZotero = (n: number): string =>
+  n
+    ? `${n} ${n === 1 ? 'item' : 'items'} in Zotero.`
+    : 'Nothing in Zotero matches.';
+
+/** Add a Zotero item to `fileName`.bib, and say how it went. */
+async function addHit(hit: ZoteroHit, fileName: string): Promise<string> {
+  if (!library) return '';
+  let status: string;
+  try {
+    const { key, text } = entryFromCsl(hit.csl, library.keys());
+    await library.addEntry(fileName, text);
+    status = `Added ${key} to ${fileName}.bib. Cite it with \\citep{${key}}.`;
+  } catch {
+    status = 'That Zotero item could not be converted.';
+  }
+  bibStore.setState({ status });
+  return status;
+}
+
 /**
  * This computer's Zotero is reached through our plugin once it is
  * connected: Zotero's own local API drops requests from web pages
@@ -1095,6 +1119,13 @@ function zoteroSource(): ZoteroSource {
 
 let indexed: { sources: Record<string, string>; entries: CiteEntry[] } | null =
   null;
+/** The references library's entries, indexed again only when it changes. */
+function libraryEntries(): CiteEntry[] {
+  const { sources } = bibStore.getState();
+  if (indexed?.sources !== sources)
+    indexed = { sources, entries: indexLibrary(sources) };
+  return indexed.entries;
+}
 /** Zotero suggestions while typing, paused after a failed search. */
 const zoteroTypeahead = createZoteroTypeahead({
   search: searchLibrary,
@@ -1137,10 +1168,7 @@ export const citationServices: CitationServices = {
     // here only without one, or before its first answer.
     const fromWorker = languageClient()?.entries();
     if (fromWorker) return citeLookup(fromWorker, text, offset, mode);
-    const { sources } = bibStore.getState();
-    if (indexed?.sources !== sources)
-      indexed = { sources, entries: indexLibrary(sources) };
-    return citeLookup(indexed.entries, text, offset, mode);
+    return citeLookup(libraryEntries(), text, offset, mode);
   },
   zotero(typed) {
     if (!bibStore.getState().zotero.typeahead || !library)

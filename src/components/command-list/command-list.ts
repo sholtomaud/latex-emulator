@@ -3,8 +3,10 @@ import {
   commandsNow,
   keysLabel,
   paletteStore,
-  runUiCommand,
+  recentCommands,
+  runFromList,
 } from '../../palette/palette-service.ts';
+import { splitRecent } from '../../palette/recent.ts';
 import { searchCommands } from '../../palette/ui-commands.ts';
 import type { ListedCommand } from '../../palette/ui-commands.ts';
 import { menuFocusIndex } from '../../util/menu-keys.ts';
@@ -64,7 +66,7 @@ export class CommandListComponent extends BaseComponent {
       if (!command) return;
       dialog.close();
       paletteStore.setState({ open: false });
-      runUiCommand(command.id);
+      runFromList(command.id);
     };
     query.addEventListener('input', () => this.draw(query.value));
     query.addEventListener('keydown', (e) => {
@@ -83,25 +85,38 @@ export class CommandListComponent extends BaseComponent {
     list.addEventListener('pointerdown', (e) => e.preventDefault());
     list.addEventListener('click', (e) => {
       const li = (e.target as Element).closest<HTMLElement>('.command');
-      if (li) run(this.shown[[...list.children].indexOf(li)]);
+      if (li) run(this.shown[this.rows().indexOf(li)]);
     });
   }
 
+  rows = () => [...this.querySelectorAll<HTMLElement>('.command')];
+
+  /** The commands found, or all of them with the last ones used on top. */
   draw(query: string) {
-    const item = this.querySelector<HTMLTemplateElement>('.command-template')!;
-    this.shown = searchCommands(this.commands, query);
-    this.querySelector('.commands-list')!.replaceChildren(
-      ...this.shown.map((c, i) => {
-        const li = item.content.firstElementChild!.cloneNode(
-          true
-        ) as HTMLElement;
-        li.id = `command-${i}`;
-        li.querySelector('.command-title')!.textContent = c.title;
-        li.querySelector('.command-group')!.textContent = c.group;
-        li.querySelector('.command-keys')!.textContent = keysLabel(c.keys);
-        return li;
-      })
+    const clone = (template: string) =>
+      this.querySelector<HTMLTemplateElement>(
+        template
+      )!.content.firstElementChild!.cloneNode(true) as HTMLElement;
+    const { recent, rest } = splitRecent(
+      searchCommands(this.commands, query),
+      query.trim() ? [] : recentCommands()
     );
+    this.shown = [...recent, ...rest];
+    const rows = this.shown.map((c, i) => {
+      const li = clone('.command-template');
+      li.id = `command-${i}`;
+      li.querySelector('.command-title')!.textContent = c.title;
+      li.querySelector('.command-group')!.textContent = c.group;
+      li.querySelector('.command-keys')!.textContent = keysLabel(c.keys);
+      return li;
+    });
+    const list = this.querySelector('.commands-list')!;
+    list.replaceChildren(...rows.slice(recent.length));
+    if (recent.length) {
+      const top = clone('.commands-recent-template');
+      top.querySelector('ul')!.append(...rows.slice(0, recent.length));
+      list.prepend(top);
+    }
     this.querySelector('.commands-none')!.textContent = this.shown.length
       ? ''
       : 'No command has all these words.';
@@ -110,13 +125,15 @@ export class CommandListComponent extends BaseComponent {
 
   choose(index: number) {
     this.chosen = index;
-    const items = [...this.querySelectorAll<HTMLElement>('.command')];
+    const items = this.rows();
     for (const [i, li] of items.entries())
       li.setAttribute('aria-selected', String(i === index));
     const query = this.querySelector('.commands-query')!;
     if (items[index]) {
       query.setAttribute('aria-activedescendant', items[index].id);
-      items[index].scrollIntoView({ block: 'nearest' });
+      // At the top, show the heading too.
+      if (index) items[index].scrollIntoView({ block: 'nearest' });
+      else this.querySelector('.commands-list')!.scrollTop = 0;
     } else query.removeAttribute('aria-activedescendant');
   }
 }

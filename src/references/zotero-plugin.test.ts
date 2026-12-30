@@ -273,6 +273,7 @@ test('search: search_items with include_csl and the token; hits from the CSL', a
         creators: 'Odum',
         year: '1996',
         csl: ODUM_CSL,
+        key: 'ABCD2345',
       },
     ],
   });
@@ -432,4 +433,28 @@ test('a tool an older plugin doesn’t have: update the plugin', async () => {
   });
   const r = await callPluginTool(old, 'tok', 'get_fulltext', {});
   assert.match(r.ok ? '' : r.message, /Update the LaTeX Emulator plugin/);
+});
+
+test('search: each hit has its Zotero key, also when others are left out', async () => {
+  const { fetch } = fakeFetch(() => ({
+    status: 200,
+    json: {
+      jsonrpc: '2.0',
+      id: 1,
+      result: {
+        structuredContent: {
+          items: [
+            { key: 'AAAA1111', csl: { id: 'x' } },
+            { key: 'BBBB2222', csl: { id: 'y', title: 'Titled' } },
+            { key: '../../bad', csl: { id: 'z', title: 'Odd' } },
+          ],
+        },
+      },
+    },
+  }));
+  const r = await searchViaPlugin(fetch, 'tok', 'odum');
+  assert.deepStrictEqual(r.ok && r.hits.map((h) => [h.title, h.key]), [
+    ['Titled', 'BBBB2222'],
+    ['Odd', undefined],
+  ]);
 });
