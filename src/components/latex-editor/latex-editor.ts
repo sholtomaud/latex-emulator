@@ -7,7 +7,11 @@ import type { DiagnosticsState } from '../../store/diagnostics-store.ts';
 import { diagnosticsFor } from '../../store/diagnostics-merge.ts';
 import type { LatexEditor } from '../../language/monaco.ts';
 import { citationServices } from '../../workspace/workspace-service.ts';
-import { editorBridge, editorRequests } from '../../store/editor-bridge.ts';
+import {
+  caretStore,
+  editorBridge,
+  editorRequests,
+} from '../../store/editor-bridge.ts';
 import type { EditRequest, InsertRequest } from '../../store/editor-bridge.ts';
 import {
   askAboutSelection,
@@ -25,6 +29,11 @@ import { authorLabel } from '../../comments/threads.ts';
 import { changes } from '../../changes/changes-service.ts';
 import type { ChangesState } from '../../changes/changes-controller.ts';
 import type { TextEdit } from '../../changes/changes.ts';
+import {
+  ZETTEL_TYPE,
+  useZettel,
+  zettels,
+} from '../../zettels/zettels-service.ts';
 import '../review-margin/review-margin.ts';
 import type { ReviewMarginComponent } from '../review-margin/review-margin.ts';
 import { convertPaste } from '../../convert/paste.ts';
@@ -102,6 +111,7 @@ export class LatexEditorComponent extends BaseComponent {
         onSuggestionDismissed: () => inlineSuggester.dismiss(),
         convertPaste: (data) => this.convertPaste(data),
         onCaret: (offset) => {
+          caretStore.setState({ offset });
           changes.caretAt(offset);
           const at = comments.store
             .getState()
@@ -188,6 +198,7 @@ export class LatexEditorComponent extends BaseComponent {
         e.preventDefault();
       });
     }) as EventListener);
+    this.takeZettels(host);
     host.removeAttribute('data-loading');
     // A tab whose edits can no longer be saved stops taking them (ADR 0019).
     const lock = ({ readOnly }: UiState) => this.editor?.setReadOnly(readOnly);
@@ -214,7 +225,49 @@ export class LatexEditorComponent extends BaseComponent {
     ) => show(e.detail)) as EventListener);
   }
 
+  /** A zettel dropped on the text becomes a cited paragraph (ADR 0070). */
+  takeZettels(host: HTMLElement) {
+    const carries = (e: DragEvent) =>
+      e.dataTransfer?.types.includes(ZETTEL_TYPE);
+    // Before Monaco, which would put its plain text at the caret.
+    const take = { capture: true };
+    host.addEventListener(
+      'dragover',
+      (e) => {
+        if (!carries(e)) return;
+        e.preventDefault();
+        e.stopPropagation();
+        e.dataTransfer!.dropEffect = 'copy';
+      },
+      take
+    );
+    host.addEventListener(
+      'drop',
+      (e) => {
+        if (!carries(e)) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const key = e.dataTransfer!.getData(ZETTEL_TYPE);
+        const z = zettels.store.getState().zettels.find((x) => x.key === key);
+        const offset = this.editor?.offsetAt(e.clientX, e.clientY);
+        if (z)
+          void useZettel(z, offset ?? this.value.length).then(
+            (problem) => problem && this.notice(problem)
+          );
+      },
+      take
+    );
+  }
+
   noticeTimer = 0;
+
+  notice(text: string) {
+    const notice = this.querySelector<HTMLElement>('.paste-notice')!;
+    notice.textContent = text;
+    notice.hidden = false;
+    clearTimeout(this.noticeTimer);
+    this.noticeTimer = window.setTimeout(() => (notice.hidden = true), 8000);
+  }
 
   /** Word, Google Docs, web pages and Markdown paste as LaTeX (ADR 0030). */
   convertPaste(data: DataTransfer): string | null {
@@ -225,11 +278,9 @@ export class LatexEditorComponent extends BaseComponent {
       ...(html ? { html, tree: htmlTree(html) } : {}),
     });
     if (!result) return null;
-    const notice = this.querySelector<HTMLElement>('.paste-notice')!;
-    notice.textContent = `Pasted from ${result.from} as LaTeX. Undo (Ctrl/⌘+Z) to get the plain text instead.`;
-    notice.hidden = false;
-    clearTimeout(this.noticeTimer);
-    this.noticeTimer = window.setTimeout(() => (notice.hidden = true), 8000);
+    this.notice(
+      `Pasted from ${result.from} as LaTeX. Undo (Ctrl/⌘+Z) to get the plain text instead.`
+    );
     return result.latex;
   }
 }

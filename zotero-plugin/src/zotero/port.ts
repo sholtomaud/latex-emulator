@@ -253,6 +253,11 @@ export const zoteroPort: ZoteroPort = {
     for (const tag of remove) note.removeTag(tag);
     await note.saveTx();
   },
+  async trashNote(key) {
+    const note = await zettelNote(key);
+    note.deleted = true;
+    await untilTrashed([note.id], () => note.saveTx());
+  },
   async findByDoi(doi) {
     const search = new Zotero.Search();
     search.libraryID = library();

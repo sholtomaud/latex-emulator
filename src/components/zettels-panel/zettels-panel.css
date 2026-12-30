@@ -1,0 +1,221 @@
+/* The Zettels view (ADR 0070). */
+:host {
+  display: block;
+}
+
+:host .zettels {
+  padding: 0 0.75rem 0.75rem;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+:host .zettels-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0.375rem 0;
+}
+
+:host .zettels-title {
+  margin: 0;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--boba-text-muted);
+}
+
+:host :is(h3, summary) {
+  margin: 0.75rem 0 0.25rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+:host summary {
+  cursor: pointer;
+}
+
+:host .zettels-button {
+  font: inherit;
+  font-size: 0.75rem;
+  padding: 0.125rem 0.5rem;
+  border: 1px solid var(--boba-border);
+  border-radius: 0.25rem;
+  background: var(--boba-bg);
+  color: var(--boba-text);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+:host .zettels-note,
+:host .zettels-status {
+  margin: 0.25rem 0;
+  font-size: 0.75rem;
+  color: var(--boba-text-muted);
+}
+
+:host .zettels-status:empty,
+:host .detail-body:empty,
+:host .zettels-note:empty,
+:host ul:empty,
+:host [hidden] {
+  display: none;
+}
+
+:host ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+:host .zettels-query,
+:host .detail-relate input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 0.25rem 0.375rem;
+  font: inherit;
+  font-size: 0.75rem;
+  border: 1px solid var(--boba-border);
+  border-radius: 0.25rem;
+  background: var(--boba-bg);
+  color: var(--boba-text);
+}
+
+:host .zettel-list {
+  margin-top: 0.375rem;
+}
+
+:host :is(.zettel, .inbox-item) {
+  border-top: 1px solid var(--boba-border);
+}
+
+:host .inbox-item {
+  padding: 0.375rem 0;
+}
+
+:host :is(.zettel-open, .link-open) {
+  flex: 1;
+  padding: 0.25rem 0;
+  font: inherit;
+  text-align: left;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+:host .zettel-open {
+  width: 100%;
+}
+
+:host :is(.zettel-open, .link-open:enabled):hover {
+  text-decoration: underline;
+}
+
+:host .link-open:disabled {
+  cursor: default;
+}
+
+:host .zettel-id,
+:host .inbox-name {
+  font-weight: 600;
+}
+
+:host .inbox-name,
+:host .detail-body {
+  margin: 0 0 0.25rem;
+}
+
+:host .detail-body {
+  white-space: pre-line;
+}
+
+:host .zettel-detail {
+  padding: 0 0 0.5rem;
+}
+
+:host .detail-sources {
+  margin: 0.25rem 0;
+  padding-left: 1rem;
+  list-style: disc;
+  font-size: 0.75rem;
+}
+
+:host .zettel-link {
+  display: flex;
+  align-items: baseline;
+  gap: 0.25rem;
+}
+
+:host .link-remove {
+  border: 0;
+  background: none;
+  color: var(--boba-text-muted);
+  cursor: pointer;
+}
+
+:host .zettels-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin-top: 0.375rem;
+}
+
+:host .detail-relate {
+  display: flex;
+  gap: 0.375rem;
+  margin-top: 0.375rem;
+}
+
+:host .graph svg {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--boba-border);
+  border-radius: 0.25rem;
+  background: var(--boba-bg);
+}
+
+:host .graph line {
+  stroke: var(--boba-text-muted);
+  stroke-width: 1;
+}
+
+:host .graph line.branch {
+  stroke-dasharray: 3 3;
+}
+
+:host .graph .node {
+  cursor: pointer;
+}
+
+:host .graph circle {
+  fill: var(--boba-accent);
+}
+
+:host .graph .near circle {
+  fill: var(--boba-bg);
+  stroke: var(--boba-text-muted);
+}
+
+:host .graph text {
+  font-size: 10px;
+  text-anchor: middle;
+  fill: var(--boba-text);
+}
+
+:host .graph .node:focus-visible {
+  outline: none;
+}
+
+:host .graph .node:focus-visible circle {
+  stroke: var(--boba-accent);
+  stroke-width: 3;
+}
+
+:host :is(button, input, a, summary):focus-visible {
+  outline: 2px solid var(--boba-accent);
+  outline-offset: 1px;
+}

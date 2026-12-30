@@ -1,0 +1,114 @@
+<section class="zettels" aria-label="Zettels">
+  <div class="zettels-header">
+    <h2 class="zettels-title">Zettels</h2>
+    <button type="button" class="zettels-button zettels-refresh">
+      Refresh
+    </button>
+  </div>
+  <div class="zettels-connect" hidden>
+    <p class="zettels-note">
+      Your zettels are notes in Zotero. To see them here, connect Zotero.
+    </p>
+    <button type="button" class="zettels-button zettels-connect-open">
+      Connect Zotero
+    </button>
+  </div>
+  <p class="zettels-status" role="status"></p>
+  <div class="zettels-all" hidden>
+    <section class="zettels-here" aria-label="This paragraph">
+      <h3>This paragraph</h3>
+      <p class="zettels-note here-empty"></p>
+      <ul class="here-list"></ul>
+      <details class="lost" hidden>
+        <summary></summary>
+        <ul class="lost-list"></ul>
+      </details>
+    </section>
+    <section class="zettels-graph" aria-label="Around this section">
+      <h3 class="graph-title"></h3>
+      <p class="zettels-note graph-empty">
+        Nothing yet. It shows zettels linked to these paragraphs, or drawing on
+        a work cited here.
+      </p>
+      <div class="graph"></div>
+      <p class="zettels-note graph-more" hidden></p>
+    </section>
+    <details class="zettels-inbox" hidden>
+      <summary></summary>
+      <p class="zettels-note">
+        Written by agents. Reject moves the note to Zotero’s trash.
+      </p>
+      <ul class="inbox-list"></ul>
+      <p class="zettels-note inbox-more" hidden></p>
+    </details>
+    <section aria-label="All zettels">
+      <h3 class="all-title"></h3>
+      <input
+        class="zettels-query"
+        type="search"
+        aria-label="Search zettels"
+        placeholder="ID, words, tag or source"
+      />
+      <ul class="zettel-list"></ul>
+      <p class="zettels-note list-more" hidden></p>
+    </section>
+  </div>
+  <datalist id="zettels-ids"></datalist>
+  <template class="zettel-template">
+    <li class="zettel" draggable="true">
+      <button type="button" class="zettel-open">
+        <span class="zettel-id"></span> <span class="zettel-name"></span>
+      </button>
+    </li>
+  </template>
+  <template class="detail-template">
+    <div class="zettel-detail">
+      <p class="detail-body"></p>
+      <p class="zettels-note detail-tags"></p>
+      <ul class="detail-sources" aria-label="Sources"></ul>
+      <ul class="detail-links" aria-label="Linked zettels"></ul>
+      <div class="zettels-actions detail-actions">
+        <button type="button" class="zettels-button detail-use">
+          Use in the text
+        </button>
+        <button type="button" class="zettels-button detail-link">
+          Link to this paragraph
+        </button>
+        <a class="zettels-button detail-zotero">Open in Zotero</a>
+      </div>
+      <form class="detail-relate">
+        <input
+          list="zettels-ids"
+          aria-label="Link to another zettel"
+          placeholder="Link to another: its ID"
+          autocomplete="off"
+          required
+        />
+        <button type="submit" class="zettels-button">Link</button>
+      </form>
+    </div>
+  </template>
+  <template class="link-template">
+    <li class="zettel-link">
+      <button type="button" class="link-open"></button>
+      <button type="button" class="link-remove">
+        <span aria-hidden="true">✕</span>
+      </button>
+    </li>
+  </template>
+  <template class="inbox-template">
+    <li class="inbox-item">
+      <p class="inbox-name"></p>
+      <p class="detail-body"></p>
+      <p class="zettels-note inbox-sources"></p>
+      <div class="zettels-actions">
+        <button type="button" class="zettels-button inbox-accept">
+          Accept
+        </button>
+        <button type="button" class="zettels-button inbox-reject">
+          Reject
+        </button>
+      </div>
+    </li>
+  </template>
+</section>

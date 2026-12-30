@@ -518,6 +518,8 @@ export interface LatexEditor {
   setReadOnly(readOnly: boolean): void;
   /** Insert at the cursor, replacing the selection; one undo step. */
   insert(text: string): void;
+  /** The offset at a point of the window, or null outside the text. */
+  offsetAt(x: number, y: number): number | null;
   /** The cursor's offset. */
   caret(): number;
   /** Make these edits as one undo step and put the cursor at `caret`. */
@@ -841,6 +843,10 @@ export function createLatexEditor(
       ]);
       editor.pushUndoStop();
       editor.focus();
+    },
+    offsetAt(x, y) {
+      const at = editor.getTargetAtClientPoint(x, y)?.position;
+      return at ? model.getOffsetAt(at) : null;
     },
     caret: () => model.getOffsetAt(editor.getPosition()!),
     applyEdits(edits, caret) {

@@ -24,6 +24,7 @@ test('one view at a time; clicking the open view closes the side bar', async ({
     'Explorer',
     'Versions',
     'References',
+    'Zettels',
     'Storage',
     'Comments',
     'Career',

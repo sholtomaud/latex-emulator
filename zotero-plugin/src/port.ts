@@ -75,6 +75,8 @@ export interface ZoteroPort {
   /** Add or remove a Related link, on both items (it is symmetric). */
   relate(a: string, b: string, related: boolean): Promise<void>;
   setTags(key: string, add: string[], remove: string[]): Promise<void>;
+  /** Move a standalone note to the trash. */
+  trashNote(key: string): Promise<void>;
 
   // The library itself (ADR 0024 §8).
   findByDoi(doi: string): Promise<PortItem | null>;

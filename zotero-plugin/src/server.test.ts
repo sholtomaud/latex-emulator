@@ -374,6 +374,7 @@ test('what the user clicks in the app: never an outside agent’s to do', async 
     ['suggestions/list', {}],
     ['suggestions/decide', { id, accept: true }],
     ['items/add', { csl: { title: 'T' } }],
+    ['zettels/reject', { key: 'K1000001' }],
   ] as const) {
     const no = await server.handle(agent(rpc(method, params), everything));
     assert.strictEqual(json(no.body).error.code, RPC.forbidden, method);
@@ -399,6 +400,10 @@ test('what the user clicks in the app: never an outside agent’s to do', async 
   assert.match(again.content[0].text, /no longer waiting/);
   const item = await call('items/add', { csl: { title: 'New' } });
   assert.strictEqual(item.structuredContent.existed, false);
+  const kasten = await call('zettels/list');
+  assert.deepStrictEqual(kasten.structuredContent, { zettels: [] });
+  const reject = await call('zettels/reject', { key: 'K1000001' });
+  assert.match(reject.content[0].text, /not in the inbox/);
   ODUM.fields.publisher = 'Wiley';
 });
 

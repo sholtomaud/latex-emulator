@@ -3,12 +3,13 @@
  * one collection, named by the Luhmann ID that starts their first line,
  * linked to each other and to their sources by Zotero's Related relation.
  * Reading needs `read`; writing needs `write-notes`. New zettels are
- * tagged zk/inbox; nothing is ever deleted.
+ * tagged zk/inbox; no tool deletes one.
  */
 import type { PortNote, ZoteroPort } from './port.ts';
 import type {
   SourceRef,
   ZettelDetail,
+  ZettelNode,
   ZettelRef,
   ZettelSummary,
 } from './protocol.ts';
@@ -113,6 +114,58 @@ async function detail(port: ZoteroPort, all: Zettel[], z: Zettel) {
     next: at < all.length - 1 ? ref(all[at + 1]) : null,
   };
   return result;
+}
+
+/** Every zettel with its text and links (ZETTELS_METHOD). */
+export async function allZettels(
+  port: ZoteroPort
+): Promise<{ zettels: ZettelNode[] }> {
+  const all = await zettels(port);
+  const ids = new Map(all.map((z) => [z.note.key, z.id]));
+  const sources = new Map<string, SourceRef | null>();
+  const out: ZettelNode[] = [];
+  for (const z of all) {
+    const node: ZettelNode = {
+      ...summary(z),
+      body: z.body,
+      links: [],
+      sources: [],
+    };
+    for (const key of z.note.related) {
+      const id = ids.get(key);
+      if (id) {
+        node.links.push(id);
+        continue;
+      }
+      if (!sources.has(key)) {
+        const item = await port.getItem(key);
+        const s = item && itemSummary(item);
+        sources.set(
+          key,
+          s && { key, title: s.title, citationKey: s.citationKey }
+        );
+      }
+      const source = sources.get(key);
+      if (source) node.sources.push(source);
+    }
+    node.links.sort(compareIds);
+    out.push(node);
+  }
+  return { zettels: out };
+}
+
+/**
+ * The user rejected an agent's zettel (REJECT_ZETTEL_METHOD). Only one that
+ * still waits in the inbox: nothing accepted, or the user's own, goes this way.
+ */
+export function rejectZettel(port: ZoteroPort, key: string) {
+  return serial(async () => {
+    const z = (await zettels(port)).find((x) => x.note.key === key);
+    if (!z?.note.tags.includes(INBOX_TAG))
+      throw new ToolError('That zettel is not in the inbox.');
+    await port.trashNote(key);
+    return { rejected: key };
+  });
 }
 
 /** `zettel` or `item`, exactly one: the other end of a link. */

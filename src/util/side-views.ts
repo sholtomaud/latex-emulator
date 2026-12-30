@@ -8,6 +8,8 @@ export const SIDE_VIEWS = [
   'explorer',
   'versions',
   'references',
+  // Zettels: the notes the document draws on (ADR 0070).
+  'zettels',
   'storage',
   // Comment threads on the open document (ADR 0025).
   'comments',

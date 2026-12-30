@@ -15,6 +15,9 @@ export interface EditorBridgeState {
 
 export const editorBridge = new Store<EditorBridgeState>({ selection: null });
 
+/** Where the caret is, in the source. */
+export const caretStore = new Store({ offset: 0 });
+
 /**
  * Requests for <latex-editor>: 'insert' (CustomEvent<InsertRequest>), 'reveal'
  * (CustomEvent<{ start, end }>: select that range and scroll to it),

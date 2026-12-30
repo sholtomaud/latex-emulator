@@ -3,6 +3,7 @@ import assert from 'node:assert';
 import { runTool, ToolError, TOOLS, toolsFor } from './tools.ts';
 import { fakePort, ODUM, IPCC } from './fake-port.ts';
 import { zettelHtml } from './zettel-note.ts';
+import { allZettels, rejectZettel } from './zettel-tools.ts';
 import type { PortNote } from './port.ts';
 
 const note = (
@@ -253,4 +254,34 @@ test('zettel_tag: add and remove; accepting a note means removing zk/inbox', asy
   })) as { zettel: { tags: string[] } };
   assert.deepStrictEqual(r.zettel.tags, ['energy']);
   await assert.rejects(run(port, 'zettel_tag', { id: '1' }), ToolError);
+});
+
+test('all of them at once for the app: text, links by ID, each source looked up once', async () => {
+  const port = kasten();
+  await port.relate('K1000005', 'ABCD2345', true);
+  const { zettels } = await allZettels(port);
+  assert.deepStrictEqual(
+    zettels.map((z) => [z.id, z.links, z.sources.map((s) => s.citationKey)]),
+    [
+      ['1', [], []],
+      ['1a', ['1b'], ['odum_environmental_1996']],
+      ['1a1', [], []],
+      ['1b', ['1a'], []],
+      ['2', [], ['odum_environmental_1996']],
+    ]
+  );
+  assert.strictEqual(zettels[1].body, 'Odum’s emergy: solar equivalents.');
+  assert.strictEqual(port.calls.filter((c) => c === 'get ABCD2345').length, 1);
+});
+
+test('rejecting trashes a zettel that waits in the inbox, and no other', async () => {
+  const port = kasten();
+  await port.setTags('K1000005', ['zk/inbox'], []);
+  assert.deepStrictEqual(await rejectZettel(port, 'K1000005'), {
+    rejected: 'K1000005',
+  });
+  assert.ok(!port.notes.some((n) => n.key === 'K1000005'));
+  await assert.rejects(rejectZettel(port, 'K1000001'), /not in the inbox/);
+  await assert.rejects(rejectZettel(port, 'K1000006'), /not in the inbox/);
+  assert.ok(port.notes.some((n) => n.key === 'K1000001'));
 });

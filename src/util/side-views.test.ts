@@ -8,6 +8,7 @@ describe('side views (ADR 0022)', () => {
       'explorer',
       'versions',
       'references',
+      'zettels',
       'storage',
       'comments',
       'career',

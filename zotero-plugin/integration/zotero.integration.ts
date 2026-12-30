@@ -20,6 +20,8 @@ import path from 'node:path';
 import { SEED_ID, SEED_PATH, pdf, seedXpi } from './seed.ts';
 import {
   ADD_ITEM_METHOD,
+  REJECT_ZETTEL_METHOD,
+  ZETTELS_METHOD,
   DECIDE_METHOD,
   MCP_PATH,
   SUGGESTIONS_METHOD,
@@ -599,6 +601,24 @@ test('agents tidy a real library, and the user decides', async () => {
   assert.deepStrictEqual(
     left.map((i: { key: string }) => i.key),
     [first.key]
+  );
+});
+
+test('the Zettels view: everything at once, and rejecting from the inbox', async () => {
+  const made = await write('zettel_create', { title: 'An agent’s idea' });
+  const { key, id } = made.structuredContent.zettel;
+  const before = (await click(ZETTELS_METHOD)).zettels;
+  const root = before.find((z: { id: string }) => z.id === '1');
+  assert.strictEqual(
+    root.body,
+    'Odum’s claim, in my words.\n\nSecond paragraph.'
+  );
+  assert.strictEqual(root.sources[0].citationKey, 'odum_environmental_1996');
+  await click(REJECT_ZETTEL_METHOD, { key });
+  const after = (await click(ZETTELS_METHOD)).zettels;
+  assert.deepStrictEqual(
+    after.map((z: { id: string }) => z.id),
+    before.map((z: { id: string }) => z.id).filter((x: string) => x !== id)
   );
 });
 

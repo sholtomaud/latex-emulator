@@ -57,6 +57,10 @@ export interface PairResult {
 export const SUGGESTIONS_METHOD = 'suggestions/list';
 export const DECIDE_METHOD = 'suggestions/decide';
 export const ADD_ITEM_METHOD = 'items/add';
+/** Every zettel, with its text and links, for the Zettels view (ADR 0070). */
+export const ZETTELS_METHOD = 'zettels/list';
+/** Move a zettel that waits in the inbox to Zotero's trash. */
+export const REJECT_ZETTEL_METHOD = 'zettels/reject';
 
 /** On every item and note an agent adds. */
 export const AGENT_TAG = 'added-by-ai';
@@ -173,6 +177,14 @@ export interface SourceRef {
   key: string;
   title: string;
   citationKey: string;
+}
+
+/** A zettel as ZETTELS_METHOD gives it. */
+export interface ZettelNode extends ZettelSummary {
+  body: string;
+  /** IDs of the zettels it is Related to. */
+  links: string[];
+  sources: SourceRef[];
 }
 
 export interface ZettelDetail extends ZettelSummary {

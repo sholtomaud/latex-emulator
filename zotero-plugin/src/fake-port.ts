@@ -166,6 +166,13 @@ export function fakePort(
         (t) => !remove.includes(t)
       );
     },
+    async trashNote(key) {
+      calls.push(`trash ${key}`);
+      notes.splice(
+        notes.findIndex((n) => n.key === key),
+        1
+      );
+    },
     async search(query, limit) {
       calls.push(`search ${query} ${limit}`);
       const words = query.toLowerCase().split(/\s+/);
