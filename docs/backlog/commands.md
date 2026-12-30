@@ -62,7 +62,9 @@ Open work on the assistant, its tools, our Zotero plugin, the embeddable compone
     manager where there is one, else encrypted); the zotero.org key
     (ADR 0009) could offer Remember through it too.
 
-- **The command list** (#218, ADR 0082): done. Follow-ups: changing the
+- **The command list** (#218, ADR 0082): done, with the last three commands
+  used on top (#228) and a Zotero search (#229). Follow-ups: citing the work
+  found at the cursor, group libraries in that search, changing the
   shortcuts, and trying Ctrl+Shift+P in Firefox and Safari (F1 works there
   either way).
 
@@ -114,9 +116,11 @@ Open work on the assistant, its tools, our Zotero plugin, the embeddable compone
 
 - §5: "`palette/`: the command list and shortcuts (ADR 0082): one table, key
   sequences, search (pure, tested), and its browser wiring"; under
-  `components/`: "`command-list/`: the list (Ctrl/⌘+Shift+P)". `src/util/`
+  `components/`: "`command-list/`: the list (Ctrl/⌘+Shift+P)" and
+  "`zotero-search/`: the Zotero search it opens". `src/util/`
   no longer has `shortcuts.ts`.
-- §14, step 13: "✅ A command list and shortcuts for every panel (ADR 0082)."
+- §14, step 13: "✅ A command list and shortcuts for every panel (ADR 0082),
+  with a Zotero search in it."
   A new action the user can take gets an entry in `UI_COMMANDS`.
 - §5, `assistant/`: add "`pane-status.ts`: what the pane says is sent, and
   its problems". §14, step 14: "✅ The pane is all chat, its settings behind

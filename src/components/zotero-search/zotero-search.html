@@ -1,0 +1,38 @@
+<dialog class="commands" aria-label="Search Zotero">
+  <input
+    class="commands-query"
+    type="text"
+    role="combobox"
+    aria-label="Search Zotero"
+    aria-autocomplete="list"
+    aria-expanded="false"
+    aria-controls="zotero-found"
+    placeholder="Search Zotero: author, title, year…"
+    autocomplete="off"
+    spellcheck="false"
+  />
+  <ul
+    class="commands-list"
+    id="zotero-found"
+    role="listbox"
+    aria-label="Zotero results"
+  ></ul>
+  <div class="found-actions" hidden>
+    <button type="button" class="found-add">
+      <span class="found-add-text"></span> <kbd class="command-keys">Enter</kbd>
+    </button>
+    <a class="found-open"
+      >Open in Zotero <kbd class="command-keys found-open-keys"></kbd
+    ></a>
+  </div>
+  <p class="commands-none" role="status"></p>
+</dialog>
+<template class="found-template">
+  <li class="command" role="option" aria-selected="false">
+    <span class="command-title">
+      <span class="found-title"></span>
+      <span class="found-by"></span>
+    </span>
+    <span class="command-group"></span>
+  </li>
+</template>

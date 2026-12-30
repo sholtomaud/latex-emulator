@@ -1,0 +1,45 @@
+/* What the Zotero search adds to the command list's look (#229). */
+:host .found-title,
+:host .found-by {
+  display: block;
+}
+
+:host .found-by {
+  color: var(--boba-text-muted);
+  font-size: 0.75rem;
+}
+
+:host .found-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.5rem;
+  border-top: 1px solid var(--boba-border);
+}
+
+:host .found-actions[hidden],
+:host .found-open[hidden] {
+  display: none;
+}
+
+:host .found-add,
+:host .found-open {
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--boba-border);
+  border-radius: 0.25rem;
+  background: var(--boba-bg);
+  color: inherit;
+  font: inherit;
+  font-size: 0.8125rem;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+:host .found-add:hover,
+:host .found-open:hover {
+  background: var(--boba-border);
+}
+
+:host .found-actions .command-keys {
+  margin-left: 0.25rem;
+}

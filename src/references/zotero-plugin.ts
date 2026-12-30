@@ -14,7 +14,7 @@ import {
   ZOTERO_VERSION_META_KEY,
 } from '../../zotero-plugin/src/protocol.ts';
 import type { Scope } from '../../zotero-plugin/src/protocol.ts';
-import { parseZoteroItems } from './zotero.ts';
+import { parseZoteroItems, zoteroKeyIn } from './zotero.ts';
 import type { ZoteroSearch } from './zotero.ts';
 
 export type FetchLike = (
@@ -219,7 +219,16 @@ export async function searchViaPlugin(
   });
   if (items.length && csl.every((c) => c === undefined))
     return { ok: false, message: UPDATE_PLUGIN };
-  return { ok: true, hits: parseZoteroItems(csl) };
+  return {
+    ok: true,
+    // One at a time: those without a title are left out.
+    hits: items.flatMap((item, i) => {
+      const key = zoteroKeyIn((item as { key?: unknown } | null)?.key);
+      return parseZoteroItems([csl[i]]).map((hit) =>
+        key ? { ...hit, key } : hit
+      );
+    }),
+  };
 }
 
 export type PluginResult =

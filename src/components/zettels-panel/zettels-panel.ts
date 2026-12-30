@@ -1,5 +1,6 @@
 import { BaseComponent } from '../../core/base-component.ts';
 import { zoteroPluginActions } from '../../references/zotero-plugin-service.ts';
+import { zoteroLink } from '../../references/zotero.ts';
 import { caretStore } from '../../store/editor-bridge.ts';
 import { uiStore } from '../../store/ui-store.ts';
 import { zoteroPluginStore } from '../../store/zotero-plugin-store.ts';
@@ -358,7 +359,7 @@ export class ZettelsPanelComponent extends BaseComponent {
           'Put the caret in a paragraph of the text first, then link it.'
         );
     });
-    el.querySelector('a')!.href = `zotero://select/library/items/${z.key}`;
+    el.querySelector('a')!.href = zoteroLink(z.key);
     const form = el.querySelector('form')!;
     form.addEventListener('submit', (e) => {
       e.preventDefault();

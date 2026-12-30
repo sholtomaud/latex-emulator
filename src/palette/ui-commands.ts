@@ -254,6 +254,12 @@ export const UI_COMMANDS: readonly UiCommand[] = [
     place: { view: 'references', focus: '.reference-input' },
   },
   {
+    id: 'search-zotero',
+    title: 'Search Zotero…',
+    group: 'References',
+    words: 'find library cite import add bib open item',
+  },
+  {
     id: 'find-papers',
     title: 'Find papers',
     group: 'References',

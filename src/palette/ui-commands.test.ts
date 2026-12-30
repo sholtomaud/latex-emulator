@@ -118,6 +118,11 @@ describe('searching', () => {
     assert.equal(first('nothing like it'), undefined);
   });
 
+  test('Zotero is searched from the list too (#229)', () => {
+    assert.equal(first('search zotero'), 'search-zotero');
+    assert.equal(first('zotero import bib'), 'search-zotero');
+  });
+
   test('nothing typed: all, in their order', () => {
     const all = listCommands(state);
     assert.deepEqual(searchCommands(all, '  '), all);

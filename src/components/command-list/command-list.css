@@ -47,6 +47,25 @@
   list-style: none;
 }
 
+:host .commands-recent {
+  margin-bottom: 0.25rem;
+  padding-bottom: 0.25rem;
+  border-bottom: 1px solid var(--boba-border);
+}
+
+:host .commands-recent ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+:host .commands-heading {
+  display: block;
+  padding: 0 0.5rem 0.125rem;
+  color: var(--boba-text-muted);
+  font-size: 0.75rem;
+}
+
 :host .command {
   display: flex;
   align-items: baseline;

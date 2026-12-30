@@ -1,6 +1,6 @@
 # 0082: A command list and one table of shortcuts
 
-Status: accepted (December 2026). Issue: #218.
+Status: accepted (December 2026). Issues: #218, #228, #229.
 
 ## Context
 
@@ -31,6 +31,15 @@ worked after a click on the rendered page, which is a window of its own.
   the keys, and those that aren't ours are its own. On a Mac only ⌘K starts
   one, as Ctrl+K deletes to the end of the line.
 - **From the page**, `<latex-preview>` passes on the keys it doesn't use.
+- **The last three commands used** are on top until something is typed (#228).
+  Only those chosen in the list count: shortcuts such as Ctrl/⌘+S would push
+  out the rest. They are a preference in `localStorage`. Ten are kept, so one
+  that can't be used now gives its place to the next.
+- **Search Zotero** (#229) opens a second box in the list's place. Enter
+  searches, then adds the chosen work to the `.bib` file the document lists;
+  Ctrl/⌘+Enter follows its `zotero://select` link. It searches on Enter, not
+  while typing, as ADR 0009 asks. A work whose authors, year and title are in
+  the library already isn't added again.
 - Closing the panel that has the focus puts the cursor back in the text.
 
 ## Consequences

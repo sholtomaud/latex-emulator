@@ -219,3 +219,43 @@ test('commands on the selection show while there is one', async ({ page }) => {
   await run(page, 'comment selection');
   await expect(page.getByRole('form', { name: 'New comment' })).toBeVisible();
 });
+
+test('the last three commands used are at the top, also after a reload', async ({
+  page,
+}) => {
+  const recent = list(page).getByRole('group', { name: 'Recently used' });
+  await page.keyboard.press(LIST);
+  await expect(list(page).getByRole('option')).not.toHaveCount(0);
+  await expect(recent).toHaveCount(0);
+  await page.keyboard.press('Escape');
+
+  await run(page, 'zoom in');
+  await run(page, 'zoom out');
+  await run(page, 'open comments');
+  await run(page, 'track changes');
+  const three = [/Stop tracking changes/, /Close Comments/, /Zoom out/];
+  await page.keyboard.press(LIST);
+  await expect(recent.getByRole('option')).toHaveText(three);
+  await expect(chosen(page)).toContainText('Stop tracking changes');
+  // Moved to the top, not repeated.
+  await expect(
+    list(page).getByRole('option', { name: /Zoom out/ })
+  ).toHaveCount(1);
+  // The arrows go on from them into the rest, and a click finds its command.
+  for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowDown');
+  await expect(chosen(page)).toContainText('Close the side bar');
+  // Typing searches them all.
+  await query(page).fill('zoom');
+  await expect(recent).toHaveCount(0);
+  await expect(list(page).getByRole('option')).toHaveCount(2);
+  await page.keyboard.press('Escape');
+
+  await page.reload();
+  await editorReady(page);
+  await page.keyboard.press(LIST);
+  await expect(recent.getByRole('option')).toHaveCount(3);
+  await recent.getByRole('option', { name: /Comments/ }).click();
+  await expect(list(page)).toBeHidden();
+  await page.keyboard.press(LIST);
+  await expect(recent.getByRole('option').first()).toContainText('Comments');
+});

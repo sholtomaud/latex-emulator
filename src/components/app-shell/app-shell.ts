@@ -26,6 +26,7 @@ import {
   withKeys,
 } from '../../palette/palette-service.ts';
 import '../command-list/command-list.ts';
+import '../zotero-search/zotero-search.ts';
 import { clampShare, layoutPanes, shareByKey } from '../../util/pane-layout.ts';
 import type { PaneLayout } from '../../util/pane-layout.ts';
 import { editorRequests } from '../../store/editor-bridge.ts';
