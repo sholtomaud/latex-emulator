@@ -25,8 +25,10 @@ Open work on lint rules, spelling, the language worker, the editor, the reviewin
 
 - **Counts under the editor** (#230): done: words (and of the selection),
   sections, figures, tables, equations, works cited, errors and warnings,
-  and the cursor's place. Follow-ups: a word goal, or the limit the document
-  states, beside the count; and pages, which need a layout pass.
+  and the cursor's place. A word goal (#240), set from the word count and kept
+  as `% goal: 3,000 words` under `\begin{document}`; a limit stated there in
+  words shows the same way. Follow-ups: pages, which need a layout pass, and
+  goals for single sections.
 
 ## Next
 

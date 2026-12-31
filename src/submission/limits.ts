@@ -22,13 +22,28 @@ const UNITS: Record<string, keyof Limits> = {
   line: 'maxLines',
 };
 
-/** The limits in the comments right after `from`, the heading's end. */
-export function statedLimits(source: string, from: number): Limits | null {
-  const comments = /^(?:\s*\\label\{[^}]*\})?((?:\s*%[^\n]*(?:\n|$))*)/.exec(
+/** The comments right after `from`, the heading's end, and where they start. */
+export function underHeading(
+  source: string,
+  from: number
+): { start: number; text: string } {
+  const [all, text] = /^(?:\s*\\label\{[^}]*\})?((?:\s*%[^\n]*(?:\n|$))*)/.exec(
     source.slice(from)
-  )![1];
+  )!;
+  return { start: from + all.length - text.length, text };
+}
+
+/** The limits in the comments under a heading, or a word goal (#240). */
+export function statedLimits(
+  source: string,
+  from: number,
+  kind: 'limit' | 'goal' = 'limit'
+): Limits | null {
+  const { text: comments } = underHeading(source, from);
   const limits: Limits = {};
-  for (const [, text] of comments.matchAll(/%\s*limit:\s*(.*)/gi))
+  for (const [, text] of comments.matchAll(
+    new RegExp(`%\\s*${kind}:\\s*(.*)`, 'gi')
+  ))
     for (const [, n, unit] of text.matchAll(
       /(\d[\d,]*(?:\.\d+)?)\s*(word|character|page|line)s?\b/gi
     ))

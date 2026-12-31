@@ -3,6 +3,8 @@ import { keyText } from '../latex/ast/to-latex.ts';
 import { CITE_COMMANDS } from '../latex/commands/registry.ts';
 import { analyzeDocument } from '../latex/document/structure.ts';
 import { parse } from '../latex/parser/parser.ts';
+import { wordGoal } from './goal.ts';
+import type { WordGoal } from './goal.ts';
 import { countWords, textOf } from '../submission/text.ts';
 
 /** What a document holds, for the footer under the editor (#230). */
@@ -19,11 +21,14 @@ export interface DocumentStats {
   equations: number;
   /** Works cited, each once. */
   citations: number;
+  /** How many words it should have (#240). */
+  goal: WordGoal | null;
 }
 
 /** Of a whole document, or of any piece of one. Pure. */
 export function documentStats(source: string): DocumentStats {
-  const { body } = analyzeDocument(parse(source).root);
+  const { root } = parse(source);
+  const { body } = analyzeDocument(root);
   const stats: DocumentStats = {
     words: countWords(textOf(body)),
     chapters: 0,
@@ -33,6 +38,7 @@ export function documentStats(source: string): DocumentStats {
     tables: 0,
     equations: 0,
     citations: 0,
+    goal: wordGoal(source, root),
   };
   const cited = new Set<string>();
   const walk = (nodes: Node[]) => {
