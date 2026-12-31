@@ -11,8 +11,15 @@ Open work on extensions and the zettel workspace. How these files work: [backlog
   whole library. To check: the drafts of a real `llama-server` on a real library
   (mocked so far).
 
+- **Dictation** (#242, ADR 0085): built, in English. To check: a slow laptop
+  and a phone, Firefox and Safari, and real voices with real microphones.
+
 ## Deferred follow-ups
 
+- **Dictation**: other languages (TinyASR has models for 75, one download
+  each); spoken commands ("new paragraph", "section"); spoken maths; letting
+  the engine go after some minutes of silence (it keeps about 120 MB); a button
+  that deletes the model; updating a model that is already kept.
 - **A web service for an extension**: a permission naming the hosts, with the
   app making the request and `docs/outbound/` saying so.
 - **A list of extensions to choose from, and signatures.**
@@ -45,3 +52,18 @@ Open work on extensions and the zettel workspace. How these files work: [backlog
   tools from others, in a closed frame (ADR 0069)."
 - docs/backlog.md: a row "Extensions and zettels | extensions.md | K |
   0069–0070".
+- §2, "Where Rust/WASM is allowed": "One engine is someone else's: TinyASR, for
+  dictation (ADR 0085). It is fetched, pinned by hash, by
+  `scripts/get-dictation.ts`, never committed."
+- §5, after `extensions/`: "`dictation/`: dictation (ADR 0085): the model's
+  download, the controller, where text goes (pure, tested), the engine's
+  worker and the microphone." Under `components/`: "`dictation-button/`: the
+  toolbar's microphone" and "`dictation-status/`: the download, and what is
+  being heard".
+- §10, suites and CI: "**Dictation** | `scripts/dictation.integration.ts` |
+  `node --test` | `npm run test:dictation` | the real engine and model, from
+  `node scripts/get-dictation.ts .dictation`".
+- §11: "The speech model (36 MB) is outside the precache, in a cache of its own
+  that a release doesn't clear."
+- §14, step 14: "✅ Dictation (ADR 0085)."
+- docs/backlog.md: 0085 belongs to lane K.

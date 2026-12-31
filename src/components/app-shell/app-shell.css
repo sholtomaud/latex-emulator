@@ -155,6 +155,7 @@
   min-height: 0;
 }
 
+:host .pane > dictation-status,
 :host .pane > editor-footer {
   flex: none;
 }

@@ -20,6 +20,7 @@ describe('precacheManifest', () => {
       file('sw.js'),
       file('404.html'),
       file('.nojekyll'),
+      file('dictation/english.bin'),
       file('manifest.webmanifest'),
     ]);
     assert.deepEqual(m.files, [

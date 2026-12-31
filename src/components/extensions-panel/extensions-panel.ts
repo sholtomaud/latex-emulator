@@ -9,6 +9,8 @@ import {
 } from '../../extensions/extensions-service.ts';
 import { permissionWords } from '../../extensions/manifest.ts';
 import type { ExtensionManifest } from '../../extensions/manifest.ts';
+import { DICTATION_ID } from '../../extensions/builtin/dictation.ts';
+import '../dictation-status/dictation-status.ts';
 import template from './extensions-panel.html?raw';
 import style from './extensions-panel.css?raw';
 
@@ -131,6 +133,9 @@ export class ExtensionsPanelComponent extends BaseComponent {
     wrong.textContent = `Stopped: ${problem}`;
 
     const actions = li.querySelector('.extension-actions')!;
+    // Its model downloads while this view is what the author looks at.
+    if (m.id === DICTATION_ID && enabled)
+      actions.before(document.createElement('dictation-status'));
     const button = (text: string, act: () => void, title = '') => {
       const b = document.createElement('button');
       b.type = 'button';

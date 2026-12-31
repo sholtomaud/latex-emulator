@@ -18,6 +18,8 @@ import { workspaceStore } from '../store/workspace-store.ts';
 import { packsFrom } from '../submission/packs/index.ts';
 import { debounce } from '../util/debounce.ts';
 import { extensionView } from '../util/side-views.ts';
+import { dictation } from '../dictation/dictation-service.ts';
+import { DICTATION_ID, dictationExtension } from './builtin/dictation.ts';
 import { NOTATION_TABLE } from './builtin/notation-table.ts';
 import { callFor } from './caller.ts';
 import { ExtensionsController, MemoryExtensions } from './controller.ts';
@@ -41,6 +43,7 @@ const mains = import.meta.glob<string>('/extensions/*/main.js', {
 });
 const shipped = (): Shipped[] => [
   NOTATION_TABLE,
+  dictationExtension(dictation),
   ...Object.entries(manifests).map(([path, json]) => ({
     json,
     code: mains[path.replace(/manifest\.json$/, 'main.js')] ?? (async () => ''),
@@ -213,8 +216,14 @@ async function check() {
 const checkSoon = debounce(() => void check(), 400);
 
 let on = '';
+/** The author's choices were known before this change, so it is theirs. */
+let loaded = false;
 function changed() {
   const active = extensions.active();
+  const chosen = loaded;
+  ({ loaded } = extensions.store.getState());
+  if (!active.some((m) => m.id === DICTATION_ID)) dictation.turnOff();
+  else void dictation.turnOn(chosen);
   const now = JSON.stringify(active.map((m) => [m.id, m.version]));
   if (now === on) return;
   on = now;

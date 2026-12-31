@@ -1,0 +1,82 @@
+/* How dictation is doing (ADR 0085): under the editor, and in Extensions. */
+:host {
+  display: block;
+}
+
+:host[hidden],
+:host [hidden] {
+  display: none;
+}
+
+:host .dictation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  margin: 0.25rem 0;
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+:host.dictation-strip .dictation {
+  margin: 0;
+  padding: 0.25rem 0.75rem;
+  border-top: 1px solid var(--boba-border);
+  background: var(--boba-surface);
+}
+
+:host .dictation-line {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+:host .dictation-says {
+  font-weight: 600;
+}
+
+:host .dictation-share {
+  font-variant-numeric: tabular-nums;
+}
+
+:host .dictation-partial {
+  color: var(--boba-text-muted);
+  font-style: italic;
+}
+
+:host .dictation-progress {
+  flex: 1 1 6rem;
+  max-width: 16rem;
+  height: 0.5rem;
+  appearance: none;
+  border: none;
+  border-radius: 0.25rem;
+  overflow: hidden;
+  background: var(--boba-border);
+}
+
+:host .dictation-progress::-webkit-progress-bar {
+  background: var(--boba-border);
+}
+
+:host .dictation-progress::-webkit-progress-value {
+  background: var(--boba-accent);
+}
+
+:host .dictation-progress::-moz-progress-bar {
+  background: var(--boba-accent);
+}
+
+:host .dictation-act {
+  font: inherit;
+  padding: 0.125rem 0.5rem;
+  border: 1px solid var(--boba-border);
+  border-radius: 0.25rem;
+  background: var(--boba-bg);
+  color: var(--boba-text);
+  cursor: pointer;
+}
+
+:host .dictation-act:focus-visible {
+  outline: 2px solid var(--boba-accent);
+  outline-offset: 1px;
+}

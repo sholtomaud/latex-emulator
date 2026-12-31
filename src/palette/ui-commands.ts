@@ -301,6 +301,14 @@ export const UI_COMMANDS: readonly UiCommand[] = [
     when: (s) => s.selection,
   },
   {
+    // Its title is the extension's, which lists it while it is on.
+    id: 'ext:dictation/toggle',
+    title: 'Start or stop dictation',
+    group: 'Dictation',
+    keys: ['Mod+K D'],
+    when: () => false,
+  },
+  {
     id: 'zoom-in',
     title: 'Zoom in the page',
     group: 'Preview',
@@ -342,14 +350,18 @@ export function extensionEntries(
     commands: { id: string; title: string; about?: string }[];
   }[]
 ): ListedCommand[] {
+  const keys = shortcuts();
   return on.flatMap((m) =>
-    m.commands.map((c) => ({
-      id: `ext:${m.id}/${c.id}`,
-      title: c.title,
-      group: m.name,
-      words: c.about ?? '',
-      keys: [],
-    }))
+    m.commands.map((c) => {
+      const id = `ext:${m.id}/${c.id}`;
+      return {
+        id,
+        title: c.title,
+        group: m.name,
+        words: c.about ?? '',
+        keys: keys[id] ?? [],
+      };
+    })
   );
 }
 

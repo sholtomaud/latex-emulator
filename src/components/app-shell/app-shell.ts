@@ -2,6 +2,8 @@ import { BaseComponent } from '../../core/base-component.ts';
 import '../activity-bar/activity-bar.ts';
 import '../assistant-panel/assistant-panel.ts';
 import '../download-menu/download-menu.ts';
+import '../dictation-button/dictation-button.ts';
+import '../dictation-status/dictation-status.ts';
 import '../document-explorer/document-explorer.ts';
 import '../editor-footer/editor-footer.ts';
 import '../latex-editor/latex-editor.ts';
