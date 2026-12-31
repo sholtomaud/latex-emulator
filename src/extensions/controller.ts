@@ -63,6 +63,8 @@ export interface Shipped {
   code: () => Promise<string>;
   /** Part of the app itself: runs in the page, not in a frame. */
   builtin?: (problem: (message: string) => void) => Runner;
+  /** Off until the author turns it on. */
+  off?: true;
 }
 
 export interface Extension {
@@ -137,9 +139,9 @@ export class ExtensionsController {
   constructor(deps: ExtensionsDeps) {
     this.deps = deps;
     // What ships is on until the author's choices are read, so its packs
-    // are there from the start.
+    // are there from the start; but for one that has to be asked for.
     this.store.setState({
-      extensions: deps.shipped.flatMap(({ json, code, builtin }) => {
+      extensions: deps.shipped.flatMap(({ json, code, builtin, off }) => {
         let manifest: ExtensionManifest;
         try {
           manifest = readManifest(json);
@@ -154,7 +156,7 @@ export class ExtensionsController {
           {
             manifest,
             shipped: true,
-            enabled: true,
+            enabled: !off,
             problem: incompatible(manifest),
           },
         ];

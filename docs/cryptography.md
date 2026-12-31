@@ -127,4 +127,5 @@ against a lost disk or a copied profile, not against those.
 | `src/workspace/folder-save.ts`            | Finds changes made in a folder                              |
 | `src/assistant/review/paragraphs.ts`      | Remembers which paragraphs were reviewed                    |
 | `src/pwa/precache.ts`                     | The offline copy's version                                  |
+| `src/dictation/model.ts`                  | Checks that the speech model arrived whole                  |
 | `src/embed/frame.ts`                      | `Math.random`, to tell one frame from another: not a secret |

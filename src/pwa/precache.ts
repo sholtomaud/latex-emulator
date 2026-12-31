@@ -17,6 +17,8 @@ export const PRECACHE_MARKER = '/* __PRECACHE__ */ null';
 
 /** The worker itself, and GitHub Pages' extras, aren't cached. */
 const SKIP = new Set(['sw.js', '404.html', '.nojekyll']);
+/** The speech model, there after `npm run dictation`: 36 MB that only those who dictate need (ADR 0085). */
+const MODEL = 'dictation/';
 
 async function sha256(bytes: Uint8Array): Promise<string> {
   const digest = await crypto.subtle.digest(
@@ -32,7 +34,7 @@ export async function precacheManifest(
   build: { path: string; bytes: Uint8Array }[]
 ): Promise<PrecacheManifest> {
   const kept = build
-    .filter((f) => !SKIP.has(f.path))
+    .filter((f) => !SKIP.has(f.path) && !f.path.startsWith(MODEL))
     .sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
   const parts: string[] = [];
   for (const f of kept) parts.push(`${f.path}\0${await sha256(f.bytes)}`);

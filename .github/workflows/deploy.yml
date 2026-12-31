@@ -67,11 +67,14 @@ jobs:
         with:
           name: public-feeds
           path: .feeds
+      # The speech model for dictation (ADR 0085), checked against its hashes.
+      - run: node scripts/get-dictation.ts .dictation
       - run: npm run build:pages
         env:
           PAGES_BASE: ${{ steps.base.outputs.base }}
           UPLIFT_DIR: ${{ needs.cockpit.result == 'success' && '.uplift' || '' }}
           FEEDS_DIR: ${{ needs.feeds.result == 'success' && '.feeds' || '' }}
+          DICTATION_DIR: .dictation
       - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5.0.0
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
         with:

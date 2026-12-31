@@ -38,5 +38,9 @@ Thumbs.db
 # Built by scripts/build-zotero-plugin.ts for the dev server (ADR 0024)
 public/zotero/
 
+# The speech model, for the dev server: npm run dictation (ADR 0085)
+public/dictation/
+.dictation/
+
 # Built by scripts/build-bridge.ts for the dev server (ADR 0055)
 public/bridge/

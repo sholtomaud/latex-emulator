@@ -55,6 +55,21 @@ jobs:
             lmodern cm-super
       - run: npm run check:projects
 
+  dictation:
+    name: Dictation (the real speech engine and model)
+    runs-on: ubuntu-latest
+    # What deploy.yml puts on the site, hearing a recording (ADR 0085). Only
+    # src/ TypeScript runs, so no npm ci.
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 25.x
+      - run: node scripts/get-dictation.ts .dictation
+      - run: npm run test:dictation
+
   zotero:
     name: Zotero plugin in a real Zotero
     runs-on: ubuntu-latest
