@@ -50,6 +50,13 @@ describe('documentStats (#230)', () => {
     );
   });
 
+  test('the word goal comes with the counts (#240)', () => {
+    assert.deepEqual(documentStats(doc('% goal: 50 words\nText')).goal, {
+      words: 50,
+      kind: 'goal',
+    });
+  });
+
   test('works cited, each once; \\nocite is not a citation', () => {
     assert.equal(
       documentStats(

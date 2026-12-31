@@ -12,24 +12,41 @@ export interface FooterItem {
 const count = (n: number, one: string, many = `${one}s`) =>
   `${number(n)} ${n === 1 ? one : many}`;
 
-/** The document's counts: words and sections, and the rest if there are any. */
-export function countItems(
-  stats: DocumentStats,
+/** The words, and how far along they are (#240). `over`: past a limit. */
+export function wordsItem(
+  { words, goal }: DocumentStats,
   /** Words in the selected text; null when nothing is selected. */
   selected: number | null
-): FooterItem[] {
-  const words = count(stats.words, 'word');
+): FooterItem & { over: boolean } {
+  const over = goal?.kind === 'limit' && words > goal.words;
+  if (selected !== null)
+    return {
+      text: `${number(selected)} of ${count(words, 'word')} selected`,
+      title: 'Words in the selected text, and in the whole text',
+      over,
+    };
+  if (!goal)
+    return {
+      text: count(words, 'word'),
+      title:
+        'Words in the text, counted as the submission report counts them: without the preamble, keys and comments. Click to set a goal.',
+      over,
+    };
+  const left = goal.words - words;
+  let how = `${count(left, 'word')} to go. Click to change the goal.`;
+  if (goal.kind === 'limit')
+    how = `${over ? `${count(-left, 'word')} over` : `${count(left, 'word')} left of`} the limit the text states. Click to set a goal.`;
+  else if (left <= 0) how = 'The goal is reached. Click to change it.';
+  return {
+    text: `${number(words)} of ${count(goal.words, 'word')}`,
+    title: how,
+    over,
+  };
+}
+
+/** What else the document holds: sections, and the rest if there are any. */
+export function countItems(stats: DocumentStats): FooterItem[] {
   const all: (FooterItem | false)[] = [
-    selected === null
-      ? {
-          text: words,
-          title:
-            'Words in the text, counted as the submission report counts them: without the preamble, keys and comments',
-        }
-      : {
-          text: `${number(selected)} of ${words}`,
-          title: 'Words in the selected text, and in the whole text',
-        },
     stats.chapters > 0 && {
       text: count(stats.chapters, 'chapter'),
       title: 'Chapters',

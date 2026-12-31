@@ -49,6 +49,67 @@ test('selected text has its own count, until nothing is selected', async ({
   await expect(footer(page)).toContainText(/(?<!of )4 words/);
 });
 
+test('a word goal is set, kept and removed from the word count (#240)', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await setSource(page, DOC);
+  const source = () =>
+    page
+      .locator('latex-editor')
+      .evaluate((el) => (el as unknown as { value: string }).value);
+  const words = footer(page).getByRole('button', { name: /words/ });
+  const box = page.getByRole('form', { name: 'Word goal' });
+  const field = box.getByRole('spinbutton', { name: 'Word goal' });
+
+  await words.click();
+  await expect(field).toBeFocused();
+  await expect(box.getByRole('button', { name: 'Remove' })).toBeHidden();
+  await page.keyboard.press('Escape');
+  await expect(box).toBeHidden();
+  await expect(words).toBeFocused();
+
+  await page.keyboard.press('Enter');
+  await field.fill('3000');
+  await page.keyboard.press('Enter');
+  await expect(box).toBeHidden();
+  await expect(words).toHaveText('4 of 3,000 words');
+  expect(await source()).toContain('{document}\n% goal: 3,000 words\n');
+  // Nothing on the page.
+  await expect(
+    page.frameLocator('latex-preview iframe').locator('.latex-page')
+  ).not.toContainText('goal');
+
+  await page.keyboard.press('ControlOrMeta+s');
+  await expect(page.locator('.commands-said')).toHaveText('Saved.');
+  await page.reload();
+  await expect(words).toHaveText('4 of 3,000 words');
+
+  await words.click();
+  await expect(field).toHaveValue('3000');
+  await box.getByRole('button', { name: 'Remove' }).click();
+  await expect(words).toHaveText('4 words');
+  expect(await source()).toBe(DOC);
+
+  await editorInput(page).focus();
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(words).toHaveText('4 of 3,000 words');
+});
+
+test('a limit the document states shows when it is overrun', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await setSource(page, '% limit: 2 words\nOne two');
+  const words = footer(page).getByRole('button', { name: /words/ });
+  await expect(words).toHaveText('2 of 2 words');
+  await expect(words).not.toHaveClass(/over/);
+  await setSource(page, '% limit: 2 words\nOne two three');
+  await expect(words).toHaveText('3 of 2 words');
+  await expect(words).toHaveClass(/over/);
+  await expect(words).toHaveAttribute('title', /1 word over/);
+});
+
 test('errors and warnings are counted, and go when they are put right', async ({
   page,
 }) => {

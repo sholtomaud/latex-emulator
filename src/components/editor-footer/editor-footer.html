@@ -1,7 +1,33 @@
 <div class="bar" role="group" aria-label="Document counts">
   <div class="items">
+    <button
+      type="button"
+      class="words"
+      aria-expanded="false"
+      hidden
+    ></button>
     <span class="counts"></span>
     <span class="problems"></span>
   </div>
   <span class="caret" title="The cursor’s line and column"></span>
 </div>
+<form class="goal" aria-label="Word goal" hidden>
+  <label>
+    Word goal
+    <input
+      type="number"
+      name="words"
+      min="1"
+      max="9999999"
+      step="1"
+      required
+      autocomplete="off"
+    />
+  </label>
+  <button type="submit">Set</button>
+  <button type="button" class="goal-remove">Remove</button>
+  <p class="goal-note">
+    Kept with the text, as a comment LaTeX ignores: <code>% goal: … words</code>
+  </p>
+  <p class="goal-said" role="status"></p>
+</form>
