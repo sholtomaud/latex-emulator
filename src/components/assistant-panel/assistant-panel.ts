@@ -48,6 +48,8 @@ import {
   privacyNote,
   privacySummary,
 } from '../../assistant/pane-status.ts';
+import { comments } from '../../comments/comments-service.ts';
+import { isSuggestedSection } from '../../comments/threads.ts';
 import { showKeys } from '../../palette/palette-service.ts';
 import template from './assistant-panel.html?raw';
 import style from './assistant-panel.css?raw';
@@ -221,6 +223,21 @@ export class AssistantPanelComponent extends BaseComponent {
     applyAll.addEventListener('click', () => {
       for (const edit of proposals.pending()) proposals.apply(edit);
     });
+
+    // Sections it suggested wait in the Plan view (ADR 0084).
+    const openPlan = $<HTMLButtonElement>('.assistant-open-plan');
+    openPlan.addEventListener('click', () => workspaceActions.showView('plan'));
+    const showPlan = () => {
+      const { explorerOpen, sideView } = uiStore.getState();
+      const n = comments.store
+        .getState()
+        .threads.filter(isSuggestedSection).length;
+      openPlan.hidden = !n || (explorerOpen && sideView === 'plan');
+      openPlan.textContent = `See the plan: ${n} suggested ${n === 1 ? 'section' : 'sections'}`;
+    };
+    showPlan();
+    comments.store.addEventListener('change', showPlan);
+    uiStore.addEventListener('change', showPlan);
 
     // Insert a suggested block at the cursor, replacing the selection.
     const showInsert = (button: HTMLButtonElement) => {

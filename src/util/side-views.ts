@@ -7,6 +7,8 @@
 export const SIDE_VIEWS = [
   'explorer',
   'versions',
+  // The article's plan: its sections and those suggested (ADR 0084).
+  'plan',
   'references',
   // Zettels: the notes the document draws on (ADR 0070).
   'zettels',

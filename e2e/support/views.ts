@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test';
 export type ViewName =
   | 'Explorer'
   | 'Versions'
+  | 'Plan'
   | 'References'
   | 'Zettels'
   | 'Storage'

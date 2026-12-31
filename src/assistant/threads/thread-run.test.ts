@@ -154,6 +154,19 @@ describe('the assistant at work in a comment (ADR 0083)', () => {
     });
   });
 
+  test('a suggested section can be changed in reply; an approved one is written', () => {
+    const section = { title: 'Solvers', about: 'How.', level: 2 };
+    const doc = { name: 'P', source: SOURCE };
+    const waiting = { ...thread, section };
+    assert.match(
+      threadMessage('reply', doc, waiting),
+      /suggests a new section, thread_id t1: \{"title":"Solvers"/
+    );
+    assert.ok(THREAD_TOOLS.reply.has('section_revise'));
+    const added = { ...thread, section: { ...section, added: true as const } };
+    assert.doesNotMatch(threadMessage('approve', doc, added), /suggests a new/);
+  });
+
   test('the message names the place, also when its text is gone', () => {
     const at = (t = thread) =>
       threadMessage('reply', { name: 'P', source: SOURCE }, t);

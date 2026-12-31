@@ -43,7 +43,8 @@ export interface ThreadWorkState {
   problems: Record<string, string>;
 }
 
-const words = (what: string, more: string) =>
+/** “Approved.”, or with what the author typed. */
+export const decided = (what: string, more: string) =>
   more.trim() ? `${what}: ${more.trim()}` : `${what}.`;
 
 export class ThreadWork {
@@ -83,9 +84,9 @@ export class ThreadWork {
    * Have the assistant make the change it suggested. False, with the
    * reason in problem(), when it can't be asked: nothing is approved then.
    */
-  approve(id: string, more: string): boolean {
+  approve(id: string, more: string, what = 'Approved'): boolean {
     if (!this.possible(id, 'approve')) return false;
-    const text = words('Approved', more);
+    const text = decided(what, more);
     // Approved again after a failure: said once.
     if (this.thread(id)?.messages.at(-1)?.text !== text)
       void this.deps.comments.reply(id, 'you', text);
@@ -107,8 +108,18 @@ export class ThreadWork {
     this.stop(id);
     this.settle(id, '');
     const { comments } = this.deps;
-    await comments.reply(id, 'you', words('Rejected', why));
+    await comments.reply(id, 'you', decided('Rejected', why));
     await comments.resolve(id, true, 'you');
+  }
+
+  /** Show why something couldn't be done ('' when it was). */
+  say(id: string, problem: string) {
+    this.settle(id, problem);
+  }
+
+  /** There is something to ask again. */
+  canRetry(id: string): boolean {
+    return this.failed.has(id);
   }
 
   /** Ask again what failed. */

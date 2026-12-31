@@ -59,6 +59,11 @@ type OwnView = Exclude<SideView, `ext:${string}`>;
 const VIEWS: Record<OwnView, { name: string; key: string; words: string }> = {
   explorer: { name: 'Explorer', key: 'E', words: 'documents images files' },
   versions: { name: 'Versions', key: 'V', words: 'history ai use' },
+  plan: {
+    name: 'Plan',
+    key: 'P',
+    words: 'outline sections structure approve suggest article',
+  },
   references: {
     name: 'References',
     key: 'R',

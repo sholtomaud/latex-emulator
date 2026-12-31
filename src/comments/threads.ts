@@ -19,6 +19,22 @@ export interface Message {
   edits?: number;
 }
 
+/**
+ * A section the assistant suggests (ADR 0084). Its thread is on the heading
+ * it goes after or in, until it is approved; then on its own.
+ */
+export interface PlannedSection {
+  title: string;
+  /** What it would hold. */
+  about: string;
+  /** 1 for the document's top headings, 2 for those in them… */
+  level: number;
+  /** The suggested section (a thread) it follows, or is in, until that is settled. */
+  after?: string;
+  /** Approved: its heading is in the document. */
+  added?: true;
+}
+
 export interface Thread {
   id: string;
   anchor: Anchor;
@@ -26,6 +42,7 @@ export interface Thread {
   status: 'open' | 'resolved';
   messages: Message[];
   updatedAt: number;
+  section?: PlannedSection;
 }
 
 export function newThread(t: {
@@ -35,6 +52,7 @@ export function newThread(t: {
   name?: string;
   text: string;
   at: number;
+  section?: PlannedSection;
 }): Thread {
   const first: Message = {
     author: t.author,
@@ -49,6 +67,7 @@ export function newThread(t: {
     status: 'open',
     messages: [first],
     updatedAt: t.at,
+    ...(t.section ? { section: t.section } : {}),
   };
 }
 
@@ -92,6 +111,12 @@ export const awaitsDecision = (thread: Thread) =>
   hasAssistant(thread) &&
   !thread.messages.findLast((m) => m.author === 'assistant')!.edits;
 
+/** A suggested section the author hasn't settled. */
+export const isSuggestedSection = (
+  t: Thread
+): t is Thread & { section: PlannedSection } =>
+  t.status === 'open' && !!t.section && !t.section.added;
+
 /** You resolve any thread; the assistant only those it opened; a reviewer none. */
 export const canResolve = (thread: Thread, who: Author) =>
   who === 'you' || (who === 'assistant' && thread.openedBy === 'assistant');
@@ -127,6 +152,17 @@ const isNum = (v: unknown): v is number =>
 const isAuthor = (v: unknown): v is Author =>
   v === 'you' || v === 'assistant' || v === 'reviewer';
 
+function parseSection(v: unknown): PlannedSection | null {
+  if (!isObj(v) || typeof v.title !== 'string' || !isNum(v.level)) return null;
+  return {
+    title: v.title,
+    about: typeof v.about === 'string' ? v.about : '',
+    level: v.level,
+    ...(typeof v.after === 'string' ? { after: v.after } : {}),
+    ...(v.added === true ? { added: true } : {}),
+  };
+}
+
 function parseThread(v: unknown): Thread | null {
   if (!isObj(v) || typeof v.id !== 'string' || !isObj(v.anchor)) return null;
   const a = v.anchor;
@@ -154,6 +190,7 @@ function parseThread(v: unknown): Thread | null {
       ...(isNum(m.edits) ? { edits: m.edits } : {}),
     });
   }
+  const section = parseSection(v.section);
   return {
     id: v.id,
     anchor: { start: a.start, end: a.end, quote: a.quote },
@@ -161,6 +198,7 @@ function parseThread(v: unknown): Thread | null {
     status: v.status,
     messages,
     updatedAt: v.updatedAt,
+    ...(section ? { section } : {}),
   };
 }
 

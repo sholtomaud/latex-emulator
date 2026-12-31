@@ -5,6 +5,7 @@ import {
   authorLabel,
   awaitsDecision,
   canResolve,
+  isSuggestedSection,
   newThread,
   parseThreads,
   setResolved,
@@ -130,6 +131,31 @@ describe('comment threads', () => {
     assert.equal(canResolve(r, 'assistant'), false);
     assert.equal(canResolve(r, 'reviewer'), false);
   });
+});
+
+test('a suggested section is kept in storage; a malformed one is dropped', () => {
+  const section = { title: 'Methods', about: 'How.', level: 1, after: 'x' };
+  const s = newThread({
+    id: 's',
+    anchor: t.anchor,
+    author: 'assistant',
+    text: 'New section: Methods',
+    at,
+    section,
+  });
+  const added = {
+    ...s,
+    section: { title: 'M', about: '', level: 2, added: true },
+  };
+  assert.deepEqual(parseThreads(JSON.parse(JSON.stringify([s, added]))), [
+    s,
+    added,
+  ]);
+  const [odd] = parseThreads([{ ...s, section: { title: 1 } }]);
+  assert.equal(odd.section, undefined);
+  assert.equal(isSuggestedSection(s), true);
+  assert.equal(isSuggestedSection(added as typeof s), false);
+  assert.equal(isSuggestedSection(setResolved(s, true, 'you', 2)), false);
 });
 
 describe('settling the assistant’s suggestions (ADR 0083)', () => {

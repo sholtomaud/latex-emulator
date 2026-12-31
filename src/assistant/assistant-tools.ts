@@ -68,6 +68,8 @@ const CHAT = new Set([
   'check',
   'lookup_citation',
   'verify_doi',
+  'section_suggest',
+  'section_revise',
   'suggest_fix',
   'suggest_merge',
   'note_add',
@@ -102,7 +104,7 @@ const THREAD_READ = [
  */
 export const THREAD_TOOLS: Record<'approve' | 'reply', ReadonlySet<string>> = {
   approve: new Set([...THREAD_READ, 'propose_edit']),
-  reply: new Set(THREAD_READ),
+  reply: new Set([...THREAD_READ, 'section_revise']),
 };
 
 const READ = command({

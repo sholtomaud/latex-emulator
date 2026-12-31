@@ -1,5 +1,6 @@
 import { BaseComponent } from '../../core/base-component.ts';
 import { threadWork } from '../../assistant/threads/thread-work-service.ts';
+import { plan } from '../../plan/plan-service.ts';
 import { awaitsDecision } from '../../comments/threads.ts';
 import type { Thread } from '../../comments/threads.ts';
 import template from './thread-actions.html?raw';
@@ -36,11 +37,14 @@ export class ThreadActionsComponent extends BaseComponent {
       input.value = '';
       return { value, putBack: () => (input.value = value) };
     };
-    on('.thread-approve', (id) => {
+    on('.thread-approve', async (id) => {
       const typed = take();
-      if (!threadWork.approve(id, typed.value)) typed.putBack();
+      const done = this.thread!.section?.added
+        ? plan.write(id, typed.value)
+        : await plan.approve(id, typed.value);
+      if (!done) typed.putBack();
     });
-    on('.thread-reject', (id) => void threadWork.reject(id, take().value));
+    on('.thread-reject', (id) => void plan.reject(id, take().value));
     on('.thread-stop', (id) => threadWork.stop(id));
     on('.thread-retry', (id) => threadWork.retry(id));
   }
@@ -55,9 +59,18 @@ export class ThreadActionsComponent extends BaseComponent {
     const show = (button: string, on: boolean) =>
       (this.querySelector<HTMLElement>(button)!.hidden = !on);
     show('.thread-stop', !!status);
-    show('.thread-retry', !!problem);
+    show('.thread-retry', !!problem && threadWork.canRetry(thread.id));
     show('.thread-approve', decide);
-    show('.thread-reject', decide);
+    // An approved section waits to be written (ADR 0084).
+    const { section } = thread;
+    show('.thread-reject', decide && !section?.added);
+    const approve = this.querySelector<HTMLElement>('.thread-approve')!;
+    approve.textContent = section?.added ? 'Write it' : 'Approve';
+    approve.title = section?.added
+      ? 'Have the assistant write this section, as a tracked change you accept or reject. What you type above goes with it.'
+      : section
+        ? 'Put this section’s heading in the document, as a tracked change. The assistant writes it when you ask.'
+        : 'Have the assistant make this change, as a tracked change you accept or reject. What you type above goes with it.';
     const line = this.querySelector('.thread-status')!;
     const text = status ? STATUS[status] : problem;
     if (line.textContent !== text) line.textContent = text;

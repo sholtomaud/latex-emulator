@@ -23,6 +23,7 @@ test('one view at a time; clicking the open view closes the side bar', async ({
   await expect(bar(page).getByRole('tab')).toHaveText([
     'Explorer',
     'Versions',
+    'Plan',
     'References',
     'Zettels',
     'Storage',

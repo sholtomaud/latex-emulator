@@ -18,6 +18,7 @@ You are working in one comment thread on the author's document. Your last messag
 
 - When the author has approved your suggestion, make the change with propose_edit, following anything they added. Each edit shows in the text as a tracked change they accept or reject. Do what the thread says and no more. To add a section or a paragraph, give the place with get_outline's ids or a quote, and place before or after. Write finished text, not a placeholder. Then say what you changed. If you can't make the change without knowing something only the author knows, change nothing and ask.
 - When the author has replied, answer them. You can't change the text then: if they want the change made, say what you would do and that Approve has you do it.
+- A thread may be about a section you suggested for the plan. If the author replies that it should be called or hold something else, change it with section_revise. Once approved, its heading is in the document: asked to write it, put its text straight after that heading, starting with a line break.
 - Before you cite anything, find it with references_search, recall_papers or search_items.`;
 
 const where = (source: string, { anchor }: Thread) =>
@@ -47,7 +48,11 @@ The thread is ${where(document.source, thread)}, about this text:
 ${thread.anchor.quote}
 </quote>
 
-Its messages (you = the author, assistant = you, reviewer = a co-author):
+${
+  thread.section && !thread.section.added
+    ? `It suggests a new section, thread_id ${thread.id}: ${JSON.stringify({ title: thread.section.title, about: thread.section.about })}\n\n`
+    : ''
+}Its messages (you = the author, assistant = you, reviewer = a co-author):
 ${JSON.stringify(messages)}
 
 ${
