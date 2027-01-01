@@ -21,7 +21,7 @@ export const caretStore = new Store({ offset: 0 });
 
 /**
  * Requests for <latex-editor>: 'insert' (CustomEvent<InsertRequest>), 'reveal'
- * (CustomEvent<{ start, end }>: select that range and scroll to it),
+ * (CustomEvent<RevealRequest>: select that range and scroll to it),
  * 'focus', 'action' (CustomEvent<string>: one of its menu's commands),
  * 'edit' (CustomEvent<EditRequest>: an edit made for someone else) and
  * 'edits' (CustomEvent<TextEdit[]>: track changes' own, made as they are).
@@ -52,12 +52,20 @@ export function requestEdits(edits: TextEdit[]): boolean {
   );
 }
 
+export interface RevealRequest {
+  start: number;
+  end: number;
+  /** Leave the keyboard where it is. */
+  stay?: boolean;
+}
+
 /** Select a range of the source and scroll it into view. */
-export function requestReveal(range: { start: number; end: number }): void {
+export function requestReveal(
+  { start, end }: { start: number; end: number },
+  stay = false
+): void {
   editorRequests.dispatchEvent(
-    new CustomEvent<{ start: number; end: number }>('reveal', {
-      detail: range,
-    })
+    new CustomEvent<RevealRequest>('reveal', { detail: { start, end, stay } })
   );
 }
 

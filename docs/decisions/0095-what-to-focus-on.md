@@ -1,7 +1,7 @@
 # 0095: What to focus on
 
-Status: accepted (January 2027); the list is built (`src/focus/`), its place in
-the chat panel is not. Issue: #263.
+Status: accepted (January 2027). Built in `src/focus/` and
+`src/components/focus-list/`. Issue: #263.
 
 ## Context
 
@@ -26,8 +26,10 @@ says which matters most.
 - **Top 3 in the chat panel**, above the conversation, and can be folded away. Each
   says what it is, why it matters and which section it is in, and selects its text.
 - **Needs your answer** is the same list without errors, edits and unwritten
-  sections. Next and Previous go round it. Settling one, there or anywhere else,
-  moves on to the one that takes its place.
+  sections. Next and Previous go round it. Each can be answered right there, with
+  the comment's own Approve, Reject and Reply. An answer given there moves the editor
+  and the keyboard on to the next one; settling a comment in the text leaves the author
+  where they are.
 - A comment the assistant is working in is left out until it has answered.
 
 ## Alternatives

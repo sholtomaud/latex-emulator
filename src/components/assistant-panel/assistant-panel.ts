@@ -54,6 +54,7 @@ import { isSuggestedSection } from '../../comments/threads.ts';
 import type { Thread } from '../../comments/threads.ts';
 import { showKeys } from '../../palette/palette-service.ts';
 import '../edit-reply/edit-reply.ts';
+import '../focus-list/focus-list.ts';
 import type { EditReplyComponent } from '../edit-reply/edit-reply.ts';
 import template from './assistant-panel.html?raw';
 import style from './assistant-panel.css?raw';

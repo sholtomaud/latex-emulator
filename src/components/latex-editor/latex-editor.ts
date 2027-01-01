@@ -12,7 +12,11 @@ import {
   editorBridge,
   editorRequests,
 } from '../../store/editor-bridge.ts';
-import type { EditRequest, InsertRequest } from '../../store/editor-bridge.ts';
+import type {
+  EditRequest,
+  InsertRequest,
+  RevealRequest,
+} from '../../store/editor-bridge.ts';
 import {
   askAboutSelection,
   assistant,
@@ -178,7 +182,7 @@ export class LatexEditorComponent extends BaseComponent {
       if (this.editor?.edit(e.detail)) e.preventDefault();
     }) as EventListener);
     editorRequests.addEventListener('reveal', ((
-      e: CustomEvent<{ start: number; end: number }>
+      e: CustomEvent<RevealRequest>
     ) => this.editor?.reveal(e.detail)) as EventListener);
     editorRequests.addEventListener('focus', () => this.editor?.focus());
     editorRequests.addEventListener('action', ((e: CustomEvent<string>) =>
