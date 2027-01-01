@@ -21,9 +21,11 @@ Open work on the preview and PDF, track changes, comments, Word files. How these
   tables, contrast in PDF figures, other languages than English, and PDF/UA,
   which Chromium's print engine can't reach.
 
-- **Replying to the assistant on its changes** (#255, ADR 0092): done. Next in
-  this stack: locking the editor's and the page's scrolling (#251), then moving
-  and pinning the comments (#252).
+- **Replying to the assistant on its changes** (#255, ADR 0092): done.
+- **Locked scrolling** (#251, ADR 0093): done for the editor, the page and the
+  Comments view. The Plan view can follow `scrollLock`'s passage once this is on
+  `main`. Follow-up: two-column pages are matched only roughly. Next in this
+  stack: moving and pinning the comments (#252).
 
 ## Deferred follow-ups
 
@@ -63,6 +65,9 @@ Open work on the preview and PDF, track changes, comments, Word files. How these
 
 ## For AGENTS.md
 
+- §5: `src/scroll-lock/` scrolls the editor and the page together (ADR 0093; pure,
+  tested, and its browser wiring). §11: `localStorage` also holds "locked
+  scrolling".
 - §14, step 14: "✅ The assistant's tracked changes, and the edits it proposes
   in the chat, can be replied to; it can reword a change that waits (ADR 0092)."
   §5: `edit-reply/` is the reply box on an edit proposed in the chat.
