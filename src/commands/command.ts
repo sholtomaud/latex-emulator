@@ -13,7 +13,7 @@ import type { CommandHost, DocumentHost } from './host.ts';
  * renaming a command or argument, or requiring a new one, raises the major
  * number; an addition raises the minor one.
  */
-export const COMMANDS_VERSION = '1.2.0';
+export const COMMANDS_VERSION = '1.3.0';
 
 /** What a caller may do, each including the ones before it. */
 export const ACCESS = ['none', 'read', 'propose', 'edit'] as const;

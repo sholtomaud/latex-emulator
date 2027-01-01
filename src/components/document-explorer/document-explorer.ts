@@ -13,6 +13,8 @@ import { debounce } from '../../util/debounce.ts';
 import { bibStore } from '../../store/bib-store.ts';
 import type { BibStoreState } from '../../store/bib-store.ts';
 import type { BibFileMeta } from '../../workspace/bib-library.ts';
+import '../bib-duplicates/bib-duplicates.ts';
+import '../bib-editor/bib-editor.ts';
 import '../image-panel/image-panel.ts';
 import '../template-dialog/template-dialog.ts';
 import type { TemplateDialogComponent } from '../template-dialog/template-dialog.ts';
@@ -283,6 +285,10 @@ export class DocumentExplorerComponent extends BaseComponent {
     li.querySelector('.bib-name')!.textContent = fileName;
     li.querySelector('.bib-meta')!.textContent =
       `${f.entries} ${f.entries === 1 ? 'entry' : 'entries'}`;
+    const edit = li.querySelector<HTMLButtonElement>('.bib-edit')!;
+    edit.setAttribute('aria-label', `Edit ${fileName}`);
+    edit.title = 'Edit';
+    edit.addEventListener('click', () => workspaceActions.editBib(f.name));
     const clean = li.querySelector<HTMLButtonElement>('.bib-clean')!;
     clean.setAttribute('aria-label', `Clean ${fileName}`);
     clean.title = 'Clean: tidy layout, fix DOIs, page ranges and months';

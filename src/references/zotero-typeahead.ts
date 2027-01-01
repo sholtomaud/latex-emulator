@@ -16,6 +16,8 @@ export interface ZoteroTypeaheadDeps {
   search(source: ZoteroSource, query: string): Promise<ZoteroSearch>;
   /** Keys already in the library, which suggestions must not reuse. */
   keys(): Set<string>;
+  /** The library has this work already, and offers it itself. */
+  has?(suggestion: ZoteroSuggestion): boolean;
   /** A search failed and suggestions are now paused: tell the user. */
   onFailure(message: string): void;
 }
@@ -33,7 +35,10 @@ export function createZoteroTypeahead(deps: ZoteroTypeaheadDeps) {
       if (!result) {
         const mine = cache;
         result = deps.search(source, q).then((r) => {
-          if (r.ok) return zoteroSuggestions(r.hits, deps.keys());
+          if (r.ok)
+            return zoteroSuggestions(r.hits, deps.keys()).filter(
+              (s) => !deps.has?.(s)
+            );
           // Only the first failure since the last reset is reported.
           if (mine === cache && !paused) {
             paused = true;

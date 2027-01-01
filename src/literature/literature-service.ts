@@ -46,14 +46,15 @@ export async function addPaper(paper: Paper): Promise<string> {
       )
     );
     const entry = entryFromCsl(paperToCsl(paper), keys);
-    await citationServices.add({
+    const put = await citationServices.add({
       ...entry,
       authors: '',
       year: paper.year,
       title: paper.title,
     });
+    if (!put?.added) return '';
     bibStore.setState({
-      status: `Added ${entry.key} from ${paper.sources[0]}. It has no DOI, so check its details. Cite it with \\citep{${entry.key}}.`,
+      status: `Added ${put.key} from ${paper.sources[0]}. It has no DOI, so check its details. Cite it with \\citep{${put.key}}.`,
     });
     return '';
   } catch {

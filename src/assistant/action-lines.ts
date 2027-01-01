@@ -67,6 +67,14 @@ const WORDS: Record<string, Words> = {
   ],
   references_search: once('Searched your references', 'search your references'),
   lookup_citation: once('Looked up a citation', 'look up a citation'),
+  references_duplicates: once(
+    'Looked for duplicate references',
+    'look for duplicate references'
+  ),
+  references_merge: once(
+    'Merged duplicate references',
+    'merge duplicate references'
+  ),
   recall_papers: once('Searched your papers', 'search your papers'),
   verify_doi: once('Checked a DOI', 'check a DOI'),
   add_reference: [

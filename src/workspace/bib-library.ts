@@ -1,7 +1,11 @@
 import { setBibFields } from '../archive/links.ts';
 import type { BibFile, DocumentRepository } from '../storage/types.ts';
 import { parseBibCached } from '../latex/bibtex/bib-cache.ts';
+import { parseBib } from '../latex/bibtex/bib-parser.ts';
 import { cleanBib } from '../references/clean.ts';
+import { freeKey } from '../references/keys.ts';
+import { oldKeysOf } from '../references/old-keys.ts';
+import { findWork } from '../references/same-work.ts';
 
 export interface BibFileMeta {
   name: string;
@@ -27,6 +31,15 @@ export interface BibImportResult {
   entries: number;
   /** BibTeX's complaints about the file (undefined macros, bad syntax…). */
   warnings: string[];
+}
+
+/** Where a work is in the library once it has been added. */
+export interface AddedEntry {
+  key: string;
+  /** Without .bib. */
+  file: string;
+  /** False: the library had it already, as this key in this file. */
+  added: boolean;
 }
 
 type BibRepository = Pick<
@@ -82,18 +95,52 @@ export class BibLibrary {
     this.publish();
   }
 
-  /** Every citation key in the library (to keep new keys unique). */
+  /**
+   * Every citation key in the library, and those its merged entries had
+   * (ADR 0100), to keep new keys unique.
+   */
   keys(): Set<string> {
     const keys = new Set<string>();
     for (const f of this.files.values())
-      for (const e of parseBibCached(f.source).entries) keys.add(e.key);
+      for (const e of parseBibCached(f.source).entries)
+        for (const k of [e.key, ...oldKeysOf(e)]) keys.add(k);
     return keys;
   }
 
-  /** Append an entry to the file `name` (created when missing). */
-  async addEntry(name: string, entryText: string): Promise<void> {
+  /**
+   * Append an entry to the file `name` (created when missing), unless some
+   * file has the work already (ADR 0100). Every way of adding a reference
+   * ends here. Its key changes if another work took it meanwhile.
+   */
+  async addEntry(name: string, entryText: string): Promise<AddedEntry> {
+    const [entry] = parseBib(entryText).entries;
+    const same = entry && findWork(this.sources(), entry, name);
+    if (same) return { ...same, added: false };
+    const key = entry ? freeKey(entry.key, this.keys()) : '';
+    const text =
+      entry && key !== entry.key
+        ? entryText.replace(
+            /^([^{(]*[{(]\s*)[^,\s]+/,
+            (_, open: string) => open + key
+          )
+        : entryText;
     const before = this.files.get(name)?.source.replace(/\s+$/, '');
-    await this.put(name, before ? `${before}\n\n${entryText}` : entryText);
+    await this.put(name, before ? `${before}\n\n${text}` : text);
+    return { key, file: name, added: true };
+  }
+
+  /**
+   * Put `text` in place of the file's, if that is still `base`. False when
+   * something else changed the file, which is then left as it is.
+   */
+  async replaceFile(
+    name: string,
+    base: string,
+    text: string
+  ): Promise<boolean> {
+    if (this.files.get(name)?.source !== base) return false;
+    if (text !== base) await this.put(name, text);
+    return true;
   }
 
   /** Clean the file `name` (see references/clean.ts); returns what changed. */
@@ -120,6 +167,10 @@ export class BibLibrary {
   exportFile(name: string): { fileName: string; text: string } | null {
     const f = this.files.get(name);
     return f ? { fileName: `${name}.bib`, text: f.source } : null;
+  }
+
+  private sources(): Record<string, string> {
+    return Object.fromEntries([...this.files].map(([n, f]) => [n, f.source]));
   }
 
   private async put(name: string, source: string) {

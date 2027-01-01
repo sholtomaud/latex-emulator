@@ -19,6 +19,8 @@ export interface BibEntry {
 
 export interface ParsedBib {
   entries: BibEntry[];
+  /** Entries BibTeX skips, because an earlier one has their key. */
+  repeated: BibEntry[];
   /** @string definitions, merged over the predefined macros. */
   macros: Map<string, string>;
   /** Concatenated @preamble contents. */
@@ -36,6 +38,7 @@ export function parseBib(
 ): ParsedBib {
   const macros = new Map(predefined);
   const entries: BibEntry[] = [];
+  const repeated: BibEntry[] = [];
   const seen = new Set<string>();
   const warnings: string[] = [];
   let preamble = '';
@@ -178,17 +181,19 @@ export function parseBib(
           raw.set(name, text.slice(valueStart, pos).trimEnd());
         }
       }
+      const entry = { type, key, fields, raw, span: { start, end: pos } };
       if (seen.has(key.toLowerCase())) {
+        repeated.push(entry);
         warnings.push(`Repeated entry---line ${line(start)}: ${key}`);
         continue;
       }
       seen.add(key.toLowerCase());
-      entries.push({ type, key, fields, raw, span: { start, end: pos } });
+      entries.push(entry);
     } catch (error) {
       if (!(error instanceof BibError)) throw error;
       warnings.push(error.message);
       pos = Math.max(pos, start + 1);
     }
   }
-  return { entries, macros, preamble, warnings };
+  return { entries, repeated, macros, preamble, warnings };
 }

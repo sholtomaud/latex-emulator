@@ -28,5 +28,5 @@ export interface CitationServices {
     lookup: boolean
   ): Promise<CiteRepair[]>;
   /** A Zotero suggestion was chosen: add its entry to the library. */
-  add(suggestion: ZoteroSuggestion): Promise<void>;
+  add(suggestion: ZoteroSuggestion): Promise<unknown>;
 }

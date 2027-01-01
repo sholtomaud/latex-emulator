@@ -24,7 +24,7 @@ const ITEMS = {
     {
       id: '0/EFGH5678',
       type: 'article-journal',
-      title: 'Energy quality, emergy, and transformity',
+      title: 'Energy quality and exergy',
       author: [
         { family: 'Brown', given: 'Mark T.' },
         { family: 'Ulgiati', given: 'Sergio' },
@@ -93,17 +93,29 @@ test.describe('Zotero', () => {
     const results = library(page).getByRole('list', { name: 'Zotero results' });
     await expect(results.getByRole('listitem')).toHaveText([
       /Environmental accounting\s*Odum, 1996/,
-      /Energy quality, emergy, and transformity\s*Brown and Ulgiati, 2004/,
+      /Energy quality and exergy\s*Brown and Ulgiati, 2004/,
     ]);
 
-    // references.bib already has odum_environmental_1996: the key gets an "a".
+    // references.bib has it, with its subtitle: it isn't added again.
     await results
       .getByRole('button', {
         name: 'Add “Environmental accounting” to references.bib',
       })
       .click();
     await expect(library(page).getByRole('status')).toHaveText(
-      'Added odum_environmental_1996a to references.bib. Cite it with \\citep{odum_environmental_1996a}.'
+      'odum_environmental_1996 is already in references.bib. Cite it with \\citep{odum_environmental_1996}.'
+    );
+    await expect(library(page).getByRole('listitem').first()).toContainText(
+      '5 entries'
+    );
+    // Another work whose key is taken: the key gets an "a".
+    await results
+      .getByRole('button', {
+        name: 'Add “Energy quality and exergy” to references.bib',
+      })
+      .click();
+    await expect(library(page).getByRole('status')).toHaveText(
+      'Added brown_energy_2004a to references.bib. Cite it with \\citep{brown_energy_2004a}.'
     );
     await expect(library(page).getByRole('listitem').first()).toContainText(
       '6 entries'

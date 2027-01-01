@@ -134,6 +134,53 @@ describe('BibLibrary: adding and cleaning entries', () => {
     assert.strictEqual(last().sources.fresh, '@misc{f_2021,\n}\n');
   });
 
+  test('a work the library has is not added again, whatever its key', async () => {
+    const { library, last } = setup();
+    await library.init();
+    await library.importFile('refs.bib', ODUM);
+    const again = ODUM.replace('odum_energy_1996', 'odum_energy_1996a');
+    assert.deepStrictEqual(await library.addEntry('other', again), {
+      key: 'odum_energy_1996',
+      file: 'refs',
+      added: false,
+    });
+    assert.deepStrictEqual(last().sources, { refs: ODUM });
+  });
+
+  test('another work with a key that is taken, or was before a merge, gets one of its own', async () => {
+    const { library, last } = setup();
+    await library.init();
+    await library.importFile(
+      'refs.bib',
+      '@misc{misc, title = {T}, ids = {old}}'
+    );
+    const a = await library.addEntry('refs', '@misc{misc, title = {U}}');
+    assert.deepStrictEqual(a, { key: 'misca', file: 'refs', added: true });
+    assert.match(last().sources.refs, /@misc\{misca, title = \{U\}\}$/);
+    const b = await library.addEntry('refs', '@misc{old, title = {V}}');
+    assert.strictEqual(b.key, 'olda');
+  });
+
+  test('two adds at once of one work add it once', async () => {
+    const { library, last } = setup();
+    await library.init();
+    await Promise.all([
+      library.addEntry('refs', ODUM),
+      library.addEntry('refs', ODUM),
+    ]);
+    assert.strictEqual(last().files[0].entries, 1);
+  });
+
+  test('replaceFile keeps what changed meanwhile', async () => {
+    const { library, last } = setup();
+    await library.init();
+    await library.importFile('refs.bib', ODUM);
+    assert.ok(await library.replaceFile('refs', ODUM, TWO));
+    assert.ok(!(await library.replaceFile('refs', ODUM, '')));
+    assert.ok(await library.replaceFile('refs', TWO, TWO));
+    assert.strictEqual(last().sources.refs, TWO);
+  });
+
   test('setFields changes one entry', async () => {
     const { library, last } = setup();
     await library.init();

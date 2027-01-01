@@ -222,6 +222,8 @@ export function startShortcuts(): void {
     'keydown',
     (e) => {
       if (e.defaultPrevented) return;
+      // A .bib file's own editor: Ctrl/⌘+S saves that (ADR 0100).
+      if (e.target instanceof Element && e.target.closest('bib-editor')) return;
       const press = sequence.press(e);
       if (!press) return;
       if ('pending' in press) {

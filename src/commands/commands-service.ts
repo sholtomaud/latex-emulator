@@ -9,11 +9,11 @@ import { changes } from '../changes/changes-service.ts';
 import { comments } from '../comments/comments-service.ts';
 import { analyze } from '../latex/analyze.ts';
 import { paperIndex } from '../literature/recall/recall-service.ts';
+import { currentKeyEdits } from '../references/duplicates.ts';
 import { lookupReference } from '../references/lookup.ts';
 import { zoteroPluginActions } from '../references/zotero-plugin-service.ts';
 import { loadBstStyles } from '../render/bst-styles.ts';
 import { renderDocument } from '../render/render-document.ts';
-import { bibliographyFiles } from '../render/bibliography.ts';
 import { bibStore } from '../store/bib-store.ts';
 import { diagnosticsFor } from '../store/diagnostics-merge.ts';
 import { diagnosticsStore } from '../store/diagnostics-store.ts';
@@ -24,6 +24,7 @@ import { workspaceStore } from '../store/workspace-store.ts';
 import {
   citationServices,
   citeChecker,
+  mergeReferences,
   workspaceActions,
 } from '../workspace/workspace-service.ts';
 import type { CommandHost, PreparedEdit } from './host.ts';
@@ -62,7 +63,7 @@ const measure = () =>
 const source = (by: string): AiSource | null =>
   by ? { provider: 'agent', model: by } : null;
 
-const noted = ({ intent }: PreparedEdit, by: string) =>
+const noted = ({ intent }: Pick<PreparedEdit, 'intent'>, by: string) =>
   [by, intent].filter(Boolean).join(': ');
 
 export const appHost: CommandHost = {
@@ -83,14 +84,33 @@ export const appHost: CommandHost = {
       taken: new Set(citeChecker.search('', Infinity).map((e) => e.key)),
     }),
   async addEntry(key, text) {
-    await citationServices.add({ key, text, authors: '', year: '', title: '' });
-    const { sources } = bibStore.getState();
-    const file =
-      bibliographyFiles(documentStore.getState().source).find(
-        (f) => f in sources
-      ) ?? 'references';
-    bibStore.setState({ status: `Added ${key} to ${file}.bib.` });
-    return file;
+    const put = await citationServices.add({
+      key,
+      text,
+      authors: '',
+      year: '',
+      title: '',
+    });
+    if (!put) throw new Error('The references library isn’t open yet.');
+    if (put.added)
+      bibStore.setState({ status: `Added ${put.key} to ${put.file}.bib.` });
+    return put;
+  },
+  async mergeReferences(pair, by) {
+    const done = await mergeReferences(pair);
+    if (typeof done === 'string') return done;
+    // One at a time, from the last: each edit moves what follows it.
+    const edits = currentKeyEdits(
+      documentStore.getState().source,
+      bibStore.getState().sources
+    );
+    for (const edit of edits.toReversed())
+      changes.suggest({
+        ...edit,
+        author: 'assistant',
+        note: noted({ intent: 'The key its merged reference has now.' }, by),
+      });
+    return done;
   },
   zotero: (name, args) => zoteroPluginActions.callTool(name, args),
   recall: (query, limit) => paperIndex.recall(query, limit),

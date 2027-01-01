@@ -34,6 +34,7 @@ import 'monaco-editor/editor/contrib/wordHighlighter/browser/wordHighlighter.js'
 import 'monaco-editor/editor/contrib/wordOperations/browser/wordOperations.js';
 import 'monaco-editor/editor/common/standaloneStrings.js';
 
+import { BIB_LANGUAGE_ID, bibMonarch } from './bib-language.ts';
 import type { Diagnostic, TextEdit } from '../latex/diagnostics.ts';
 import {
   LATEX_LANGUAGE_ID,
@@ -64,6 +65,13 @@ monaco.languages.setLanguageConfiguration(
   LATEX_LANGUAGE_ID,
   latexLanguageConfiguration
 );
+
+monaco.languages.register({ id: BIB_LANGUAGE_ID, extensions: ['.bib'] });
+monaco.languages.setMonarchTokensProvider(BIB_LANGUAGE_ID, bibMonarch);
+monaco.languages.setLanguageConfiguration(BIB_LANGUAGE_ID, {
+  brackets: [['{', '}']],
+  autoClosingPairs: [{ open: '{', close: '}' }],
+});
 
 /** The app's citation services and the diagnostics on screen (one editor). */
 let services: CitationServices | null = null;
@@ -596,6 +604,40 @@ function keepKeyList(editor: monaco.editor.IStandaloneCodeEditor) {
       editor.trigger('latex', SUGGEST, { auto: true });
     }, 50);
   });
+}
+
+/** A plain editor for a .bib file (ADR 0100): colours, find and undo. */
+export function createBibEditor(
+  host: HTMLElement,
+  value: string,
+  label: string,
+  onChange: (value: string) => void
+): { focus(): void; dispose(): void } {
+  const dark = window.matchMedia?.('(prefers-color-scheme: dark)').matches;
+  const editor = monaco.editor.create(host, {
+    value,
+    language: BIB_LANGUAGE_ID,
+    ariaLabel: label,
+    theme: dark ? 'vs-dark' : 'vs',
+    automaticLayout: true,
+    minimap: { enabled: false },
+    wordWrap: 'on',
+    fontSize: 13,
+    lineNumbersMinChars: 3,
+    scrollBeyondLastLine: false,
+    tabSize: 2,
+    unicodeHighlight: { ambiguousCharacters: false },
+    wordBasedSuggestions: 'off',
+  });
+  const model = editor.getModel()!;
+  editor.onDidChangeModelContent(() => onChange(model.getValue()));
+  return {
+    focus: () => editor.focus(),
+    dispose() {
+      editor.dispose();
+      model.dispose();
+    },
+  };
 }
 
 export function createLatexEditor(

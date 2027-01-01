@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { COMMANDS } from './commands.ts';
 import { command, runCommand } from './command.ts';
 import type { Caller, CommandResult } from './command.ts';
-import { caller, fakeHost } from './fake-host.ts';
+import { BIB, caller, fakeHost } from './fake-host.ts';
 import type { CheckResult } from './check.ts';
 import type { CommandHost } from './host.ts';
 import type { Diagnostic } from '../latex/diagnostics.ts';
@@ -567,6 +567,55 @@ describe('comments and references', () => {
     );
   });
 
+  test('references_duplicates lists them; references_merge makes one of each', async () => {
+    const host = await fakeHost(SRC);
+    assert.match(
+      String(await value(call(host, 'references_duplicates'))),
+      /No .bib file/
+    );
+    await refused(call(host, 'references_merge'), 'refused', /twice/);
+    const again = BIB.replace('odum_environmental_1996', 'again');
+    host.bib = { references: `${BIB}\n${again}` };
+    const found = await value(call(host, 'references_duplicates'));
+    assert.deepEqual(found, {
+      duplicates: [
+        {
+          file: 'references.bib',
+          title: 'Environmental Accounting',
+          keep: 'odum_environmental_1996',
+          drop: ['again'],
+        },
+      ],
+    });
+    await refused(
+      call(host, 'references_merge', { keep: 'again' }),
+      'invalid-arguments',
+      /both/
+    );
+    await refused(
+      call(host, 'references_merge', {}, { document: 'propose' }),
+      'not-allowed',
+      /./
+    );
+    const done = await value(
+      call(host, 'references_merge', {
+        keep: 'odum_environmental_1996',
+        drop: 'again',
+      })
+    );
+    assert.deepEqual(done, {
+      merged: [
+        {
+          file: 'references',
+          keep: 'odum_environmental_1996',
+          drop: ['again'],
+        },
+      ],
+      citations_to_update: 0,
+    });
+    assert.match(host.bib.references, /ids = \{again\}/);
+  });
+
   test('verify_doi looks and adds nothing; add_reference adds', async () => {
     const host = await fakeHost(SRC);
     const before = host.bib;
@@ -580,6 +629,22 @@ describe('comments and references', () => {
       { key: 'new_2020', file: 'references.bib' }
     );
     assert.match(host.bib.references, /new_2020/);
+    const known = await fakeHost(SRC, {
+      lookup: async () => ({
+        ok: true,
+        key: 'again',
+        text: BIB.replace('odum_environmental_1996', 'again'),
+        from: 'doi',
+      }),
+    });
+    assert.deepEqual(
+      await value(call(known, 'add_reference', { doi: '10.1/x' })),
+      {
+        key: 'odum_environmental_1996',
+        file: 'references.bib',
+        already_there: true,
+      }
+    );
     for (const name of ['verify_doi', 'add_reference']) {
       await refused(call(host, name, { doi: 'zzz' }), 'not-found', /no record/);
       await refused(

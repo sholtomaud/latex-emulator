@@ -10,6 +10,7 @@ import type { FlatEdit } from '../repair.ts';
 import { crossref } from '../../literature/indexes.ts';
 import { bareTitle, plainText } from '../../literature/paper.ts';
 import { citeKeyRanges } from '../../references/cite-check.ts';
+import { sameTitle } from '../../references/same-work.ts';
 import { workFor } from '../../references/source-evidence.ts';
 import type { Work } from '../../references/source-evidence.ts';
 
@@ -28,21 +29,6 @@ export interface BibFinding {
   range: { start: number; end: number };
   /** The right DOI, for the author to accept. */
   fix?: DoiFix;
-}
-
-/** Two titles of one work: the same, or one with a subtitle more. */
-export function sameTitle(a: string, b: string): boolean {
-  const [x, y] = [bareTitle(a), bareTitle(b)].sort(
-    (p, q) => p.length - q.length
-  );
-  if (!x) return true; // Nothing to compare.
-  if (x === y || (x.length > 15 && y.includes(x))) return true;
-  // Publishers write dashes, symbols and spellings their own way.
-  const words = (s: string) =>
-    new Set(s.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) ?? []);
-  const [p, q] = [words(a), words(b)];
-  const shared = [...p].filter((w) => q.has(w)).length;
-  return shared / Math.max(1, new Set([...p, ...q]).size) >= 0.6;
 }
 
 const CSL = 'application/vnd.citationstyles.csl+json';

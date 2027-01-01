@@ -1,5 +1,6 @@
 import { parseBib } from '../latex/bibtex/bib-parser.ts';
 import type { BibEntry } from '../latex/bibtex/bib-parser.ts';
+import { oldKeys, withOldKeys } from './old-keys.ts';
 
 /**
  * A document's own .bib files (ADR 0020). The library in the browser holds
@@ -12,9 +13,11 @@ import type { BibEntry } from '../latex/bibtex/bib-parser.ts';
  * exactly as written, and everything else in the file (@string, @preamble,
  * comments) is kept, so bibtex reads the same values. Keys match without
  * case, as in BibTeX; a crossref parent comes with its child; "*" (from
- * \nocite{*}) keeps the whole file.
+ * \nocite{*}) keeps the whole file. A work cited by a key it had before a
+ * merge is written under that key (ADR 0100).
  */
-export function subsetBib(library: string, cited: readonly string[]): string {
+export function subsetBib(text: string, cited: readonly string[]): string {
+  const library = withOldKeys(text, cited);
   if (cited.includes('*')) return library;
   const { entries } = parseBib(library);
   const byKey = new Map(entries.map((e) => [e.key.toLowerCase(), e]));
@@ -70,10 +73,13 @@ export function mergeBib(library: string, incoming: string): BibMerge {
   const mine = parseBib(library);
   const theirs = parseBib(incoming);
   const known = new Map(mine.entries.map((e) => [e.key.toLowerCase(), e]));
+  const merged = oldKeys(library);
   const added: BibEntry[] = [];
   const differing: string[] = [];
   for (const e of theirs.entries) {
     const have = known.get(e.key.toLowerCase());
+    // Under a key it had before a merge, it is here already (ADR 0100).
+    if (!have && merged.has(e.key.toLowerCase())) continue;
     if (!have) added.push(e);
     else if (!sameEntry(have, e)) differing.push(e.key);
   }
