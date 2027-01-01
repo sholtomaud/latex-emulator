@@ -63,7 +63,7 @@ async function model(page: Page) {
 }
 
 const pane = (page: Page) =>
-  page.getByRole('complementary', { name: /^(Chat a|A)ssistant$/ });
+  page.getByRole('complementary', { name: /^(Chat|Assistant)$/ });
 const margin = (page: Page) =>
   page.getByRole('complementary', { name: 'Review margin' });
 const change = (page: Page) => margin(page).locator('change-card');
@@ -89,7 +89,7 @@ async function changed(page: Page) {
   await ask(page, 'Comment on it');
   await expect(pane(page)).toContainText('Done.');
   // Room for the margin beside the text.
-  await page.getByRole('button', { name: /^(Chat a|A)ssistant$/ }).click();
+  await page.getByRole('button', { name: /^(Chat|Assistant)$/ }).click();
   await page.getByRole('button', { name: 'Toggle documents' }).click();
   await margin(page)
     .locator('.margin-thread')
