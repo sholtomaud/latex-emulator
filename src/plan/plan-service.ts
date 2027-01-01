@@ -10,6 +10,7 @@ import { threadWork } from '../assistant/threads/thread-work-service.ts';
 import { changes } from '../changes/changes-service.ts';
 import { comments } from '../comments/comments-service.ts';
 import { documentStore } from '../store/document-store.ts';
+import { requestEdits } from '../store/editor-bridge.ts';
 import { uiStore } from '../store/ui-store.ts';
 
 export const plan = new PlanController({
@@ -27,6 +28,7 @@ export const plan = new PlanController({
         note: 'Approved in the plan',
       })
     ),
+  edit: (edits) => !uiStore.getState().readOnly && requestEdits(edits),
 });
 
 /** Ask the chat for a plan; why it can't be asked, or null. */

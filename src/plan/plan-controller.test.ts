@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { PlanController, planRequest } from './plan-controller.ts';
 import { planRows } from './plan.ts';
 import { ThreadWork } from '../assistant/threads/thread-work.ts';
+import { replaceText } from '../changes/changes.ts';
 import { fakeHost } from '../commands/fake-host.ts';
 import { isSuggestedSection } from '../comments/threads.ts';
 
@@ -38,6 +39,12 @@ async function setUp() {
         [{ offset: at, removed: 0, inserted: text.length }],
         host.source
       );
+      return true;
+    },
+    edit(edits) {
+      if (!editable.now) return false;
+      host.source = replaceText(host.source, edits);
+      comments.sourceReplaced(host.source);
       return true;
     },
   });
@@ -187,6 +194,31 @@ describe('settling the plan (ADR 0084)', () => {
     await settle();
     assert.deepEqual(asked, ['Write it: two paragraphs']);
     assert.equal(thread(id).messages.at(-1)!.text, 'Written.');
+  });
+});
+
+describe('the author’s note on a section (ADR 0087)', () => {
+  test('kept in the LaTeX, changed and removed, and no model is asked', async () => {
+    const { host, plan, asked } = await setUp();
+    const id = 'section:introduction';
+    assert.equal(plan.setNote(id, 'Why.'), null);
+    assert.match(host.source, /\\section\{Introduction\}\n% plan: Why\.\nTwo/);
+    assert.equal(plan.setNote(id, ''), null);
+    assert.equal(host.source, SRC);
+    await settle();
+    assert.deepEqual(asked, []);
+  });
+
+  test('says why it can’t be kept', async () => {
+    const { host, plan, editable } = await setUp();
+    assert.match(plan.setNote('section:gone', 'x')!, /isn’t in the document/);
+    editable.now = false;
+    assert.match(
+      plan.setNote('section:discussion', 'x')!,
+      /can’t be edited now/
+    );
+    assert.equal(plan.setNote('section:discussion', ''), null);
+    assert.equal(host.source, SRC);
   });
 });
 

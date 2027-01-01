@@ -43,11 +43,39 @@
         ></button>
         <span class="plan-tag" hidden></span>
         <span class="plan-words"></span>
+        <button type="button" class="plan-button plan-note-add">
+          Add note
+        </button>
+      </div>
+      <div class="plan-note" role="group" hidden>
+        <p class="plan-note-text"></p>
+        <div class="plan-actions">
+          <button type="button" class="plan-button plan-note-remove">
+            Remove
+          </button>
+          <button type="button" class="plan-button plan-note-edit">Edit</button>
+        </div>
       </div>
       <button type="button" class="plan-others" hidden></button>
       <ul class="plan-todos" aria-label="TODOs" hidden></ul>
       <div class="plan-cards"></div>
     </li>
+  </template>
+  <template class="note-template">
+    <form class="plan-note-form">
+      <textarea
+        class="plan-input"
+        rows="3"
+        placeholder="What this section should cover. Kept in the LaTeX as a comment: it never prints."
+      ></textarea>
+      <p class="plan-note-problem" role="alert"></p>
+      <div class="plan-actions">
+        <button type="button" class="plan-button plan-note-cancel">
+          Cancel
+        </button>
+        <button type="submit" class="plan-button primary">Save note</button>
+      </div>
+    </form>
   </template>
   <template class="todo-template">
     <li>

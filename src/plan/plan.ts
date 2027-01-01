@@ -13,6 +13,8 @@ import type { Range } from '../latex/source.ts';
 import { countWords, textOf } from '../submission/text.ts';
 import { afterMarked, todoComments } from './marked-comments.ts';
 import type { Todo } from './marked-comments.ts';
+import { planLines } from './notes.ts';
+import type { PlanLine } from './notes.ts';
 
 export type Suggested = Thread & { section: PlannedSection };
 
@@ -21,6 +23,8 @@ export interface PlanRow {
   title: string;
   /** A suggestion: its thread. The rest is for sections that exist. */
   thread?: Suggested;
+  /** Its id in the outline, which edits elsewhere don't change. */
+  id?: string;
   number?: string;
   words?: number;
   /** Only its heading is there. */
@@ -32,6 +36,9 @@ export interface PlanRow {
   others?: Thread[];
   /** `% TODO` comments in its own text (ADR 0086). */
   todos?: Todo[];
+  /** The author's note on it, and the comments that hold it (ADR 0087). */
+  note?: string;
+  noteLines?: PlanLine[];
 }
 
 /** A section of the document, in a flat list, with where it ends. */
@@ -154,6 +161,7 @@ export function planRows(source: string, threads: Thread[]): PlanRow[] {
     (t) => t.status === 'open' && t.anchor.end > t.anchor.start
   );
   const rows: PlanRow[] = sections.map((s) => ({
+    id: s.node.id,
     level: s.node.level!,
     title: s.node.title ?? '',
     ...(s.node.number ? { number: s.node.number } : {}),
@@ -166,11 +174,18 @@ export function planRows(source: string, threads: Thread[]): PlanRow[] {
     comments: [],
     others: [],
     todos: [],
+    noteLines: [],
   }));
-  for (const t of todoComments(source)) {
-    const i = sections.findLastIndex((s) => s.node.start <= t.start);
-    if (i >= 0) rows[i].todos!.push(t);
-  }
+  /** The section whose own text it is in; none before the first. */
+  const rowAt = ({ start }: Range): PlanRow | undefined =>
+    rows[sections.findLastIndex((s) => s.node.start <= start)];
+  for (const t of todoComments(source)) rowAt(t)?.todos!.push(t);
+  for (const l of planLines(source)) rowAt(l)?.noteLines!.push(l);
+  for (const r of rows)
+    r.note = r
+      .noteLines!.map((l) => l.text)
+      .join('\n')
+      .trim();
   for (const t of open) {
     if (isSuggestedSection(t)) continue;
     // The innermost section it is in: the last one that starts before it.
