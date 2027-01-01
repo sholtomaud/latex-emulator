@@ -71,6 +71,21 @@ describe('streamChat', () => {
     assert.deepEqual(models, ['qwen']);
   });
 
+  test('says what was used, also when the reader stops early', async () => {
+    const used: number[] = [];
+    const ask = () =>
+      streamChat('anthropic', req, {
+        fetch: fakeFetch([
+          'data: {"type":"message_start","message":{"usage":{"input_tokens":40,"output_tokens":1}}}\n\n',
+          'data: {"type":"content_block_delta","delta":{"type":"text_delta","text":"A"}}\n\n',
+          'data: {"type":"message_delta","delta":{},"usage":{"output_tokens":9}}\n\ndata: {"type":"message_stop"}\n\n',
+        ]),
+        onUsage: (n) => used.push(n),
+      });
+    await collect(ask());
+    assert.deepEqual(used, [49]);
+  });
+
   test('a stream that ends without an end event still returns what came', async () => {
     const parts = await collect(
       streamChat('anthropic', req, {

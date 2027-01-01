@@ -71,6 +71,7 @@ function setup(more: Partial<CheckInDeps> = {}) {
       get: async (id) => t.records.get(id),
       put: async (id, r) => void t.records.set(id, r),
     },
+    lock: async (fn) => fn(),
     readLedger: () => t.ledger,
     writeLedger: (l) => (t.ledger = l),
     now: () => t.now,
@@ -195,6 +196,11 @@ test('a failure stops it until the author asks', async () => {
   t.reply = async () => ({ text: 'Hello', tokens: 5 });
   await c.askNow();
   assert.match(c.store.getState().problem, /couldn’t be used/);
+  // Another model or key is another chance.
+  c.reset();
+  assert.equal(c.store.getState().problem, '');
+  await t.pass(5 * GAP);
+  assert.equal(t.asked.length, 3);
   t.reply = works;
   await c.askNow();
   assert.equal(c.store.getState().problem, '');
@@ -206,6 +212,57 @@ test('what stands in the way is said, and nothing is sent', async () => {
   await t.pass(PAUSE);
   assert.equal(t.asked.length, 0);
   assert.equal(c.store.getState().problem, 'Claude needs an API key.');
+});
+
+test('when the document isn’t worked out yet, it looks again shortly', async () => {
+  let ready = false;
+  const { t, c } = setup();
+  const look = c['deps'].look;
+  c['deps'].look = () => (ready ? look() : null);
+  await c.openDocument('d', true);
+  await c.askNow();
+  assert.match(c.store.getState().problem, /Not ready yet/);
+  await t.pass(PAUSE);
+  assert.equal(t.asked.length, 0);
+  ready = true;
+  t.waiting = 2;
+  t.reply = async () => ({ text: '{"focus":[{"id":1}]}', tokens: 9 });
+  await t.pass(PAUSE);
+  // Asked for, so it asks though little is waiting.
+  assert.equal(t.asked.length, 1);
+  assert.equal(c.store.getState().problem, '');
+});
+
+test('a browser that can’t keep the count is not trusted with a limit', async () => {
+  const { t, c } = setup({ writeLedger: () => undefined });
+  await c.openDocument('d', true);
+  await c.askNow();
+  assert.equal(t.asked.length, 0);
+  assert.match(c.store.getState().problem, /doesn’t keep the count/);
+});
+
+test('left while waiting for the lock: nothing is sent, the tokens go back', async () => {
+  let go = () => {};
+  const { t, c } = setup({
+    lock: async (fn) => {
+      await new Promise<void>((r) => (go = r));
+      return fn();
+    },
+  });
+  await c.openDocument('d', true);
+  const asked = c.askNow();
+  assert.equal(c.store.getState().asking, true);
+  c.setOn(false);
+  c.setOn(true);
+  go();
+  await settled();
+  assert.ok(t.ledger.used > 0);
+  go();
+  await asked;
+  assert.deepEqual([t.asked.length, t.ledger.used], [0, 0]);
+  assert.equal(c.store.getState().asking, false);
+  // On again, it goes on.
+  assert.ok(t.timer);
 });
 
 test('switching off or opening another document drops the answer', async () => {

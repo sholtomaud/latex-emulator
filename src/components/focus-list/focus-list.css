@@ -80,6 +80,15 @@ focus-list[hidden],
   font-size: 0.75rem;
 }
 
+/* What changed since last time, and what the last check-in said. */
+:host .focus-since,
+:host .focus-check {
+  margin: 0.125rem 0 0;
+  color: var(--boba-text-muted);
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
 :host .focus-place {
   color: var(--boba-text-muted);
   font-size: 0.75rem;

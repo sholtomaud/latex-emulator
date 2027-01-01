@@ -4,7 +4,10 @@ import { changes } from '../../changes/changes-service.ts';
 import { comments } from '../../comments/comments-service.ts';
 import { authorLabel } from '../../comments/threads.ts';
 import type { Thread } from '../../comments/threads.ts';
-import { needsAnswer, step, topItems } from '../../focus/focus.ts';
+import { advised } from '../../check-in/check-in-controller.ts';
+import { checkIns, sinceStore } from '../../check-in/check-in-service.ts';
+import { checkInLine } from '../../check-in/check-in-line.ts';
+import { needsAnswer, step } from '../../focus/focus.ts';
 import type { FocusItem } from '../../focus/focus.ts';
 import { focusStore } from '../../focus/focus-service.ts';
 import { requestReveal } from '../../store/editor-bridge.ts';
@@ -54,6 +57,7 @@ export class FocusListComponent extends BaseComponent {
       this.show();
       this.querySelector<HTMLElement>('.focus-answer')!.focus();
     });
+    on('.focus-ask', () => void checkIns.askNow());
     on('.focus-said', () => this.reveal(this.current()));
     const input = this.querySelector('textarea')!;
     const send = () => {
@@ -82,6 +86,8 @@ export class FocusListComponent extends BaseComponent {
     const show = () => this.show();
     focusStore.addEventListener('change', show);
     threadWork.store.addEventListener('change', show);
+    checkIns.store.addEventListener('change', show);
+    sinceStore.addEventListener('change', show);
     show();
   }
 
@@ -123,7 +129,9 @@ export class FocusListComponent extends BaseComponent {
   show() {
     const { items } = focusStore.getState();
     const waiting = this.waiting();
-    this.hidden = !items.length;
+    const { since } = sinceStore.getState();
+    const check = checkIns.store.getState();
+    this.hidden = !items.length && !since;
     const $ = <T extends HTMLElement>(s: string) => this.querySelector<T>(s)!;
     const folded = this.folded();
     $('.focus-fold').setAttribute('aria-expanded', String(!folded));
@@ -158,11 +166,20 @@ export class FocusListComponent extends BaseComponent {
     answer.textContent = `${waiting.length} ${waiting.length === 1 ? 'needs' : 'need'} your answer`;
     answer.hidden = !waiting.length || (!!this.at && !folded);
     $('.focus-top').hidden = !!this.at;
+    $('.focus-since').textContent = since;
+    $('.focus-since').hidden = !since || !!this.at;
+    $('.focus-check').hidden = !check.on || !!this.at;
+    const note = checkInLine(check, new Date());
+    if ($('.focus-note').textContent !== note)
+      $('.focus-note').textContent = note;
+    $('.focus-ask').hidden = check.asking || !items.length;
     $('.focus-step').hidden = !this.at;
     if (this.at) this.showStep(waiting);
     else
       $('.focus-top').replaceChildren(
-        ...topItems(items).map((i) => this.item(i))
+        ...advised(items, check.on ? check.advice : null).map((i) =>
+          this.item(i)
+        )
       );
   }
 
@@ -202,8 +219,9 @@ export class FocusListComponent extends BaseComponent {
   }
 }
 
-const about = ({ why, place }: FocusItem) =>
-  place ? `${why} In ${place}.` : why;
+/** Why, and where unless its title says that already. */
+const about = ({ title, why, place }: FocusItem) =>
+  place && !title.includes(place) ? `${why} In ${place}.` : why;
 
 /** The last thing said by someone else, whole. */
 function said(t: Thread): string {

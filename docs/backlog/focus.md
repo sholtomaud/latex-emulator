@@ -12,13 +12,13 @@ The logic came first, in files of its own. Now one stack of PRs puts it in the a
   by a tool, and nothing in it waits for a decision then.
 - **What the assistant did, in words** (#261, ADR 0097), done.
 - **The top 3 and Needs your answer** in the chat panel (#263, ADR 0095), done.
+- **Check-ins** (#265, ADR 0096), done: the switch and the limit in the assistant's
+  settings, and what changed since the last visit, which needs no model.
 
 ## Next
 
-- **Check-ins** (#265, ADR 0096): the switch, the limit and what is used;
-  `stream_options.include_usage` and the usage passed on by `chat-client.ts`; a
-  lock around the limit; records in an IndexedDB database of their own; and
-  `docs/outbound/check-ins.md`.
+- **What the author says, shared** between the chat, the comments and the reviewer
+  (#276).
 
 ## For AGENTS.md
 
@@ -26,4 +26,5 @@ The logic came first, in files of its own. Now one stack of PRs puts it in the a
   "`check-in/`: how the document is tracking, and asking a model within a limit
   (ADR 0096; pure, tested)". In `assistant/`: "`action-lines.ts`: what the assistant
   did, in words (ADR 0097)". Under `components/`: "`focus-list/`: the top 3 over the
-  chat, and what needs an answer".
+  chat, and what needs an answer" and "`check-in-settings/`: the switch for check-ins,
+  and their limit".

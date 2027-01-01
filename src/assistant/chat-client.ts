@@ -10,6 +10,7 @@ import {
   parseModels,
   streamEvent,
 } from './providers.ts';
+import { UsageMeter } from '../check-in/usage.ts';
 import { ReplyAssembler } from './reply.ts';
 import { NotAllowed } from '../policy/guard.ts';
 import type { Reply } from './reply.ts';
@@ -22,6 +23,8 @@ export interface ClientOptions {
   signal?: AbortSignal;
   /** Told the model that answers, when the reply names it (streamChat). */
   onModel?: (model: string) => void;
+  /** Told the tokens used, once the provider has said (streamChat). */
+  onUsage?: (tokens: number) => void;
 }
 
 async function send(req: HttpRequest, { fetch, signal }: ClientOptions) {
@@ -62,11 +65,13 @@ export async function* streamChat(
   const res = await send(req, options);
   const reader = res.body!.pipeThrough(new TextDecoderStream()).getReader();
   const sse = new SseParser();
+  const usage = new UsageMeter();
   try {
     for (;;) {
       const { done, value } = await reader.read();
       const payloads = done ? sse.flush() : sse.push(value);
       for (const data of payloads) {
+        usage.feed(data);
         const event = streamEvent(provider, data);
         if (options.onModel && data.startsWith('{')) {
           const model = named(data);
@@ -79,6 +84,8 @@ export async function* streamChat(
       if (done) return;
     }
   } finally {
+    const tokens = usage.total();
+    if (tokens !== null) options.onUsage?.(tokens);
     reader.cancel().catch(() => undefined);
   }
 }

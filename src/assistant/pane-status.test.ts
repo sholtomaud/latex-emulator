@@ -11,6 +11,7 @@ const s = {
   provider: 'Gemini (Google)',
   mayRead: false,
   suggesting: false,
+  checkingIn: false,
   suggestModel: '',
   ready: true,
 };
@@ -52,6 +53,10 @@ describe('what the assistant pane says is sent', () => {
         suggestModel: 'flash-lite',
       }),
       'Each message sends this document’s source to Gemini (Google). As you type, the text around the cursor goes there too (flash-lite).'
+    );
+    assert.equal(
+      privacyNote({ ...s, mayRead: true, checkingIn: true }),
+      'Each message sends this document’s source to Gemini (Google). Now and then, headings, counts and what is waiting (comments too) go there to choose what to do next.'
     );
     assert.match(
       privacyNote({ ...s, mayRead: true, suggesting: true }),

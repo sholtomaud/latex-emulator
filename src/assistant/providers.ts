@@ -274,6 +274,19 @@ function openaiHeaders(cfg: ProviderConfig): Record<string, string> {
 export interface ChatRequestOptions {
   /** A few words, wanted at once: a small cap, and no thinking if possible. */
   quick?: boolean;
+  /**
+   * Counted against a limit (ADR 0096): the reply says what it used, and only
+   * the one model is asked.
+   */
+  metered?: boolean;
+}
+
+/** The longest reply a request allows, in tokens; 0: it doesn't say. */
+export function replyCap(req: HttpRequest): number {
+  const { max_tokens, max_completion_tokens } = JSON.parse(
+    req.body ?? '{}'
+  ) as Record<string, number | undefined>;
+  return max_tokens ?? max_completion_tokens ?? 0;
 }
 
 /**
@@ -288,11 +301,11 @@ export function buildChatRequest(
   system: string,
   messages: ChatMessage[],
   tools: ToolDef[] = [],
-  { quick = false }: ChatRequestOptions = {}
+  { quick = false, metered = false }: ChatRequestOptions = {}
 ): HttpRequest {
   const base = trimSlash(cfg.baseUrl);
   if (PROVIDERS[cfg.provider].api === 'anthropic') {
-    const fallback = FALLBACK_MODELS.has(cfg.model);
+    const fallback = !metered && FALLBACK_MODELS.has(cfg.model);
     const unthinking = quick && THINKING_OFF.has(cfg.model);
     return {
       url: `${base}/v1/messages`,
@@ -332,6 +345,10 @@ export function buildChatRequest(
     body: JSON.stringify({
       ...(cfg.model ? { model: cfg.model } : {}),
       stream: true,
+      // OpenRouter always says what was used.
+      ...(metered && (cfg.provider === 'gemini' || cfg.provider === 'azure')
+        ? { stream_options: { include_usage: true } }
+        : {}),
       // OpenAI's reasoning models refuse the older name.
       ...(quick
         ? cfg.provider === 'azure'

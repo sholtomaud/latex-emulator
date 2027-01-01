@@ -1,7 +1,7 @@
 # 0096: Check-ins, within a limit
 
-Status: accepted (January 2027); the logic is built (`src/check-in/`) and not yet
-connected: nothing is sent. Issue: #265.
+Status: accepted (January 2027). Built in `src/check-in/` and
+`src/components/check-in-settings/`. Issue: #265.
 
 ## Context
 
@@ -13,7 +13,9 @@ that wakes up by itself also spends by itself, and the author pays for it.
 
 **Looking is free.** At each check-in the app compares the document with the last
 time: words, paragraphs changed, headings added, sections written, questions asked
-and settled, errors. It keeps counts, headings and fingerprints, not the text.
+and settled, errors. It keeps counts, headings and fingerprints, not the text. Whether
+or not a model may be asked, the chat panel says what changed since the author was last
+there: a visit ends after four hours without a change.
 
 **The model is asked only when all of these hold:**
 
@@ -46,7 +48,9 @@ small, cheap one. No tools.
 - A request that doesn't fit isn't sent, and the panel says why and when the count
   starts again.
 - A record that can't be read allows nothing.
+- A browser that doesn't keep the count is not trusted with a limit: nothing is sent.
 - A local server is free, and has no limit.
+- Claude's server-side fallback is off for it, so only the one model is asked.
 
 **A failure stops it** until the author asks again, so it can't spend by retrying.
 **Check now** ignores what has changed, and not the limit.
@@ -65,5 +69,5 @@ small, cheap one. No tools.
 - The limit covers check-ins only. The chat, the reviewer and suggestions aren't
   counted. They could share it later.
 - Two tabs could send at the same moment and each miss the other's reservation.
-  The wiring must take a lock (`navigator.locks`) around it.
+  So the limit is read and written under a lock (`navigator.locks`).
 - The thresholds are guesses, to be adjusted with use.

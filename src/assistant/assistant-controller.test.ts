@@ -174,6 +174,26 @@ describe('AssistantController', () => {
     assert.equal(c.store.getState().suggesting, false);
   });
 
+  test('checking in is per document, off by default, and stops when reading does', async () => {
+    const { c, prefs } = make([]);
+    await c.openDocument('d1', 'Thesis');
+    c.setCheckingIn(true);
+    assert.equal(c.store.getState().checkingIn, false);
+    c.allowReading(true);
+    assert.equal(c.store.getState().checkingIn, false);
+    c.setCheckingIn(true);
+    assert.equal(c.store.getState().checkingIn, true);
+    await c.openDocument('d2', 'Other');
+    assert.equal(c.store.getState().checkingIn, false);
+    await c.openDocument('d1', 'Thesis');
+    c.allowReading(false);
+    assert.equal(c.store.getState().checkingIn, false);
+    assert.deepEqual(
+      JSON.parse(prefs.get('assistant-settings')!).checkInDocuments,
+      []
+    );
+  });
+
   test('"Review as I write" is per document, and only where the assistant may read', async () => {
     const { c, prefs } = make([]);
     await c.openDocument('d1', 'Thesis');
