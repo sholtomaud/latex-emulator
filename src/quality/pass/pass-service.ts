@@ -14,6 +14,7 @@ import { citeKeyRanges } from '../../references/cite-check.ts';
 import { ImageUrls } from '../../render/image-urls.ts';
 import { bibStore } from '../../store/bib-store.ts';
 import { documentStore } from '../../store/document-store.ts';
+import { withHostFigures } from '../../store/host-figures.ts';
 import { imageStore } from '../../store/image-store.ts';
 import { workspaceActions } from '../../workspace/workspace-service.ts';
 import { originality } from '../originality/originality-service.ts';
@@ -132,7 +133,7 @@ async function formatting(): Promise<AreaResult> {
     const wide = await findTooWide({
       source: text,
       bibFiles: bibStore.getState().sources,
-      images: urls.update(imageStore.getState()),
+      images: withHostFigures(urls.update(imageStore.getState())),
     });
     const report = await submissionReport(chosenVenue());
     const venue = report?.pack?.name ?? 'arXiv';

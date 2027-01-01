@@ -482,3 +482,65 @@ declare global {
     'latex-reference': CustomEvent<LatexReferenceDetail>;
   }
 }
+
+/**
+ * A paper whose host runs the whole app in an iframe (ADR 0101). The host
+ * keeps all of it; the app keeps none.
+ */
+export interface LatexPaper {
+  /** Names the paper, for as long as the host keeps it. */
+  id: string;
+  /** What to call it until the author renames it. */
+  name: string;
+  /** The LaTeX source. */
+  source: string;
+  /** `.bib` sources by name, as `bibFiles` on the elements. */
+  bibFiles: Record<string, string>;
+  /**
+   * Everything else that goes with it: versions, comments, tracked changes,
+   * other documents. Keep the text as it is; null when there is nothing.
+   */
+  workspace: string | null;
+  /** The image files the author added, by the SHA-256 that `workspace` uses. */
+  images: Record<string, Blob>;
+}
+
+/** `latex-paper`: what goes with the text, after a change to any of it. */
+export type LatexPaperDetail = Pick<
+  LatexPaper,
+  'bibFiles' | 'workspace' | 'images'
+>;
+
+/** The figures a host supplies to the app, as on the elements. */
+export interface LatexHostFigures {
+  /** Those to offer the author. */
+  figures: HostFigure[];
+  /** Their files by name: SVG, PNG, JPEG or PDF. */
+  images: Record<string, Blob>;
+}
+
+/**
+ * The whole app in an iframe, from `connectApp`. It fires `latex-change`
+ * with the paper's new source, `latex-paper` ({@link LatexPaperDetail}),
+ * `latex-figure-open`, and `latex-reloaded`, after which `open` it again.
+ */
+export interface LatexApp extends EventTarget {
+  /** Show this paper, in place of the one that is open. */
+  open(paper: LatexPaper): Promise<void>;
+  getSource(): Promise<string>;
+  /** Replace the paper's text. Comments and tracked changes follow it. */
+  setSource(source: string): Promise<void>;
+  setFigures(figures: LatexHostFigures): Promise<void>;
+  /** At the cursor or, before the author has used the editor, at the end. */
+  insert(text: string): Promise<void>;
+  /** The paper as it is now, with nothing still waiting to be told. */
+  flush(): Promise<LatexPaper>;
+  /** Stop: the iframe can be removed. */
+  close(): void;
+}
+
+/** Connect to the app in `iframe`, a page of the host's own origin. */
+export declare function connectApp(
+  iframe: HTMLIFrameElement,
+  origin: string
+): Promise<LatexApp>;

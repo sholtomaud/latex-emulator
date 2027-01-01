@@ -8,7 +8,8 @@ import { chromium, defineConfig, devices } from '@playwright/test';
  *   functional-prod  e2e/specs   against the production build
  *   smoke            e2e/smoke   fast "is the build alive?" checks (prod build)
  *   visual           e2e/visual  toHaveScreenshot snapshots (prod build)
- *   embed            e2e/embed   the embed package (dist-embed/) in a strict host page
+ *   embed            e2e/embed   the embed package (dist-embed/) and the hosted app
+ *                                (dist-hosted/) in a strict host page
  *   pages            e2e/pages   GitHub Pages build served under /latex-emulator/;
  *                                with PAGES_URL set, runs against the live site
  *
@@ -153,7 +154,7 @@ export default defineConfig({
           reuseExistingServer: !process.env.CI,
         },
         {
-          command: `npm run build:embed && node e2e/support/embed-host.ts ${EMBED_PORT}`,
+          command: `npm run build:embed && npm run build:hosted && node e2e/support/embed-host.ts ${EMBED_PORT}`,
           url: `http://localhost:${EMBED_PORT}`,
           reuseExistingServer: !process.env.CI,
         },

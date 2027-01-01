@@ -2,6 +2,7 @@ import { loadBstStyles } from '../render/bst-styles.ts';
 import { loadLstLanguages, usesListings } from '../render/lst-languages.ts';
 import { bibStore } from '../store/bib-store.ts';
 import { documentStore } from '../store/document-store.ts';
+import { withHostFiles } from '../store/host-figures.ts';
 import { imageStore } from '../store/image-store.ts';
 import { uiStore } from '../store/ui-store.ts';
 import { workspaceStore } from '../store/workspace-store.ts';
@@ -37,12 +38,15 @@ export async function exportOf(source: string): Promise<DocxInput> {
     name: documents.find((d) => d.id === activeId)?.name ?? '',
     source,
     bibFiles: bibStore.getState().sources,
-    images: await Promise.all(
-      Object.entries(imageStore.getState().files).map(
-        async ([name, { blob }]) => ({
-          name,
-          bytes: new Uint8Array(await blob.arrayBuffer()),
-        })
+    images: await withHostFiles(
+      source,
+      await Promise.all(
+        Object.entries(imageStore.getState().files).map(
+          async ([name, { blob }]) => ({
+            name,
+            bytes: new Uint8Array(await blob.arrayBuffer()),
+          })
+        )
       )
     ),
     bstStyles: await loadBstStyles(),

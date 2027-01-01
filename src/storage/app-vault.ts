@@ -12,14 +12,14 @@ import { passkeySource } from './passkey.ts';
 import { SecretStore } from './secret-store.ts';
 import { secretDb, wrappedRow } from './secret-db.ts';
 import { KeyUnavailable, wrappedBackend } from './wrapped-vault.ts';
-import { ramOnly } from '../policy/policy-service.ts';
+import { keepsNothing } from '../policy/policy-service.ts';
 import { readPref, writePref } from '../util/browser-prefs.ts';
 
 export type VaultKind = VaultBackend['kind'];
 
 const PREF = 'vault';
 const stored =
-  !ramOnly && globalThis.crypto?.subtle && globalThis.indexedDB
+  !keepsNothing && globalThis.crypto?.subtle && globalThis.indexedDB
     ? new SecretStore(secretDb, crypto.subtle)
     : null;
 
@@ -48,7 +48,7 @@ async function keychainKey(create: boolean): Promise<Uint8Array<ArrayBuffer>> {
 
 /** What the app uses unless told otherwise. */
 const usual = (): VaultBackend | null =>
-  ramOnly
+  keepsNothing
     ? null // RAM-only (ADR 0065): the browser remembers nothing either.
     : (passwordManagerBackend() ?? (stored ? encryptedBackend(stored) : null));
 

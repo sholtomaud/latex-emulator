@@ -26,6 +26,9 @@ Open work on the assistant, its tools, our Zotero plugin, the embeddable compone
   theme; rendered HTML as a result; sharing the host's Monaco instead of
   bundling a copy; loading the build from another origin without an iframe
   (its workers must be same-origin today).
+- **The whole app in a host** (#288, #289, ADR 0101): done, for GSSK Studio's
+  Write pane. Follow-up: keeping chats, style profiles and extensions
+  between sessions (#290).
 - The writing assistant (ADR 0023), taken ahead of the agreed order on
   request: step 1 (the chat pane, setup and providers) is done. Now
   ADR 0025, in three PRs: ~~comments~~ (done), ~~tools in the chat~~
@@ -155,3 +158,10 @@ Open work on the assistant, its tools, our Zotero plugin, the embeddable compone
   (ADR 0024 §8)."
 - §14, step 14: "✅ The command layer, agents' permissions, WebMCP and the
   local MCP bridge (ADRs 0053 to 0055)."
+- §5, after `embed/`: "`hosted/`: the whole app inside a host that keeps the
+  document (ADR 0101, `npm run build:hosted` → `dist-hosted/`)". §10, test
+  suites: the Embed suite also runs `dist-hosted/`. §11, on storage: "In hosted
+  mode nothing is stored but preferences: the host keeps the document. A new
+  store for a document must be in the backup, and heard in
+  `src/hosted/hosted-service.ts`." §14, step 14: "✅ The whole app in a host
+  (ADR 0101)."

@@ -17,7 +17,7 @@ import type { ProviderId } from '../../assistant/providers.ts';
 // Also starts the service: agents are heard whether or not this is open.
 import '../agent-access/agent-access.ts';
 import { agentsAllowed } from '../../commands/agents-service.ts';
-import { policy, ramOnly } from '../../policy/policy-service.ts';
+import { keepsNothing, policy } from '../../policy/policy-service.ts';
 import { ASSISTANT_OFF } from '../../assistant/assistant-controller.ts';
 import template from './assistant-setup.html?raw';
 import style from './assistant-setup.css?raw';
@@ -64,7 +64,7 @@ export class AssistantSetupComponent extends BaseComponent {
               ? 'Keys are kept for this session. Tick “Remember” to keep them on this device, encrypted and locked by its keychain. They open while the bridge runs.'
               : how === 'encrypted'
                 ? 'Keys are kept for this session. Tick “Remember” to keep them on this device, encrypted: this browser has no password manager the app can use.'
-                : ramOnly
+                : keepsNothing
                   ? 'Keys are kept in this tab’s memory only.'
                   : 'This browser can’t store keys safely, so they are kept for this session only and asked for again after a reload.';
       unlock.hidden = !appVault.asks;

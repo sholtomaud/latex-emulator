@@ -1,11 +1,10 @@
 /** The published feeds in the browser: same origin, kept in the Cache API. */
+import { siteUrl } from '../util/site.ts';
 import { FeedReader } from './feed-reader.ts';
 
 /** Not the service worker's prefix: it deletes its own older caches. */
 const CACHE = 'public-feeds';
-const address = (file: string) =>
-  new URL(`${window.BOBA_BASE_URL ?? '/'}feeds/${file}`, window.location.href)
-    .href;
+const address = (file: string) => siteUrl(`feeds/${file}`);
 
 export const feeds = new FeedReader({
   fetch: async (file) => {

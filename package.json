@@ -12,6 +12,7 @@
     "build": "vite build --base ./ && node scripts/build-zotero-plugin.ts dist && node scripts/build-bridge.ts dist && node scripts/precache.ts dist",
     "embed:types": "node scripts/embed-types.ts",
     "build:embed": "vite build -c vite.embed.config.ts",
+    "build:hosted": "vite build -c vite.hosted.config.ts",
     "preview": "vite preview",
     "test": "node --test \"src/**/*.test.ts\" \"zotero-plugin/**/*.test.ts\"",
     "typecheck": "tsc -p .",

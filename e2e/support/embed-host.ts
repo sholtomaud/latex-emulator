@@ -11,13 +11,16 @@ import { extname, join, normalize } from 'node:path';
  *
  * /workbench is a page with a <latex-workbench>. /framed is one that has it
  * in an iframe from another origin (127.0.0.1 instead of localhost) and
- * drives it with the client module alone (ADR 0056).
+ * drives it with the client module alone (ADR 0056). /hosted has the whole
+ * app (dist-hosted/, ADR 0101) in an iframe and keeps its paper.
  */
 const PORT = Number(process.argv[2]);
 const HOST_ORIGIN = `http://localhost:${PORT}`;
 const FRAME_ORIGIN = `http://127.0.0.1:${PORT}`;
 const DIST = join(import.meta.dirname, '../../dist-embed');
 const BASE = '/vendor/latex/';
+const HOSTED_DIST = join(import.meta.dirname, '../../dist-hosted');
+const HOSTED_BASE = '/vendor/app/';
 const CSP = [
   "default-src 'self'",
   "style-src 'self' 'unsafe-inline'",
@@ -75,12 +78,26 @@ const PAGES: Record<string, string> = {
   ),
 };
 
+PAGES['/hosted'] = page(
+  'An app with a paper',
+  '<script type="module" src="/hosted.js"></script>',
+  `<iframe title="Paper" src="${HOSTED_BASE}index.html?hosted=journal" ${FULL}></iframe>`
+);
+
 const SCRIPTS: Record<string, string> = {
   '/frame.js': `import { serveFrame } from '${BASE}latex-emulator.js';
 serveFrame(document.querySelector('latex-workbench'), { hosts: ['${HOST_ORIGIN}'] });
 `,
   '/framed.js': `import { connectFrame } from '${BASE}latex-emulator-client.js';
 window.paper = connectFrame(document.querySelector('iframe'), '${FRAME_ORIGIN}');
+`,
+  '/hosted.js': `import { connectApp } from '${HOSTED_BASE}latex-emulator-client.js';
+window.heard = [];
+window.app = connectApp(document.querySelector('iframe'), location.origin).then((app) => {
+  for (const type of ['latex-change', 'latex-paper', 'latex-figure-open'])
+    app.addEventListener(type, (e) => window.heard.push([type, e.detail]));
+  return app;
+});
 `,
 };
 
@@ -89,6 +106,7 @@ const TYPES: Record<string, string> = {
   '.css': 'text/css',
   '.woff2': 'font/woff2',
   '.ttf': 'font/ttf',
+  '.html': 'text/html',
 };
 
 createServer((req, res) => {
@@ -104,9 +122,12 @@ createServer((req, res) => {
     res.end(own);
     return;
   }
-  const file = join(DIST, path.slice(BASE.length));
+  const [dist, base] = path.startsWith(HOSTED_BASE)
+    ? [HOSTED_DIST, HOSTED_BASE]
+    : [DIST, BASE];
+  const file = join(dist, path.slice(base.length));
   if (
-    !path.startsWith(BASE) ||
+    !path.startsWith(base) ||
     !statSync(file, { throwIfNoEntry: false })?.isFile()
   ) {
     res.writeHead(404, headers).end();

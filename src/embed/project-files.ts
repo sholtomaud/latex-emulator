@@ -26,22 +26,35 @@ export async function projectFiles(
     out[path.slice(project.folder.length + 1)] = new Blob([
       bytes as Uint8Array<ArrayBuffer>,
     ]);
-  const { names, graphicsPath } = graphicReferences(input.source);
+  return Object.assign(
+    out,
+    await figureFiles(input.source, input.images, toPng)
+  );
+}
+
+/** The figures a document uses, with a PNG of each SVG. */
+export async function figureFiles(
+  source: string,
+  images: Record<string, Blob>,
+  toPng: (svg: Blob) => Promise<Blob>
+): Promise<Record<string, Blob>> {
+  const out: Record<string, Blob> = {};
+  const { names, graphicsPath } = graphicReferences(source);
   const used = new Set<string>();
   for (const name of names) {
     const found = resolvePreviewGraphic(
       name,
-      Object.keys(input.images),
+      Object.keys(images),
       graphicsPath
     );
     if (found) used.add(found.name);
     if (found?.drawn) used.add(found.drawn);
   }
   for (const name of used) {
-    const blob = input.images[name];
+    const blob = images[name];
     out[name] = blob;
     const base = name.replace(/\.svg$/, '');
-    if (base === name || input.images[`${base}.pdf`]) continue;
+    if (base === name || images[`${base}.pdf`]) continue;
     try {
       out[`${base}.png`] = await toPng(blob);
     } catch (err) {

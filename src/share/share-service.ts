@@ -9,6 +9,7 @@ import { shareStore } from '../store/share-store.ts';
 import { workspaceStore } from '../store/workspace-store.ts';
 import { comments } from '../comments/comments-service.ts';
 import { workspaceActions } from '../workspace/workspace-service.ts';
+import { siteUrl } from '../util/site.ts';
 import { uiStore } from '../store/ui-store.ts';
 import { decodeReply, encodeShare, readFragment } from './share-link.ts';
 import {
@@ -18,8 +19,6 @@ import {
   shareMessage,
   sharedDocument,
 } from './review.ts';
-
-const base = () => window.BOBA_BASE_URL || '/';
 
 export async function createShareLink(): Promise<void> {
   const { activeId, documents } = workspaceStore.getState();
@@ -31,7 +30,8 @@ export async function createShareLink(): Promise<void> {
     source: documentStore.getState().source,
     bibSources: bibStore.getState().sources,
   });
-  const link = reviewLink(location.origin, base(), await encodeShare(doc));
+  const site = new URL(siteUrl());
+  const link = reviewLink(site.origin, site.pathname, await encodeShare(doc));
   let copied = false;
   try {
     await navigator.clipboard.writeText(link);
@@ -48,6 +48,15 @@ export async function importReplyLink(): Promise<void> {
   if (!fragment.startsWith('comments=')) return;
   // Once read, the comments leave the address bar (and a reload).
   history.replaceState(history.state, '', location.pathname + location.search);
+  await importReply(fragment);
+}
+
+/**
+ * Add the comments in a reply link's fragment to the document they are on.
+ * In another app (ADR 0101) the author pastes the link, which would open
+ * the published app.
+ */
+export async function importReply(fragment: string): Promise<void> {
   const reply = await decodeReply(fragment);
   const show = (status: string) => {
     shareStore.setState({ status });

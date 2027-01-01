@@ -11,6 +11,7 @@ import {
   requestReveal,
 } from '../store/editor-bridge.ts';
 import { workspaceStore } from '../store/workspace-store.ts';
+import { siteUrl } from '../util/site.ts';
 import { DictationController } from './controller.ts';
 import type { Engine, EngineEvents } from './controller.ts';
 import { expectedWords } from './expected-words.ts';
@@ -23,11 +24,7 @@ import type { FromWorker, ToWorker } from './protocol.ts';
 /** Not `latex-emulator-…`: a new release clears those (public/sw.js). */
 const CACHE = 'dictation-model';
 
-const urlOf = (name: string) =>
-  new URL(
-    `${window.BOBA_BASE_URL ?? '/'}dictation/${name}`,
-    window.location.href
-  ).href;
+const urlOf = (name: string) => siteUrl(`dictation/${name}`);
 
 const cacheStore: ModelStore = {
   async get(name) {

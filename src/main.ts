@@ -5,7 +5,7 @@ import { Router } from './core/router/router.ts';
 import { resolveBaseUrl } from './util/base-url.ts';
 import { registerServiceWorker } from './pwa/register.ts';
 import { updateStore } from './store/update-store.ts';
-import { policy, ramOnly } from './policy/policy-service.ts';
+import { hosted, policy, ramOnly } from './policy/policy-service.ts';
 
 // Where the app is served from (e.g. /latex-emulator/ on GitHub Pages),
 // unless the hosting page already set it.
@@ -22,7 +22,9 @@ router.registerRoute({ path: '/', component: 'app-shell' });
 // A shared document, for a reviewer to read and comment on (ADR 0031).
 router.registerRoute({ path: '/review', component: 'review-page' });
 
-router.navigate(router.getAppPath());
+// In another app (ADR 0101) the address is that app's: show the app as it is.
+if (hosted !== null) void router.loadComponent('app-shell');
+else router.navigate(router.getAppPath());
 
 if (policy || ramOnly)
   void import('./components/privacy-bar/privacy-bar.ts').then((m) =>
@@ -31,4 +33,5 @@ if (policy || ramOnly)
 
 // Offline-first (ADR 0021): the app's files are cached by a service worker;
 // a release downloaded in the background waits for the user to reload.
-registerServiceWorker((apply) => updateStore.setState({ apply }));
+if (hosted === null)
+  registerServiceWorker((apply) => updateStore.setState({ apply }));

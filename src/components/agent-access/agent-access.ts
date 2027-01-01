@@ -1,3 +1,4 @@
+import { siteUrl } from '../../util/site.ts';
 import { BaseComponent } from '../../core/base-component.ts';
 import type { AgentsState } from '../../commands/agents.ts';
 import { agents, hasWebMcp } from '../../commands/agents-service.ts';
@@ -66,8 +67,9 @@ export class AgentAccessComponent extends BaseComponent {
   private wireBridge() {
     const get = <T extends HTMLElement>(name: string) =>
       this.querySelector<T>(`.${name}`)!;
-    get<HTMLAnchorElement>('bridge-get').href =
-      `${window.BOBA_BASE_URL ?? '/'}bridge/latex-emulator-bridge.mjs`;
+    get<HTMLAnchorElement>('bridge-get').href = siteUrl(
+      'bridge/latex-emulator-bridge.mjs'
+    );
     const code = get<HTMLInputElement>('bridge-code');
     get('bridge-pair').addEventListener('submit', async (e) => {
       e.preventDefault();

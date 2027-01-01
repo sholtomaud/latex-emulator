@@ -2,6 +2,7 @@ import { BaseComponent } from '../../core/base-component.ts';
 import { documentStore } from '../../store/document-store.ts';
 import { uiStore } from '../../store/ui-store.ts';
 import type { UiState } from '../../store/ui-store.ts';
+import { hostFigures } from '../../store/host-figures.ts';
 import { diagnosticsStore } from '../../store/diagnostics-store.ts';
 import type { DiagnosticsState } from '../../store/diagnostics-store.ts';
 import { diagnosticsFor } from '../../store/diagnostics-merge.ts';
@@ -81,6 +82,8 @@ export class LatexEditorComponent extends BaseComponent {
       (source) => documentStore.setState({ source }),
       citationServices,
       {
+        // A host's figures, in \includegraphics{…} (ADR 0101).
+        figures: () => hostFigures.getState().figures,
         onSelection: (selection) => editorBridge.setState({ selection }),
         onAskAboutSelection: askAboutSelection,
         // Comments follow every edit (ADR 0025).

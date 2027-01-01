@@ -1,48 +1,49 @@
 /** The iframe's side of the protocol (frame-protocol.ts, ADR 0056). */
 import type { FailureCode } from '../commands/command.ts';
 import type { LatexWorkbenchElement } from './api.ts';
-import {
-  EVENTS,
-  METHODS,
-  PROPERTIES,
-  greeting,
-  isObject,
-} from './frame-protocol.ts';
-import type { Greeting, Reply } from './frame-protocol.ts';
+import { WORKBENCH, greeting, isObject } from './frame-protocol.ts';
+import type { Greeting, Reply, Surface } from './frame-protocol.ts';
 import { API_VERSION } from './version.ts';
 
 const refuse = (code: FailureCode, message: string) =>
   Object.assign(new Error(message), { code });
 
 /** Set several properties, or none if one isn't there to set. */
-function set(workbench: LatexWorkbenchElement, properties: unknown) {
+function set(target: EventTarget, allowed: Surface, properties: unknown) {
   const given = Object.entries(isObject(properties) ? properties : {});
   for (const [name] of given)
-    if (!(PROPERTIES as readonly string[]).includes(name))
+    if (!allowed.properties.includes(name))
       throw refuse('invalid-arguments', `There is no property ${name}.`);
-  for (const [name, value] of given) Reflect.set(workbench, name, value);
+  for (const [name, value] of given) Reflect.set(target, name, value);
 }
 
 async function answer(
-  workbench: LatexWorkbenchElement,
+  target: EventTarget,
+  allowed: Surface,
   method: unknown,
   args: unknown[]
 ): Promise<unknown> {
-  if (method === 'set') return set(workbench, args[0]);
-  if (!(METHODS as readonly unknown[]).includes(method))
+  if (method === 'set') return set(target, allowed, args[0]);
+  if (typeof method !== 'string' || !allowed.methods.includes(method))
     throw refuse('unknown-command', `There is no method ${String(method)}.`);
-  const call = workbench[method as (typeof METHODS)[number]] as (
-    ...args: unknown[]
-  ) => unknown;
-  return call.apply(workbench, args);
+  const call = Reflect.get(target, method) as (...args: unknown[]) => unknown;
+  return call.apply(target, args);
 }
 
 /**
  * Let the page around this one, if its origin is in `hosts`, drive the
  * workbench. Returns how to stop.
  */
-export function serveFrame(
+export const serveFrame = (
   workbench: LatexWorkbenchElement,
+  options: { hosts: string[] },
+  win?: Window
+): (() => void) => serve(workbench, WORKBENCH, options, win);
+
+/** The same for anything with a surface of its own, such as the app. */
+export function serve(
+  target: EventTarget,
+  allowed: Surface,
   { hosts }: { hosts: string[] },
   win: Window = window
 ): () => void {
@@ -54,14 +55,15 @@ export function serveFrame(
   const hello = () =>
     greet({ latexEmulator: 'frame', version: API_VERSION, instance });
 
-  const serve = (port: MessagePort) => {
+  const serveOn = (port: MessagePort) => {
     const send = (reply: Reply) => port.postMessage(reply);
     port.onmessage = async ({ data }) => {
       if (!isObject(data) || typeof data.id !== 'number') return;
       const { id, method, args } = data;
       try {
         const value = await answer(
-          workbench,
+          target,
+          allowed,
           method,
           Array.isArray(args) ? args : []
         );
@@ -80,8 +82,8 @@ export function serveFrame(
         });
       }
     };
-    for (const event of EVENTS)
-      workbench.addEventListener(
+    for (const event of allowed.events)
+      target.addEventListener(
         event,
         (e) => send({ event, detail: (e as CustomEvent).detail }),
         { signal }
@@ -99,7 +101,7 @@ export function serveFrame(
       if (said === 'hello')
         if (allowed) hello();
         else greet({ latexEmulator: 'refused' });
-      if (said === 'connect' && allowed && e.ports[0]) serve(e.ports[0]);
+      if (said === 'connect' && allowed && e.ports[0]) serveOn(e.ports[0]);
     },
     { signal }
   );

@@ -6,7 +6,14 @@
 import { guardFetch } from './guard.ts';
 import { MemoryStorage } from './memory-storage.ts';
 import { allowedOrigins } from './policy.ts';
-import { blockedStore, policy, ramOnly } from './policy-service.ts';
+import { PrefixedStorage } from '../hosted/hosted-name.ts';
+import {
+  blockedStore,
+  hosted,
+  keepsNothing,
+  policy,
+  ramOnly,
+} from './policy-service.ts';
 
 if (policy)
   window.fetch = guardFetch(window.fetch.bind(window), {
@@ -16,13 +23,23 @@ if (policy)
     onBlocked: (host) => blockedStore.setState({ host }),
   });
 
-if (ramOnly) {
+if (keepsNothing) {
   const replace = (name: string, value: unknown) =>
     Object.defineProperty(window, name, { value, configurable: true });
   // Every store opens IndexedDB in its own file and keeps to memory when
   // it can't, so none can write to disk.
   replace('indexedDB', undefined);
-  replace('localStorage', new MemoryStorage());
+  // In another app (ADR 0101), how the panels are laid out is kept under
+  // that app's name. A RAM-only tab keeps nothing.
+  let preferences: object = new MemoryStorage();
+  if (hosted !== null && !ramOnly)
+    try {
+      preferences = new PrefixedStorage(window.localStorage, `${hosted}:`);
+    } catch {
+      // Blocked site data: in memory, then.
+    }
+  replace('localStorage', preferences);
   // Browsers write this one to disk too, to restore tabs.
   replace('sessionStorage', new MemoryStorage());
 }
+if (hosted !== null) document.documentElement.dataset.hosted = hosted;
