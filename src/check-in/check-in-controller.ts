@@ -29,8 +29,8 @@ export interface CheckInStore {
 }
 
 export interface CheckInDeps {
-  /** The open document as it is now. */
-  look(): { look: Look; goal: number | null };
+  /** The open document as it is now; null: not all of it is worked out yet. */
+  look(): { look: Look; goal: number | null } | null;
   /** Why the model can't be asked now (no key, may not read…), or null. */
   problem(): string | null;
   /** The provider charges for tokens: the limit applies. */
@@ -43,6 +43,8 @@ export interface CheckInDeps {
     signal: AbortSignal
   ): Promise<{ text: string; tokens: number | null }>;
   records: CheckInStore;
+  /** Run `fn` while no other tab reads or writes the ledger. */
+  lock<T>(fn: () => T): Promise<T>;
   /** Read afresh each time: another tab may have spent some. */
   readLedger(): Ledger;
   writeLedger(ledger: Ledger): void;
@@ -66,6 +68,9 @@ export interface CheckInState {
 /** A pause in typing, and the least time between two requests, in ms. */
 export const PAUSE = 60_000;
 export const GAP = 30 * 60_000;
+
+/** How long to wait when the document isn't all worked out yet. */
+const SOON = 5_000;
 
 /** With no more than these waiting, all of them show: nothing to choose. */
 const SHOWN = 3;
@@ -140,6 +145,13 @@ export class CheckInController {
     this.schedule();
   }
 
+  /** Another provider, model or key: what went wrong may not any more. */
+  reset() {
+    this.failed = false;
+    this.store.setState({ problem: '' });
+    this.schedule();
+  }
+
   /** The author asks: now, whatever has changed, but within the limit. */
   async askNow() {
     const { on, asking, documentId } = this.store.getState();
@@ -162,85 +174,117 @@ export class CheckInController {
       this.lastEdit + PAUSE,
       (this.record?.at ?? -Infinity) + GAP
     );
-    this.timer = this.deps.setTimer(
-      () => {
-        this.timer = null;
-        void this.run(false);
-      },
-      Math.max(0, due - this.deps.now())
-    );
+    this.runIn(Math.max(0, due - this.deps.now()));
+  }
+
+  private runIn(ms: number, asked = false) {
+    this.timer = this.deps.setTimer(() => {
+      this.timer = null;
+      void this.run(asked);
+    }, ms);
   }
 
   private async run(asked: boolean) {
     const { documentId } = this.store.getState();
-    const { look, goal } = this.deps.look();
+    const now = this.deps.look();
+    if (!now) {
+      if (asked)
+        this.store.setState({ problem: 'Not ready yet. Try again shortly.' });
+      return this.runIn(SOON, asked);
+    }
+    const { look, goal } = now;
     const seen = snapshot(look);
     const since = this.record && progress(this.record.seen, seen);
     if (!asked) {
       if (look.items.length <= SHOWN || (since && !isMeaningful(since))) return;
     }
-    if (!look.items.length) {
-      this.store.setState({ problem: 'Nothing is waiting.' });
-      return;
-    }
-    const problem = this.deps.problem();
+    const problem = look.items.length
+      ? this.deps.problem()
+      : 'Nothing is waiting.';
     if (problem) {
       this.store.setState({ problem });
       return;
     }
     const sent = digest(look, since, goal);
     const most = mostTokens([CHECK_IN_SYSTEM, sent.text], this.deps.replyCap());
-    let month: string | null = null;
-    if (this.deps.paid()) {
-      const now = new Date(this.deps.now());
-      const ledger = this.deps.readLedger();
-      const after = reserve(ledger, most, now);
-      if (!after) {
-        this.store.setState({
-          problem: `Not asked: it could go over your limit. ${budgetLine(ledger, now)}`,
-        });
-        return;
-      }
-      this.deps.writeLedger(after);
-      month = after.month;
-    }
     const abort = new AbortController();
     this.abort = abort;
     this.store.setState({ asking: true, problem: '' });
+    let taken: { month: string } | null = null;
     let advice: Advice | null = null;
     let error = '';
     try {
-      const reply = await this.deps.ask(
-        CHECK_IN_SYSTEM,
-        sent.text,
-        abort.signal
-      );
-      if (month !== null && reply.tokens !== null)
-        this.deps.writeLedger(
-          settle(this.deps.readLedger(), most, reply.tokens, month)
+      const paid = this.deps.paid() ? await this.take(most) : null;
+      if (typeof paid === 'string') {
+        // Not a failure: a new month or a higher limit lets it go on.
+        if (!this.left(abort))
+          this.store.setState({ asking: false, problem: paid });
+        return;
+      }
+      taken = paid;
+      if (abort.signal.aborted) {
+        // Left before anything was sent.
+        if (taken) await this.giveBack(most, 0, taken.month);
+      } else {
+        const reply = await this.deps.ask(
+          CHECK_IN_SYSTEM,
+          sent.text,
+          abort.signal
         );
-      advice = parseAdvice(reply.text, sent.keys);
-      if (!advice) error = 'The model’s answer couldn’t be used.';
+        if (taken && reply.tokens !== null)
+          await this.giveBack(most, reply.tokens, taken.month);
+        advice = parseAdvice(reply.text, sent.keys);
+        if (!advice) error = 'The model’s answer couldn’t be used.';
+      }
     } catch (e) {
       error = e instanceof Error ? e.message : String(e);
     }
-    // Another document, or switched off: what it said is not wanted.
-    if (this.abort !== abort || abort.signal.aborted) {
-      if (this.abort === abort) this.store.setState({ asking: false });
-      return;
-    }
-    this.abort = null;
+    if (this.left(abort)) return;
     this.failed = !!error;
     if (advice) {
       this.record = { at: this.deps.now(), seen, advice };
       await this.deps.records
         .put(documentId!, this.record)
         .catch(() => undefined);
-      if (this.store.getState().documentId !== documentId) return;
+      if (this.left(abort)) return;
       this.store.setState({ advice, askedAt: this.record.at });
     }
+    this.abort = null;
     this.store.setState({ asking: false, problem: error });
     this.schedule();
+  }
+
+  /** Another document, or switched off: what it said is not wanted. */
+  private left(abort: AbortController): boolean {
+    if (!abort.signal.aborted) return false;
+    if (this.abort === abort) {
+      this.abort = null;
+      this.store.setState({ asking: false });
+      // Switched on again meanwhile.
+      this.schedule();
+    }
+    return true;
+  }
+
+  /** Take the most it could use from the limit, or say why not. */
+  private take(most: number): Promise<{ month: string } | string> {
+    return this.deps.lock(() => {
+      const now = new Date(this.deps.now());
+      const ledger = this.deps.readLedger();
+      const after = reserve(ledger, most, now);
+      if (!after)
+        return `Not asked: it could go over your limit. ${budgetLine(ledger, now)}`;
+      this.deps.writeLedger(after);
+      return this.deps.readLedger().used === after.used
+        ? { month: after.month }
+        : 'Not asked: this browser doesn’t keep the count of tokens, so the limit can’t hold.';
+    });
+  }
+
+  private giveBack(most: number, used: number, month: string) {
+    return this.deps.lock(() =>
+      this.deps.writeLedger(settle(this.deps.readLedger(), most, used, month))
+    );
   }
 }
 

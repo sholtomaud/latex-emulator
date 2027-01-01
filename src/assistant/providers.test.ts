@@ -6,6 +6,7 @@ import {
   azureBaseUrl,
   baseUrlProblem,
   buildChatRequest,
+  replyCap,
   buildModelsRequest,
   errorMessage,
   parseModels,
@@ -67,6 +68,37 @@ describe('providers (ADR 0023)', () => {
     assert.equal(body.fallbacks, 'default');
     assert.ok(body.max_tokens >= 16000);
     assert.deepEqual(body.messages, history);
+  });
+
+  test('a metered request says what it used, and asks one model only', () => {
+    const body = (provider: 'anthropic' | 'gemini' | 'azure' | 'openrouter') =>
+      JSON.parse(
+        buildChatRequest(
+          { provider, baseUrl: 'https://x.example', model: 'claude-opus-5-5' },
+          's',
+          [],
+          [],
+          { quick: true, metered: true }
+        ).body!
+      );
+    assert.equal(body('anthropic').fallbacks, undefined);
+    assert.equal(body('anthropic').stream_options, undefined);
+    assert.equal(body('openrouter').stream_options, undefined);
+    for (const p of ['gemini', 'azure'] as const)
+      assert.deepEqual(body(p).stream_options, { include_usage: true });
+  });
+
+  test('the longest reply a request allows', () => {
+    const cap = (body: object) =>
+      replyCap({
+        url: '',
+        method: 'POST',
+        headers: {},
+        body: JSON.stringify(body),
+      });
+    assert.equal(cap({ max_tokens: 500 }), 500);
+    assert.equal(cap({ max_completion_tokens: 4000 }), 4000);
+    assert.equal(cap({}), 0);
   });
 
   test('a quick reply: a small cap, and no thinking where Claude allows that', () => {

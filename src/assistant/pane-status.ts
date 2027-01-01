@@ -9,6 +9,8 @@ export interface PaneFacts {
   provider: string;
   mayRead: boolean;
   suggesting: boolean;
+  /** It checks in on progress by itself (ADR 0096). */
+  checkingIn: boolean;
   /** The model for suggestions while typing, '' when the server decides. */
   suggestModel: string;
   /** It has the key or address it needs. */
@@ -28,7 +30,10 @@ export function privacyNote(f: PaneFacts): string {
   const typing = f.suggesting
     ? ` As you type, the text around the cursor goes there too${model}.`
     : '';
-  return `Each message sends this document’s source to ${f.provider}.${typing}`;
+  const checking = f.checkingIn
+    ? ` Now and then, headings, counts and what is waiting (comments too) go there${model} to choose what to do next.`
+    : '';
+  return `Each message sends this document’s source to ${f.provider}.${typing}${checking}`;
 }
 
 /** Whether to offer Assistant setup beside a problem. */

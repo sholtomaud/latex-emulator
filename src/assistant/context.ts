@@ -78,6 +78,8 @@ export interface AssistantSettings {
   reviewDocuments: string[];
   /** Documents with "Suggest as I type" on (ADR 0036), ids. */
   suggestDocuments: string[];
+  /** Documents the assistant checks in on (ADR 0096), ids. */
+  checkInDocuments: string[];
   /** The model for suggestions, per provider ('' or missing: its default). */
   suggestModels: Partial<Record<ProviderId, string>>;
 }
@@ -130,6 +132,7 @@ export function parseAssistantSettings(
     readDocuments: strings(o.readDocuments),
     reviewDocuments: strings(o.reviewDocuments),
     suggestDocuments: strings(o.suggestDocuments),
+    checkInDocuments: strings(o.checkInDocuments),
     suggestModels: modelsIn(o.suggestModels),
     toolsOff: Array.isArray(o.toolsOff)
       ? PROVIDER_IDS.filter((id) => (o.toolsOff as unknown[]).includes(id))

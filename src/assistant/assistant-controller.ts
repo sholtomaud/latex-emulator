@@ -96,6 +96,8 @@ export interface AssistantState {
   reviewing: boolean;
   /** "Suggest as I type" is on for the open document (ADR 0036). */
   suggesting: boolean;
+  /** "Check in on progress" is on for the open document (ADR 0096). */
+  checkingIn: boolean;
 }
 
 const SETTINGS = 'assistant-settings';
@@ -122,6 +124,7 @@ export class AssistantController {
       attachment: null,
       reviewing: false,
       suggesting: false,
+      checkingIn: false,
     });
     // A key added after "needs an API key" clears the message.
     deps.keys.addEventListener('change', () => {
@@ -182,6 +185,7 @@ export class AssistantController {
       mayRead,
       reviewing: mayRead && settings.reviewDocuments.includes(documentId!),
       suggesting: mayRead && settings.suggestDocuments.includes(documentId!),
+      checkingIn: mayRead && settings.checkInDocuments.includes(documentId!),
     };
   }
 
@@ -244,6 +248,9 @@ export class AssistantController {
       suggestDocuments: allow
         ? settings.suggestDocuments
         : settings.suggestDocuments.filter((d) => d !== documentId),
+      checkInDocuments: allow
+        ? settings.checkInDocuments
+        : settings.checkInDocuments.filter((d) => d !== documentId),
     });
   }
 
@@ -295,6 +302,17 @@ export class AssistantController {
     });
   }
 
+  /** Look at how the open document is tracking, now and then (ADR 0096). */
+  setCheckingIn(on: boolean) {
+    const { settings, documentId, mayRead } = this.store.getState();
+    if (!documentId || (on && !mayRead)) return;
+    const others = settings.checkInDocuments.filter((d) => d !== documentId);
+    this.saveSettings({
+      ...settings,
+      checkInDocuments: on ? [...others, documentId] : others,
+    });
+  }
+
   setSuggestModel(provider: ProviderId, model: string) {
     const { settings } = this.store.getState();
     this.saveSettings({
@@ -316,7 +334,7 @@ export class AssistantController {
     };
   }
 
-  /** Why suggestions can't be made now (ADR 0036), or null. */
+  /** Why suggestions and check-ins can't be made now, or null. */
   suggestProblem(): string | null {
     const { settings, mayRead } = this.store.getState();
     if (!mayRead) return 'Let the assistant read this document first.';

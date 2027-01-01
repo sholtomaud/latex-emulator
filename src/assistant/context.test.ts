@@ -64,6 +64,7 @@ describe('assistant context', () => {
       toolsOff: [],
       reviewDocuments: [],
       suggestDocuments: [],
+      checkInDocuments: [],
       suggestModels: {},
     });
     assert.deepEqual(
@@ -76,6 +77,7 @@ describe('assistant context', () => {
           toolsOff: ['local', 'nonsense'],
           reviewDocuments: ['d1', null],
           suggestDocuments: ['d1', 4],
+          checkInDocuments: [5, 'd2'],
           suggestModels: { local: 'small', openrouter: 1 },
         })
       ),
@@ -88,6 +90,7 @@ describe('assistant context', () => {
         toolsOff: ['local'],
         reviewDocuments: ['d1'],
         suggestDocuments: ['d1'],
+        checkInDocuments: ['d2'],
         suggestModels: { local: 'small' },
       }
     );
@@ -105,6 +108,7 @@ describe('assistant context', () => {
         toolsOff: [],
         reviewDocuments: [],
         suggestDocuments: [],
+        checkInDocuments: [],
         suggestModels: {},
       }
     );
