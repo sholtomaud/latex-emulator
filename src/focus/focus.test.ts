@@ -106,8 +106,16 @@ test('what is settled, or waits for the assistant, is left out', () => {
   edited.messages.push({ author: 'assistant', text: 'Done.', at: 2, edits: 1 });
   const answered = thread('a', 3, 'Which year?');
   answered.messages.push({ author: 'you', text: '1998', at: 2 });
+  const over = thread('o', 6, 'Cut this?', { author: 'you' });
+  over.messages.push({
+    author: 'assistant',
+    text: 'Fine. Anything else?',
+    at: 2,
+    done: true,
+  });
   const input = {
     threads: [
+      over,
       { ...done, status: 'resolved' as const },
       edited,
       answered,

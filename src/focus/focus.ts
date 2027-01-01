@@ -87,7 +87,7 @@ function threadItem(t: Thread): Omit<FocusItem, 'range' | 'place'> | null {
     };
   if (t.section) return null; // Approved: it shows while it is unwritten.
   const last = t.messages.at(-1);
-  if (!last) return null;
+  if (!last || last.done) return null;
   const asked = last.author === 'you' ? null : questionIn(last.text);
   if (asked && last.author === 'assistant')
     return {

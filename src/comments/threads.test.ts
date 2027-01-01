@@ -96,6 +96,8 @@ describe('comment threads', () => {
       parseThreads([good, { id: 3 }, null, { ...good, status: 'x' }]),
       [t]
     );
+    const done = addMessage(t, 'review', 'Fine.', at, 0, true);
+    assert.deepEqual(parseThreads([done]), [done]);
     assert.deepEqual(parseThreads('nope'), []);
     assert.deepEqual(
       parseThreads([

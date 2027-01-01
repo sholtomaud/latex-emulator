@@ -254,9 +254,16 @@ export class CommentsController {
   }
 
   /** `edits`: the changes made to the text with it (ADR 0083). */
-  async reply(id: string, author: Voice, text: string, edits = 0) {
+  /** `done`: the assistant has nothing more to suggest or ask there. */
+  async reply(
+    id: string,
+    author: Voice,
+    text: string,
+    edits = 0,
+    done = false
+  ) {
     await this.update(id, (t) =>
-      addMessage(t, author, text, this.deps.now(), edits)
+      addMessage(t, author, text, this.deps.now(), edits, done)
     );
   }
 

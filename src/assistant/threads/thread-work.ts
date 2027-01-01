@@ -7,7 +7,7 @@
  */
 import { Store } from '../../core/store.ts';
 import type { CommentsController } from '../../comments/comments-controller.ts';
-import { hasAssistant, roleIn } from '../../comments/threads.ts';
+import { canFinish, hasAssistant, roleIn } from '../../comments/threads.ts';
 import type { Thread } from '../../comments/threads.ts';
 
 /** The author approved its suggestion, or replied to it. */
@@ -24,6 +24,8 @@ export interface ThreadAnswer {
   text: string;
   /** Changes made to the text, also when it then failed. */
   edits: number;
+  /** It is finished with the thread: nothing left to decide (ADR 0098). */
+  done?: boolean;
   /** Why it failed ('' when it didn't). */
   error: string;
 }
@@ -179,7 +181,7 @@ export class ThreadWork {
     const abort = new AbortController();
     this.current = { id, abort };
     this.show();
-    const { text, edits, error } = await this.deps.answer(
+    const { text, edits, done, error } = await this.deps.answer(
       { ask, thread },
       abort.signal
     );
@@ -195,7 +197,10 @@ export class ThreadWork {
         ? `I changed the text but didn’t finish: ${error}`
         : ''
       : text;
-    if (say) await this.deps.comments.reply(id, roleIn(thread), say, edits);
+    // A change it made waits for the author, whatever it says of the thread.
+    const finished = !!done && !error && !edits && canFinish(thread);
+    if (say)
+      await this.deps.comments.reply(id, roleIn(thread), say, edits, finished);
     this.show();
     await this.next();
   }

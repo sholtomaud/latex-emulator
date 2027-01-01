@@ -11,7 +11,7 @@ import { assistant, toolDeps } from '../assistant-service.ts';
 import { aiUse } from '../../ai-use/ai-use-service.ts';
 import { changes } from '../../changes/changes-service.ts';
 import { comments } from '../../comments/comments-service.ts';
-import { roleIn } from '../../comments/threads.ts';
+import { canFinish, roleIn } from '../../comments/threads.ts';
 import { uiStore } from '../../store/ui-store.ts';
 
 const discussed = (
@@ -39,6 +39,7 @@ export const threadWork = new ThreadWork({
       return { text: '', edits: 0, error: problem ?? 'No document is open.' };
     const cfg = assistant.config(assistant.store.getState().settings.provider);
     let edits = 0;
+    let finished = false;
     const made = (edit: () => boolean) => {
       if (uiStore.getState().readOnly) return false;
       // Recorded with the model that wrote it (ADR 0040).
@@ -75,6 +76,7 @@ export const threadWork = new ThreadWork({
           )
             ? changes.store.getState().focus
             : null,
+        ...(canFinish(thread) ? { finish: () => (finished = true) } : {}),
         // A tracked change under discussion can be reworded (ADR 0092).
         ...(thread.change
           ? { change: discussed(thread.change, made, signal) }
@@ -90,6 +92,7 @@ export const threadWork = new ThreadWork({
       change,
       tools,
       edits: () => edits,
+      finished: () => finished,
       fetch: (url, init) => fetch(url, init),
       signal,
     });
