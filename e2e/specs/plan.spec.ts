@@ -388,3 +388,53 @@ test('the chat leads to the plan', async ({ page }) => {
     .click();
   await expect(suggestion(page, 'Case study')).toBeVisible();
 });
+
+test('with scrolling locked, the plan follows the LaTeX, but not away from a note being written', async ({
+  page,
+}) => {
+  const source = `\\documentclass{article}
+\\begin{document}
+${Array.from({ length: 30 }, (_, i) => `\\section{Part ${i + 1}}\n${'Energy is stored in it. '.repeat(30)}`).join('\n')}
+\\end{document}
+`;
+  await page.goto('/');
+  await editorReady(page);
+  await setSource(page, source);
+  await openView(page, 'Plan');
+  await expect(rows(page)).toHaveCount(30);
+  const to = (n: number) =>
+    page.evaluate(
+      (at) => {
+        const { editor } = document.querySelector(
+          'latex-editor'
+        ) as unknown as {
+          editor: { topOf(o: number): number; setScrollTop(y: number): void };
+        };
+        editor.setScrollTop(editor.topOf(at));
+      },
+      source.indexOf(`\\section{Part ${n}}`)
+    );
+  const part = (n: number) =>
+    view(page).getByRole('button', { name: `${n} Part ${n}`, exact: true });
+  await to(1);
+  await page.getByRole('button', { name: 'Lock scrolling' }).click();
+  await expect(part(1)).toBeInViewport();
+  await to(26);
+  await expect(part(26)).toBeInViewport();
+  await to(1);
+  await expect(part(1)).toBeInViewport();
+  // Opened later, it shows where the text is.
+  await openView(page, 'Comments');
+  await to(26);
+  await openView(page, 'Plan');
+  await expect(part(26)).toBeInViewport();
+
+  await to(1);
+  await expect(part(1)).toBeInViewport();
+  await view(page)
+    .getByRole('button', { name: 'Add note to “Part 2”' })
+    .click();
+  await to(26);
+  await page.waitForTimeout(400);
+  await expect(part(2)).toBeInViewport();
+});

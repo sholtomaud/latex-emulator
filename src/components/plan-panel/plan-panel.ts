@@ -10,6 +10,7 @@ import type { PlanRow } from '../../plan/plan.ts';
 import type { Todo } from '../../plan/marked-comments.ts';
 import { plan, suggestPlan } from '../../plan/plan-service.ts';
 import { requestReveal } from '../../store/editor-bridge.ts';
+import { scrollLock } from '../../scroll-lock/scroll-lock-service.ts';
 import { uiStore } from '../../store/ui-store.ts';
 import '../thread-actions/thread-actions.ts';
 import type { ThreadActionsComponent } from '../thread-actions/thread-actions.ts';
@@ -93,14 +94,37 @@ export class PlanPanelComponent extends BaseComponent {
       else this.update();
     });
     threadWork.store.addEventListener('change', () => this.showWork());
+    let open = this.isOpen();
     uiStore.addEventListener('change', () => {
+      const was = open;
+      open = this.isOpen();
       if (this.stale) this.update();
+      // Just opened: where the text is, once it shows.
+      if (open && !was) requestAnimationFrame(() => this.follow());
     });
+    scrollLock.store.addEventListener('change', () => this.follow());
     this.update();
   }
 
   /** Something changed while the view was closed. */
   stale = false;
+
+  isOpen(): boolean {
+    const { explorerOpen, sideView } = uiStore.getState();
+    return explorerOpen && sideView === 'plan';
+  }
+
+  /** The sections shown, in order, and where each starts in the source. */
+  places: { start: number; line: HTMLElement }[] = [];
+
+  /** Locked scrolling brings the section that is in view (ADR 0093). */
+  follow() {
+    const { passage } = scrollLock.store.getState();
+    if (!passage || this.stale || this.contains(document.activeElement)) return;
+    const at =
+      this.places.findLast((p) => p.start <= passage.start) ?? this.places[0];
+    at?.line.scrollIntoView({ block: 'nearest' });
+  }
 
   say(text: string) {
     const status = this.querySelector('.plan-status')!;
@@ -129,8 +153,7 @@ export class PlanPanelComponent extends BaseComponent {
   }
 
   update() {
-    const { explorerOpen, sideView } = uiStore.getState();
-    this.stale = !explorerOpen || sideView !== 'plan';
+    this.stale = !this.isOpen();
     if (this.stale) return;
     const { source, threads, documentId } = comments.store.getState();
     if (this.showDoc(documentId)) return;
@@ -150,6 +173,7 @@ export class PlanPanelComponent extends BaseComponent {
     this.cards = new Map();
     const list = this.querySelector('.plan-rows')!;
     this.followNote(rows);
+    this.places = [];
     list.replaceChildren(...rows.map((r) => this.row(r, old)));
     this.showWork();
     if (focused && focused !== document.activeElement && list.contains(focused))
@@ -258,6 +282,7 @@ export class PlanPanelComponent extends BaseComponent {
     const heading = part('.plan-heading');
     heading.textContent = [r.number, r.title].filter(Boolean).join(' ');
     heading.addEventListener('click', () => requestReveal(r.heading!));
+    this.places.push({ start: r.heading!.start, line: part('.plan-line') });
     this.showNote(li, r);
     const tag = part('.plan-tag');
     tag.hidden = !r.empty;

@@ -8,6 +8,7 @@ Open work on the Plan view and what it reads from the LaTeX (`src/plan/`,
 - **The plan as something to write** (#246, #248, #253): TODO comments under
   their section (ADR 0086), a note on any section (ADR 0087), and the whole
   plan edited as Markdown (ADR 0088).
+- The plan follows locked scrolling (#251, ADR 0093).
 
 ## Deferred follow-ups
 
