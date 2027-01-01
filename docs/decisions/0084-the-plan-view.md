@@ -1,6 +1,7 @@
 # 0084: The article's plan is the document and its comments
 
-Status: accepted (December 2026). Issue: #235.
+Status: accepted (December 2026). Issue: #235. Extended by ADRs 0086 (TODOs),
+0087 (notes) and 0088 (editing it as Markdown).
 
 ## Context
 

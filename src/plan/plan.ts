@@ -241,6 +241,30 @@ export function titleProblem(title: string): string | null {
   return depth ? 'The title’s braces don’t match.' : null;
 }
 
+/** The heading commands, from the top: chapters where there are any. */
+export function headingNames(
+  source: string,
+  sections = documentHeadings(source)
+): string[] {
+  const names = ['section', 'subsection', 'subsubsection'];
+  if (sections[0] && source.startsWith('\\chapter', sections[0].node.start))
+    names.unshift('chapter');
+  return names;
+}
+
+/** Where the text of a document without sections ends, and if more follows. */
+export function endOfBody(source: string): { at: number; before: boolean } {
+  const body = Math.max(source.indexOf(BEGIN), 0);
+  const end = source
+    .slice(body)
+    .search(
+      /\\bibliography(style)?\b|\\begin\{thebibliography\}|\\end\{document\}/
+    );
+  return end < 0
+    ? { at: source.length, before: false }
+    : { at: body + end, before: true };
+}
+
 /** Where a suggested section's heading goes, and the text to put there. */
 export function sectionPlace(
   source: string,
@@ -249,9 +273,7 @@ export function sectionPlace(
 ): { at: number; text: string; heading: string } {
   const sections = documentHeadings(source);
   const { title, level } = t.section;
-  const names = ['section', 'subsection', 'subsubsection'];
-  if (sections[0] && source.startsWith('\\chapter', sections[0].node.start))
-    names.unshift('chapter');
+  const names = headingNames(source, sections);
   const heading = `\\${names[Math.min(level, names.length) - 1]}{${headingLatex(title)}}`;
   const last = sections.at(-1);
   const on = anchorOf(sections, root(threads, t)) ?? last ?? 'start';
@@ -270,13 +292,6 @@ export function sectionPlace(
   }
   if (sections.length)
     return { at: sections[0].node.start, text: `${heading}\n\n`, heading };
-  const body = Math.max(source.indexOf(BEGIN), 0);
-  const end = source
-    .slice(body)
-    .search(
-      /\\bibliography(style)?\b|\\begin\{thebibliography\}|\\end\{document\}/
-    );
-  return end < 0
-    ? { at: source.length, text: `\n\n${heading}`, heading }
-    : { at: body + end, text: `${heading}\n\n`, heading };
+  const { at, before } = endOfBody(source);
+  return { at, text: before ? `${heading}\n\n` : `\n\n${heading}`, heading };
 }
