@@ -24,6 +24,7 @@ import { uiStore } from '../../store/ui-store.ts';
 import type { UiState } from '../../store/ui-store.ts';
 import { originality } from '../../quality/originality/originality-service.ts';
 import type { OriginalityState } from '../../quality/originality/originality.ts';
+import { scrollLock } from '../../scroll-lock/scroll-lock-service.ts';
 import template from './comments-panel.html?raw';
 import style from './comments-panel.css?raw';
 
@@ -244,6 +245,19 @@ export class CommentsPanelComponent extends BaseComponent {
       );
       showWork(threads);
     };
+    // Locked scrolling brings the comments on what is in view (ADR 0093).
+    scrollLock.store.addEventListener('change', () => {
+      const { passage } = scrollLock.store.getState();
+      if (!passage || this.contains(document.activeElement)) return;
+      const at = listed(comments.store.getState()).findIndex(
+        (t) =>
+          t.status === 'open' &&
+          t.anchor.start < passage.end &&
+          t.anchor.end > passage.start
+      );
+      list.children[at]?.scrollIntoView({ block: 'nearest' });
+    });
+
     render(comments.store.getState());
     comments.store.addEventListener('change', ((
       e: CustomEvent<CommentsState>

@@ -98,6 +98,8 @@ export class PreviewFrame extends EventTarget {
   /** Marks on the page: comments and tracked changes (ADR 0043). */
   marks = new PageMarks();
   private marking = false;
+  /** The page is to know where its source is, marks or not (ADR 0093). */
+  private locating = false;
   private inputs: () => PreviewInputs;
   private onRendered: (source: string, result: RenderResult) => void;
   /** Counts renders asked for, so a late chunk load can't redo an old one. */
@@ -250,8 +252,26 @@ export class PreviewFrame extends EventTarget {
     this.marking = marks !== null;
     if (!this.page) return;
     // The page knows its sources only when it was drawn to be marked.
-    if (this.marking && !was) this.render();
+    if (this.marking && !was && !this.locating) this.render();
     else this.marks.show(this.page);
+  }
+
+  /** Have places() to ask, from now on. */
+  locate(on: boolean) {
+    const was = this.locating || this.marking;
+    this.locating = on;
+    if (on && !was && this.page) this.render();
+  }
+
+  /** Places of `source`, and how far down the page; null if it shows another. */
+  places(source: string): { offset: number; top: number }[] | null {
+    if (!(this.marking || this.locating)) return null;
+    const down = this.frame.contentWindow?.scrollY ?? 0;
+    return (
+      this.marks
+        .places(source)
+        ?.map(({ offset, top }) => ({ offset, top: top + down })) ?? null
+    );
   }
 
   /** Zoom to the next level up (1) or down (-1). */
@@ -384,7 +404,7 @@ export class PreviewFrame extends EventTarget {
       });
       return;
     }
-    const result = this.document(src, this.marking);
+    const result = this.document(src, this.marking || this.locating);
     this.geometry = result.geometry;
     this.titleGap = result.titleGap;
     const page = printedPage(result.geometry);

@@ -39,6 +39,10 @@ import '../review-margin/review-margin.ts';
 import type { ReviewMarginComponent } from '../review-margin/review-margin.ts';
 import { convertPaste } from '../../convert/paste.ts';
 import { htmlTree } from '../../convert/dom-tree.ts';
+import {
+  lockEditor,
+  scrollLock,
+} from '../../scroll-lock/scroll-lock-service.ts';
 import template from './latex-editor.html?raw';
 import style from './latex-editor.css?raw';
 
@@ -98,8 +102,14 @@ export class LatexEditorComponent extends BaseComponent {
             offered: () => assistant.offered(),
           });
         },
-        onLayout: () => margin.relayout(),
-        onScroll: (top) => margin.scrolledTo(top),
+        onLayout: () => {
+          margin.relayout();
+          scrollLock.changed();
+        },
+        onScroll: (top) => {
+          margin.scrolledTo(top);
+          scrollLock.scrolled('editor');
+        },
         onAddComment: (range) => {
           comments.startComment(range);
           // In the margin when there is room (ADR 0035), else the side bar.
@@ -143,6 +153,7 @@ export class LatexEditorComponent extends BaseComponent {
     changes.sourceReplaced(this.editor.getValue(), this.editor.version());
     aiUse.sourceReplaced(this.editor.getValue(), this.editor.version());
     margin.attach(this.editor, this);
+    lockEditor(this.editor, host);
     const showChanges = (s: ChangesState) => {
       // Mid-switch, the editor still has the last document's text.
       if (this.editor?.getValue() !== s.source) return;

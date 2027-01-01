@@ -169,6 +169,32 @@ export class PageMarks {
     return { x: after ? r.left : r.right, top: r.top, bottom: r.bottom };
   }
 
+  /**
+   * The lines of `source` that the page shows, by where each starts, and how
+   * far down the frame's window its first piece is; null when the page shows
+   * another text.
+   */
+  places(source: string): { offset: number; top: number }[] | null {
+    if (source !== this.rendered || !this.pieces.length) return null;
+    const lines = new Set<number>();
+    const out: { offset: number; top: number }[] = [];
+    for (const { node, runs, start } of this.pieces) {
+      const line = source.lastIndexOf('\n', start - 1) + 1;
+      if (lines.has(line)) continue;
+      let box: DOMRect | undefined;
+      if (runs) {
+        const range = node.ownerDocument!.createRange();
+        range.setStart(node, 0);
+        range.setEnd(node, Math.min(1, node.textContent!.length));
+        box = range.getClientRects()[0];
+      } else box = (node as Element).getBoundingClientRect();
+      if (!box?.height) continue;
+      lines.add(line);
+      out.push({ offset: line, top: box.top });
+    }
+    return out;
+  }
+
   /** The source of what is drawn at a point of the frame's window. */
   sourceAt(doc: Document, x: number, y: number): number | null {
     const target = doc.elementFromPoint(x, y);

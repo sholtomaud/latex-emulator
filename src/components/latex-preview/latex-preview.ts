@@ -21,6 +21,7 @@ import '../review-margin/review-margin.ts';
 import type { ReviewMarginComponent } from '../review-margin/review-margin.ts';
 import '../preview-zoom/preview-zoom.ts';
 import type { PreviewZoomComponent } from '../preview-zoom/preview-zoom.ts';
+import { lockPage, scrollLock } from '../../scroll-lock/scroll-lock-service.ts';
 import template from './latex-preview.html?raw';
 import style from './latex-preview.css?raw';
 
@@ -70,6 +71,7 @@ export class LatexPreviewComponent extends BaseComponent {
     void this.preview.start().then(() => {
       this.listen();
       this.showMarks();
+      this.showLock();
     });
   }
 
@@ -148,6 +150,20 @@ export class LatexPreviewComponent extends BaseComponent {
     preview.addEventListener('layout', () => margin.relayout());
     preview.addEventListener('rendered', () => margin.relayout());
     update();
+  }
+
+  /** The editor and the page scroll together while it is pressed (ADR 0093). */
+  showLock() {
+    const toggle = this.querySelector('.lock-toggle')!;
+    const show = () =>
+      toggle.setAttribute(
+        'aria-pressed',
+        String(scrollLock.store.getState().on)
+      );
+    scrollLock.store.addEventListener('change', show);
+    toggle.addEventListener('click', () => scrollLock.toggle());
+    show();
+    lockPage(this.preview);
   }
 
   listen() {
