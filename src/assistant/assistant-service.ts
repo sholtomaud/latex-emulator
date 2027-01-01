@@ -9,6 +9,7 @@ import type { ChatStore } from './assistant-controller.ts';
 import { KeyStore } from './key-store.ts';
 import { policy } from '../policy/policy-service.ts';
 import { AssistantTools } from './assistant-tools.ts';
+import type { Role } from './roles.ts';
 import type { AssistantToolDeps } from './assistant-tools.ts';
 import { agents } from '../commands/agents-service.ts';
 import { withExtensionTools } from '../extensions/extensions-service.ts';
@@ -49,12 +50,29 @@ const writesToZotero = new Set(
   ZOTERO_COMMANDS.filter((c) => c.access !== 'read').map((c) => c.name)
 );
 
+/** The plan is asked for through the chat, and signs its own comments. */
+let speaking: Role = 'chat';
+
+/** Ask the chat for something in another role (ADR 0089). */
+export async function speakingAs(
+  role: Role,
+  ask: () => Promise<unknown>
+): Promise<void> {
+  speaking = role;
+  try {
+    await ask();
+  } finally {
+    speaking = 'chat';
+  }
+}
+
 /**
  * The model's tools (ADR 0025): the document and its comments only where
  * the author allowed reading it; Zotero through the paired plugin.
  */
 export const toolDeps: AssistantToolDeps = {
   ...appHost,
+  role: () => speaking,
   document: () => {
     const s = assistant.store.getState();
     return s.mayRead
@@ -82,6 +100,7 @@ export const proposals = new EditProposals({
     requestEdit({
       ...edit,
       author: 'assistant',
+      role: 'chat',
       by: assistant.sourceOf(proposed),
     }),
   settled: (edit) => {

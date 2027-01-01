@@ -19,7 +19,7 @@ const tab = (page: Page, name: string) =>
     .getByRole('tablist', { name: 'Side bar views' })
     .getByRole('tab', { name });
 const assistant = (page: Page) =>
-  page.getByRole('complementary', { name: 'Assistant' });
+  page.getByRole('complementary', { name: 'Chat' });
 const preview = (page: Page) =>
   page.getByRole('region', { name: 'Document preview' });
 const editorValue = (page: Page) =>

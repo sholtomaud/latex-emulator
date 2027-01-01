@@ -57,7 +57,8 @@ export class ChangeTalks {
     return comments.discuss(
       group,
       { start, end, quote: now || was },
-      g.note ? `${says} ${g.note}` : says
+      g.note ? `${says} ${g.note}` : says,
+      g.role
     );
   }
 

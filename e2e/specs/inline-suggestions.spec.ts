@@ -35,8 +35,7 @@ async function model(page: Page, reply: string, status = 200) {
   return asked;
 }
 
-const panel = (page: Page) =>
-  page.getByRole('complementary', { name: 'Assistant' });
+const panel = (page: Page) => page.getByRole('complementary', { name: 'Chat' });
 const suggestBox = (page: Page) =>
   panel(page).getByRole('checkbox', { name: /Suggest as I type/ });
 const ghost = (page: Page) =>
@@ -58,7 +57,7 @@ async function setUp(page: Page) {
     .getByRole('radio', { name: 'Use Local server (llama.cpp)' })
     .check();
   if (!(await panel(page).isVisible()))
-    await page.getByRole('button', { name: 'Assistant', exact: true }).click();
+    await page.getByRole('button', { name: 'Chat', exact: true }).click();
 }
 
 async function turnOn(page: Page) {

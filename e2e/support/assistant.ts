@@ -1,8 +1,7 @@
 import { expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
-const panel = (page: Page) =>
-  page.getByRole('complementary', { name: 'Assistant' });
+const panel = (page: Page) => page.getByRole('complementary', { name: 'Chat' });
 
 /** The assistant's settings, which open over its chat (#220). */
 export async function assistantSettings(page: Page) {

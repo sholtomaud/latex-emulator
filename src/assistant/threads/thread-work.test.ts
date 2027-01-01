@@ -69,6 +69,7 @@ describe('Approve, Reply and Reject on a comment (ADR 0083)', () => {
       'assistant: Added a sentence.',
     ]);
     assert.equal(thread(id).messages.at(-1)!.edits, 1);
+    assert.equal(thread(id).messages.at(-1)!.role, 'review');
     assert.equal(thread(id).status, 'open');
   });
 

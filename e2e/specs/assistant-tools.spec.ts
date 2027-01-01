@@ -16,8 +16,7 @@ const TOKEN = 'T'.repeat(43);
 const SOURCE =
   '\\documentclass{article}\n\\begin{document}\nEnergy is the currency of systems \\citep{odum_environmental_1996}.\n\\end{document}\n';
 
-const panel = (page: Page) =>
-  page.getByRole('complementary', { name: 'Assistant' });
+const panel = (page: Page) => page.getByRole('complementary', { name: 'Chat' });
 const log = (page: Page) =>
   panel(page).getByRole('log', { name: 'Conversation' });
 
@@ -144,7 +143,7 @@ async function connectZotero(page: Page) {
 
 async function ask(page: Page, text: string) {
   if (!(await panel(page).isVisible()))
-    await page.getByRole('button', { name: 'Assistant', exact: true }).click();
+    await page.getByRole('button', { name: 'Chat', exact: true }).click();
   const input = panel(page).getByLabel('Message the assistant');
   await input.fill(text);
   await input.press('ControlOrMeta+Enter');
@@ -232,7 +231,7 @@ test('the model comments on the document, where the author allowed it to read', 
   await expect(thread).toHaveCount(1);
   await expect(thread).toContainText('“Energy is the currency”');
   await expect(thread).toContainText(
-    /Assistant\s*A metaphor: say what is exchanged\./
+    /Assistant \(Chat\)\s*A metaphor: say what is exchanged\./
   );
   await expect(page.locator('latex-editor .latex-comment')).toHaveText(
     'Energy is the currency'
@@ -279,7 +278,7 @@ test('the model reads a section and checks the document (ADR 0053)', async ({
     page,
     '\\documentclass{article}\n\\begin{document}\n\\section{Aims}\nSee \\ref{nowhere} and \\foo{this}.\n\\end{document}\n'
   );
-  await page.getByRole('button', { name: 'Assistant', exact: true }).click();
+  await page.getByRole('button', { name: 'Chat', exact: true }).click();
   await letAssistantRead(page);
   await ask(page, 'Is anything wrong?');
   await expect(log(page)).toContainText('Two problems.');

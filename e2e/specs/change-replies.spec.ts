@@ -111,7 +111,7 @@ test('the assistant answers a reply on its change, which still waits; both are t
   await change(page).getByRole('button', { name: 'Reply' }).click();
   await expect(change(page)).toContainText('You Why a coin?');
   await expect(change(page)).toContainText(
-    'Assistant A coin is more concrete.'
+    'Assistant (Chat) A coin is more concrete.'
   );
   await expect(change(page).getByLabel('Reply')).toHaveValue('');
   // It knew which change, and couldn't touch anything else.
@@ -145,7 +145,7 @@ test('asked for other words, it offers them in the same change; settled, the dis
   await expect(change(page)).toContainText('Replaced “currency” with “money”');
   await expect(change(page)).toContainText('Plainer');
   await expect(change(page)).toHaveCount(1);
-  await expect(change(page)).toContainText('Assistant Done.');
+  await expect(change(page)).toContainText('Assistant (Chat) Done.');
   expect(await value(page)).toBe(DOC.replace('currency', 'money'));
 
   await change(page).getByRole('button', { name: 'Reject' }).click();

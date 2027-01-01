@@ -10,8 +10,7 @@ import { assistantSettings } from '../support/assistant.ts';
  * author allows it. Every provider is mocked; nothing leaves the machine.
  */
 
-const panel = (page: Page) =>
-  page.getByRole('complementary', { name: 'Assistant' });
+const panel = (page: Page) => page.getByRole('complementary', { name: 'Chat' });
 const setup = (page: Page) =>
   page.getByRole('region', { name: 'Assistant setup' });
 const provider = (page: Page, name: string) =>
@@ -79,7 +78,7 @@ async function chooseLocal(page: Page) {
 
 async function openChat(page: Page) {
   if (!(await panel(page).isVisible()))
-    await page.getByRole('button', { name: 'Assistant', exact: true }).click();
+    await page.getByRole('button', { name: 'Chat', exact: true }).click();
   await expect(panel(page)).toBeVisible();
 }
 

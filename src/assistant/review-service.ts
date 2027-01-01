@@ -51,6 +51,7 @@ export const review = new ReviewController({
           const p = j.paragraphs[j.index];
           return new AssistantTools({
             ...toolDeps,
+            role: () => 'review',
             // Where the paragraph is now: the author may type elsewhere.
             scope: () =>
               findParagraph(documentStore.getState().source, p.text, p.start),

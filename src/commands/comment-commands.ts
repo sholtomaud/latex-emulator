@@ -9,6 +9,8 @@ import type { CommandHost } from './host.ts';
 export const signed = (text: string, { name }: Caller) =>
   name && text.trim() ? `${name}: ${text}` : text;
 
+const voice = (host: CommandHost) => host.role?.() ?? 'assistant';
+
 function threadOf(host: CommandHost, id: string) {
   const thread = host.comments.store
     .getState()
@@ -96,7 +98,7 @@ export const COMMENT_COMMANDS = [
       const thread = await host.comments.add(
         { start, end: start + quote.length, quote },
         signed(text, caller),
-        'assistant'
+        voice(host)
       );
       if (!thread) throw new CommandError('refused', 'The comment was empty.');
       return { thread_id: thread.id };
@@ -120,7 +122,7 @@ export const COMMENT_COMMANDS = [
     async run(host, { thread_id, text }, caller) {
       openDocument(host);
       const { id } = threadOf(host, thread_id);
-      await host.comments.reply(id, 'assistant', signed(text, caller));
+      await host.comments.reply(id, voice(host), signed(text, caller));
       return 'Replied.';
     },
   }),

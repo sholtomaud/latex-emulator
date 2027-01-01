@@ -8,6 +8,7 @@ import {
   isSuggestedSection,
   newThread,
   parseThreads,
+  roleIn,
   setResolved,
   sortThreads,
 } from './threads.ts';
@@ -102,6 +103,56 @@ describe('comment threads', () => {
       ]),
       []
     );
+  });
+
+  test('the assistant signs with the part of the app it speaks in (ADR 0089)', () => {
+    const t = newThread({
+      id: 'a1',
+      anchor: { start: 0, end: 4, quote: 'Text' },
+      author: 'review',
+      text: 'Cite this?',
+      at,
+    });
+    assert.equal(t.openedBy, 'assistant');
+    assert.deepEqual(t.messages[0], {
+      author: 'assistant',
+      role: 'review',
+      text: 'Cite this?',
+      at,
+    });
+    const more = addMessage(t, 'chat', 'Done.', 2000, 1);
+    assert.deepEqual(more.messages.map(authorLabel), [
+      'Assistant (Review)',
+      'Assistant (Chat)',
+    ]);
+    assert.equal(
+      authorLabel({ author: 'assistant', role: 'plan' }),
+      'Assistant (Plan)'
+    );
+    // Kept; one this version doesn't know is the assistant's all the same.
+    assert.deepEqual(parseThreads(JSON.parse(JSON.stringify([more]))), [more]);
+    const odd = structuredClone(t) as unknown as {
+      messages: { role: string }[];
+    };
+    odd.messages[0].role = 'poet';
+    assert.equal(authorLabel(parseThreads([odd])[0].messages[0]), 'Assistant');
+  });
+
+  test('the assistant answers in the role it had in the thread', () => {
+    const on = (author: 'you' | 'assistant' | 'chat', section = false) =>
+      newThread({
+        id: 'a1',
+        anchor: { start: 0, end: 4, quote: 'Text' },
+        author,
+        text: 'x',
+        at,
+        ...(section ? { section: { title: 'T', about: '', level: 1 } } : {}),
+      });
+    assert.equal(roleIn(addMessage(on('chat'), 'you', 'Yes', 2000)), 'chat');
+    // From before they had names, and the author's own.
+    assert.equal(roleIn(on('assistant')), 'review');
+    assert.equal(roleIn(on('you')), 'review');
+    assert.equal(roleIn(on('assistant', true)), 'plan');
   });
 
   test('a reviewer’s thread (ADR 0031): named, kept in storage, resolved only by you', () => {

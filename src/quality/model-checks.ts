@@ -455,7 +455,7 @@ export class ModelChecks {
     await this.deps.comments.add(
       { ...range, quote },
       `${check.name}: ${f.problem}${suggestion}`,
-      'assistant'
+      'review'
     );
     return { added: true };
   }

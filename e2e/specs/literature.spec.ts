@@ -381,8 +381,8 @@ test('the assistant finds a passage in the author’s papers, with the key to ci
   await page
     .getByRole('radio', { name: 'Use Local server (llama.cpp)' })
     .check();
-  await page.getByRole('button', { name: 'Assistant', exact: true }).click();
-  const chat = page.getByRole('complementary', { name: 'Assistant' });
+  await page.getByRole('button', { name: 'Chat', exact: true }).click();
+  const chat = page.getByRole('complementary', { name: 'Chat' });
   const message = chat.getByLabel('Message the assistant');
   await message.fill('What do my papers say plants need?');
   await message.press('ControlOrMeta+Enter');

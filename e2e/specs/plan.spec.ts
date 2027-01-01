@@ -350,7 +350,7 @@ test('reply to change a suggestion; reject it; the plan outlives a reload', asyn
   await maths.getByLabel('Reply').fill('Call it The equations.');
   await maths.getByRole('button', { name: 'Reply' }).click();
   const renamed = suggestion(page, 'The equations');
-  await expect(renamed).toContainText('Assistant Done.');
+  await expect(renamed).toContainText('Assistant (Plan) Done.');
   await renamed.getByRole('button', { name: 'Reject' }).click();
   await expect(renamed).toHaveCount(0);
   await expect(view(page)).toContainText('2 suggestions waiting');

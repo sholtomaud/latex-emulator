@@ -7,7 +7,7 @@
  */
 import { Store } from '../../core/store.ts';
 import type { CommentsController } from '../../comments/comments-controller.ts';
-import { hasAssistant } from '../../comments/threads.ts';
+import { hasAssistant, roleIn } from '../../comments/threads.ts';
 import type { Thread } from '../../comments/threads.ts';
 
 /** The author approved its suggestion, or replied to it. */
@@ -195,7 +195,7 @@ export class ThreadWork {
         ? `I changed the text but didn’t finish: ${error}`
         : ''
       : text;
-    if (say) await this.deps.comments.reply(id, 'assistant', say, edits);
+    if (say) await this.deps.comments.reply(id, roleIn(thread), say, edits);
     this.show();
     await this.next();
   }

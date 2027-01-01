@@ -73,8 +73,7 @@ async function model(page: Page) {
   return reviews;
 }
 
-const panel = (page: Page) =>
-  page.getByRole('complementary', { name: 'Assistant' });
+const panel = (page: Page) => page.getByRole('complementary', { name: 'Chat' });
 
 async function setUp(page: Page) {
   await page.goto('/');
@@ -86,7 +85,7 @@ async function setUp(page: Page) {
     .getByRole('radio', { name: 'Use Local server (llama.cpp)' })
     .check();
   if (!(await panel(page).isVisible()))
-    await page.getByRole('button', { name: 'Assistant', exact: true }).click();
+    await page.getByRole('button', { name: 'Chat', exact: true }).click();
 }
 
 test('review as I write: each paragraph once, comments on the right one, an edit sends only that paragraph', async ({

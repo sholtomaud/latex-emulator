@@ -9,12 +9,12 @@ import { editorInput, editorReady, setSource } from '../support/editor.ts';
  */
 
 const group = (page: Page) =>
-  page.getByRole('banner').getByRole('group', { name: 'Assistants' });
+  page.getByRole('banner').getByRole('group', { name: 'Assistant' });
 const button = (page: Page, name: string) =>
   group(page).getByRole('button', { name, exact: true });
-const chat = (page: Page) => button(page, 'Assistant');
+const chat = (page: Page) => button(page, 'Chat');
 const plan = (page: Page) => button(page, 'Plan');
-const review = (page: Page) => button(page, 'Comments and changes');
+const review = (page: Page) => button(page, 'Review');
 const margin = (page: Page) =>
   page.getByRole('complementary', { name: 'Review margin' });
 const view = (page: Page, name: string) =>

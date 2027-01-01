@@ -222,7 +222,7 @@ test('in a narrow window the side bar floats, and nothing covers the preview', a
 }) => {
   await start(page, 1280);
   await openView(page, 'References');
-  await page.getByRole('button', { name: 'Assistant', exact: true }).click();
+  await page.getByRole('button', { name: 'Chat', exact: true }).click();
   const side = page.locator('document-explorer');
   const covered = async () => {
     const p = await box(page, '.pane-preview');

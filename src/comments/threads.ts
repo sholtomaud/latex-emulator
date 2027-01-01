@@ -4,12 +4,19 @@
  * but resolves only the threads it opened. Pure.
  */
 import type { Anchor } from './anchors.ts';
+import { assistantLabel, isRole } from '../assistant/roles.ts';
+import type { Role } from '../assistant/roles.ts';
 
 /** A reviewer comments through a shared link (ADR 0031). */
 export type Author = 'you' | 'assistant' | 'reviewer';
 
+/** Who is speaking: the assistant may say in which role. */
+export type Voice = Author | Role;
+
 export interface Message {
   author: Author;
+  /** Where the assistant said it (ADR 0089); older comments have none. */
+  role?: Role;
   /** A reviewer's name, as they gave it. */
   name?: string;
   text: string;
@@ -47,17 +54,20 @@ export interface Thread {
   change?: string;
 }
 
+const signedBy = (v: Voice): Pick<Message, 'author' | 'role'> =>
+  isRole(v) ? { author: 'assistant', role: v } : { author: v };
+
 export function newThread(t: {
   id: string;
   anchor: Anchor;
-  author: Author;
+  author: Voice;
   name?: string;
   text: string;
   at: number;
   section?: PlannedSection;
 }): Thread {
   const first: Message = {
-    author: t.author,
+    ...signedBy(t.author),
     ...(t.name ? { name: t.name } : {}),
     text: t.text.trim(),
     at: t.at,
@@ -65,7 +75,7 @@ export function newThread(t: {
   return {
     id: t.id,
     anchor: t.anchor,
-    openedBy: t.author,
+    openedBy: first.author,
     status: 'open',
     messages: [first],
     updatedAt: t.at,
@@ -75,15 +85,19 @@ export function newThread(t: {
 
 /** Who wrote a message, for display. */
 export function authorLabel(
-  m: Pick<Message, 'author' | 'name'> & Partial<Message>
+  m: Pick<Message, 'author' | 'name' | 'role'> & Partial<Message>
 ): string {
   if (m.author === 'reviewer') return m.name?.trim() || 'Reviewer';
-  return m.author === 'you' ? 'You' : 'Assistant';
+  return m.author === 'you' ? 'You' : assistantLabel(m.role);
 }
+
+/** The role the assistant answers a thread in: the last it had there. */
+export const roleIn = (t: Thread): Role =>
+  t.messages.findLast((m) => m.role)?.role ?? (t.section ? 'plan' : 'review');
 
 export function addMessage(
   thread: Thread,
-  author: Author,
+  author: Voice,
   text: string,
   at: number,
   edits = 0
@@ -94,7 +108,7 @@ export function addMessage(
     ...thread,
     messages: [
       ...thread.messages,
-      { author, text: body, at, ...(edits ? { edits } : {}) },
+      { ...signedBy(author), text: body, at, ...(edits ? { edits } : {}) },
     ],
     updatedAt: at,
   };
@@ -190,6 +204,7 @@ function parseThread(v: unknown): Thread | null {
       return null;
     messages.push({
       author: m.author,
+      ...(isRole(m.role) ? { role: m.role } : {}),
       ...(typeof m.name === 'string' ? { name: m.name } : {}),
       text: m.text,
       at: m.at,

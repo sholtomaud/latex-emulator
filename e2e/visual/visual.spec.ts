@@ -72,9 +72,9 @@ test.describe('visual', () => {
 
   test('app shell with the assistant open', async ({ page }) => {
     await openApp(page);
-    await page.getByRole('button', { name: 'Assistant', exact: true }).click();
+    await page.getByRole('button', { name: 'Chat', exact: true }).click();
     await expect(
-      page.getByRole('complementary', { name: 'Assistant' })
+      page.getByRole('complementary', { name: 'Chat' })
     ).toBeVisible();
     await page.mouse.move(0, 0); // no hover state
     await scrollbarHidden(page);

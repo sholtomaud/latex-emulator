@@ -93,7 +93,7 @@ async function suggested(page: Page) {
   await editorReady(page);
   await setSource(page, DOC);
   await letModelRead(page);
-  const pane = page.getByRole('complementary', { name: 'Assistant' });
+  const pane = page.getByRole('complementary', { name: 'Chat' });
   await pane.getByRole('textbox').last().fill('Suggest a plan');
   await pane.getByRole('button', { name: 'Send' }).click();
   await expect(pane).toContainText('Done.');
@@ -102,7 +102,7 @@ async function suggested(page: Page) {
     page.getByRole('list', { name: 'Comment threads' })
   ).toContainText(SUGGESTION);
   // Room for the margin beside the text.
-  await page.getByRole('button', { name: 'Assistant', exact: true }).click();
+  await page.getByRole('button', { name: 'Chat', exact: true }).click();
   await page.getByRole('button', { name: 'Toggle documents' }).click();
   await expect(card(page)).toContainText(SUGGESTION);
   m.asked.length = 0;
@@ -118,7 +118,7 @@ test('approve: the assistant makes the change, as a tracked change, and says so 
   await card(page).getByLabel('Reply').fill('keep it short');
   await button(page, 'Approve').click();
   await expect(card(page)).toContainText('You Approved: keep it short');
-  await expect(card(page)).toContainText('Assistant Done.');
+  await expect(card(page)).toContainText('Assistant (Chat) Done.');
   await expect(card(page).getByLabel('Reply')).toHaveValue('');
   await expect(preview(page)).toContainText('Mathematical formulation');
   expect(asked[0].messages.at(-1)!.content).toContain('keep it short');
@@ -127,7 +127,7 @@ test('approve: the assistant makes the change, as a tracked change, and says so 
   await expect(button(page, 'Resolve')).toBeVisible();
   // The change is the author's to accept or reject.
   const change = page.locator('review-margin change-card');
-  await expect(change).toContainText('Assistant');
+  await expect(change).toContainText('Assistant (Chat)');
   await expect(change).toContainText('The approved subsection');
   await change.getByRole('button', { name: 'Reject' }).click();
   await expect(preview(page)).not.toContainText('Mathematical formulation');
@@ -185,7 +185,7 @@ test('a failure says why and can be tried again; work under way can be stopped',
   go();
   state.hold = null;
   await button(page, 'Approve').click();
-  await expect(card(page)).toContainText('Assistant Done.');
+  await expect(card(page)).toContainText('Assistant (Chat) Done.');
   // Approved three times, said once; and changed once.
   await expect(card(page).getByText('Approved.')).toHaveCount(1);
   await expect(page.locator('review-margin change-card')).toHaveCount(1);
@@ -195,7 +195,7 @@ test('without permission to read, approving sends nothing, says why, and keeps t
   page,
 }) => {
   const { asked } = await suggested(page);
-  await page.getByRole('button', { name: 'Assistant', exact: true }).click();
+  await page.getByRole('button', { name: 'Chat', exact: true }).click();
   const settings = await assistantSettings(page);
   await settings
     .getByRole('checkbox', { name: 'Let the assistant read this document' })

@@ -7,6 +7,8 @@
  */
 import { shiftAnchor } from '../comments/anchors.ts';
 import type { Author } from '../comments/threads.ts';
+import { isRole } from '../assistant/roles.ts';
+import type { Role } from '../assistant/roles.ts';
 import { diffWords } from './diff.ts';
 
 /** Replace the text from `start` to `end`. */
@@ -28,6 +30,8 @@ export interface Change {
   author: Author;
   /** A reviewer's name. */
   name?: string;
+  /** Where the assistant made it (ADR 0089). */
+  role?: Role;
   at: number;
   /** Why, in the assistant's words. */
   note?: string;
@@ -37,6 +41,7 @@ export interface Change {
 export interface By {
   author: Author;
   name?: string;
+  role?: Role;
   at: number;
   newId: () => string;
   /** One suggestion's edits share a group; typed changes each have their own. */
@@ -85,6 +90,7 @@ export const baseText = (source: string, changes: Change[]) =>
 const same = (c: Change, by: By) =>
   c.author === by.author &&
   c.name === by.name &&
+  c.role === by.role &&
   (by.group === undefined || c.group === by.group);
 
 /** The edit reaches into the change, not just up to its edge. */
@@ -145,6 +151,7 @@ function track(
         old,
         author: by.author,
         ...(by.name ? { name: by.name } : {}),
+        ...(by.role ? { role: by.role } : {}),
         at: by.at,
         ...(by.note ? { note: by.note } : {}),
       };
@@ -232,6 +239,7 @@ export interface ChangeGroup {
   changes: Change[];
   author: Author;
   name?: string;
+  role?: Role;
   at: number;
   note?: string;
 }
@@ -248,6 +256,7 @@ export function groupChanges(changes: Change[]): ChangeGroup[] {
         changes: [c],
         author: c.author,
         ...(c.name ? { name: c.name } : {}),
+        ...(c.role ? { role: c.role } : {}),
         at: c.at,
         ...(c.note ? { note: c.note } : {}),
       });
@@ -293,7 +302,7 @@ const isNum = (v: unknown): v is number =>
 
 function parseChange(v: unknown, from: number, length: number): Change | null {
   if (!isObj(v)) return null;
-  const { id, group, start, end, old, author, name, at, note } = v;
+  const { id, group, start, end, old, author, name, role, at, note } = v;
   if (typeof id !== 'string' || typeof group !== 'string') return null;
   if (!Number.isInteger(start) || !Number.isInteger(end)) return null;
   const [a, b] = [start as number, end as number];
@@ -311,6 +320,7 @@ function parseChange(v: unknown, from: number, length: number): Change | null {
     old,
     author,
     ...(name === undefined ? {} : { name }),
+    ...(isRole(role) ? { role } : {}),
     at,
     ...(note === undefined ? {} : { note }),
   };
