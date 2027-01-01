@@ -3,8 +3,13 @@ import { changes } from '../../changes/changes-service.ts';
 import type { ChangesState } from '../../changes/changes-controller.ts';
 import { describeChanges } from '../../changes/changes.ts';
 import type { ChangeDescription, ChangeGroup } from '../../changes/changes.ts';
+import { replyToChange, talks } from '../../changes/change-talks-service.ts';
+import { comments } from '../../comments/comments-service.ts';
 import { authorLabel } from '../../comments/threads.ts';
+import { threadWork } from '../../assistant/threads/thread-work-service.ts';
 import { requestReveal } from '../../store/editor-bridge.ts';
+import '../thread-actions/thread-actions.ts';
+import type { ThreadActionsComponent } from '../thread-actions/thread-actions.ts';
 import template from './change-card.html?raw';
 import style from './change-card.css?raw';
 
@@ -13,9 +18,13 @@ const short = (s: string) => {
   return `“${one.length > 160 ? `${one.slice(0, 159)}…` : one}”`;
 };
 
+/** Replies being written, by change: a view may make its cards anew. */
+const drafts = new Map<string, string>();
+
 /**
  * One tracked change, or the changes of one suggestion, with Accept and
- * Reject (ADR 0035). Used in the margin and the Comments view. Text only.
+ * Reject (ADR 0035), and a reply box on the assistant's (ADR 0092). Used in
+ * the margin and the Comments view. Text only.
  */
 export class ChangeCardComponent extends BaseComponent {
   static tagName = 'change-card';
@@ -23,6 +32,19 @@ export class ChangeCardComponent extends BaseComponent {
 
   constructor() {
     super(template, style);
+  }
+
+  talkChanged = () => this.showTalk();
+
+  connectedCallback() {
+    super.connectedCallback();
+    comments.store.addEventListener('change', this.talkChanged);
+    threadWork.store.addEventListener('change', this.talkChanged);
+  }
+
+  disconnectedCallback() {
+    comments.store.removeEventListener('change', this.talkChanged);
+    threadWork.store.removeEventListener('change', this.talkChanged);
   }
 
   init() {
@@ -40,6 +62,25 @@ export class ChangeCardComponent extends BaseComponent {
       requestReveal(first);
       changes.focus(id());
     });
+    const input = this.querySelector('textarea')!;
+    const send = () => {
+      const text = input.value;
+      if (!text.trim()) return;
+      input.value = '';
+      drafts.delete(id());
+      void replyToChange(id(), text);
+    };
+    this.querySelector('form')!.addEventListener('submit', (e) => {
+      e.preventDefault();
+      send();
+    });
+    input.addEventListener('input', () => drafts.set(id(), input.value));
+    input.addEventListener('focus', () => changes.focus(id()));
+    input.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' || !(e.ctrlKey || e.metaKey)) return;
+      e.preventDefault();
+      send();
+    });
   }
 
   /** Needs to be in the page (its template is rendered then). */
@@ -54,6 +95,37 @@ export class ChangeCardComponent extends BaseComponent {
     const note = this.querySelector<HTMLElement>('.change-note')!;
     note.textContent = group.note ?? '';
     note.hidden = !group.note;
+    const input = this.querySelector('textarea')!;
+    const draft = drafts.get(group.id) ?? '';
+    if (input.value !== draft) input.value = draft;
+    this.showTalk();
+  }
+
+  /** What was said about it. The first message is what the card shows. */
+  showTalk() {
+    const { group } = this;
+    if (!group) return;
+    const mine = group.author === 'assistant';
+    this.querySelector('textarea')!.hidden = !mine;
+    this.querySelector<HTMLElement>('.reply')!.hidden = !mine;
+    const thread = mine ? talks.of(group.id) : null;
+    const said = thread?.messages.slice(1) ?? [];
+    const list = this.querySelector<HTMLElement>('.change-messages')!;
+    list.hidden = !said.length;
+    // Messages are only ever added.
+    for (const m of said.slice(list.childElementCount)) {
+      const item = document.createElement('li');
+      item.className = 'change-message';
+      const who = document.createElement('span');
+      who.className = 'change-author';
+      who.textContent = authorLabel(m);
+      item.append(who, ` ${m.text}`);
+      list.append(item);
+    }
+    const actions =
+      this.querySelector<ThreadActionsComponent>('thread-actions')!;
+    if (thread) actions.show(thread);
+    else actions.hidden = true;
   }
 
   line({ kind, old, text }: ChangeDescription): HTMLElement {

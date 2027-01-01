@@ -1,9 +1,24 @@
-<button type="button" class="change-text" title="Select this text in the editor">
+<button
+  type="button"
+  class="change-text"
+  title="Select this text in the editor"
+>
   <span class="change-author"></span>
   <span class="change-list"></span>
   <span class="change-note" hidden></span>
 </button>
-<div class="change-actions">
-  <button type="button" class="change-button accept">Accept</button>
-  <button type="button" class="change-button reject">Reject</button>
-</div>
+<ol class="change-messages" aria-label="Discussion" hidden></ol>
+<form class="change-reply">
+  <textarea
+    class="change-input"
+    rows="1"
+    aria-label="Reply"
+    placeholder="Reply…"
+  ></textarea>
+  <thread-actions></thread-actions>
+  <div class="change-actions">
+    <button type="button" class="change-button accept">Accept</button>
+    <button type="button" class="change-button reject">Reject</button>
+    <button type="submit" class="change-button reply">Reply</button>
+  </div>
+</form>

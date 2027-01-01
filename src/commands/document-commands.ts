@@ -54,6 +54,31 @@ function citationProblem(c: CiteCheck, app: boolean): string {
   return `${c.key} ${why}${close ? ` Closest: ${close}.` : ''}`;
 }
 
+/** Throws when `text` newly cites a work that doesn't exist (ADR 0034). */
+export async function refuseInvented(
+  host: DocumentHost,
+  replaced: string,
+  text: string
+): Promise<void> {
+  const { citations } = host;
+  // Keys already in the replaced text are the author's own.
+  const before = new Set(citations.keysIn(replaced));
+  const checks = await Promise.all(
+    citations
+      .keysIn(text)
+      .filter((key) => !before.has(key))
+      .map((key) => citations.check(key))
+  );
+  const bad = checks.filter(
+    (c) => c.state !== 'library' && c.state !== 'zotero'
+  );
+  if (bad.length)
+    throw new CommandError(
+      'refused',
+      `No edit proposed. ${bad.map((c) => citationProblem(c, !host.citationHelp)).join(' ')} ${host.citationHelp ?? 'Cite only references that exist: find one with references_search or search_items, or leave the citation out and tell the author what needs a source.'}`
+    );
+}
+
 /**
  * An edit ready to make, or why not: every work it newly cites must exist
  * (ADR 0034), and its target must be there as the caller read it.
@@ -66,25 +91,11 @@ export async function prepareEdit(
 ): Promise<PreparedEdit> {
   const { source } = openDocument(host);
   const wanted = placeEdit(source, target, replacement);
-  const { citations } = host;
-  // Keys already in the replaced text are the author's own.
-  const before = new Set(
-    citations.keysIn(source.slice(wanted.start, wanted.end))
+  await refuseInvented(
+    host,
+    source.slice(wanted.start, wanted.end),
+    replacement
   );
-  const checks = await Promise.all(
-    citations
-      .keysIn(replacement)
-      .filter((key) => !before.has(key))
-      .map((key) => citations.check(key))
-  );
-  const bad = checks.filter(
-    (c) => c.state !== 'library' && c.state !== 'zotero'
-  );
-  if (bad.length)
-    throw new CommandError(
-      'refused',
-      `No edit proposed. ${bad.map((c) => citationProblem(c, !host.citationHelp)).join(' ')} ${host.citationHelp ?? 'Cite only references that exist: find one with references_search or search_items, or leave the citation out and tell the author what needs a source.'}`
-    );
   // Placed again: the author may have typed during the lookup.
   const now = openDocument(host).source;
   const at = now === source ? wanted : placeEdit(now, target, replacement);

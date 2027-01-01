@@ -1,6 +1,6 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { EditProposals, changedPart, locateQuote } from './edits.ts';
+import { EditProposals, aboutEdit, changedPart, locateQuote } from './edits.ts';
 import type { ProposedEdit } from './edits.ts';
 
 const SRC = 'We maintain it.\nWe maintain that and maintain this.\nDone.';
@@ -196,4 +196,22 @@ describe('EditProposals', () => {
     proposals.relocate();
     assert.equal(e.start, 0);
   });
+});
+
+test('a reply to a proposed edit says which one it is about (ADR 0092)', () => {
+  const edit = {
+    start: 0,
+    end: 6,
+    quote: 'Energy',
+    text: 'Emergy',
+    reason: '',
+    status: 'pending' as const,
+  };
+  assert.equal(
+    aboutEdit(edit, ' Why? '),
+    'About your suggested edit, “Energy” to “Emergy”:\n\nWhy?'
+  );
+  assert.match(aboutEdit({ ...edit, text: '' }, 'Why?'), /deleting “Energy”:/);
+  const long = aboutEdit({ ...edit, quote: 'word '.repeat(200) }, 'Why?');
+  assert.ok(long.length < 500, String(long.length));
 });

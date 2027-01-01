@@ -174,4 +174,76 @@ describe('the assistant at work in a comment (ADR 0083)', () => {
     const gone = { ...thread, anchor: { start: 0, end: 0, quote: 'Old.' } };
     assert.match(at(gone), /no longer in the document/);
   });
+
+  test('about a tracked change: it gets both wordings, and can offer another', async () => {
+    const s = server([
+      {
+        call: {
+          name: 'change_revise',
+          args: { text: 'It hums.', reason: 'Softer' },
+        },
+      },
+      { text: 'It now says “hums”.' },
+    ]);
+    const host = await fakeHost(SOURCE);
+    const asked: string[][] = [];
+    const change = {
+      passage: () => ({ was: 'It walks.', now: 'It runs.' }),
+      revise: (text: string, reason: string) => {
+        asked.push([text, reason]);
+        return null;
+      },
+    };
+    const discussed = { ...thread, change: 'g1' };
+    const r = await answerThread({
+      cfg,
+      ask: 'reply',
+      document: host.document()!,
+      thread: discussed,
+      change: change.passage(),
+      tools: new AssistantTools({ ...host, change }, THREAD_TOOLS.reply),
+      edits: () => asked.length,
+      fetch: s.fetch,
+      signal: new AbortController().signal,
+    });
+    assert.equal(r.text, 'It now says “hums”.');
+    assert.deepEqual(asked, [['It hums.', 'Softer']]);
+    const message = s.bodies[0].messages[1].content;
+    assert.match(message, /<before>\nIt walks\.\n<\/before>/);
+    assert.match(message, /<now>\nIt runs\.\n<\/now>/);
+    const names = s.bodies[0].tools!.map((t) => t.function.name);
+    assert.ok(names.includes('change_revise'));
+    assert.ok(!names.includes('propose_edit'));
+  });
+
+  test('another wording must cite what exists, and says why it can’t be made', async () => {
+    const host = await fakeHost(SOURCE);
+    let problem: string | null = null;
+    const made: string[] = [];
+    const tools = new AssistantTools(
+      {
+        ...host,
+        change: {
+          passage: () => ({ was: '', now: 'It runs.' }),
+          revise: (text) => {
+            if (!problem) made.push(text);
+            return problem;
+          },
+        },
+      },
+      THREAD_TOOLS.reply
+    );
+    const revise = (text: string) =>
+      tools.run({ id: 'c', name: 'change_revise', input: { text } });
+    const invented = await revise('It runs \\citep{nobody_nothing_1999}.');
+    assert.equal(invented.isError, true);
+    assert.match(invented.content, /nobody_nothing_1999/);
+    assert.equal((await revise('It hums.')).isError, undefined);
+    problem = 'Settled.';
+    assert.deepEqual(await revise('It sings.'), {
+      content: 'Settled.',
+      isError: true,
+    });
+    assert.deepEqual(made, ['It hums.']);
+  });
 });

@@ -25,6 +25,7 @@ import {
 import { aiUse } from '../../ai-use/ai-use-service.ts';
 import { comments } from '../../comments/comments-service.ts';
 import type { CommentsState } from '../../comments/comments-controller.ts';
+import { isShown } from '../../comments/margin-view.ts';
 import { authorLabel } from '../../comments/threads.ts';
 import { changes } from '../../changes/changes-service.ts';
 import type { ChangesState } from '../../changes/changes-controller.ts';
@@ -117,10 +118,7 @@ export class LatexEditorComponent extends BaseComponent {
             .getState()
             .threads.find(
               (t) =>
-                t.status === 'open' &&
-                t.anchor.start <= offset &&
-                offset <= t.anchor.end &&
-                !comments.isLost(t)
+                isShown(t) && t.anchor.start <= offset && offset <= t.anchor.end
             );
           if (at && at.id !== comments.store.getState().focus)
             comments.focus(at.id);
@@ -129,16 +127,14 @@ export class LatexEditorComponent extends BaseComponent {
     );
     const showComments = ({ threads, focus }: CommentsState) =>
       this.editor?.setComments(
-        threads
-          .filter((t) => t.status === 'open' && !comments.isLost(t))
-          .map((t) => ({
-            start: t.anchor.start,
-            end: t.anchor.end,
-            focused: t.id === focus,
-            hover: t.messages
-              .map((m) => `${authorLabel(m)}: ${m.text}`)
-              .join('\n'),
-          }))
+        threads.filter(isShown).map((t) => ({
+          start: t.anchor.start,
+          end: t.anchor.end,
+          focused: t.id === focus,
+          hover: t.messages
+            .map((m) => `${authorLabel(m)}: ${m.text}`)
+            .join('\n'),
+        }))
       );
     showComments(comments.store.getState());
     comments.store.addEventListener('change', ((

@@ -9,6 +9,7 @@ import type { Author } from '../comments/threads.ts';
 import { diffWords } from './diff.ts';
 import {
   applyEdits,
+  before,
   groupChanges,
   parseChangeRecord,
   rejectChanges,
@@ -202,6 +203,54 @@ export class ChangesController {
    */
   suggest(s: Suggestion): boolean {
     return this.make(s, this.by(s, this.deps.newId()));
+  }
+
+  /** From a suggestion's first change to its last: the text, and as it was. */
+  passage(
+    group: string
+  ): { start: number; end: number; was: string; now: string } | null {
+    const { source, changes } = this.store.getState();
+    const own = changes.filter((c) => c.group === group);
+    if (!own.length) return null;
+    const { start } = own[0];
+    const { end } = own.at(-1)!;
+    return {
+      start,
+      end,
+      was: before(source, own, start, end),
+      now: source.slice(start, end),
+    };
+  }
+
+  /**
+   * Put other text in the place of a waiting suggestion's (ADR 0092): it
+   * goes on waiting, with what was there before it. Why it can't be, or null.
+   */
+  revise(group: string, text: string, note: string): string | null {
+    const passage = this.passage(group);
+    if (!passage) return 'That change has been accepted or rejected.';
+    if (text === passage.now) return 'That is already its text.';
+    if (text === passage.was)
+      return 'That is the text from before the change: the author can reject it.';
+    const { source, changes } = this.store.getState();
+    const edits = diffWords(passage.now, text).map((h) => ({
+      start: passage.start + h.start,
+      end: passage.start + h.end,
+      text: h.text,
+    }));
+    const by = this.by({ author: 'assistant', note }, group);
+    const revised = applyEdits(changes, source, edits, by).map((c) =>
+      c.group === group && note ? { ...c, note } : c
+    );
+    if (!this.run(edits, { changes: revised }))
+      return 'The document can’t be edited now.';
+    this.focus(group);
+    return null;
+  }
+
+  /** The open document's changes have been read from storage. */
+  isLoaded(): boolean {
+    return this.loaded !== null;
   }
 
   /** Make an edit the user has approved: recorded only while tracking. */

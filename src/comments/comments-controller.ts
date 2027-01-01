@@ -165,6 +165,26 @@ export class CommentsController {
   }
 
   /**
+   * The author opens a discussion of the assistant's tracked change (ADR
+   * 0092), which begins with what that did. Returns its id.
+   */
+  async discuss(change: string, anchor: Anchor, text: string): Promise<string> {
+    const thread: Thread = {
+      ...newThread({
+        id: this.deps.newId(),
+        anchor,
+        author: 'assistant',
+        text,
+        at: this.deps.now(),
+      }),
+      openedBy: 'you',
+      change,
+    };
+    await this.commit(sortThreads([...this.store.getState().threads, thread]));
+    return thread.id;
+  }
+
+  /**
    * A reviewer's comments from a shared link (ADR 0031), each a thread in
    * their name. Returns how many were added (empty ones are skipped).
    */

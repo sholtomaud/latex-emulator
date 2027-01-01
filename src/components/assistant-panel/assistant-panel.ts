@@ -51,6 +51,8 @@ import {
 import { comments } from '../../comments/comments-service.ts';
 import { isSuggestedSection } from '../../comments/threads.ts';
 import { showKeys } from '../../palette/palette-service.ts';
+import '../edit-reply/edit-reply.ts';
+import type { EditReplyComponent } from '../edit-reply/edit-reply.ts';
 import template from './assistant-panel.html?raw';
 import style from './assistant-panel.css?raw';
 
@@ -473,6 +475,10 @@ export class AssistantPanelComponent extends BaseComponent {
         );
       }
       body.replaceChildren(card);
+      // In the page, where it is a component (ADR 0092).
+      const reply = part<EditReplyComponent>('edit-reply');
+      reply.edit = edit;
+      reply.hidden = !pending;
     };
 
     const renderBody = (
