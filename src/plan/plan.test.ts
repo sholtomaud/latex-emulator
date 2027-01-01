@@ -1,6 +1,12 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { headingLatex, planRows, sectionPlace, titleProblem } from './plan.ts';
+import {
+  headingLatex,
+  looseTodos,
+  planRows,
+  sectionPlace,
+  titleProblem,
+} from './plan.ts';
 import type { PlanRow, Suggested } from './plan.ts';
 import { newThread } from '../comments/threads.ts';
 import type { PlannedSection, Thread } from '../comments/threads.ts';
@@ -127,6 +133,51 @@ describe('the plan, worked out from the document (ADR 0084)', () => {
     // Approved, not written: its comment is on its own heading.
     assert.deepEqual(rows[3].comments, [added]);
     assert.equal(rows[3].empty, true);
+  });
+});
+
+describe('TODO comments in the plan (#253)', () => {
+  const src = String.raw`% TODO: a title
+\documentclass{article}
+\begin{document}
+Opening. % TODO: shorten
+\section{Introduction} % TODO: reword
+Two words.
+% TODO: the gap
+\subsection{Aims}
+% TODO: write this
+\section{Limits}
+\end{document}`;
+  const all = (t?: { text: string }[]) => t?.map((x) => x.text);
+
+  test('each is under the section it is in', () => {
+    assert.deepEqual(
+      planRows(src, []).map((r) => all(r.todos)),
+      [['reword', 'the gap'], ['write this'], []]
+    );
+    assert.deepEqual(all(looseTodos(src)), ['a title', 'shorten']);
+    assert.deepEqual(all(looseTodos('Only text. % TODO: more')), ['more']);
+  });
+
+  test('a section with nothing but comments is not written', () => {
+    assert.deepEqual(
+      planRows(src, []).map((r) => r.empty),
+      [false, true, true]
+    );
+  });
+
+  test('a section suggested after one goes after its TODOs', () => {
+    const t = on(
+      '\\subsection{Aims}',
+      'x',
+      { title: 'Scope', about: '', level: 2 },
+      src
+    );
+    const { at, text } = sectionPlace(src, [t], t as Suggested);
+    assert.match(
+      src.slice(0, at) + text + src.slice(at),
+      /% TODO: write this\n\n\\subsection\{Scope\}\n\\section\{Limits\}/
+    );
   });
 });
 

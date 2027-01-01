@@ -11,6 +11,8 @@ import type { PlannedSection, Thread } from '../comments/threads.ts';
 import { parse } from '../latex/parser/parser.ts';
 import type { Range } from '../latex/source.ts';
 import { countWords, textOf } from '../submission/text.ts';
+import { afterMarked, todoComments } from './marked-comments.ts';
+import type { Todo } from './marked-comments.ts';
 
 export type Suggested = Thread & { section: PlannedSection };
 
@@ -28,6 +30,8 @@ export interface PlanRow {
   /** Open comments on the heading, and those in the text under it. */
   comments?: Thread[];
   others?: Thread[];
+  /** `% TODO` comments in its own text (ADR 0086). */
+  todos?: Todo[];
 }
 
 /** A section of the document, in a flat list, with where it ends. */
@@ -58,7 +62,11 @@ export function documentHeadings(source: string): Placed[] {
   const walk = (nodes: OutlineNode[]) => {
     for (const node of nodes) {
       if (node.kind !== 'section') continue;
-      out.push({ node, heading: headingRange(source, node) });
+      const end = afterMarked(source, node.end);
+      out.push({
+        node: { ...node, end },
+        heading: headingRange(source, node),
+      });
       walk(node.children ?? []);
     }
   };
@@ -134,6 +142,12 @@ function wordsIn(source: string, { node, heading }: Placed): number {
   return countWords(textOf(tree.children));
 }
 
+/** TODOs in no section: before the first heading, or with none at all. */
+export function looseTodos(source: string): Todo[] {
+  const first = documentHeadings(source)[0]?.node.start ?? source.length;
+  return todoComments(source).filter((t) => t.start < first);
+}
+
 export function planRows(source: string, threads: Thread[]): PlanRow[] {
   const sections = documentHeadings(source);
   const open = threads.filter(
@@ -146,12 +160,17 @@ export function planRows(source: string, threads: Thread[]): PlanRow[] {
     words: wordsIn(source, s),
     empty: !source
       .slice(s.heading.end, s.node.end)
-      .replace(/\\label\s*\{[^}]*\}/g, '')
+      .replace(/\\label\s*\{[^}]*\}|(?<!\\)%[^\n]*/g, '')
       .trim(),
     heading: s.heading,
     comments: [],
     others: [],
+    todos: [],
   }));
+  for (const t of todoComments(source)) {
+    const i = sections.findLastIndex((s) => s.node.start <= t.start);
+    if (i >= 0) rows[i].todos!.push(t);
+  }
   for (const t of open) {
     if (isSuggestedSection(t)) continue;
     // The innermost section it is in: the last one that starts before it.

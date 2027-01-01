@@ -5,8 +5,9 @@ import { threadWork } from '../../assistant/threads/thread-work-service.ts';
 import { comments } from '../../comments/comments-service.ts';
 import { authorLabel } from '../../comments/threads.ts';
 import type { Thread } from '../../comments/threads.ts';
-import { planRows } from '../../plan/plan.ts';
+import { looseTodos, planRows } from '../../plan/plan.ts';
 import type { PlanRow } from '../../plan/plan.ts';
+import type { Todo } from '../../plan/marked-comments.ts';
 import { plan, suggestPlan } from '../../plan/plan-service.ts';
 import { requestReveal } from '../../store/editor-bridge.ts';
 import { uiStore } from '../../store/ui-store.ts';
@@ -127,6 +128,9 @@ export class PlanPanelComponent extends BaseComponent {
     const waiting = plan.waiting().length;
     this.querySelector<HTMLElement>('.plan-empty')!.hidden = rows.length > 0;
     this.querySelector<HTMLElement>('.plan-waiting')!.hidden = !waiting;
+    const loose = this.querySelector<HTMLElement>('.plan-loose')!;
+    this.showTodos(loose, looseTodos(source));
+    loose.hidden = loose.querySelector<HTMLElement>('.plan-todos')!.hidden;
     this.querySelector('.plan-count')!.textContent =
       `${waiting} ${waiting === 1 ? 'suggestion' : 'suggestions'} waiting`;
 
@@ -148,6 +152,7 @@ export class PlanPanelComponent extends BaseComponent {
     const part = <T extends HTMLElement>(s: string) => li.querySelector<T>(s)!;
     const shown = r.thread ? [r.thread] : r.comments!;
     part('.plan-cards').append(...shown.map((t) => this.card(t, old)));
+    this.showTodos(li, r.todos ?? []);
     if (r.thread) {
       part('.plan-line').remove();
       part('.plan-others').remove();
@@ -173,6 +178,23 @@ export class PlanPanelComponent extends BaseComponent {
       requestReveal(r.others![0].anchor);
     });
     return li;
+  }
+
+  /** What the LaTeX says is still to do (ADR 0086): a click goes to it. */
+  showTodos(where: HTMLElement, todos: Todo[]) {
+    const list = where.querySelector<HTMLElement>('.plan-todos')!;
+    list.hidden = !todos.length;
+    list.replaceChildren(
+      ...todos.map((t) => {
+        const item = this.clone('.todo-template');
+        item.querySelector('.plan-todo-marker')!.textContent = t.marker;
+        item.querySelector('.plan-todo-text')!.textContent = t.text;
+        item
+          .querySelector('button')!
+          .addEventListener('click', () => requestReveal(t));
+        return item;
+      })
+    );
   }
 
   card(t: Thread, old: Map<string, HTMLElement>): HTMLElement {
