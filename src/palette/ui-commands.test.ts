@@ -74,6 +74,8 @@ describe('what the list shows', () => {
     assert.ok(titles({ reviewOpen: true }).includes('Close Review'));
     assert.ok(titles().includes('Open Plan'));
     assert.equal(first('plan'), 'view-plan');
+    assert.equal(first('help'), 'documentation');
+    assert.equal(first('bug'), 'report-issue');
     assert.equal(first('open assistant'), 'view-assistant');
     assert.equal(first('comments and changes'), 'toggle-review');
     assert.ok(titles().includes('Close the preview'));

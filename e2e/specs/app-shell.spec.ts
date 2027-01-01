@@ -19,6 +19,43 @@ test.describe('app shell', () => {
     expect(previewBox!.x).toBeGreaterThan(editorBox!.x);
   });
 
+  test('the app’s name: a logo in a browser tab, left to the window when installed', async ({
+    page,
+  }) => {
+    const heading = page.getByRole('heading', { level: 1 });
+    await expect(heading).toHaveText('LaTeX Emulator');
+    const logo = heading.locator('svg');
+    await expect(logo).toBeVisible();
+    // The name itself is for screen readers: the tab shows it.
+    expect((await heading.boundingBox())!.width).toBeLessThan(40);
+    await expect(page.locator('.doc-name')).toHaveText('A Short Example');
+
+    // Installed (the browser can't be told to pretend).
+    await page.addInitScript(() => {
+      const real = window.matchMedia.bind(window);
+      window.matchMedia = (query) =>
+        real(query.includes('display-mode: standalone') ? 'all' : query);
+    });
+    await page.reload();
+    await expect(logo).toBeHidden();
+    await expect(heading).toHaveText('LaTeX Emulator');
+  });
+
+  test('buttons for the documentation and for reporting an issue', async ({
+    page,
+  }) => {
+    const repo = 'https://github.com/sholtomaud/latex-emulator';
+    for (const [name, href] of [
+      ['Documentation', `${repo}#readme`],
+      ['Report an issue on GitHub', `${repo}/issues`],
+    ]) {
+      const link = page.getByRole('banner').getByRole('link', { name });
+      await expect(link).toHaveAttribute('href', href);
+      await expect(link).toHaveAttribute('target', '_blank');
+      await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    }
+  });
+
   test('editor and preview share the width, with or without the explorer', async ({
     page,
   }) => {

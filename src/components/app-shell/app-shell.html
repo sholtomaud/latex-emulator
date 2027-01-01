@@ -11,9 +11,51 @@
     >
       <span aria-hidden="true">☰</span>
     </button>
-    <h1 class="brand">LaTeX Emulator</h1>
+    <h1 class="brand">
+      <!-- As public/favicon.svg, which says where the outlines are from. -->
+      <svg class="brand-logo" viewBox="0 0 32 32" aria-hidden="true">
+        <rect width="32" height="32" rx="7" fill="#0f766e" />
+        <path
+          fill="#fff"
+          d="M16.08 14.52H15.14C14.98 15.9 14.64 19.06 11.06 19.06H9V7.22H11.7V6.28C10.82 6.34 8.64 6.34 7.66 6.34C6.78 6.34 4.76 6.34 4 6.28V7.22H6.16V19.06H4V20H15.46Z"
+        />
+        <path
+          fill="#fff"
+          d="M28.66 19.92H27.72C27.28 22.68 26.72 24.46 23.02 24.46H19.98V18.82H21.08C23 18.82 23.2 19.68 23.2 21.16H24.14V15.54H23.2C23.2 17.02 23.02 17.88 21.08 17.88H19.98V12.74H23.02C26.24 12.74 26.76 14.2 27.08 16.62H28.02L27.4 11.8H14.98V12.74H17.14V24.46H14.98V25.4H27.74Z"
+        />
+      </svg>
+      <span class="brand-name">LaTeX Emulator</span>
+    </h1>
     <span class="doc-name" aria-live="polite"></span>
     <div class="toolbar-actions">
+      <a
+        class="toolbar-icon help-link docs-link"
+        href="https://github.com/sholtomaud/latex-emulator#readme"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Documentation"
+        title="Documentation: what LaTeX Emulator does"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="8.5" />
+          <path d="M12 11v5.5M12 7.5v.01" />
+        </svg>
+      </a>
+      <a
+        class="toolbar-icon help-link issues-link"
+        href="https://github.com/sholtomaud/latex-emulator/issues"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Report an issue on GitHub"
+        title="Report an issue, or ask for something, on GitHub"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="7" cy="5.5" r="2" />
+          <circle cx="7" cy="18.5" r="2" />
+          <circle cx="17" cy="8" r="2" />
+          <path d="M7 7.5v9M17 10c0 3.5-10 2-10 6" />
+        </svg>
+      </a>
       <assistant-buttons></assistant-buttons>
       <button
         type="button"

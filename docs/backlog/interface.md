@@ -7,8 +7,10 @@ Open work on the app around the editor and the page. How these files work: [back
 - **The toolbar and the assistants' buttons**, one stack of PRs:
   the side bar's width (#247), the chat's button in the toolbar (#254), and
   buttons for the plan and the comments and changes beside it (#249), and a name
-  for each part the assistant speaks in (#250, ADR 0089), done. Follow-up: what
-  it is told in one should be known in the others.
+  for each part the assistant speaks in (#250, ADR 0089); the app's name
+  once, with links to the documentation and to report an issue (#244); done. Follow-up: what
+  it is told in one should be known in the others. The Documentation button opens the README until there is a
+  guide for people who use the app.
 
 ## For AGENTS.md
 
