@@ -28,7 +28,9 @@ test.describe('app shell', () => {
     await expect(logo).toBeVisible();
     // The name itself is for screen readers: the tab shows it.
     expect((await heading.boundingBox())!.width).toBeLessThan(40);
-    await expect(page.locator('.doc-name')).toHaveText('A Short Example');
+    await expect(page.locator('document-name .name-text')).toHaveText(
+      'A Short Example'
+    );
 
     // Installed (the browser can't be told to pretend).
     await page.addInitScript(() => {

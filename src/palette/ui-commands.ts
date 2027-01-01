@@ -226,6 +226,13 @@ export const UI_COMMANDS: readonly UiCommand[] = [
     words: 'create file',
   },
   {
+    id: 'rename-document',
+    title: 'Rename the document',
+    group: 'Documents',
+    words: 'name title change',
+    place: { click: '.name-button' },
+  },
+  {
     id: 'templates',
     title: 'Templates and formats…',
     group: 'Documents',

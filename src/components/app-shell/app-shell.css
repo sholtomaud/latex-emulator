@@ -48,15 +48,6 @@
   display: none;
 }
 
-:host .doc-name {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 0.875rem;
-  font-weight: 600;
-}
-
 :host .toolbar-actions {
   display: flex;
   gap: 0.5rem;
@@ -306,7 +297,7 @@
 @media (max-width: 768px) {
   :host .brand-logo,
   :host .help-link,
-  :host .doc-name,
+  :host document-name,
   :host .track-changes-text,
   :host .commands-open {
     display: none;
