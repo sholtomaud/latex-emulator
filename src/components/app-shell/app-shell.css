@@ -109,7 +109,7 @@
   position: absolute;
   inset: 0 auto 0 3rem;
   z-index: 5;
-  width: 15rem;
+  width: var(--side-bar-width, 15rem);
   box-shadow: 4px 0 12px rgb(0 0 0 / 0.15);
 }
 
@@ -250,8 +250,10 @@
   }
 }
 
-/* The divider between the editor and the preview, wide enough to grab. */
-:host .split-handle {
+/* The divider between the editor and the preview, and the side bar's edge,
+   wide enough to grab. */
+:host .split-handle,
+:host .side-bar-handle {
   position: absolute;
   inset: 0 auto 0 -4px;
   width: 7px;
@@ -260,8 +262,16 @@
   touch-action: none;
 }
 
+/* Over the side bar when that floats. */
+:host .side-bar-handle {
+  left: calc(3rem + var(--side-bar-width, 15rem) - 4px);
+  z-index: 5;
+}
+
 :host .split-handle:hover,
-:host .split-handle:focus-visible {
+:host .split-handle:focus-visible,
+:host .side-bar-handle:hover,
+:host .side-bar-handle:focus-visible {
   background: var(--boba-accent);
   outline: none;
 }
@@ -327,6 +337,7 @@
 
   /* Stacked, there is nothing to pin or to drag. */
   :host .split-handle,
+  :host .side-bar-handle,
   :host .preview-pin {
     display: none;
   }

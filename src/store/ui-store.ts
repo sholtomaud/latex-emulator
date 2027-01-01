@@ -1,5 +1,6 @@
 import { Store } from '../core/store.ts';
 import type { SideView } from '../util/side-views.ts';
+import { SIDE_BAR_MIN } from '../util/pane-layout.ts';
 import type { PreviewPane } from '../util/pane-layout.ts';
 import { DEFAULT_WIDTH } from '../assistant/pane.ts';
 
@@ -8,6 +9,8 @@ export interface UiState extends PreviewPane {
   explorerOpen: boolean;
   /** The view it shows. */
   sideView: SideView;
+  /** Its width in CSS pixels, dragged from its right edge (#247). */
+  sideBarWidth: number;
   /** The secondary side bar, on the right: the Assistant (ADR 0022, 0023). */
   assistantOpen: boolean;
   /** Pinned: a column of the layout. Unpinned: floating (ADR 0023). */
@@ -26,6 +29,7 @@ export interface UiState extends PreviewPane {
 export const uiStore = new Store<UiState>({
   explorerOpen: false,
   sideView: 'explorer',
+  sideBarWidth: SIDE_BAR_MIN,
   view: 'both',
   previewPinned: true,
   previewShare: 0.5,

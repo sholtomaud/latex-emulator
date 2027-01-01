@@ -166,6 +166,45 @@ test('the divider: dragged, or moved with the keys, and remembered', async ({
   expect((await box(page, '.pane-preview')).width).toBeCloseTo(676, 0);
 });
 
+test('the side bar’s edge: dragged, or moved with the keys, and remembered', async ({
+  page,
+}) => {
+  await start(page, 1400);
+  const handle = page.getByRole('separator', { name: 'Resize side bar' });
+  await expect(handle).toBeHidden();
+  await openView(page, 'Plan');
+  const width = async () => (await box(page, 'document-explorer')).width;
+  expect(await width()).toBeCloseTo(240, 0);
+  const h = (await handle.boundingBox())!;
+  await page.mouse.move(h.x + h.width / 2, 400);
+  await page.mouse.down();
+  // Right, over the editor.
+  await page.mouse.move(48 + 400, 400, { steps: 4 });
+  await page.mouse.up();
+  await expect.poll(width).toBeCloseTo(400, -1);
+  expect((await box(page, '.pane-editor')).x).toBeCloseTo(448, -1);
+
+  const before = await width();
+  await handle.focus();
+  await page.keyboard.press('ArrowLeft');
+  await expect.poll(width).toBeCloseTo(before - 16, 0);
+  // As wide as it goes: the editor and the preview keep their minimums.
+  await page.keyboard.press('End');
+  await expect.poll(width).toBeCloseTo(600, 0);
+  await page.setViewportSize({ width: 1200, height: 800 });
+  await expect.poll(width).toBeCloseTo(1200 - 48 - 640, 0);
+  expect((await box(page, '.pane-editor')).width).toBeCloseTo(320, 0);
+  expect((await box(page, '.pane-preview')).width).toBeCloseTo(320, 0);
+
+  // Every view has it, and so does the next visit.
+  await openView(page, 'References');
+  await page.setViewportSize({ width: 1400, height: 800 });
+  await page.reload();
+  await editorReady(page);
+  await expect.poll(width).toBeCloseTo(600, 0);
+  await expect(handle).toHaveAttribute('aria-valuenow', '600');
+});
+
 test('in a narrow window the side bar floats, and nothing covers the preview', async ({
   page,
 }) => {

@@ -23,7 +23,7 @@ import { SAMPLE_DOCUMENT } from '../store/sample-document.ts';
 import { debounce } from '../util/debounce.ts';
 import { readPref, writePref } from '../util/browser-prefs.ts';
 import { parsePaneState } from '../assistant/pane.ts';
-import { parsePreviewPane } from '../util/pane-layout.ts';
+import { parsePreviewPane, parseSideBar } from '../util/pane-layout.ts';
 import type { PaneView } from '../util/pane-layout.ts';
 import { activateView, parseSideView } from '../util/side-views.ts';
 import type { SideView } from '../util/side-views.ts';
@@ -135,6 +135,7 @@ export async function startWorkspace(): Promise<void> {
   uiStore.setState({
     explorerOpen: readPref('explorer-open') === 'true',
     sideView: parseSideView(readPref('side-view')),
+    sideBarWidth: parseSideBar(readPref('side-bar-width')),
     assistantOpen: readPref('assistant-open') === 'true',
     reviewMargin: readPref('review-margin') !== 'false',
     ...(({ pinned, width }) => ({
@@ -146,6 +147,7 @@ export async function startWorkspace(): Promise<void> {
   uiStore.addEventListener('change', ((e: CustomEvent) => {
     writePref('explorer-open', String(e.detail.explorerOpen));
     writePref('side-view', e.detail.sideView);
+    writePref('side-bar-width', String(e.detail.sideBarWidth));
     writePref('review-margin', String(e.detail.reviewMargin));
     writePref('assistant-open', String(e.detail.assistantOpen));
     writePref(
@@ -1066,6 +1068,7 @@ export const workspaceActions = {
     uiStore.setState({ assistantPinned: pinned }),
   setAssistantWidth: (width: number) =>
     uiStore.setState({ assistantWidth: width }),
+  setSideBarWidth: (width: number) => uiStore.setState({ sideBarWidth: width }),
   /** An activity bar icon: open its view, or close the side bar (ADR 0022). */
   showView: (view: SideView) =>
     uiStore.setState(activateView(uiStore.getState(), view)),
