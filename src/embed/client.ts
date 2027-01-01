@@ -5,9 +5,9 @@
  * uses the iframe needs none of the editor.
  */
 import type { FailureCode } from '../commands/command.ts';
-import type { LatexFrame } from './api.ts';
-import { METHODS, greeting } from './frame-protocol.ts';
-import type { Call, Greeting, Reply } from './frame-protocol.ts';
+import type { LatexApp, LatexFrame } from './api.ts';
+import { APP, WORKBENCH, greeting } from './frame-protocol.ts';
+import type { Call, Greeting, Reply, Surface } from './frame-protocol.ts';
 import { API_VERSION } from './version.ts';
 
 const TIMEOUT_MS = 30_000;
@@ -24,6 +24,14 @@ class Frame extends EventTarget {
   port: MessagePort | null = null;
   private waiting = new Map<number, Waiting>();
   private lastId = 0;
+
+  constructor({ methods, properties }: Surface) {
+    super();
+    for (const method of [...(properties.length ? ['set'] : []), ...methods])
+      Object.defineProperty(this, method, {
+        value: (...args: unknown[]) => this.call(method, args),
+      });
+  }
 
   call(method: string, args: unknown[]): Promise<unknown> {
     return new Promise((resolve, reject) => {
@@ -63,24 +71,34 @@ class Frame extends EventTarget {
     this.waiting.clear();
   }
 }
-for (const method of ['set', ...METHODS])
-  Object.defineProperty(Frame.prototype, method, {
-    value(this: Frame, ...args: unknown[]) {
-      return this.call(method, args);
-    },
-  });
 
 const major = (version: unknown) => String(version).split('.')[0];
 
-export function connectFrame(
+interface ConnectOptions {
+  win?: Window;
+  timeoutMs?: number;
+}
+
+export const connectFrame = (
   iframe: HTMLIFrameElement,
   origin: string,
-  {
-    win = window,
-    timeoutMs = TIMEOUT_MS,
-  }: { win?: Window; timeoutMs?: number } = {}
-): Promise<LatexFrame> {
-  const frame = new Frame();
+  options?: ConnectOptions
+) => connect<LatexFrame>(WORKBENCH, iframe, origin, options);
+
+/** The whole app in an iframe, with the host keeping its document (ADR 0101). */
+export const connectApp = (
+  iframe: HTMLIFrameElement,
+  origin: string,
+  options?: ConnectOptions
+) => connect<LatexApp>(APP, iframe, origin, options);
+
+function connect<T extends EventTarget>(
+  surface: Surface,
+  iframe: HTMLIFrameElement,
+  origin: string,
+  { win = window, timeoutMs = TIMEOUT_MS }: ConnectOptions = {}
+): Promise<T> {
+  const frame = new Frame(surface);
   const life = new AbortController();
   const { signal } = life;
   let connected = false;
@@ -99,7 +117,7 @@ export function connectFrame(
         ),
       timeoutMs
     );
-    const connect = () => {
+    const attach = () => {
       const again = connected;
       frame.drop('The iframe loaded again.');
       const { port1, port2 } = new MessageChannel();
@@ -108,7 +126,7 @@ export function connectFrame(
           clearTimeout(timer);
           connected = true;
           if (again) frame.dispatchEvent(new CustomEvent('latex-reloaded'));
-          resolve(frame as unknown as LatexFrame);
+          resolve(frame as unknown as T);
         } else frame.hear(data);
       };
       frame.port = port1;
@@ -137,7 +155,7 @@ export function connectFrame(
           );
         if (instance === known) return;
         known = instance;
-        connect();
+        attach();
       },
       { signal }
     );

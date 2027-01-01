@@ -1,3 +1,4 @@
+import { siteUrl } from '../../util/site.ts';
 import { BaseComponent } from '../../core/base-component.ts';
 import { zoteroPluginStore } from '../../store/zotero-plugin-store.ts';
 import type { ZoteroPluginState } from '../../store/zotero-plugin-store.ts';
@@ -23,7 +24,7 @@ export class ZoteroPluginPanelComponent extends BaseComponent {
 
   init() {
     const get = this.querySelector<HTMLAnchorElement>('.zp-get')!;
-    get.href = `${window.BOBA_BASE_URL ?? '/'}zotero/latex-emulator-zotero.xpi`;
+    get.href = siteUrl('zotero/latex-emulator-zotero.xpi');
     const remember =
       this.querySelector<HTMLInputElement>('.zp-remember-input')!;
     const connect = this.querySelector<HTMLButtonElement>('.zp-connect')!;

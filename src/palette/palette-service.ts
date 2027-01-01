@@ -14,6 +14,7 @@ import {
 import type { ZoteroHit } from '../references/zotero.ts';
 import { requestPrint } from '../store/print-requests.ts';
 import { uiStore } from '../store/ui-store.ts';
+import { hosted } from '../policy/policy-service.ts';
 import { workspaceActions } from '../workspace/workspace-service.ts';
 import { readPref, writePref } from '../util/browser-prefs.ts';
 import { SIDE_VIEWS } from '../util/side-views.ts';
@@ -84,6 +85,12 @@ function toggleReview() {
   if (!reviewShown().cards) workspaceActions.showView('comments');
 }
 
+/** In another app there is no Storage view (ADR 0101). */
+const unavailable = (id: string) =>
+  hosted !== null &&
+  (id === VIEW_COMMANDS.storage ||
+    UI_COMMANDS.find((c) => c.id === id)?.place?.view === 'storage');
+
 export function commandsNow(): ListedCommand[] {
   return [
     ...listCommands({
@@ -91,7 +98,7 @@ export function commandsNow(): ListedCommand[] {
       reviewOpen: reviewOpen(),
       tracking: changes.store.getState().tracking,
       selection: !!editorBridge.getState().selection,
-    }),
+    }).filter((c) => !unavailable(c.id)),
     ...extensionEntries(extensions.active()),
   ];
 }
@@ -197,6 +204,7 @@ async function runExtension(id: string) {
 }
 
 export function runUiCommand(id: string): void {
+  if (unavailable(id)) return;
   if (id.startsWith('ext:')) return void runExtension(id);
   const visible = (el: Element | null) =>
     !!el?.checkVisibility({ visibilityProperty: true });

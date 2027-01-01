@@ -6,7 +6,9 @@ import { authorLabel, isOnChange } from '../../comments/threads.ts';
 import { requestReveal } from '../../store/editor-bridge.ts';
 import { shareStore } from '../../store/share-store.ts';
 import type { ShareState } from '../../store/share-store.ts';
-import { createShareLink } from '../../share/share-service.ts';
+import { createShareLink, importReply } from '../../share/share-service.ts';
+import { readFragment } from '../../share/share-link.ts';
+import { hosted } from '../../policy/policy-service.ts';
 import { citationChecks } from '../../assistant/citation-check-service.ts';
 import type { CitationCheckState } from '../../assistant/review/citation-checks.ts';
 import { threadWork } from '../../assistant/threads/thread-work-service.ts';
@@ -60,6 +62,18 @@ export class CommentsPanelComponent extends BaseComponent {
     const shareLink = $<HTMLInputElement>('.share-link');
     const shareStatus = $<HTMLElement>('.share-status');
     $('.share-button').addEventListener('click', () => void createShareLink());
+    if (hosted !== null) {
+      $('.comments-where').textContent = 'with your document';
+      // The link itself opens the published app, not the one this is in.
+      const reply = $<HTMLInputElement>('.reply-link');
+      reply.hidden = false;
+      reply.addEventListener('change', () => {
+        const at = reply.value.indexOf('#');
+        if (at >= 0)
+          void importReply(readFragment(reply.value.slice(at).trim()));
+        reply.value = '';
+      });
+    }
     shareLink.addEventListener('focus', () => shareLink.select());
     const showShare = ({ link, status }: ShareState) => {
       shareStatus.textContent = status;

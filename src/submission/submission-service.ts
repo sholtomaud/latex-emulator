@@ -3,6 +3,7 @@ import { ImageUrls } from '../render/image-urls.ts';
 import { bibStore } from '../store/bib-store.ts';
 import { documentStore } from '../store/document-store.ts';
 import { requestEdits } from '../store/editor-bridge.ts';
+import { withHostFigures, withHostFiles } from '../store/host-figures.ts';
 import { imageStore } from '../store/image-store.ts';
 import { workspaceStore } from '../store/workspace-store.ts';
 import { readPref, writePref } from '../util/browser-prefs.ts';
@@ -58,15 +59,19 @@ export async function submissionInput(): Promise<ArxivInput | null> {
   const doc = openDocument();
   if (!doc) return null;
   const { files } = imageStore.getState();
+  const { source } = documentStore.getState();
   return {
     name: doc.name,
-    source: documentStore.getState().source,
+    source,
     bibFiles: bibStore.getState().sources,
-    images: await Promise.all(
-      Object.entries(files).map(async ([name, { blob }]) => ({
-        name,
-        bytes: new Uint8Array(await blob.arrayBuffer()),
-      }))
+    images: await withHostFiles(
+      source,
+      await Promise.all(
+        Object.entries(files).map(async ([name, { blob }]) => ({
+          name,
+          bytes: new Uint8Array(await blob.arrayBuffer()),
+        }))
+      )
     ),
     bstStyles: await loadBstStyles(),
   };
@@ -113,7 +118,7 @@ async function measure(input: ArxivInput, pack: SubmissionPack) {
       {
         source: input.source,
         bibFiles: input.bibFiles,
-        images: urls.update(imageStore.getState()),
+        images: withHostFigures(urls.update(imageStore.getState())),
       },
       pack.pages?.layout
     );

@@ -1,10 +1,10 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { LatexWorkbenchElement } from './api.ts';
-import { connectFrame } from './client.ts';
+import { connectApp, connectFrame } from './client.ts';
 import { COMMAND_METHODS, LatexCommandFailure } from './embed-commands.ts';
-import { COMMANDS } from './frame-protocol.ts';
-import { serveFrame } from './frame.ts';
+import { APP, COMMANDS } from './frame-protocol.ts';
+import { serve, serveFrame } from './frame.ts';
 
 test('the protocol has every command', () => {
   assert.deepEqual([...COMMANDS], COMMAND_METHODS);
@@ -226,4 +226,27 @@ describe('a workbench in an iframe', () => {
     await waiting;
     await assert.rejects(paper.getSource(), /closed/);
   });
+});
+
+test('the whole app answers through the same protocol, with its own methods', async (t) => {
+  const { host, frame } = pages();
+  const app = Object.assign(new EventTarget(), {
+    getSource: () => 'The paper.',
+    secret: () => 'no',
+  });
+  const stop = serve(app, APP, { hosts: [HOST] }, frame as unknown as Window);
+  const paper = await connectApp(
+    { contentWindow: frame } as unknown as HTMLIFrameElement,
+    FRAME,
+    { win: host as unknown as Window }
+  );
+  t.after(() => (paper.close(), stop()));
+  assert.equal(await paper.getSource(), 'The paper.');
+  const detail = { bibFiles: {}, workspace: '{}', images: {} };
+  const heard = next(paper, 'latex-paper');
+  app.dispatchEvent(new CustomEvent('latex-paper', { detail }));
+  assert.deepEqual(await heard, detail);
+  const other = paper as unknown as Record<string, unknown>;
+  assert.equal(other.secret, undefined);
+  assert.equal(other.set, undefined);
 });

@@ -241,6 +241,46 @@ await paper.applyEdit({ quote, replacement, intent });
    array. The answer is `{ id, ok: true, value }` or
    `{ id, ok: false, code, message }`. Events arrive as `{ event, detail }`.
 
+## The whole app, with your page keeping the paper
+
+`npm run build:hosted` makes `dist-hosted/`: all of LaTeX Emulator, to show in
+an iframe of your own site. Your page keeps the paper, and the app keeps no
+copy. Serve the folder with your app, from any path:
+
+```html
+<iframe id="paper" src="latex-emulator/index.html?hosted=my-app"></iframe>
+```
+
+`my-app` names the few preferences it keeps in `localStorage`, such as pane
+sizes. Then drive it with the client in the same folder:
+
+```js
+import { connectApp } from './latex-emulator/latex-emulator-client.js';
+
+const app = await connectApp(iframe, location.origin);
+await app.open(paper);
+app.addEventListener('latex-change', (e) => (paper.source = e.detail));
+app.addEventListener('latex-paper', (e) => Object.assign(paper, e.detail));
+app.addEventListener('latex-reloaded', () => app.open(paper));
+```
+
+- **A paper** is `{ id, name, source, bibFiles, workspace, images }`. Start
+  with `workspace: null` and `images: {}`. Keep `workspace` as it is: it holds
+  the comments, versions and tracked changes. `images` are the files the
+  author added, as Blobs by their SHA-256.
+- **`latex-change`** comes with every edit to the text. **`latex-paper`** comes
+  soon after a change to anything else. Before you save or close, `flush()`
+  gives the whole paper as it is now.
+- **`setFigures({ figures, images })`** supplies your diagrams and charts, as
+  [above](#supply-diagrams-and-charts), and `latex-figure-open` says that the
+  author wants to edit one.
+- **`setSource()`** replaces the text, and comments follow it. **`insert()`**
+  adds text at the cursor.
+- It works only from your own origin.
+- API keys last until the page closes. So do chats and style profiles.
+
+What the app can send, and when, is in [outbound/](outbound/README.md).
+
 ## Versions
 
 `API_VERSION` is the version of everything on this page, by semantic

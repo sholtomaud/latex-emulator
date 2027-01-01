@@ -10,6 +10,7 @@ import { VERSION_LABELS, shortHash } from '../../workspace/versions.ts';
 import { documentStore } from '../../store/document-store.ts';
 import { documentFiles } from '../../workspace/explorer-tree.ts';
 import { debounce } from '../../util/debounce.ts';
+import { hostedStore } from '../../store/hosted-store.ts';
 import { bibStore } from '../../store/bib-store.ts';
 import type { BibStoreState } from '../../store/bib-store.ts';
 import type { BibFileMeta } from '../../workspace/bib-library.ts';
@@ -387,7 +388,9 @@ export class DocumentExplorerComponent extends BaseComponent {
     label('.doc-download', 'Download').addEventListener('click', () =>
       workspaceActions.download(doc.id)
     );
-    label('.doc-delete', 'Delete').addEventListener('click', () => {
+    const remove = label('.doc-delete', 'Delete');
+    remove.hidden = doc.id === hostedStore.getState().paperId;
+    remove.addEventListener('click', () => {
       if (confirm(`Delete “${doc.name}”? This cannot be undone.`))
         void workspaceActions.delete(doc.id);
     });

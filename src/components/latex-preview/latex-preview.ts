@@ -10,6 +10,7 @@ import { readPref, writePref } from '../../util/browser-prefs.ts';
 import { debounce } from '../../util/debounce.ts';
 import { bibStore } from '../../store/bib-store.ts';
 import { imageStore } from '../../store/image-store.ts';
+import { hostFigures, withHostFigures } from '../../store/host-figures.ts';
 import { ImageUrls } from '../../render/image-urls.ts';
 import { changes } from '../../changes/changes-service.ts';
 import { comments } from '../../comments/comments-service.ts';
@@ -48,7 +49,7 @@ export class LatexPreviewComponent extends BaseComponent {
       () => ({
         source: documentStore.getState().source,
         bibFiles: bibStore.getState().sources,
-        images: this.imageUrls.update(imageStore.getState()),
+        images: withHostFigures(this.imageUrls.update(imageStore.getState())),
       }),
       (source, result) =>
         // The language worker reports the parse and structure findings
@@ -60,6 +61,11 @@ export class LatexPreviewComponent extends BaseComponent {
             : result.diagnostics,
         })
     );
+    // A host's figure is the host's to show (ADR 0101).
+    this.preview.onFigureOpen = (name) => {
+      if (Object.hasOwn(hostFigures.getState().images, name))
+        hostFigures.dispatchEvent(new CustomEvent('open', { detail: name }));
+    };
     this.preview.setZoom(parseZoom(readPref(ZOOM_PREF)));
     this.querySelector<PreviewZoomComponent>('preview-zoom')!.connect(
       this.preview
@@ -192,6 +198,12 @@ export class LatexPreviewComponent extends BaseComponent {
     imageStore.addEventListener('change', () => {
       if (imageStore.getState().files === images) return;
       images = imageStore.getState().files;
+      renderLater(documentStore.getState().source);
+    });
+    let { drawn } = hostFigures.getState();
+    hostFigures.addEventListener('change', () => {
+      if (hostFigures.getState().drawn === drawn) return;
+      drawn = hostFigures.getState().drawn;
       renderLater(documentStore.getState().source);
     });
     printRequests.addEventListener(

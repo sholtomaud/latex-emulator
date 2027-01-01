@@ -63,13 +63,15 @@ import { bibliographyFiles } from '../render/bibliography.ts';
 import type { CitationServices } from '../language/cite-services.ts';
 import { CiteChecker } from '../references/cite-check.ts';
 import { ImageLibrary } from './image-library.ts';
+import { withHostFiles } from '../store/host-figures.ts';
+import { hostedStore } from '../store/hosted-store.ts';
 import { imageStore } from '../store/image-store.ts';
 import { downloadBlob } from '../util/download.ts';
 import { buildProject } from './project.ts';
 import { zip, unzip } from '../util/zip.ts';
 import { storageHealth } from '../storage/storage-health.ts';
 import { isSealed, seal, unseal } from '../storage/sealed-file.ts';
-import { ramOnly } from '../policy/policy-service.ts';
+import { hosted, keepsNothing, ramOnly } from '../policy/policy-service.ts';
 import { storageStore } from '../store/storage-store.ts';
 import {
   backupFileName,
@@ -112,7 +114,7 @@ const BLOCKED_NOTICE =
   'Close other LaTeX Emulator tabs or windows so the app can finish updating.';
 
 async function openRepository(): Promise<DocumentRepository> {
-  if (ramOnly) return new MemoryRepository();
+  if (keepsNothing) return new MemoryRepository();
   try {
     const repo = await IndexedDbRepository.open({
       blocked: () => uiStore.setState({ notice: BLOCKED_NOTICE }),
@@ -137,7 +139,10 @@ async function openRepository(): Promise<DocumentRepository> {
   }
 }
 
-export async function startWorkspace(): Promise<void> {
+/** `fill`: what the app around this one has to open (ADR 0101). */
+export async function startWorkspace(
+  fill?: (repo: DocumentRepository) => Promise<void>
+): Promise<void> {
   uiStore.setState({
     explorerOpen: readPref('explorer-open') === 'true',
     sideView: parseSideView(readPref('side-view')),
@@ -176,6 +181,7 @@ export async function startWorkspace(): Promise<void> {
   }) as EventListener);
 
   const repo = await openRepository();
+  await fill?.(repo);
   repository = repo;
   workspace = new Workspace(repo, {
     now: () => Date.now(),
@@ -204,9 +210,11 @@ export async function startWorkspace(): Promise<void> {
   // The starter references.bib is added once; deleting it is respected.
   const seeded = readPref('bib-seeded') === 'true';
   await library.init(
-    seeded ? undefined : { name: 'references', source: SAMPLE_REFERENCES }
+    seeded || fill
+      ? undefined
+      : { name: 'references', source: SAMPLE_REFERENCES }
   );
-  writePref('bib-seeded', 'true');
+  if (!fill) writePref('bib-seeded', 'true');
   bibStore.setState({
     zotero: {
       source: readPref('zotero-source') === 'web' ? 'web' : 'local',
@@ -261,7 +269,7 @@ const SAVE_FAILED =
 
 /** Save the editor's text to the open document now. False when it can't. */
 async function flush(): Promise<boolean> {
-  if (!workspace) return false;
+  if (!workspace || refilling) return false;
   try {
     await workspace.save(documentStore.getState().source);
   } catch (error) {
@@ -273,7 +281,7 @@ async function flush(): Promise<boolean> {
     uiStore.setState({ notice: '' });
   refreshStorageLater();
   if (folders?.wantsAutoSave()) saveToFolderLater();
-  if (!persistAsked) {
+  if (!persistAsked && hosted === null) {
     persistAsked = true;
     void requestPersistence();
   }
@@ -405,11 +413,12 @@ async function openProject(): Promise<Project | null> {
   const { activeId: id, documents } = workspaceStore.getState();
   const doc = documents.find((d) => d.id === id);
   if (!id || !doc || !images) return null;
+  const { source } = documentStore.getState();
   return buildProject({
     name: doc.name,
-    source: documentStore.getState().source,
+    source,
     bibFiles: bibStore.getState().sources,
-    images: await images.filesOf(id),
+    images: await withHostFiles(source, await images.filesOf(id)),
   });
 }
 
@@ -705,6 +714,37 @@ async function reload(): Promise<void> {
   if (id) await images?.open(id);
 }
 
+/** What is on the screen isn't what is being read in: don't save it. */
+let refilling = false;
+
+/** Everything here, with what was just typed: for the host to keep (ADR 0101). */
+export async function currentSnapshot(): Promise<WorkspaceSnapshot | null> {
+  if (!repository || !(await flush())) return null;
+  return snapshot(repository);
+}
+
+/** Put a host's documents in place of those here. */
+export async function refill(
+  fill: (repo: DocumentRepository) => Promise<void>
+): Promise<void> {
+  const repo = repository;
+  if (!repo) return;
+  refilling = true;
+  try {
+    for (const { id } of await repo.list()) {
+      await repo.delete(id);
+      await repo.deleteVersions(id);
+      await repo.deleteImages(id);
+    }
+    for (const { name } of await repo.listBibFiles())
+      await repo.deleteBibFile(name);
+    await fill(repo);
+    await reload();
+  } finally {
+    refilling = false;
+  }
+}
+
 /** Every action saves pending edits first, so switching never loses text. */
 async function act(fn: (w: Workspace) => Promise<void> | void): Promise<void> {
   if (!workspace) return;
@@ -729,7 +769,8 @@ export const workspaceActions = {
     const [saved, folder] = await Promise.all([flush(), saveToLinkedFolder()]);
     return saveMessage({
       saved,
-      memoryOnly: repository instanceof MemoryRepository,
+      // The app around this one has it (ADR 0101).
+      memoryOnly: hosted === null && repository instanceof MemoryRepository,
       folder,
     });
   },
@@ -752,6 +793,8 @@ export const workspaceActions = {
   rename: (id: string, name: string) => act((w) => w.rename(id, name)),
   delete: (id: string) =>
     act(async (w) => {
+      // The app around this one has it (ADR 0101).
+      if (id === hostedStore.getState().paperId) return;
       await w.delete(id);
       await images?.deleteDocument(id);
       await folderLinks?.delete(id).catch(() => {});

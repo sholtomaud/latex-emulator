@@ -20,6 +20,7 @@ import {
   startWorkspace,
   workspaceActions,
 } from '../../workspace/workspace-service.ts';
+import { hosted } from '../../policy/policy-service.ts';
 import { changes } from '../../changes/changes-service.ts';
 import type { ChangesState } from '../../changes/changes-controller.ts';
 import {
@@ -137,7 +138,7 @@ export class AppShellComponent extends BaseComponent {
     const showWindow = () =>
       this.querySelector('.shell')!.classList.toggle(
         'installed',
-        ownWindow.matches
+        ownWindow.matches || hosted !== null
       );
     showWindow();
     ownWindow.addEventListener('change', showWindow);
@@ -146,7 +147,12 @@ export class AppShellComponent extends BaseComponent {
     startShortcuts();
 
     // Opened from a reviewer's reply link: their comments join the document.
-    void startWorkspace().then(() => importReplyLink());
+    if (hosted === null) void startWorkspace().then(() => importReplyLink());
+    // In another app, which has the document (ADR 0101).
+    else
+      void import('../../hosted/hosted-service.ts').then((m) =>
+        m.startHosted()
+      );
     startLanguageService();
   }
 

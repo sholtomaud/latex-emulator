@@ -7,6 +7,7 @@ import type { StorageStoreState } from '../../store/storage-store.ts';
 import { workspaceActions } from '../../workspace/workspace-service.ts';
 import { extensionView, parseSideView } from '../../util/side-views.ts';
 import { extensions } from '../../extensions/extensions-service.ts';
+import { hosted } from '../../policy/policy-service.ts';
 import { showKeys } from '../../palette/palette-service.ts';
 import template from './activity-bar.html?raw';
 import style from './activity-bar.css?raw';
@@ -28,6 +29,11 @@ export class ActivityBarComponent extends BaseComponent {
   init() {
     showKeys(this);
     this.tabs = [...this.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+    if (hosted !== null) {
+      // Nothing is stored here: the app around this one does that.
+      this.storageTab().hidden = true;
+      this.tabs = this.tabs.filter((t) => t !== this.storageTab());
+    }
     for (const tab of this.tabs) this.wire(tab);
     const own = [...this.tabs];
     const showExtensions = () => {
@@ -104,9 +110,12 @@ export class ActivityBarComponent extends BaseComponent {
     }
   }
 
+  storageTab = () =>
+    this.querySelector<HTMLButtonElement>('[data-view="storage"]')!;
+
   renderBadge({ health }: StorageStoreState) {
     const warn = health?.level === 'warn';
-    const tab = this.tabs.find((t) => t.dataset.view === 'storage')!;
+    const tab = this.storageTab();
     tab.querySelector<HTMLElement>('.activity-badge')!.hidden = !warn;
     tab.querySelector('.activity-name')!.textContent = warn
       ? 'Storage (needs attention)'

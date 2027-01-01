@@ -6,7 +6,7 @@
  * the host named can have. Pure.
  */
 import type { FailureCode } from '../commands/command.ts';
-import type { LatexFrameProperties } from './api.ts';
+import type { LatexApp, LatexFrameProperties } from './api.ts';
 
 export type Greeting =
   /** Host → frame: are you there? */
@@ -86,3 +86,29 @@ export const PROPERTIES: readonly (keyof LatexFrameProperties)[] = [
   'images',
   'zoom',
 ];
+
+/** What of an element, or of the app, passes: nothing else can be called. */
+export interface Surface {
+  methods: readonly string[];
+  events: readonly string[];
+  /** What `set` may set. */
+  properties: readonly string[];
+}
+
+export const WORKBENCH: Surface = {
+  methods: METHODS,
+  events: EVENTS,
+  properties: PROPERTIES,
+};
+
+/** The whole app, with the host keeping its document (ADR 0101). */
+const APP_METHODS: readonly Exclude<
+  keyof LatexApp,
+  keyof EventTarget | 'close'
+>[] = ['open', 'getSource', 'setSource', 'setFigures', 'insert', 'flush'];
+
+export const APP: Surface = {
+  methods: APP_METHODS,
+  events: ['latex-change', 'latex-paper', 'latex-figure-open'],
+  properties: [],
+};
