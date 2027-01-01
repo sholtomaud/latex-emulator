@@ -147,6 +147,32 @@ test('the plan is the document: its sections, their words, and what is typed sin
   );
 });
 
+test('TODO comments show under their section, lead to their line, and go with it', async ({
+  page,
+}) => {
+  const todo = '% TODO: state the results.';
+  await page.goto('/');
+  await editorReady(page);
+  await setSource(
+    page,
+    DOC.replace('tools.', `tools. TODO in the text.\n${todo}`)
+  );
+  await openView(page, 'Plan');
+  const item = rows(page)
+    .first()
+    .getByRole('button', { name: 'TODO state the results.' });
+  await expect(item).toBeVisible();
+  await expect(rows(page).getByRole('button', { name: /^TODO/ })).toHaveCount(
+    1
+  );
+  // Its line is selected in the editor: typing over it changes the plan.
+  await item.click();
+  await page.keyboard.type('% FIXME: wrong');
+  await expect(rows(page).first()).toContainText('FIXME wrong');
+  await expect(item).toHaveCount(0);
+  await expect(preview(page)).not.toContainText('FIXME');
+});
+
 test('suggest a plan, approve a section into the text, then have it written', async ({
   page,
 }) => {

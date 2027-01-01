@@ -28,6 +28,10 @@
     This document has no sections yet. Ask for a plan above, or write a
     \section.
   </p>
+  <div class="plan-loose" role="group" aria-label="Before the first section" hidden>
+    <span class="plan-loose-title">Before the first section</span>
+    <ul class="plan-todos" aria-label="TODOs"></ul>
+  </div>
   <ol class="plan-rows" aria-label="Sections"></ol>
   <template class="row-template">
     <li class="plan-row">
@@ -41,7 +45,20 @@
         <span class="plan-words"></span>
       </div>
       <button type="button" class="plan-others" hidden></button>
+      <ul class="plan-todos" aria-label="TODOs" hidden></ul>
       <div class="plan-cards"></div>
+    </li>
+  </template>
+  <template class="todo-template">
+    <li>
+      <button
+        type="button"
+        class="plan-todo"
+        title="Show this comment in the LaTeX"
+      >
+        <span class="plan-todo-marker"></span>
+        <span class="plan-todo-text"></span>
+      </button>
     </li>
   </template>
   <template class="card-template">
