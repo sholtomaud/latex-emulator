@@ -9,12 +9,13 @@
  * change. Pure: the app is passed in.
  */
 import { COMMANDS } from '../commands/commands.ts';
-import { command, runCommand } from '../commands/command.ts';
+import { CommandError, command, runCommand } from '../commands/command.ts';
 import type { Caller, Command } from '../commands/command.ts';
 import {
   numbered,
   openDocument,
   prepareEdit,
+  refuseInvented,
 } from '../commands/document-commands.ts';
 import type { CommandHost } from '../commands/host.ts';
 import { EDIT_OUTCOME } from './edits.ts';
@@ -30,6 +31,15 @@ export interface AssistantToolDeps extends CommandHost {
    * the reviewer, which comments and never edits.
    */
   propose?: (edit: ProposedEdit) => void;
+  /** In a discussion of a tracked change (ADR 0092): that change. */
+  change?: DiscussedChange;
+}
+
+export interface DiscussedChange {
+  /** Its text before and now; null once it is accepted or rejected. */
+  passage(): { was: string; now: string } | null;
+  /** Put other text in its place; why it can't be, or null. */
+  revise(text: string, reason: string): string | null;
 }
 
 export interface ToolResult {
@@ -170,6 +180,47 @@ const editTool = (propose: (edit: ProposedEdit) => void) =>
     },
   });
 
+/** Another wording for the change under discussion: it still waits. */
+const reviseTool = (change: DiscussedChange) =>
+  command({
+    name: 'change_revise',
+    title: 'Revise the change',
+    description:
+      'Put another wording in the place of the tracked change this thread is about. It replaces all of the text given as now, and waits for the author to accept or reject it as before.',
+    on: 'document',
+    access: 'propose',
+    input: {
+      type: 'object',
+      properties: {
+        text: {
+          type: 'string',
+          maxLength: 20000,
+          description:
+            'The whole new text of the passage, in place of what is there now.',
+        },
+        reason: {
+          type: 'string',
+          maxLength: 300,
+          description: 'Why, in a few words, shown with the change.',
+        },
+      },
+      required: ['text'],
+      additionalProperties: false,
+    },
+    async run(host, { text, reason = '' }) {
+      const passage = change.passage();
+      await refuseInvented(
+        host,
+        passage ? passage.was + passage.now : '',
+        text
+      );
+      const problem = change.revise(text, reason);
+      if (problem) throw new CommandError('refused', problem);
+      await host.citations.ensure(text);
+      return 'Revised. It waits for the author to accept or reject it.';
+    },
+  });
+
 const DENIED =
   'The author hasn’t allowed you to read this document. Ask them to tick “Let the assistant read this document” in the assistant’s settings.';
 
@@ -186,7 +237,10 @@ export class AssistantTools {
   constructor(deps: AssistantToolDeps, only?: ReadonlySet<string>) {
     this.deps = deps;
     if (only) {
-      this.commands = COMMANDS.filter((c) => only.has(c.name));
+      this.commands = [
+        ...COMMANDS.filter((c) => only.has(c.name)),
+        ...(deps.change ? [reviseTool(deps.change)] : []),
+      ];
       return;
     }
     const { propose } = deps;

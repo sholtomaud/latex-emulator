@@ -100,6 +100,16 @@ export function changedPart(from: string, to: string): ChangedPart {
   };
 }
 
+/** A question to the chat about an edit it proposed (ADR 0092). */
+export function aboutEdit(edit: ProposedEdit, reply: string): string {
+  const short = (s: string) =>
+    `“${s.length > 200 ? `${s.slice(0, 199)}…` : s}”`.replace(/\s+/g, ' ');
+  const what = edit.text
+    ? `${short(edit.quote)} to ${short(edit.text)}`
+    : `deleting ${short(edit.quote)}`;
+  return `About your suggested edit, ${what}:\n\n${reply.trim()}`;
+}
+
 export interface EditProposalsDeps {
   /** The document in the editor. */
   source: () => string;

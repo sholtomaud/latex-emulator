@@ -81,3 +81,42 @@ change-card.focused {
   outline: 2px solid var(--boba-accent);
   outline-offset: 1px;
 }
+
+:host [hidden] {
+  display: none;
+}
+
+:host .change-messages {
+  margin: 0.25rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+:host .change-message {
+  margin-bottom: 0.25rem;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+:host .change-input {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 0.25rem;
+  resize: vertical;
+  font: inherit;
+  padding: 0.25rem 0.375rem;
+  border: 1px solid var(--boba-border);
+  border-radius: 0.25rem;
+  background: var(--boba-bg);
+  color: var(--boba-text);
+}
+
+:host .change-input:focus-visible {
+  outline: 2px solid var(--boba-accent);
+  outline-offset: 1px;
+}
+
+:host .change-button.reply {
+  margin-left: auto;
+}

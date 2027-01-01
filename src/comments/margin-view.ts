@@ -4,11 +4,12 @@
  */
 import type { Change } from '../changes/changes.ts';
 import type { PageMark } from '../render/page-marks.ts';
+import { isOnChange } from './threads.ts';
 import type { Thread } from './threads.ts';
 
-/** Open, and its text is still there. */
+/** Open, and its text is still there; a tracked change shows its own. */
 export const isShown = (t: Thread) =>
-  t.status === 'open' && t.anchor.end > t.anchor.start;
+  t.status === 'open' && t.anchor.end > t.anchor.start && !isOnChange(t);
 
 /** A mark, and whose card it goes with. */
 export interface ReviewMark extends PageMark {

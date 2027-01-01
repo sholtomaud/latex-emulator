@@ -313,3 +313,83 @@ describe('ChangesController', () => {
     assert.equal((await e.store.get('d'))?.changes.length, 1);
   });
 });
+
+describe('another wording for a waiting suggestion (ADR 0092)', () => {
+  const suggested = async () => {
+    const m = make();
+    await m.open('d1', 'Energy is the currency of systems.');
+    m.c.suggest({
+      start: 14,
+      end: 22,
+      text: 'coin',
+      author: 'assistant',
+      note: 'Shorter',
+    });
+    return { ...m, m, group: m.changes[0].group };
+  };
+
+  test('it goes in the text, and still waits with what was there', async () => {
+    const { c, m, group } = await suggested();
+    assert.equal(c.revise(group, 'money', 'Plainer'), null);
+    assert.equal(m.text, 'Energy is the money of systems.');
+    const [change, ...others] = m.changes;
+    assert.equal(others.length, 0);
+    assert.equal(change.group, group);
+    assert.equal(change.old, 'currency');
+    assert.equal(change.note, 'Plainer');
+    assert.equal(c.store.getState().focus, group);
+    m.undo();
+    assert.equal(m.text, 'Energy is the coin of systems.');
+    assert.equal(m.changes[0].note, 'Shorter');
+    c.reject(group);
+    assert.equal(m.text, 'Energy is the currency of systems.');
+  });
+
+  test('a suggestion with several changes is reworded as one passage', async () => {
+    const m = make();
+    await m.open('d1', 'Energy is the currency of all systems.');
+    m.c.suggest({
+      start: 0,
+      end: 38,
+      text: 'Emergy is the currency of most systems.',
+      author: 'assistant',
+    });
+    const { group } = m.changes[0];
+    assert.equal(m.changes.length, 2);
+    assert.deepEqual(m.c.passage(group), {
+      start: 0,
+      end: 30,
+      was: 'Energy is the currency of all',
+      now: 'Emergy is the currency of most',
+    });
+    assert.equal(
+      m.c.revise(group, 'Emergy is the currency of all', 'Only that'),
+      null
+    );
+    assert.deepEqual(
+      m.changes.map((c) => [c.group, c.old]),
+      [[group, 'Energy']]
+    );
+  });
+
+  test('a deletion can get words in its place', async () => {
+    const m = make();
+    await m.open('d1', 'Energy is really stored.');
+    m.c.suggest({ start: 10, end: 17, text: '', author: 'assistant' });
+    assert.equal(m.c.revise(m.changes[0].group, 'often ', ''), null);
+    assert.equal(m.text, 'Energy is often stored.');
+    assert.equal(m.changes.length, 1);
+    assert.equal(m.changes[0].old, 'really ');
+  });
+
+  test('refused: settled, the same, the original, or a locked editor', async () => {
+    const { c, m, group } = await suggested();
+    assert.match(c.revise('gone', 'x', '')!, /accepted or rejected/);
+    assert.equal(c.passage('gone'), null);
+    assert.match(c.revise(group, 'coin', '')!, /already/);
+    assert.match(c.revise(group, 'currency', '')!, /before/);
+    m.lock();
+    assert.match(c.revise(group, 'money', '')!, /can’t be edited/);
+    assert.equal(m.text, 'Energy is the coin of systems.');
+  });
+});

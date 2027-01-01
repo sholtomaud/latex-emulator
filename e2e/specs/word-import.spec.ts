@@ -140,6 +140,8 @@ test('a file without its id is compared with the open document; another is refus
 
   await openView(page, 'Explorer');
   await page.getByRole('button', { name: 'New document' }).click();
+  // Open before it is written over: its own text arrives a moment later.
+  await expect.poll(() => value(page)).toContain('Untitled');
   await setSource(
     page,
     '\\documentclass{article}\n\\begin{document}\nSomething else altogether here.\n\\end{document}\n'

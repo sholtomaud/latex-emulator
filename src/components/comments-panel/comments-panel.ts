@@ -2,7 +2,7 @@ import { BaseComponent } from '../../core/base-component.ts';
 import { comments } from '../../comments/comments-service.ts';
 import type { CommentsState } from '../../comments/comments-controller.ts';
 import type { Thread } from '../../comments/threads.ts';
-import { authorLabel } from '../../comments/threads.ts';
+import { authorLabel, isOnChange } from '../../comments/threads.ts';
 import { requestReveal } from '../../store/editor-bridge.ts';
 import { shareStore } from '../../store/share-store.ts';
 import type { ShareState } from '../../store/share-store.ts';
@@ -194,6 +194,10 @@ export class CommentsPanelComponent extends BaseComponent {
       return li;
     };
 
+    /** A discussion is on its tracked change's card until that is settled. */
+    const listed = ({ threads }: CommentsState) =>
+      threads.filter((t) => !isOnChange(t));
+
     // Approve, Reject and what the assistant is doing (ADR 0083).
     const showWork = (threads: Thread[]) => {
       const actions = list.querySelectorAll<ThreadActionsComponent>(
@@ -202,7 +206,7 @@ export class CommentsPanelComponent extends BaseComponent {
       threads.forEach((t, i) => actions[i]?.show(t));
     };
     threadWork.store.addEventListener('change', () =>
-      showWork(comments.store.getState().threads)
+      showWork(listed(comments.store.getState()))
     );
 
     let shownDraft: CommentsState['draft'] = null;
@@ -214,7 +218,8 @@ export class CommentsPanelComponent extends BaseComponent {
         draftInput.focus();
       }
       shownDraft = s.draft;
-      empty.hidden = s.threads.length > 0 || !!s.draft;
+      const threads = listed(s);
+      empty.hidden = threads.length > 0 || !!s.draft;
       // Keep a reply being typed: rebuild, then put its text back.
       const typing = new Map(
         [...list.querySelectorAll<HTMLElement>('.comment-thread')].map((li) => [
@@ -224,7 +229,7 @@ export class CommentsPanelComponent extends BaseComponent {
       );
       const active = document.activeElement;
       list.replaceChildren(
-        ...s.threads.map((t) => {
+        ...threads.map((t) => {
           const li = renderThread(t, t.id === s.focus);
           const old = typing.get(t.id);
           const input = li.querySelector<HTMLTextAreaElement>('.reply-input')!;
@@ -237,7 +242,7 @@ export class CommentsPanelComponent extends BaseComponent {
           return li;
         })
       );
-      showWork(s.threads);
+      showWork(threads);
     };
     render(comments.store.getState());
     comments.store.addEventListener('change', ((

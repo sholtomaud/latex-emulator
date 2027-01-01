@@ -43,6 +43,8 @@ export interface Thread {
   messages: Message[];
   updatedAt: number;
   section?: PlannedSection;
+  /** The tracked changes it discusses, by their group (ADR 0092). */
+  change?: string;
 }
 
 export function newThread(t: {
@@ -108,6 +110,7 @@ export const hasAssistant = (thread: Thread) =>
  */
 export const awaitsDecision = (thread: Thread) =>
   thread.status === 'open' &&
+  !thread.change &&
   hasAssistant(thread) &&
   !thread.messages.findLast((m) => m.author === 'assistant')!.edits;
 
@@ -116,6 +119,9 @@ export const isSuggestedSection = (
   t: Thread
 ): t is Thread & { section: PlannedSection } =>
   t.status === 'open' && !!t.section && !t.section.added;
+
+/** Its card is its tracked change's own (ADR 0092). */
+export const isOnChange = (t: Thread) => t.status === 'open' && !!t.change;
 
 /** You resolve any thread; the assistant only those it opened; a reviewer none. */
 export const canResolve = (thread: Thread, who: Author) =>
@@ -199,6 +205,7 @@ function parseThread(v: unknown): Thread | null {
     messages,
     updatedAt: v.updatedAt,
     ...(section ? { section } : {}),
+    ...(typeof v.change === 'string' ? { change: v.change } : {}),
   };
 }
 

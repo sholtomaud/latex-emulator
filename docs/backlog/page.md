@@ -21,6 +21,10 @@ Open work on the preview and PDF, track changes, comments, Word files. How these
   tables, contrast in PDF figures, other languages than English, and PDF/UA,
   which Chromium's print engine can't reach.
 
+- **Replying to the assistant on its changes** (#255, ADR 0092): done. Next in
+  this stack: locking the editor's and the page's scrolling (#251), then moving
+  and pinning the comments (#252).
+
 ## Deferred follow-ups
 
 - Text rendering (ADR 0018): try `text-rendering: geometricPrecision` on
@@ -59,6 +63,9 @@ Open work on the preview and PDF, track changes, comments, Word files. How these
 
 ## For AGENTS.md
 
+- §14, step 14: "✅ The assistant's tracked changes, and the edits it proposes
+  in the chat, can be replied to; it can reword a change that waits (ADR 0092)."
+  §5: `edit-reply/` is the reply box on an edit proposed in the chat.
 - §14, step 13: "✅ The preview closes, stands alone, or is pinned, with a
   divider, and the panels make room in a narrow window (ADR 0022, #217)."
 - §11, what `localStorage` holds: add "pane layout".

@@ -5,6 +5,7 @@
  * reviewer's, the citation checker's, the model checks'), and changes
  * waiting to be accepted. Pure.
  */
+import { isShown } from '../comments/margin-view.ts';
 import type { Diagnostic, DiagnosticFix } from '../latex/diagnostics.ts';
 import type { Section } from '../latex/sections.ts';
 import type { Range } from '../latex/source.ts';
@@ -71,15 +72,13 @@ export function readiness(input: ReadinessInput): SectionReadiness[] {
       message: d.message,
       ...(d.fixes?.length === 1 ? { fix: d.fixes[0] } : {}),
     })),
-    ...input.threads
-      .filter((t) => t.status === 'open' && t.anchor.end > t.anchor.start)
-      .map((t): Finding => ({
-        kind: 'comment',
-        code: '',
-        range: { start: t.anchor.start, end: t.anchor.end },
-        evidence: t.anchor.quote,
-        message: t.messages[0].text,
-      })),
+    ...input.threads.filter(isShown).map((t): Finding => ({
+      kind: 'comment',
+      code: '',
+      range: { start: t.anchor.start, end: t.anchor.end },
+      evidence: t.anchor.quote,
+      message: t.messages[0].text,
+    })),
     ...groupChanges(input.changes).map((g): Finding => {
       const [first, last] = [g.changes[0], g.changes.at(-1)!];
       return {

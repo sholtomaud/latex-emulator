@@ -63,7 +63,7 @@ export function replaceText(source: string, edits: TextEdit[]): string {
 }
 
 /** The text from `start` to `end` as it was before these changes. */
-function before(
+export function before(
   source: string,
   changes: Change[],
   start: number,
@@ -270,6 +270,21 @@ export const describeChanges = (
     old: c.old,
     text: source.slice(c.start, c.end),
   }));
+
+/** What a group does, in words, for a message about it. */
+export function describeGroup(g: ChangeGroup, source: string): string {
+  const quote = (s: string) =>
+    `“${s.length > 160 ? `${s.slice(0, 159)}…` : s}”`.replace(/\s+/g, ' ');
+  return describeChanges(g, source)
+    .map(({ kind, old, text }) =>
+      kind === 'inserted'
+        ? `Inserted ${quote(text)}.`
+        : kind === 'deleted'
+          ? `Deleted ${quote(old)}.`
+          : `Replaced ${quote(old)} with ${quote(text)}.`
+    )
+    .join(' ');
+}
 
 const isObj = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
