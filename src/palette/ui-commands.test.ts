@@ -17,6 +17,7 @@ const state: PaletteState = {
   sideView: 'explorer',
   assistantOpen: false,
   assistantPinned: true,
+  reviewOpen: false,
   view: 'both',
   previewPinned: true,
   tracking: false,
@@ -42,7 +43,12 @@ describe('the shortcuts', () => {
 
   test('every panel has one', () => {
     const keys = shortcuts();
-    for (const id of ['toggle-side-bar', 'toggle-preview', 'toggle-assistant'])
+    for (const id of [
+      'toggle-side-bar',
+      'toggle-preview',
+      'toggle-assistant',
+      'toggle-review',
+    ])
       assert.ok(keys[id]?.length, id);
     for (const view of SIDE_VIEWS)
       assert.ok(keys[VIEW_COMMANDS[view]]?.length, view);
@@ -64,6 +70,10 @@ describe('what the list shows', () => {
   test('titles say what the command would do now', () => {
     assert.ok(titles().includes('Open the assistant'));
     assert.ok(titles({ assistantOpen: true }).includes('Close the assistant'));
+    assert.ok(titles().includes('Open the comments and changes'));
+    assert.ok(
+      titles({ reviewOpen: true }).includes('Close the comments and changes')
+    );
     assert.ok(titles().includes('Close the preview'));
     assert.ok(titles({ view: 'editor' }).includes('Open the preview'));
     assert.ok(titles().includes('Open References'));

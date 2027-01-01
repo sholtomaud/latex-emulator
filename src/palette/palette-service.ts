@@ -58,10 +58,37 @@ export function showKeys(root: ParentNode): void {
     el.title = withKeys(el.title, el.dataset.command!);
 }
 
+/**
+ * The comments and changes show (#249): as cards beside the text or the page
+ * (ADR 0035), or in the Comments view.
+ */
+export function reviewShown(): { cards: boolean; view: boolean } {
+  const { explorerOpen, sideView } = uiStore.getState();
+  return {
+    cards: [...document.querySelectorAll('review-margin')].some((el) =>
+      el.checkVisibility({ visibilityProperty: true })
+    ),
+    view: explorerOpen && sideView === 'comments',
+  };
+}
+
+const reviewOpen = () => Object.values(reviewShown()).some(Boolean);
+
+function toggleReview() {
+  const { cards, view } = reviewShown();
+  if (cards) uiStore.setState({ reviewMargin: false });
+  if (view) workspaceActions.toggleExplorer();
+  if (cards || view) return;
+  uiStore.setState({ reviewMargin: true });
+  // No room beside the text, or nothing to put there yet.
+  if (!reviewShown().cards) workspaceActions.showView('comments');
+}
+
 export function commandsNow(): ListedCommand[] {
   return [
     ...listCommands({
       ...uiStore.getState(),
+      reviewOpen: reviewOpen(),
       tracking: changes.store.getState().tracking,
       selection: !!editorBridge.getState().selection,
     }),
@@ -118,6 +145,7 @@ const ACTIONS: Record<string, () => void> = {
     if (uiStore.getState().assistantOpen)
       document.querySelector<HTMLElement>('.assistant-input')?.focus();
   },
+  'toggle-review': toggleReview,
   'page-only': () => workspaceActions.togglePageOnly(),
   'pin-preview': () =>
     workspaceActions.setPreviewPinned(!uiStore.getState().previewPinned),

@@ -12,6 +12,8 @@ export interface PaletteState {
   sideView: SideView;
   assistantOpen: boolean;
   assistantPinned: boolean;
+  /** The comments and changes show, beside the text or in the side bar. */
+  reviewOpen: boolean;
   view: PaneView;
   previewPinned: boolean;
   tracking: boolean;
@@ -138,6 +140,13 @@ export const UI_COMMANDS: readonly UiCommand[] = [
     group: 'Panels',
     words: 'show hide toggle chat ai right',
     keys: ['Mod+Alt+B'],
+  },
+  {
+    id: 'toggle-review',
+    title: (s) => openClose(s.reviewOpen, 'the comments and changes'),
+    group: 'Panels',
+    words: 'show hide toggle review margin cards assistant',
+    keys: ['Mod+K M'],
   },
   {
     id: 'page-only',
