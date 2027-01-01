@@ -3,10 +3,15 @@ import assert from 'node:assert/strict';
 import {
   EDITOR_MIN,
   PREVIEW_MIN,
+  SIDE_BAR_MAX,
+  SIDE_BAR_MIN,
   clampShare,
+  clampSideBar,
   layoutPanes,
   parsePreviewPane,
+  parseSideBar,
   shareByKey,
+  sideBarByKey,
 } from './pane-layout.ts';
 import type { PaneChoices } from './pane-layout.ts';
 
@@ -15,6 +20,7 @@ const base: PaneChoices = {
   previewPinned: true,
   previewShare: 0.5,
   explorerOpen: false,
+  sideBarWidth: 240,
   assistantOpen: false,
   assistantPinned: true,
   assistantWidth: 352,
@@ -32,7 +38,7 @@ describe('the panes when there is room', () => {
 
   test('every panel has a column, at 1280px too', () => {
     const l = at(1280, { explorerOpen: true, assistantOpen: true });
-    assert.equal(l.columns, '3rem 15rem minmax(0, 1fr) 320px 352px');
+    assert.equal(l.columns, '3rem 240px minmax(0, 1fr) 320px 352px');
     assert.deepEqual(l.floating, docked);
   });
 
@@ -76,15 +82,20 @@ describe('the panes when there is not', () => {
   test('the editor and a pinned preview never go below their minimums', () => {
     for (let width = 769; width < 1700; width += 7)
       for (const explorerOpen of [false, true])
-        for (const assistantWidth of [280, 352, 720]) {
+        for (const [assistantWidth, sideBarWidth] of [
+          [280, 240],
+          [352, 600],
+          [720, 400],
+        ]) {
           const l = at(width, {
             explorerOpen,
+            sideBarWidth,
             assistantOpen: true,
             assistantWidth,
           });
           const taken =
             48 +
-            (explorerOpen && !l.floating.explorer ? 240 : 0) +
+            (explorerOpen && !l.floating.explorer ? l.sideBarWidth : 0) +
             (l.floating.assistant ? 0 : assistantWidth);
           assert.ok(l.previewWidth >= PREVIEW_MIN, String(width));
           assert.ok(
@@ -105,6 +116,50 @@ describe('the panes when there is not', () => {
 
   test('a phone stacks them: no columns', () => {
     assert.equal(layoutPanes(base, 768), null);
+  });
+});
+
+describe('the side bar’s width', () => {
+  test('as wide as it was dragged, where there is room', () => {
+    const l = at(1700, { explorerOpen: true, sideBarWidth: 420 });
+    assert.equal(l.sideBarWidth, 420);
+    assert.equal(l.columns, '3rem 420px minmax(0, 1fr) 616px');
+  });
+
+  test('narrower where the editor and the preview need the room', () => {
+    const open = { explorerOpen: true, sideBarWidth: 600 };
+    const l = at(1100, open);
+    assert.deepEqual(l.floating, docked);
+    assert.equal(l.sideBarWidth, 1100 - 48 - EDITOR_MIN - PREVIEW_MIN);
+    assert.equal(l.previewWidth, PREVIEW_MIN);
+    // With the assistant too, down to its minimum before it floats.
+    const both = { ...open, assistantOpen: true };
+    assert.equal(at(1280, both).sideBarWidth, SIDE_BAR_MIN);
+    assert.equal(at(1279, both).floating.explorer, true);
+  });
+
+  test('floating, it stops at a pinned preview', () => {
+    const l = at(900, { explorerOpen: true, sideBarWidth: 600 });
+    assert.equal(l.floating.explorer, true);
+    assert.equal(l.sideBarWidth, 900 - 48 - l.previewWidth);
+  });
+
+  test('its keys widen and narrow it, within its limits', () => {
+    assert.equal(sideBarByKey('ArrowRight', 300), 316);
+    assert.equal(sideBarByKey('ArrowLeft', 300), 284);
+    assert.equal(sideBarByKey('ArrowLeft', 245), SIDE_BAR_MIN);
+    assert.equal(sideBarByKey('Home', 300), SIDE_BAR_MIN);
+    assert.equal(sideBarByKey('End', 300), SIDE_BAR_MAX);
+    assert.equal(sideBarByKey('a', 300), null);
+    assert.equal(clampSideBar(NaN), SIDE_BAR_MIN);
+    assert.equal(clampSideBar(333.4), 333);
+  });
+
+  test('it is remembered; anything unreadable is the default', () => {
+    assert.equal(parseSideBar('420'), 420);
+    assert.equal(parseSideBar('9999'), SIDE_BAR_MAX);
+    for (const bad of [null, '', 'wide'])
+      assert.equal(parseSideBar(bad), SIDE_BAR_MIN);
   });
 });
 

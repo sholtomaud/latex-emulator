@@ -19,6 +19,7 @@ export interface PreviewPane {
 
 export interface PaneChoices extends PreviewPane {
   explorerOpen: boolean;
+  sideBarWidth: number;
   assistantOpen: boolean;
   assistantPinned: boolean;
   assistantWidth: number;
@@ -29,6 +30,8 @@ export interface PaneLayout {
   columns: string;
   /** In CSS pixels. Closed, the width it would have: it is still laid out. */
   previewWidth: number;
+  /** As wide as it was dragged, or what the others leave it. */
+  sideBarWidth: number;
   /** From the right edge, for those that float. */
   previewRight: number;
   assistantRight: number;
@@ -41,7 +44,10 @@ export const PREVIEW_MIN = 320;
 /** Up to this width the panes are stacked (app-shell.css). */
 export const STACKED = 768;
 const ACTIVITY_BAR = 48; // 3rem
-const SIDE_BAR = 240; // 15rem
+/** The side bar: as it opens, and the widest it can be dragged (#247). */
+export const SIDE_BAR_MIN = 240; // 15rem
+export const SIDE_BAR_MAX = 600;
+const SIDE_BAR_STEP = 16;
 
 const MIN_SHARE = 0.2;
 const MAX_SHARE = 0.8;
@@ -55,7 +61,8 @@ export function layoutPanes(s: PaneChoices, width: number): PaneLayout | null {
     s.view === 'preview'
       ? PREVIEW_MIN
       : EDITOR_MIN + (beside ? PREVIEW_MIN : 0);
-  const sideBar = s.explorerOpen ? SIDE_BAR : 0;
+  // It can be narrowed this far to keep its column.
+  const sideBar = s.explorerOpen ? SIDE_BAR_MIN : 0;
   const assistant = s.assistantOpen && s.assistantPinned ? s.assistantWidth : 0;
   const room = width - ACTIVITY_BAR;
   // The side bar gives way first; then the assistant; then both.
@@ -68,8 +75,11 @@ export function layoutPanes(s: PaneChoices, width: number): PaneLayout | null {
   ).find(
     ([e, a]) => room - (e ? sideBar : 0) - (a ? assistant : 0) >= need
   ) ?? [false, false];
+  const beforeSideBar = room - (assistantIn ? assistant : 0);
+  const wantedSideBar = clampSideBar(s.sideBarWidth);
+  const dockedSideBar = Math.min(wantedSideBar, beforeSideBar - need);
   const free =
-    room - (explorerIn ? sideBar : 0) - (assistantIn ? assistant : 0);
+    beforeSideBar - (s.explorerOpen && explorerIn ? dockedSideBar : 0);
   const assistantDocked = assistant > 0 && assistantIn;
 
   const wanted = Math.round(free * clampShare(s.previewShare));
@@ -77,15 +87,20 @@ export function layoutPanes(s: PaneChoices, width: number): PaneLayout | null {
     s.view === 'preview'
       ? free
       : Math.max(PREVIEW_MIN, Math.min(free - EDITOR_MIN, wanted));
+  const sideBarWidth = explorerIn
+    ? dockedSideBar
+    : // Floating, it stops at a pinned preview.
+      Math.min(wantedSideBar, room - (beside ? previewWidth : 0));
   return {
     columns: [
       '3rem',
-      ...(s.explorerOpen && explorerIn ? ['15rem'] : []),
+      ...(s.explorerOpen && explorerIn ? [`${sideBarWidth}px`] : []),
       'minmax(0, 1fr)',
       ...(beside ? [`${previewWidth}px`] : []),
       ...(assistantDocked ? [`${assistant}px`] : []),
     ].join(' '),
     previewWidth,
+    sideBarWidth,
     previewRight: assistantDocked ? assistant : 0,
     assistantRight: beside ? previewWidth : 0,
     floating: {
@@ -112,6 +127,26 @@ export function shareByKey(key: string, share: number): number | null {
   };
   return key in next ? Math.round(clampShare(next[key]) * 1000) / 1000 : null;
 }
+
+export function clampSideBar(width: number): number {
+  if (!Number.isFinite(width)) return SIDE_BAR_MIN;
+  return Math.round(Math.min(SIDE_BAR_MAX, Math.max(SIDE_BAR_MIN, width)));
+}
+
+/** The side bar's edge: → widens it, ← narrows it. */
+export function sideBarByKey(key: string, width: number): number | null {
+  const next: Record<string, number> = {
+    ArrowRight: width + SIDE_BAR_STEP,
+    ArrowLeft: width - SIDE_BAR_STEP,
+    Home: SIDE_BAR_MIN,
+    End: SIDE_BAR_MAX,
+  };
+  return key in next ? clampSideBar(next[key]) : null;
+}
+
+/** The remembered `side-bar-width` preference. */
+export const parseSideBar = (text: string | null): number =>
+  clampSideBar(text ? Number(text) : NaN);
 
 /** The remembered `preview-pane` preference. */
 export function parsePreviewPane(text: string | null): PreviewPane {

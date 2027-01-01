@@ -30,11 +30,34 @@ import {
 } from '../../palette/palette-service.ts';
 import '../command-list/command-list.ts';
 import '../zotero-search/zotero-search.ts';
-import { clampShare, layoutPanes, shareByKey } from '../../util/pane-layout.ts';
+import {
+  SIDE_BAR_MAX,
+  SIDE_BAR_MIN,
+  clampShare,
+  clampSideBar,
+  layoutPanes,
+  shareByKey,
+  sideBarByKey,
+} from '../../util/pane-layout.ts';
 import type { PaneLayout } from '../../util/pane-layout.ts';
 import { editorRequests } from '../../store/editor-bridge.ts';
 import template from './app-shell.html?raw';
 import style from './app-shell.css?raw';
+
+/** Report where the pointer is while it drags a handle. */
+function onDrag(handle: HTMLElement, move: (x: number) => void) {
+  handle.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    handle.setPointerCapture(e.pointerId);
+    const drag = new AbortController();
+    const { signal } = drag;
+    handle.addEventListener('pointermove', (ev) => move(ev.clientX), {
+      signal,
+    });
+    for (const end of ['pointerup', 'pointercancel'])
+      handle.addEventListener(end, () => drag.abort(), { signal });
+  });
+}
 
 /**
  * Top-level layout: toolbar, then activity bar | side bar | editor |
@@ -132,6 +155,10 @@ export class AppShellComponent extends BaseComponent {
     const editor = $('.pane-editor');
     const preview = $('.pane-preview');
     const handle = $('.split-handle');
+    const sideBar = $('document-explorer');
+    const sideHandle = $('.side-bar-handle');
+    sideHandle.setAttribute('aria-valuemin', String(SIDE_BAR_MIN));
+    sideHandle.setAttribute('aria-valuemax', String(SIDE_BAR_MAX));
     const toggle = $<HTMLButtonElement>('.preview-toggle');
     const only = $<HTMLButtonElement>('.preview-only');
     const pin = $<HTMLButtonElement>('.preview-pin');
@@ -142,6 +169,7 @@ export class AppShellComponent extends BaseComponent {
       layout = layoutPanes(ui, window.innerWidth);
       panes.style.gridTemplateColumns = layout?.columns ?? '';
       for (const [name, px] of [
+        ['--side-bar-width', layout?.sideBarWidth],
         ['--preview-width', layout?.previewWidth],
         ['--preview-right', layout?.previewRight],
         ['--assistant-right', layout?.assistantRight],
@@ -169,6 +197,11 @@ export class AppShellComponent extends BaseComponent {
       handle.setAttribute(
         'aria-valuenow',
         String(Math.round(ui.previewShare * 100))
+      );
+      sideHandle.hidden = !ui.explorerOpen;
+      sideHandle.setAttribute(
+        'aria-valuenow',
+        String(layout?.sideBarWidth ?? ui.sideBarWidth)
       );
     };
     window.addEventListener('resize', layOut);
@@ -209,24 +242,27 @@ export class AppShellComponent extends BaseComponent {
         { capture: true }
       );
 
-    handle.addEventListener('pointerdown', (e) => {
-      e.preventDefault();
-      handle.setPointerCapture(e.pointerId);
-      const drag = new AbortController();
-      const { signal } = drag;
-      handle.addEventListener(
-        'pointermove',
-        (ev) => {
-          const left = editor.getBoundingClientRect().left;
-          const { right } = preview.getBoundingClientRect();
-          workspaceActions.setPreviewShare(
-            clampShare((right - ev.clientX) / (right - left))
-          );
-        },
-        { signal }
+    onDrag(handle, (x) => {
+      const left = editor.getBoundingClientRect().left;
+      const { right } = preview.getBoundingClientRect();
+      workspaceActions.setPreviewShare(
+        clampShare((right - x) / (right - left))
       );
-      for (const end of ['pointerup', 'pointercancel'])
-        handle.addEventListener(end, () => drag.abort(), { signal });
+    });
+    onDrag(sideHandle, (x) =>
+      workspaceActions.setSideBarWidth(
+        clampSideBar(x - sideBar.getBoundingClientRect().left)
+      )
+    );
+    sideHandle.addEventListener('keydown', (e) => {
+      // From the width it has: the others may not leave it what was chosen.
+      const width = sideBarByKey(
+        e.key,
+        layout?.sideBarWidth ?? uiStore.getState().sideBarWidth
+      );
+      if (width === null) return;
+      e.preventDefault();
+      workspaceActions.setSideBarWidth(width);
     });
     handle.addEventListener('keydown', (e) => {
       const share = shareByKey(e.key, uiStore.getState().previewShare);
