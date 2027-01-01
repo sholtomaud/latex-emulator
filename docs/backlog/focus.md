@@ -11,10 +11,10 @@ The logic came first, in files of its own. Now one stack of PRs puts it in the a
 - **Finished comments** (#262, ADR 0098), done: the assistant finishes with a comment
   by a tool, and nothing in it waits for a decision then.
 - **What the assistant did, in words** (#261, ADR 0097), done.
+- **The top 3 and Needs your answer** in the chat panel (#263, ADR 0095), done.
 
 ## Next
 
-- **The top 3 and Needs your answer** in the chat panel (#263, ADR 0095).
 - **Check-ins** (#265, ADR 0096): the switch, the limit and what is used;
   `stream_options.include_usage` and the usage passed on by `chat-client.ts`; a
   lock around the limit; records in an IndexedDB database of their own; and
@@ -25,4 +25,5 @@ The logic came first, in files of its own. Now one stack of PRs puts it in the a
 - §5: "`focus/`: what to focus on, as one ranked list (ADR 0095; pure, tested)" and
   "`check-in/`: how the document is tracking, and asking a model within a limit
   (ADR 0096; pure, tested)". In `assistant/`: "`action-lines.ts`: what the assistant
-  did, in words (ADR 0097)".
+  did, in words (ADR 0097)". Under `components/`: "`focus-list/`: the top 3 over the
+  chat, and what needs an answer".

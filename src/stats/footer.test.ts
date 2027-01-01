@@ -14,6 +14,7 @@ const NONE: DocumentStats = {
   equations: 0,
   citations: 0,
   goal: null,
+  headings: [],
 };
 const texts = (items: { text: string }[]) => items.map((i) => i.text);
 
@@ -32,6 +33,7 @@ describe('the footer’s counts (#230)', () => {
           equations: 1,
           citations: 1,
           goal: null,
+          headings: [],
         })
       ),
       [

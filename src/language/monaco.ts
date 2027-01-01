@@ -545,7 +545,8 @@ export interface LatexEditor {
   scrollTop(): number;
   setScrollTop(top: number): void;
   /** Select a range and scroll it into view. */
-  reveal(range: { start: number; end: number }): void;
+  /** `stay`: without giving the editor the keyboard. */
+  reveal(range: { start: number; end: number; stay?: boolean }): void;
   /** Free Monaco's editor and its text; nothing works after this. */
   dispose(): void;
 }
@@ -839,11 +840,11 @@ export function createLatexEditor(
     contentHeight: () => editor.getContentHeight(),
     scrollTop: () => editor.getScrollTop(),
     setScrollTop: (top) => editor.setScrollTop(top),
-    reveal({ start, end }) {
+    reveal({ start, end, stay }) {
       const r = rangeOf(start, end);
       editor.setSelection(r);
       editor.revealRangeInCenterIfOutsideViewport(r);
-      editor.focus();
+      if (!stay) editor.focus();
     },
     insert(text) {
       if (editor.getOption(monaco.editor.EditorOption.readOnly)) return;

@@ -57,6 +57,25 @@ describe('documentStats (#230)', () => {
     });
   });
 
+  test('headings, and which have nothing under them', () => {
+    const src = doc(
+      '\\section{One}\\label{s}% later\n\\section*{Two}\\subsection{In}Text.\\subsection{Out}\n\\section{Last}\n\\bibliographystyle{plain}\\bibliography{refs}'
+    );
+    const { headings } = documentStats(src);
+    assert.deepEqual(
+      headings.map((h) => [h.title, h.empty]),
+      [
+        ['One', true],
+        ['Two', false],
+        ['In', false],
+        ['Out', true],
+        ['Last', true],
+      ]
+    );
+    const { start, end } = headings[0].range;
+    assert.equal(src.slice(start, end), '\\section{One}');
+  });
+
   test('works cited, each once; \\nocite is not a citation', () => {
     assert.equal(
       documentStats(

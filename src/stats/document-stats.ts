@@ -1,10 +1,12 @@
-import type { Node } from '../latex/ast/nodes.ts';
+import type { CommandNode, Node } from '../latex/ast/nodes.ts';
 import { keyText } from '../latex/ast/to-latex.ts';
 import { CITE_COMMANDS } from '../latex/commands/registry.ts';
 import { analyzeDocument } from '../latex/document/structure.ts';
 import { parse } from '../latex/parser/parser.ts';
 import { wordGoal } from './goal.ts';
 import type { WordGoal } from './goal.ts';
+import { headingsOf, isHeading } from './headings.ts';
+import type { Heading } from './headings.ts';
 import { countWords, textOf } from '../submission/text.ts';
 
 /** What a document holds, for the footer under the editor (#230). */
@@ -23,6 +25,7 @@ export interface DocumentStats {
   citations: number;
   /** How many words it should have (#240). */
   goal: WordGoal | null;
+  headings: Heading[];
 }
 
 /** Of a whole document, or of any piece of one. Pure. */
@@ -39,7 +42,9 @@ export function documentStats(source: string): DocumentStats {
     equations: 0,
     citations: 0,
     goal: wordGoal(source, root),
+    headings: [],
   };
+  const headings: CommandNode[] = [];
   const cited = new Set<string>();
   const walk = (nodes: Node[]) => {
     for (const n of nodes)
@@ -60,6 +65,7 @@ export function documentStats(source: string): DocumentStats {
           walk(n.children);
           break;
         case 'command':
+          if (isHeading(n)) headings.push(n);
           if (n.name === 'chapter') stats.chapters++;
           else if (n.name === 'section') stats.sections++;
           else if (/^(sub)+section$/.test(n.name)) stats.subsections++;
@@ -73,5 +79,10 @@ export function documentStats(source: string): DocumentStats {
   };
   walk(body);
   stats.citations = cited.size;
+  stats.headings = headingsOf(
+    headings,
+    source,
+    body.at(-1)?.range.end ?? source.length
+  );
   return stats;
 }
