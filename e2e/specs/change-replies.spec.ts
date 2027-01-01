@@ -198,3 +198,62 @@ test('an edit proposed in the chat can be answered there, and still waits', asyn
   await edit.getByRole('button', { name: 'Dismiss' }).click();
   await expect(edit.getByLabel('Reply')).toBeHidden();
 });
+
+test('a long change is cut off on its card until all of it is asked for', async ({
+  page,
+}) => {
+  const asked = await changed(page);
+  await expect(
+    change(page).getByRole('button', { name: 'Show all' })
+  ).toBeHidden();
+  expect(asked).toHaveLength(0);
+
+  const long = `${'A flow of energy through the store. '.repeat(8)}\n\nIt ends here.`;
+  await page.route('http://localhost:8080/v1/**', async (route) => {
+    const body = route.request().postDataJSON() as Body;
+    const delta =
+      body.messages.at(-1)!.role === 'tool'
+        ? { content: 'Longer.' }
+        : call('change_revise', { text: long, reason: 'More' });
+    await route.fulfill({
+      headers: {
+        'access-control-allow-origin': '*',
+        'content-type': 'text/event-stream',
+      },
+      body: `data: ${JSON.stringify({ choices: [{ delta }] })}\n\ndata: [DONE]\n\n`,
+    });
+  });
+  await change(page).getByLabel('Reply').fill('Say more');
+  await page.keyboard.press('ControlOrMeta+Enter');
+  const line = change(page).locator('.change-line');
+  await expect(line).toContainText('…');
+  await expect(line).not.toContainText('It ends here.');
+
+  const comment = margin(page).locator('.margin-thread');
+  const more = change(page).getByRole('button', { name: 'Show all' });
+  await expect(more).toHaveAttribute('aria-expanded', 'false');
+  await more.focus();
+  await page.keyboard.press('Enter');
+  await expect(line).toContainText('It ends here.');
+  // Its line breaks are kept, and no card is over another.
+  expect(await line.evaluate((e) => (e as HTMLElement).innerText)).toContain(
+    '\n\nIt ends here.'
+  );
+  await expect
+    .poll(async () => {
+      const [a, b] = [
+        (await change(page).boundingBox())!,
+        (await comment.boundingBox())!,
+      ];
+      return a.y + a.height <= b.y || b.y + b.height <= a.y;
+    })
+    .toBe(true);
+
+  // Still open after an edit elsewhere.
+  await page.locator('latex-editor .monaco-editor').first().click();
+  await page.keyboard.press('ControlOrMeta+Home');
+  await page.keyboard.type('%');
+  await expect(line).toContainText('It ends here.');
+  await change(page).getByRole('button', { name: 'Show less' }).click();
+  await expect(line).not.toContainText('It ends here.');
+});

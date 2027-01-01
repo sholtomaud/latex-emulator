@@ -39,6 +39,21 @@ change-card.focused {
 
 :host .change-line {
   display: block;
+  white-space: pre-wrap;
+}
+
+:host .change-more {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--boba-accent);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+:host .change-more[hidden] {
+  display: none;
 }
 
 :host .change-old {
@@ -77,6 +92,7 @@ change-card.focused {
 }
 
 :host .change-button:focus-visible,
+:host .change-more:focus-visible,
 :host .change-text:focus-visible {
   outline: 2px solid var(--boba-accent);
   outline-offset: 1px;
