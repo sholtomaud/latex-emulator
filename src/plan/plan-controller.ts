@@ -11,7 +11,11 @@ import type { CommentsController } from '../comments/comments-controller.ts';
 import { awaitsDecision, isSuggestedSection } from '../comments/threads.ts';
 import type { Thread } from '../comments/threads.ts';
 import type { TextEdit } from '../changes/changes.ts';
+import { shiftAnchor } from '../comments/anchors.ts';
+import type { Range } from '../comments/anchors.ts';
 import { noteEdits } from './notes.ts';
+import { outlineEdits, planMarkdown } from './outline-edit.ts';
+import type { PlanEdits } from './outline-edit.ts';
 import { planRows, sectionPlace, suggestedParent } from './plan.ts';
 
 export interface PlanDeps {
@@ -21,6 +25,8 @@ export interface PlanDeps {
   insert(at: number, text: string): boolean;
   /** Make the author's own edits as one undo step; false when it can't be. */
   edit(edits: TextEdit[]): boolean;
+  /** Where the tracked changes that wait are. */
+  pending(): Range[];
 }
 
 const READ_ONLY =
@@ -30,7 +36,7 @@ const READ_ONLY =
 export const planRequest = (goal: string) =>
   `Suggest a plan for this document${goal.trim() ? `. What I want: ${goal.trim()}` : ', from what it says so far.'}
 
-Read it, then suggest each new section with section_suggest, and what to change in a section that exists with comment_add on its heading. Leave out what the comments show I have rejected. Then say in a sentence or two what the plan is.`;
+Read it, then suggest each new section with section_suggest, and what to change in a section that exists with comment_add on its heading. Lines that start with “% plan:” under a heading are what I want that section to cover: to change one, or add one, use propose_edit. Leave out what the comments show I have rejected. Then say in a sentence or two what the plan is.`;
 
 export class PlanController {
   private deps: PlanDeps;
@@ -142,6 +148,61 @@ export class PlanController {
     if (!row) return 'This section isn’t in the document any more.';
     const edits = noteEdits(source, row.heading!, row.noteLines!, text);
     return !edits.length || this.deps.edit(edits) ? null : READ_ONLY;
+  }
+
+  /** The plan as Markdown to edit (ADR 0088). */
+  markdown(): string {
+    return planMarkdown(this.deps.comments.store.getState().source);
+  }
+
+  /** What saving `markdown` would do, or why it can't be saved. */
+  check(markdown: string): PlanEdits | { problem: string } {
+    const { source } = this.deps.comments.store.getState();
+    return outlineEdits(source, markdown, this.deps.pending());
+  }
+
+  /**
+   * Make the document's headings and notes read as `markdown`, edited from
+   * `base`. Comments go with the text that moves. Why it can't, or null.
+   */
+  async save(base: string, markdown: string): Promise<string | null> {
+    if (this.markdown() !== base)
+      return 'The document’s headings or notes have changed since you started. Copy what you wrote, cancel, and edit the plan again.';
+    const made = this.check(markdown);
+    if ('problem' in made) return made.problem;
+    if (!made.edits.length) return null;
+    const { comments } = this.deps;
+    const was = new Map(
+      comments.store.getState().threads.map((t) => [t.id, t.anchor])
+    );
+    if (!this.deps.edit(made.edits)) return READ_ONLY;
+    const { source } = comments.store.getState();
+    await comments.revise((t) => {
+      const a = was.get(t.id);
+      const m =
+        a &&
+        a.end > a.start &&
+        made.moved.find((x) => x.from.start <= a.start && a.end <= x.from.end);
+      if (!m) return t;
+      // Where it was in its section, after what changed in that.
+      let at: Range = {
+        start: a.start - m.from.start,
+        end: a.end - m.from.start,
+      };
+      for (const e of [...m.edits].sort((x, y) => y.start - x.start))
+        at = shiftAnchor(at, {
+          offset: e.start,
+          removed: e.end - e.start,
+          inserted: e.text.length,
+        });
+      if (at.end <= at.start) return t;
+      const range = { start: m.to + at.start, end: m.to + at.end };
+      return {
+        ...t,
+        anchor: { ...range, quote: source.slice(range.start, range.end) },
+      };
+    });
+    return null;
   }
 
   /** Have the assistant write an approved section. */

@@ -1,5 +1,6 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
+import type { Range } from '../latex/source.ts';
 import { PlanController, planRequest } from './plan-controller.ts';
 import { planRows } from './plan.ts';
 import { ThreadWork } from '../assistant/threads/thread-work.ts';
@@ -21,6 +22,7 @@ async function setUp() {
   const { comments } = host;
   const asked: string[] = [];
   const editable = { now: true };
+  const pending: Range[] = [];
   const work = new ThreadWork({
     comments,
     problem: () => null,
@@ -43,10 +45,19 @@ async function setUp() {
     },
     edit(edits) {
       if (!editable.now) return false;
+      // From the last, as the editor reports them.
       host.source = replaceText(host.source, edits);
-      comments.sourceReplaced(host.source);
+      comments.applyEdits(
+        edits.map((e) => ({
+          offset: e.start,
+          removed: e.end - e.start,
+          inserted: e.text.length,
+        })),
+        host.source
+      );
       return true;
     },
+    pending: () => pending,
   });
   const suggest = (
     title: string,
@@ -80,6 +91,7 @@ async function setUp() {
     titles,
     asked,
     editable,
+    pending,
   };
 }
 
@@ -218,6 +230,65 @@ describe('the author’s note on a section (ADR 0087)', () => {
       /can’t be edited now/
     );
     assert.equal(plan.setNote('section:discussion', ''), null);
+    assert.equal(host.source, SRC);
+  });
+});
+
+describe('editing the plan as Markdown (ADR 0088)', () => {
+  const swapped = '# Discussion\nFor whom?\n\n# Introduction';
+
+  test('saved to the LaTeX, and comments go with the text that moves', async () => {
+    const { host, comments, plan, thread, asked } = await setUp();
+    const on = (quote: string) => {
+      const start = SRC.indexOf(quote);
+      return comments.add(
+        { start, end: start + quote.length, quote },
+        'Hm.',
+        'you'
+      );
+    };
+    const threads = [
+      await on('\\section{Introduction}'),
+      await on('Two words'),
+      await on('Last words'),
+    ];
+    const base = plan.markdown();
+    assert.equal(base, '# Introduction\n\n# Discussion\n');
+    assert.equal(await plan.save(base, swapped), null);
+    assert.equal(plan.markdown(), `${swapped}\n`);
+    for (const t of threads) {
+      const { anchor } = thread(t!.id);
+      assert.equal(anchor.quote, t!.anchor.quote);
+      assert.equal(
+        host.source.slice(anchor.start, anchor.end),
+        t!.anchor.quote
+      );
+    }
+    assert.equal(await plan.save(plan.markdown(), `${swapped}\n`), null);
+    assert.deepEqual(asked, []);
+  });
+
+  test('saying first what it does', async () => {
+    const { host, plan } = await setUp();
+    const made = plan.check(swapped);
+    assert.ok('steps' in made);
+    assert.deepEqual(made.steps, [
+      'Move “Discussion” to the start',
+      'Change the note on “Discussion”',
+    ]);
+    assert.equal(host.source, SRC);
+  });
+
+  test('not over a plan that changed meanwhile, nor a text that can’t be edited', async () => {
+    const { host, plan, editable, pending } = await setUp();
+    const base = plan.markdown();
+    assert.match((await plan.save('# Old\n', swapped))!, /have changed since/);
+    assert.match((await plan.save(base, 'Words.'))!, /Start with a heading/);
+    editable.now = false;
+    assert.match((await plan.save(base, swapped))!, /can’t be edited now/);
+    editable.now = true;
+    pending.push({ start: 0, end: SRC.length });
+    assert.match((await plan.save(base, swapped))!, /tracked changes/);
     assert.equal(host.source, SRC);
   });
 });

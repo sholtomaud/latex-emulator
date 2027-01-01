@@ -29,6 +29,7 @@ export const plan = new PlanController({
       })
     ),
   edit: (edits) => !uiStore.getState().readOnly && requestEdits(edits),
+  pending: () => changes.store.getState().changes,
 });
 
 /** Ask the chat for a plan; why it can't be asked, or null. */

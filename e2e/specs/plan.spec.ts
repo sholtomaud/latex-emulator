@@ -116,6 +116,7 @@ async function planned(page: Page) {
   await letModelRead(page);
   await openView(page, 'Plan');
   await expect(rows(page)).toHaveCount(2);
+  await view(page).getByText('Ask the assistant for a plan').click();
   await view(page)
     .getByLabel('What should this article become?')
     .fill('About 5,000 words');
@@ -141,6 +142,7 @@ test('the plan is the document: its sections, their words, and what is typed sin
   await setSource(page, DOC.replace('{Discussion}', '{Conclusion}'));
   await expect(rows(page).nth(1)).toContainText('2 Conclusion');
   // Without a model to ask, it says what is missing.
+  await view(page).getByText('Ask the assistant for a plan').click();
   await view(page).getByRole('button', { name: 'Suggest a plan' }).click();
   await expect(view(page).getByRole('status').first()).toContainText(
     'Let the assistant read this document first'
@@ -215,6 +217,98 @@ test('a note on any section: written, kept after a reload, changed and removed',
   await expect(note).toHaveCount(0);
   await expect(page.locator('latex-editor')).not.toContainText('% plan:');
   expect(asked).toEqual([]);
+});
+
+const plan = (page: Page) =>
+  view(page).getByRole('textbox', { name: 'The plan, as Markdown' });
+const edit = (page: Page) =>
+  view(page).getByRole('button', { name: 'Edit plan' }).click();
+const savePlan = (page: Page) =>
+  view(page).getByRole('button', { name: 'Save plan' }).click();
+
+test('write a plan from nothing, as Markdown, without the assistant', async ({
+  page,
+}) => {
+  const asked = await model(page);
+  await page.goto('/');
+  await editorReady(page);
+  await setSource(
+    page,
+    '\\documentclass{article}\n\\begin{document}\n\\end{document}\n'
+  );
+  await openView(page, 'Plan');
+  await edit(page);
+  await plan(page).fill('Why it matters.');
+  await expect(view(page)).toContainText('Start with a heading');
+  await savePlan(page);
+  await expect(plan(page)).toBeVisible();
+  await plan(page).fill('# Introduction\n- the gap\n\n## Aims\n\n# Limits');
+  await expect(view(page).locator('.plan-steps li')).toHaveText([
+    'Add “Introduction”',
+    'Add “Aims”',
+    'Add “Limits”',
+  ]);
+  await savePlan(page);
+  await expect(rows(page)).toHaveText([
+    /1 Introduction[\s\S]*- the gap/,
+    /1\.1 Aims/,
+    /2 Limits\s+not written/,
+  ]);
+  await expect(preview(page)).toContainText('Aims');
+  await expect(preview(page)).not.toContainText('the gap');
+  expect(asked).toEqual([]);
+});
+
+test('edit the plan: sections move with their text, in one undo', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await editorReady(page);
+  await setSource(page, DOC);
+  await openView(page, 'Plan');
+  await edit(page);
+  await expect(plan(page)).toHaveValue('# Introduction\n\n# Discussion\n');
+  await plan(page).fill('# Discussion\nFor whom?\n\n# Introduction\n');
+  await expect(view(page)).toContainText('Move “Discussion” to the start');
+  await savePlan(page);
+  await expect(rows(page)).toHaveText([
+    /1 Discussion[\s\S]*For whom\?/,
+    /2 Introduction/,
+  ]);
+  await expect(preview(page)).toContainText(
+    /What they are for\.[\s\S]*Models are tools\./
+  );
+  // A section taken out says what goes with it; Cancel leaves it alone.
+  await edit(page);
+  await plan(page).fill('# Discussion\nFor whom?\n');
+  await expect(view(page)).toContainText(
+    'Remove “Introduction” and the 3 words in it'
+  );
+  await view(page).getByRole('button', { name: 'Cancel' }).click();
+  await expect(rows(page)).toHaveCount(2);
+  await page.getByRole('textbox', { name: 'LaTeX source' }).focus();
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(rows(page)).toHaveText([/1 Introduction/, /2 Discussion/]);
+  await expect(rows(page).nth(1)).not.toContainText('For whom');
+});
+
+test('a plan being edited isn’t saved over headings that changed since', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await editorReady(page);
+  await setSource(page, DOC);
+  await openView(page, 'Plan');
+  await edit(page);
+  // Nothing written yet: it follows the text.
+  await setSource(page, DOC.replace('{Discussion}', '{Conclusion}'));
+  await expect(plan(page)).toHaveValue(/# Conclusion/);
+  await plan(page).fill('# Mine\n');
+  await setSource(page, DOC);
+  await savePlan(page);
+  await expect(view(page)).toContainText('have changed since you started');
+  await expect(plan(page)).toHaveValue('# Mine\n');
+  await expect(preview(page)).toContainText('Discussion');
 });
 
 test('suggest a plan, approve a section into the text, then have it written', async ({

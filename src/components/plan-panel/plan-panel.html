@@ -1,19 +1,54 @@
 <section class="plan" aria-label="Plan">
-  <h2 class="plan-title">Plan</h2>
-  <form class="plan-ask" aria-label="Suggest a plan">
+  <div class="plan-head">
+    <h2 class="plan-title">Plan</h2>
+    <button type="button" class="plan-button plan-edit">Edit plan</button>
+  </div>
+  <form class="plan-doc" aria-label="Edit the plan" hidden>
     <textarea
-      class="plan-input plan-goal"
-      rows="2"
-      aria-label="What should this article become?"
-      placeholder="What should this article become? For example: expand it to 5,000 words."
+      class="plan-input plan-doc-text"
+      rows="16"
+      spellcheck="true"
+      aria-label="The plan, as Markdown"
+      aria-describedby="plan-doc-help"
+      placeholder="# Introduction
+- What it should cover
+
+## A subsection
+
+# Discussion"
     ></textarea>
+    <p class="plan-doc-help" id="plan-doc-help">
+      # starts a section, ## a subsection. What you write under one is a note
+      that never prints. A section you move takes its text with it.
+    </p>
+    <div class="plan-effect" role="status">
+      <p class="plan-effect-title"></p>
+      <ul class="plan-steps"></ul>
+    </div>
     <div class="plan-actions">
-      <button type="button" class="plan-button plan-stop" hidden>Stop</button>
-      <button type="submit" class="plan-button primary plan-suggest">
-        Suggest a plan
+      <button type="button" class="plan-button plan-doc-cancel">Cancel</button>
+      <button type="submit" class="plan-button primary plan-doc-save">
+        Save plan
       </button>
     </div>
   </form>
+  <details class="plan-assistant">
+    <summary>Ask the assistant for a plan</summary>
+    <form class="plan-ask" aria-label="Suggest a plan">
+      <textarea
+        class="plan-input plan-goal"
+        rows="2"
+        aria-label="What should this article become?"
+        placeholder="What should this article become? For example: expand it to 5,000 words."
+      ></textarea>
+      <div class="plan-actions">
+        <button type="button" class="plan-button plan-stop" hidden>Stop</button>
+        <button type="submit" class="plan-button primary plan-suggest">
+          Suggest a plan
+        </button>
+      </div>
+    </form>
+  </details>
   <p class="plan-status" role="status"></p>
   <div class="plan-waiting" role="group" aria-label="The whole plan" hidden>
     <span class="plan-count"></span>
@@ -25,8 +60,8 @@
     </button>
   </div>
   <p class="plan-empty">
-    This document has no sections yet. Ask for a plan above, or write a
-    \section.
+    This document has no sections yet. Write a plan with Edit plan, ask the
+    assistant for one, or write a \section.
   </p>
   <div class="plan-loose" role="group" aria-label="Before the first section" hidden>
     <span class="plan-loose-title">Before the first section</span>

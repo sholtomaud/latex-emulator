@@ -35,6 +35,9 @@ export class PlanPanelComponent extends BaseComponent {
   timer: ReturnType<typeof setTimeout> | undefined;
   /** The note being written: its form, and the section it is on. */
   noteForm: { form: HTMLElement; id: string; index: number } | null = null;
+  /** Plans being edited, by document: kept when another is opened. */
+  drafts = new Map<string, { base: string; text: string }>();
+  checkTimer: ReturnType<typeof setTimeout> | undefined;
   /** The chat was asked from here. */
   asked = false;
 
@@ -70,6 +73,7 @@ export class PlanPanelComponent extends BaseComponent {
       'click',
       () => void plan.rejectAll()
     );
+    this.initDoc();
     assistant.store.addEventListener('change', ((
       e: CustomEvent<AssistantState>
     ) => this.showAsking(e.detail)) as EventListener);
@@ -128,7 +132,8 @@ export class PlanPanelComponent extends BaseComponent {
     const { explorerOpen, sideView } = uiStore.getState();
     this.stale = !explorerOpen || sideView !== 'plan';
     if (this.stale) return;
-    const { source, threads } = comments.store.getState();
+    const { source, threads, documentId } = comments.store.getState();
+    if (this.showDoc(documentId)) return;
     const rows = planRows(source, threads);
     const waiting = plan.waiting().length;
     this.querySelector<HTMLElement>('.plan-empty')!.hidden = rows.length > 0;
@@ -149,6 +154,91 @@ export class PlanPanelComponent extends BaseComponent {
     this.showWork();
     if (focused && focused !== document.activeElement && list.contains(focused))
       focused.focus({ preventScroll: true });
+  }
+
+  /** The whole plan as Markdown (ADR 0088). */
+  initDoc() {
+    const $ = <T extends Element>(s: string) => this.querySelector<T>(s)!;
+    const input = $<HTMLTextAreaElement>('.plan-doc-text');
+    const current = () => comments.store.getState().documentId;
+    const close = () => {
+      this.drafts.delete(current() ?? '');
+      this.update();
+      $<HTMLElement>('.plan-edit').focus();
+    };
+    const save = async () => {
+      const id = current();
+      const draft = id && this.drafts.get(id);
+      if (!draft) return;
+      const problem = await plan.save(draft.base, draft.text);
+      if (problem) this.showEffect(problem);
+      else if (current() === id) close();
+      else this.drafts.delete(id);
+    };
+    $('.plan-edit').addEventListener('click', () => {
+      const id = current();
+      if (!id) return;
+      const base = plan.markdown();
+      this.drafts.set(id, { base, text: base });
+      this.update();
+      input.focus();
+      input.setSelectionRange(0, 0);
+      input.scrollTop = 0;
+    });
+    input.addEventListener('input', () => {
+      const draft = this.drafts.get(current() ?? '');
+      if (draft) draft.text = input.value;
+      clearTimeout(this.checkTimer);
+      this.checkTimer = setTimeout(() => this.showCheck(), PAUSE_MS);
+    });
+    input.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' || !(e.ctrlKey || e.metaKey)) return;
+      e.preventDefault();
+      void save();
+    });
+    $('.plan-doc').addEventListener('submit', (e) => {
+      e.preventDefault();
+      void save();
+    });
+    $('.plan-doc-cancel').addEventListener('click', close);
+  }
+
+  /** True while the open document's plan is being edited as a whole. */
+  showDoc(documentId: string | null): boolean {
+    const draft = this.drafts.get(documentId ?? '');
+    this.querySelector('.plan')!.classList.toggle('editing', !!draft);
+    this.querySelector<HTMLElement>('.plan-doc')!.hidden = !draft;
+    this.querySelector<HTMLElement>('.plan-edit')!.hidden = !!draft;
+    if (!draft) return false;
+    // Nothing written yet: it follows the text.
+    if (draft.text === draft.base) draft.base = draft.text = plan.markdown();
+    const input = this.querySelector<HTMLTextAreaElement>('.plan-doc-text')!;
+    if (input.value !== draft.text) input.value = draft.text;
+    this.showCheck();
+    return true;
+  }
+
+  /** What saving would do to the document, before it is done. */
+  showCheck() {
+    const draft = this.drafts.get(comments.store.getState().documentId ?? '');
+    if (!draft) return;
+    const made = plan.check(draft.text);
+    if ('problem' in made) this.showEffect(made.problem);
+    else if (made.steps.length)
+      this.showEffect('Saving will change the LaTeX:', made.steps);
+    else this.showEffect('Nothing to save yet.');
+  }
+
+  showEffect(title: string, steps: string[] = []) {
+    this.querySelector('.plan-effect-title')!.textContent = title;
+    this.querySelector('.plan-steps')!.replaceChildren(
+      ...steps.map((s) => {
+        const item = document.createElement('li');
+        item.textContent = s;
+        item.classList.toggle('plan-step-removes', s.startsWith('Remove '));
+        return item;
+      })
+    );
   }
 
   row(r: PlanRow, old: Map<string, HTMLElement>): HTMLElement {
