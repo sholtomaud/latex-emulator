@@ -167,10 +167,16 @@ test('the model makes a zettel through the plugin, and says so', async ({
   await connectZotero(page);
   await ask(page, 'Make a zettel from my claim.');
   await expect(log(page)).toContainText('Created zettel 1, in zk/inbox.');
-  await expect(log(page)).toContainText(
-    '⚙ zettel_create(title: “Energy is the currency of systems”)'
+  // In words; the call itself is under Details.
+  const made = log(page).locator('.action');
+  await expect(made.locator('.action-text')).toHaveText('Made a zettel');
+  const raw = made.locator('.action-raw');
+  await expect(raw).toBeHidden();
+  await made.getByText('Details').click();
+  await expect(raw).toContainText(
+    'zettel_create(title: “Energy is the currency of systems”)'
   );
-  await expect(log(page)).toContainText('→ {"zettel":{"id":"1"');
+  await expect(raw).toContainText('→ {"zettel":{"id":"1"');
   // The plugin got the call with the app's token.
   expect(calls).toEqual([
     {
@@ -213,7 +219,7 @@ test('the model comments on the document, where the author allowed it to read', 
   await ask(page, 'Try to comment.');
   await expect(log(page)).toContainText('I couldn’t.');
   await expect(log(page)).toContainText(
-    '✗ The author hasn’t allowed you to read this document'
+    'Couldn’t add a comment: it may not read this document.'
   );
   await openView(page, 'Comments');
   await expect(
@@ -236,6 +242,17 @@ test('the model comments on the document, where the author allowed it to read', 
   await expect(page.locator('latex-editor .latex-comment')).toHaveText(
     'Energy is the currency'
   );
+
+  // The line links to the comment, and says when its text has gone.
+  const line = log(page).locator('.action').last();
+  await expect(line).toContainText('Added a comment');
+  await line.getByRole('button', { name: '“Energy is the currency”' }).click();
+  await expect(page.locator('comments-panel .comment-thread')).toHaveClass(
+    /focused/
+  );
+  await page.keyboard.press('Delete');
+  await expect(line).toContainText('(its text is gone)');
+  await expect(line.getByRole('button')).toHaveCount(0);
 });
 
 test('a connection made before the assistant could write says how to allow it', async ({
@@ -250,7 +267,7 @@ test('a connection made before the assistant could write says how to allow it', 
   await connectZotero(page);
   await ask(page, 'Make a zettel.');
   await expect(log(page)).toContainText(
-    '✗ This connection to Zotero doesn’t allow that.'
+    'Couldn’t make a zettel: This connection to Zotero doesn’t allow that'
   );
 });
 
@@ -282,6 +299,12 @@ test('the model reads a section and checks the document (ADR 0053)', async ({
   await letAssistantRead(page);
   await ask(page, 'Is anything wrong?');
   await expect(log(page)).toContainText('Two problems.');
+  // Two rounds of tools, and no command names.
+  await expect(log(page).locator('.action-text')).toHaveText([
+    'Read the document',
+    'Checked the document',
+  ]);
+  await expect(log(page).locator('.message:visible')).toHaveCount(3);
   const answer = (i: number) => JSON.parse(bodies[i].messages.at(-1)!.content);
   expect(answer(1).nodes[0]).toMatchObject({ id: 'section:aims', number: '1' });
   expect(answer(2)).toMatchObject({

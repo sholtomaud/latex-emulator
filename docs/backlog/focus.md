@@ -10,12 +10,11 @@ The logic came first, in files of its own. Now one stack of PRs puts it in the a
 - **Long changes** (#264), done: Show all on a change's card.
 - **Finished comments** (#262, ADR 0098), done: the assistant finishes with a comment
   by a tool, and nothing in it waits for a decision then.
+- **What the assistant did, in words** (#261, ADR 0097), done.
 
 ## Next
 
 - **The top 3 and Needs your answer** in the chat panel (#263, ADR 0095).
-- **What the assistant did, in words** (#261, ADR 0097): `assistant-panel.ts` uses
-  `actionLines` in place of `callLine` and `resultLine`.
 - **Check-ins** (#265, ADR 0096): the switch, the limit and what is used;
   `stream_options.include_usage` and the usage passed on by `chat-client.ts`; a
   lock around the limit; records in an IndexedDB database of their own; and
