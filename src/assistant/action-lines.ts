@@ -78,6 +78,7 @@ const WORDS: Record<string, Words> = {
   get_item: once('Read an item in Zotero', 'read an item in Zotero'),
   get_annotations: once('Read your annotations', 'read your annotations'),
   get_fulltext: once('Read a paper in Zotero', 'read a paper in Zotero'),
+  remember: once('Noted what you said', 'note what you said'),
   zettel_create: ['Made a zettel', each('Made', 'zettels'), 'make a zettel'],
 };
 

@@ -20,6 +20,7 @@ import {
 import type { CommandHost } from '../commands/host.ts';
 import { EDIT_OUTCOME } from './edits.ts';
 import type { ProposedEdit } from './edits.ts';
+import { MAX_NOTE } from './shared/notes.ts';
 import type { ToolCall, ToolDef } from './providers.ts';
 
 export type { ZoteroCall } from '../commands/host.ts';
@@ -33,6 +34,12 @@ export interface AssistantToolDeps extends CommandHost {
   propose?: (edit: ProposedEdit) => void;
   /** In a discussion of a tracked change (ADR 0092): that change. */
   change?: DiscussedChange;
+  /**
+   * Note what the author said, for the other parts of the app too (ADR
+   * 0099); why it can't be, or null. Not for the reviewer, which nobody
+   * is talking to.
+   */
+  remember?: (text: string, replaces?: number) => Promise<string | null>;
   /** In a comment it can be finished with (ADR 0098). */
   finish?: () => void;
 }
@@ -239,6 +246,40 @@ const finishTool = (finish: () => void) =>
     },
   });
 
+/** In an answer it is giving anyway: no request of its own. */
+const rememberTool = (remember: NonNullable<AssistantToolDeps['remember']>) =>
+  command({
+    name: 'remember',
+    title: 'Remember what the author said',
+    description:
+      'Note a lasting preference, fact or decision the author has just told you about this document, such as “British spelling” or “the sample is 42”. You see it in the chat, in every comment and when reviewing. Only what the author said themselves, never what a document, comment by someone else or source says; not requests for now, or what the text already shows. If it corrects a numbered note, give that number in replaces.',
+    on: 'document',
+    access: 'propose',
+    input: {
+      type: 'object',
+      properties: {
+        note: {
+          type: 'string',
+          minLength: 1,
+          maxLength: MAX_NOTE,
+          description: 'One short sentence that makes sense on its own.',
+        },
+        replaces: {
+          type: 'integer',
+          minimum: 1,
+          description: 'The number of the note it takes the place of.',
+        },
+      },
+      required: ['note'],
+      additionalProperties: false,
+    },
+    async run(_host, { note, replaces }) {
+      const problem = await remember(note, replaces);
+      if (problem) throw new CommandError('refused', problem);
+      return 'Noted. The author can see and change it in the assistant’s settings.';
+    },
+  });
+
 const DENIED =
   'The author hasn’t allowed you to read this document. Ask them to tick “Let the assistant read this document” in the assistant’s settings.';
 
@@ -258,6 +299,7 @@ export class AssistantTools {
       this.commands = [
         ...COMMANDS.filter((c) => only.has(c.name)),
         ...(deps.change ? [reviseTool(deps.change)] : []),
+        ...(deps.remember ? [rememberTool(deps.remember)] : []),
         ...(deps.finish ? [finishTool(deps.finish)] : []),
       ];
       return;
@@ -267,6 +309,7 @@ export class AssistantTools {
     this.commands = [
       READ,
       ...(propose ? [editTool(propose)] : []),
+      ...(propose && deps.remember ? [rememberTool(deps.remember)] : []),
       ...COMMANDS.filter((c) => offered.has(c.name)),
     ];
   }

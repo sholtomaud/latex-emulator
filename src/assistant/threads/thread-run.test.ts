@@ -183,6 +183,10 @@ describe('the assistant at work in a comment (ADR 0083)', () => {
     assert.ok(THREAD_TOOLS.reply.has('section_revise'));
     const added = { ...thread, section: { ...section, added: true as const } };
     assert.doesNotMatch(threadMessage('approve', doc, added), /suggests a new/);
+    assert.match(
+      threadMessage('reply', doc, added, null, 'Told.'),
+      /<\/document>\n\nTold\.\n\nThe thread is /
+    );
   });
 
   test('the message names the place, also when its text is gone', () => {

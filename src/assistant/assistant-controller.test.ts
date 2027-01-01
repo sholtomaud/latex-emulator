@@ -65,7 +65,8 @@ function server(
 
 function make(
   replies?: Parameters<typeof server>[0],
-  prefs = new Map<string, string>()
+  prefs = new Map<string, string>(),
+  told?: () => string
 ) {
   const s = server(replies);
   const chats = new MemoryChats();
@@ -76,6 +77,7 @@ function make(
     keys,
     readPref: (k) => prefs.get(k) ?? null,
     writePref: (k, v) => void prefs.set(k, v),
+    told,
   });
   return { c, sent: s.sent, chats, keys, prefs };
 }
@@ -172,6 +174,17 @@ describe('AssistantController', () => {
     assert.match(c.suggestProblem()!, /read this document/);
     c.allowReading(true);
     assert.equal(c.store.getState().suggesting, false);
+  });
+
+  test('what the author has told it goes with a question, only where it may read', async () => {
+    const { c, sent } = make([['A'], ['B']], undefined, () => 'Told.');
+    localSetup(c);
+    await c.openDocument('d1', 'Thesis');
+    await c.send('Q', 'text');
+    c.allowReading(true);
+    await c.send('Q', 'text');
+    assert.doesNotMatch(JSON.stringify(sent[0].body), /Told/);
+    assert.match(JSON.stringify(sent[1].body), /Told\./);
   });
 
   test('checking in is per document, off by default, and stops when reading does', async () => {
