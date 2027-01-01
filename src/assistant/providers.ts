@@ -295,6 +295,32 @@ export function replyCap(req: HttpRequest): number {
  */
 const THINKING_OFF = new Set(['claude-haiku-5-5']);
 
+/**
+ * Claude models that tie a thinking block to the exact system prompt, tools
+ * and messages it was written after, and can answer HTTP 400 when they have
+ * changed ("The block is bound to a different conversation"). Ours do change:
+ * the system prompt holds the document as it is now, and a release can change
+ * the tools. So the API is told to drop such a block and answer anyway.
+ * https://platform.claude.com/docs/en/build-with-claude/preserved-thinking/prefix-checks
+ */
+const THINKING_BOUND = new Set([
+  'claude-fable-5-2',
+  'claude-fable-5-1',
+  'claude-mythos-5-2',
+  'claude-mythos-5-1',
+  'claude-opus-5-6',
+  'claude-opus-5-5',
+  'claude-sonnet-5-6',
+  'claude-sonnet-5-5',
+  'claude-haiku-5-5',
+]);
+
+/** These models think adaptively anyway: only the binding is new. */
+const DROP_STALE_THINKING = {
+  type: 'adaptive',
+  block_binding: { prefix_mismatch_behavior: 'drop_block' },
+};
+
 /** A streamed chat request: the system prompt and the conversation. */
 export function buildChatRequest(
   cfg: ProviderConfig,
@@ -307,14 +333,18 @@ export function buildChatRequest(
   if (PROVIDERS[cfg.provider].api === 'anthropic') {
     const fallback = !metered && FALLBACK_MODELS.has(cfg.model);
     const unthinking = quick && THINKING_OFF.has(cfg.model);
+    // With thinking disabled, the API refuses the setting.
+    const bound = !unthinking && THINKING_BOUND.has(cfg.model);
+    const betas = [
+      ...(fallback ? ['server-side-fallback-2026-07-01'] : []),
+      ...(bound ? ['thinking-binding-controls-2026-08-01'] : []),
+    ];
     return {
       url: `${base}/v1/messages`,
       method: 'POST',
       headers: {
         ...anthropicHeaders(cfg),
-        ...(fallback
-          ? { 'anthropic-beta': 'server-side-fallback-2026-07-01' }
-          : {}),
+        ...(betas.length ? { 'anthropic-beta': betas.join(',') } : {}),
       },
       body: JSON.stringify({
         model: cfg.model,
@@ -322,6 +352,7 @@ export function buildChatRequest(
         // A quick one may still think first, unless it is told not to.
         max_tokens: unthinking ? 500 : quick ? 4000 : 32000,
         ...(unthinking ? { thinking: { type: 'disabled' } } : {}),
+        ...(bound ? { thinking: DROP_STALE_THINKING } : {}),
         stream: true,
         system,
         messages: anthropicMessages(messages),

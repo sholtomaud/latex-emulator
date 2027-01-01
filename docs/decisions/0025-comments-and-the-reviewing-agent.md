@@ -67,7 +67,9 @@ That needs comments in the editor, which the app doesn't have.
 
 As built (`src/assistant/`): `reply.ts` assembles a streamed reply's text
 and tool calls for either API (Claude's content blocks, thinking and
-signatures included, are kept and sent back unchanged); the controller
+signatures included, are kept and sent back unchanged; the API is asked to
+drop thinking written before the document or the tools changed, which
+Claude models from 5.5 on otherwise refuse with an HTTP 400); the controller
 loops — stream, run each call, send the results — for at most 10 rounds,
 and Stop answers any call left open, so the history stays valid for the
 next request. `assistant-tools.ts` holds the tools: `document_read`
