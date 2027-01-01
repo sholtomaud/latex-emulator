@@ -4,7 +4,7 @@ import { editorReady } from '../support/editor.ts';
 
 /**
  * The secondary side bar (ADR 0022, 0023): the Assistant on the right,
- * opened from the bottom of the activity bar or with Ctrl/⌘+Alt+B.
+ * opened from the toolbar (#254) or with Ctrl/⌘+Alt+B.
  * Pinned (the default), it is a column like the left side bar; unpinned,
  * it floats, never over a pinned preview (#217), and closes when you go
  * back to the editor.
@@ -30,7 +30,14 @@ test('the Assistant button opens and closes the panel; it is remembered', async 
   await start(page);
   await expect(panel(page)).toBeHidden();
   await expect(toggle(page)).toHaveAttribute('aria-expanded', 'false');
-  // It sits in the activity bar, but is not one of the primary side bar's views.
+  // In the toolbar, with nothing left in the corner below the views.
+  await expect(
+    page
+      .getByRole('banner')
+      .getByRole('group', { name: 'Assistants' })
+      .getByRole('button')
+  ).toHaveCount(1);
+  await expect(page.locator('activity-bar > button')).toHaveCount(0);
   await expect(
     page.getByRole('tablist', { name: 'Side bar views' }).getByRole('tab')
   ).toHaveCount(10);

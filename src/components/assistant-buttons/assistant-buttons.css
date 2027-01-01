@@ -1,0 +1,28 @@
+/* Set apart from the toolbar's other buttons (#249), which share
+   .toolbar-icon (app-shell.css). */
+:host {
+  display: block;
+  padding-right: 0.625rem;
+  border-right: 1px solid var(--boba-border);
+}
+
+:host .assistant-group {
+  display: flex;
+  gap: 0.125rem;
+}
+
+:host svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@media (max-width: 768px) {
+  :host {
+    padding-right: 0.25rem;
+  }
+}

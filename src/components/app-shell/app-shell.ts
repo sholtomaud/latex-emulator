@@ -1,5 +1,6 @@
 import { BaseComponent } from '../../core/base-component.ts';
 import '../activity-bar/activity-bar.ts';
+import '../assistant-buttons/assistant-buttons.ts';
 import '../assistant-panel/assistant-panel.ts';
 import '../download-menu/download-menu.ts';
 import '../dictation-button/dictation-button.ts';

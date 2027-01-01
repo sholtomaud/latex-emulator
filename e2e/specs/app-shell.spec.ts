@@ -107,10 +107,14 @@ test.describe('app shell', () => {
       expect(box!.x, name).toBeGreaterThanOrEqual(0);
       expect(box!.x + box!.width, name).toBeLessThanOrEqual(390);
     };
-    await within(
-      'Toggle documents',
-      await page.getByRole('button', { name: 'Toggle documents' }).boundingBox()
-    );
+    for (const button of await page
+      .getByRole('banner')
+      .getByRole('button')
+      .all())
+      await within(
+        (await button.getAttribute('aria-label')) ?? 'button',
+        await button.boundingBox()
+      );
     const download = page.getByRole('button', {
       name: 'Download',
       exact: true,
