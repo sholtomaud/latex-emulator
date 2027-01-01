@@ -86,13 +86,3 @@
 :host .activity-badge[hidden] {
   display: none;
 }
-
-/* The Assistant sits at the foot of the column, as in VS Code. */
-:host .assistant-toggle {
-  margin: auto auto 0.375rem;
-}
-
-:host .assistant-toggle[aria-expanded='true'] {
-  color: var(--boba-text);
-  border-left-color: var(--boba-accent, currentColor);
-}

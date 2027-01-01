@@ -205,6 +205,18 @@ test('the side bar’s edge: dragged, or moved with the keys, and remembered', a
   await expect(handle).toHaveAttribute('aria-valuenow', '600');
 });
 
+/** The page lays itself out a moment after setViewportSize returns. */
+async function resizeTo(page: Page, width: number): Promise<void> {
+  await page.setViewportSize({ width, height: 800 });
+  await page.waitForFunction((w) => window.innerWidth === w, width);
+  await page.evaluate(
+    () =>
+      new Promise((done) =>
+        requestAnimationFrame(() => requestAnimationFrame(done))
+      )
+  );
+}
+
 test('in a narrow window the side bar floats, and nothing covers the preview', async ({
   page,
 }) => {
@@ -229,19 +241,19 @@ test('in a narrow window the side bar floats, and nothing covers the preview', a
   await covered();
   expect((await box(page, '.pane-editor')).x).toBeCloseTo(288, 0);
 
-  await page.setViewportSize({ width: 1150, height: 800 });
+  await resizeTo(page, 1150);
   await covered();
   expect((await box(page, '.pane-editor')).x).toBeCloseTo(48, 0);
   await expect(side).toBeVisible();
-  await page.setViewportSize({ width: 850, height: 800 });
+  await resizeTo(page, 850);
   await covered();
 
   // What was open is back in its place when there is room.
-  await page.setViewportSize({ width: 1280, height: 800 });
+  await resizeTo(page, 1280);
   expect((await box(page, '.pane-editor')).x).toBeCloseTo(288, 0);
 
   // Floating, it goes when you click into the text.
-  await page.setViewportSize({ width: 1150, height: 800 });
+  await resizeTo(page, 1150);
   await page
     .locator('latex-editor .monaco-editor')
     .click({ position: { x: 330, y: 200 } });
