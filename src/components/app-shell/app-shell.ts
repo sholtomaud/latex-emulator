@@ -120,7 +120,7 @@ export class AppShellComponent extends BaseComponent {
       e: CustomEvent<WorkspaceStoreState>
     ) => {
       const active = e.detail.documents.find((d) => d.id === e.detail.activeId);
-      docName.textContent = active ? `— ${active.name}` : '';
+      docName.textContent = active?.name ?? '';
     }) as EventListener);
 
     // Track changes (ADR 0035): recorded per document.
@@ -138,6 +138,18 @@ export class AppShellComponent extends BaseComponent {
     this.querySelector('.commands-open')!.addEventListener('click', () =>
       runUiCommand('command-list')
     );
+
+    // The window an installed app has shows its name and logo itself (#244).
+    const ownWindow = window.matchMedia(
+      '(display-mode: standalone), (display-mode: minimal-ui)'
+    );
+    const showWindow = () =>
+      this.querySelector('.shell')!.classList.toggle(
+        'installed',
+        ownWindow.matches
+      );
+    showWindow();
+    ownWindow.addEventListener('change', showWindow);
 
     showKeys(this);
     startShortcuts();

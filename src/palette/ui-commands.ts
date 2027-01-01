@@ -319,6 +319,20 @@ export const UI_COMMANDS: readonly UiCommand[] = [
     when: () => false,
   },
   {
+    id: 'documentation',
+    title: 'Documentation',
+    group: 'Help',
+    words: 'help info about guide readme',
+    place: { click: '.docs-link' },
+  },
+  {
+    id: 'report-issue',
+    title: 'Report an issue on GitHub',
+    group: 'Help',
+    words: 'bug problem feature request feedback repository source code',
+    place: { click: '.issues-link' },
+  },
+  {
     id: 'zoom-in',
     title: 'Zoom in the page',
     group: 'Preview',

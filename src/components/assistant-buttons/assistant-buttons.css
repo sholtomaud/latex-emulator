@@ -2,8 +2,9 @@
    .toolbar-icon (app-shell.css). */
 :host {
   display: block;
-  padding-right: 0.625rem;
-  border-right: 1px solid var(--boba-border);
+  padding: 0 0.625rem;
+  border: solid var(--boba-border);
+  border-width: 0 1px;
 }
 
 :host .assistant-group {
@@ -23,6 +24,7 @@
 
 @media (max-width: 768px) {
   :host {
-    padding-right: 0.25rem;
+    padding: 0 0.25rem 0 0;
+    border-left: none;
   }
 }
