@@ -35,8 +35,11 @@ import {
   useZettel,
   zettels,
 } from '../../zettels/zettels-service.ts';
-import '../review-margin/review-margin.ts';
-import type { ReviewMarginComponent } from '../review-margin/review-margin.ts';
+import {
+  attachText,
+  cardsOf,
+  placeNow,
+} from '../review-margin/review-margin.ts';
 import { convertPaste } from '../../convert/paste.ts';
 import { htmlTree } from '../../convert/dom-tree.ts';
 import {
@@ -66,7 +69,7 @@ export class LatexEditorComponent extends BaseComponent {
 
   async init() {
     const host = this.querySelector<HTMLElement>('.host')!;
-    const margin = this.querySelector<ReviewMarginComponent>('review-margin')!;
+    const cards = cardsOf('editor');
     const { createLatexEditor } = await import('../../language/monaco.ts');
     this.editor = createLatexEditor(
       host,
@@ -103,17 +106,17 @@ export class LatexEditorComponent extends BaseComponent {
           });
         },
         onLayout: () => {
-          margin.relayout();
+          cards.relayout();
           scrollLock.changed();
         },
         onScroll: (top) => {
-          margin.scrolledTo(top);
+          cards.scrolledTo(top);
           scrollLock.scrolled('editor');
         },
         onAddComment: (range) => {
           comments.startComment(range);
           // In the margin when there is room (ADR 0035), else the side bar.
-          if (!margin.canShow())
+          if (!placeNow())
             uiStore.setState({ explorerOpen: true, sideView: 'comments' });
         },
         // AI inline suggestions (ADR 0036).
@@ -152,7 +155,7 @@ export class LatexEditorComponent extends BaseComponent {
     ) => showComments(e.detail)) as EventListener);
     changes.sourceReplaced(this.editor.getValue(), this.editor.version());
     aiUse.sourceReplaced(this.editor.getValue(), this.editor.version());
-    margin.attach(this.editor, this);
+    attachText('editor', this.editor, this);
     lockEditor(this.editor, host);
     const showChanges = (s: ChangesState) => {
       // Mid-switch, the editor still has the last document's text.

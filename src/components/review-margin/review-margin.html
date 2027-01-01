@@ -1,7 +1,14 @@
 <aside class="margin" aria-label="Review margin">
   <header class="margin-head">
+    <h2 class="margin-title">Review</h2>
     <button type="button" class="margin-button accept-all">Accept all</button>
     <button type="button" class="margin-button reject-all">Reject all</button>
+    <label class="margin-place" title="Where the comments and changes go">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M9 4h6l-1 5 3 3H7l3-3zM12 12v8" />
+      </svg>
+      <select aria-label="Where the comments and changes go"></select>
+    </label>
     <button
       type="button"
       class="margin-button margin-hide"
@@ -11,6 +18,10 @@
       ✕
     </button>
   </header>
+  <p class="margin-empty" hidden>
+    No comments or changes. Select text in the editor and press Ctrl/⌘ Alt M to
+    comment on it.
+  </p>
   <div class="margin-scroll">
     <div class="margin-cards">
       <form class="margin-card margin-draft" aria-label="New comment" hidden>

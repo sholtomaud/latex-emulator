@@ -17,8 +17,7 @@ import { markAt, reviewMarks } from '../../comments/margin-view.ts';
 import type { ReviewMark } from '../../comments/margin-view.ts';
 import { requestReveal } from '../../store/editor-bridge.ts';
 import { pageMarks } from '../../store/page-marks.ts';
-import '../review-margin/review-margin.ts';
-import type { ReviewMarginComponent } from '../review-margin/review-margin.ts';
+import { attachText, cardsOf } from '../review-margin/review-margin.ts';
 import '../preview-zoom/preview-zoom.ts';
 import type { PreviewZoomComponent } from '../preview-zoom/preview-zoom.ts';
 import { lockPage, scrollLock } from '../../scroll-lock/scroll-lock-service.ts';
@@ -80,7 +79,7 @@ export class LatexPreviewComponent extends BaseComponent {
     const { preview } = this;
     const win = this.querySelector('iframe')!.contentWindow!;
     const toggle = this.querySelector<HTMLButtonElement>('.marks-toggle')!;
-    const margin = this.querySelector<ReviewMarginComponent>('review-margin')!;
+    const cards = cardsOf('page');
     let marks: ReviewMark[] = [];
     const update = () => {
       const { source } = documentStore.getState();
@@ -134,7 +133,8 @@ export class LatexPreviewComponent extends BaseComponent {
       }
     });
 
-    margin.attach(
+    attachText(
+      'page',
       {
         topOf: (offset) => (preview.marks.box(offset)?.top ?? 0) + win.scrollY,
         contentHeight: () => win.document.documentElement.scrollHeight,
@@ -142,13 +142,12 @@ export class LatexPreviewComponent extends BaseComponent {
         setScrollTop: (top) =>
           win.scrollTo({ top, left: win.scrollX, behavior: 'instant' }),
       },
-      this,
-      true
+      this
     );
-    win.addEventListener('scroll', () => margin.scrolledTo(win.scrollY));
-    preview.addEventListener('zoom', () => margin.relayout());
-    preview.addEventListener('layout', () => margin.relayout());
-    preview.addEventListener('rendered', () => margin.relayout());
+    win.addEventListener('scroll', () => cards.scrolledTo(win.scrollY));
+    preview.addEventListener('zoom', () => cards.relayout());
+    preview.addEventListener('layout', () => cards.relayout());
+    preview.addEventListener('rendered', () => cards.relayout());
     update();
   }
 
@@ -160,9 +159,17 @@ export class LatexPreviewComponent extends BaseComponent {
         'aria-pressed',
         String(scrollLock.store.getState().on)
       );
+    // The page knows its sources for marks, for the lock and for the cards.
+    const locate = () =>
+      this.preview.locate(
+        scrollLock.store.getState().on || pageMarks.getState().level
+      );
     scrollLock.store.addEventListener('change', show);
+    scrollLock.store.addEventListener('change', locate);
+    pageMarks.addEventListener('change', locate);
     toggle.addEventListener('click', () => scrollLock.toggle());
     show();
+    locate();
     lockPage(this.preview);
   }
 

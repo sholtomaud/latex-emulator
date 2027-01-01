@@ -24,6 +24,8 @@ const base: PaneChoices = {
   assistantOpen: false,
   assistantPinned: true,
   assistantWidth: 352,
+  reviewMargin: true,
+  reviewDock: 'auto',
 };
 const at = (width: number, s: Partial<PaneChoices> = {}) =>
   layoutPanes({ ...base, ...s }, width)!;
@@ -216,5 +218,57 @@ describe('what is remembered', () => {
     const defaults = { view: 'both', previewPinned: true, previewShare: 0.5 };
     for (const bad of [null, '', '3', 'null', '{"view":"x","share":"y"}'])
       assert.deepEqual(parsePreviewPane(bad), defaults);
+  });
+});
+
+describe('pinned comments and changes (ADR 0094)', () => {
+  test('at the window’s edge they have a column after everything else', () => {
+    const l = at(1648, { reviewDock: 'window', assistantOpen: true });
+    assert.equal(l.columns, '3rem minmax(0, 1fr) 488px 352px 272px');
+    assert.equal(l.reviewAtEdge, true);
+    assert.equal(l.previewRight, 352 + 272);
+    assert.equal(l.assistantRight, 488 + 272);
+  });
+
+  test('the other panels give way to them; hidden, they take nothing', () => {
+    const all = { explorerOpen: true, reviewDock: 'window' } as const;
+    assert.equal(
+      at(1100, { ...all, reviewDock: 'auto' }).floating.explorer,
+      false
+    );
+    assert.equal(at(1100, all).floating.explorer, true);
+    assert.equal(at(1100, all).reviewAtEdge, true);
+    const hidden = at(1100, { ...all, reviewMargin: false });
+    assert.equal(hidden.reviewAtEdge, false);
+    assert.deepEqual(
+      hidden,
+      at(1100, { explorerOpen: true, reviewMargin: false })
+    );
+  });
+
+  test('without room for a column there is none', () => {
+    const l = at(850, { reviewDock: 'window' });
+    assert.equal(l.reviewAtEdge, false);
+    assert.deepEqual(l, at(850));
+    assert.equal(
+      at(850, { reviewDock: 'window', view: 'editor' }).reviewAtEdge,
+      true
+    );
+  });
+
+  test('beside a pane, that pane keeps room for them and its text', () => {
+    assert.equal(
+      at(1100, { reviewDock: 'page', previewShare: 0.2 }).previewWidth,
+      536
+    );
+    const beside = at(1100, { reviewDock: 'editor', previewShare: 0.8 });
+    assert.equal(1100 - 48 - beside.previewWidth, 536);
+    // The pane is closed: they are beside the other.
+    assert.equal(
+      at(1100, { reviewDock: 'page', view: 'editor', explorerOpen: true })
+        .floating.explorer,
+      false
+    );
+    assert.deepEqual(at(900, { reviewDock: 'page' }), at(900));
   });
 });

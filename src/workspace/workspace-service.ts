@@ -23,6 +23,7 @@ import { SAMPLE_DOCUMENT } from '../store/sample-document.ts';
 import { debounce } from '../util/debounce.ts';
 import { readPref, writePref } from '../util/browser-prefs.ts';
 import { parsePaneState } from '../assistant/pane.ts';
+import { parseReviewDock } from '../comments/review-place.ts';
 import { parsePreviewPane, parseSideBar } from '../util/pane-layout.ts';
 import type { PaneView } from '../util/pane-layout.ts';
 import { activateView, parseSideView } from '../util/side-views.ts';
@@ -138,6 +139,7 @@ export async function startWorkspace(): Promise<void> {
     sideBarWidth: parseSideBar(readPref('side-bar-width')),
     assistantOpen: readPref('assistant-open') === 'true',
     reviewMargin: readPref('review-margin') !== 'false',
+    reviewDock: parseReviewDock(readPref('review-dock')),
     ...(({ pinned, width }) => ({
       assistantPinned: pinned,
       assistantWidth: width,
@@ -149,6 +151,7 @@ export async function startWorkspace(): Promise<void> {
     writePref('side-view', e.detail.sideView);
     writePref('side-bar-width', String(e.detail.sideBarWidth));
     writePref('review-margin', String(e.detail.reviewMargin));
+    writePref('review-dock', e.detail.reviewDock);
     writePref('assistant-open', String(e.detail.assistantOpen));
     writePref(
       'assistant-pane',

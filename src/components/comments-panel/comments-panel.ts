@@ -13,6 +13,7 @@ import { threadWork } from '../../assistant/threads/thread-work-service.ts';
 import { changes } from '../../changes/changes-service.ts';
 import type { ChangesState } from '../../changes/changes-controller.ts';
 import { groupChanges } from '../../changes/changes.ts';
+import { REVIEW_DOCKS, parseReviewDock } from '../../comments/review-place.ts';
 import { showChangeCards } from '../change-card/change-card.ts';
 import '../thread-actions/thread-actions.ts';
 import type { ThreadActionsComponent } from '../thread-actions/thread-actions.ts';
@@ -104,8 +105,15 @@ export class CommentsPanelComponent extends BaseComponent {
     margin.addEventListener('change', () =>
       uiStore.setState({ reviewMargin: margin.checked })
     );
-    const showSwitch = ({ reviewMargin }: UiState) => {
+    const dock = $<HTMLSelectElement>('.margin-dock');
+    for (const d of REVIEW_DOCKS) dock.append(new Option(d.label, d.dock));
+    dock.addEventListener('change', () =>
+      uiStore.setState({ reviewDock: parseReviewDock(dock.value) })
+    );
+    const showSwitch = ({ reviewMargin, reviewDock }: UiState) => {
       margin.checked = reviewMargin;
+      dock.value = reviewDock;
+      dock.hidden = !reviewMargin;
     };
     showSwitch(uiStore.getState());
     uiStore.addEventListener('change', ((e: CustomEvent<UiState>) =>
