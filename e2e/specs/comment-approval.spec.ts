@@ -53,20 +53,22 @@ async function model(page: Page) {
     const delta =
       last.role === 'tool'
         ? { content: 'Done.' }
-        : approved
-          ? call('propose_edit', {
-              quote: 'The kernel separates topology from solvers.',
-              place: 'after',
-              replacement:
-                '\n\n\\subsection{Mathematical formulation}\nEach store obeys a balance equation.',
-              intent: 'The approved subsection',
-            })
-          : last.content.includes('The author has replied')
-            ? { content: 'Because the solvers depend on it.' }
-            : call('comment_add', {
-                quote: '\\section{System Architecture}',
-                text: SUGGESTION,
-              });
+        : last.content.includes('Leave it out')
+          ? call('thread_finish', {})
+          : approved
+            ? call('propose_edit', {
+                quote: 'The kernel separates topology from solvers.',
+                place: 'after',
+                replacement:
+                  '\n\n\\subsection{Mathematical formulation}\nEach store obeys a balance equation.',
+                intent: 'The approved subsection',
+              })
+            : last.content.includes('The author has replied')
+              ? { content: 'Because the solvers depend on it.' }
+              : call('comment_add', {
+                  quote: '\\section{System Architecture}',
+                  text: SUGGESTION,
+                });
     await route
       .fulfill({
         headers,
@@ -148,6 +150,22 @@ test('reply: the assistant answers in the comment and leaves the text alone', as
   await expect(page.locator('change-card')).toHaveCount(0);
   // Still a suggestion to settle.
   await expect(button(page, 'Approve')).toBeVisible();
+});
+
+test('the idea dropped in a reply: the assistant finishes with its comment, which can be reopened', async ({
+  page,
+}) => {
+  await suggested(page);
+  await card(page).getByLabel('Reply').fill('Leave it out');
+  await button(page, 'Reply').click();
+  await expect(card(page)).toHaveCount(0);
+  await openView(page, 'Comments');
+  const thread = page.locator('comments-panel .comment-thread');
+  await expect(thread).toHaveClass(/resolved/);
+  await expect(thread).toContainText('Assistant (Chat) Done.');
+  await thread.getByRole('button', { name: 'Reopen' }).click();
+  await expect(thread).not.toHaveClass(/resolved/);
+  await expect(thread.getByRole('button', { name: 'Approve' })).toBeHidden();
 });
 
 test('reject: the comment closes with the reason, and the model isn’t asked', async ({

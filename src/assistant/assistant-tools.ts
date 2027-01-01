@@ -33,6 +33,8 @@ export interface AssistantToolDeps extends CommandHost {
   propose?: (edit: ProposedEdit) => void;
   /** In a discussion of a tracked change (ADR 0092): that change. */
   change?: DiscussedChange;
+  /** In a comment it can be finished with (ADR 0098). */
+  finish?: () => void;
 }
 
 export interface DiscussedChange {
@@ -221,6 +223,22 @@ const reviseTool = (change: DiscussedChange) =>
     },
   });
 
+/** Said by calling it, not in words: what it says can't be relied on. */
+const finishTool = (finish: () => void) =>
+  command({
+    name: 'thread_finish',
+    title: 'Finish with the comment',
+    description:
+      'Say that you have nothing more to suggest or ask in this thread. The author is no longer asked to approve or reject, and a thread you opened closes.',
+    on: 'document',
+    access: 'propose',
+    input: { type: 'object', properties: {}, additionalProperties: false },
+    async run() {
+      finish();
+      return 'Finished, once you have said why in your last message.';
+    },
+  });
+
 const DENIED =
   'The author hasn’t allowed you to read this document. Ask them to tick “Let the assistant read this document” in the assistant’s settings.';
 
@@ -240,6 +258,7 @@ export class AssistantTools {
       this.commands = [
         ...COMMANDS.filter((c) => only.has(c.name)),
         ...(deps.change ? [reviseTool(deps.change)] : []),
+        ...(deps.finish ? [finishTool(deps.finish)] : []),
       ];
       return;
     }

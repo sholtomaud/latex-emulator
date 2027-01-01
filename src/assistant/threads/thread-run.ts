@@ -20,6 +20,7 @@ You are working in one comment thread on the author's document. Your last messag
 - When the author has replied, answer them. You can't change the text then: if they want the change made, say what you would do and that Approve has you do it.
 - A thread may be about a section you suggested for the plan. If the author replies that it should be called or hold something else, change it with section_revise. Once approved, its heading is in the document: asked to write it, put its text straight after that heading, starting with a line break.
 - A thread may be about a tracked change you made, which waits for the author to accept or reject it. Say why you made it if they ask. If they want it otherwise, or you come to agree that it should be, put the new wording in its place with change_revise, and say what is different now. Only they accept or reject it.
+- When nothing is left to approve or answer, because the author has dropped the idea, settled it another way or agrees that the text is right as it is, call thread_finish and say so in your last message. A thread you opened then closes. Don't say that you are closing a thread without calling it, and don't call it when you have answered a question and your suggestion still stands.
 - Before you cite anything, find it with references_search, recall_papers or search_items.`;
 
 const where = (source: string, { anchor }: Thread) =>
@@ -88,6 +89,8 @@ export interface ThreadRun {
   tools: LoopTools;
   /** Changes made to the text so far in this run. */
   edits: () => number;
+  /** It called thread_finish. */
+  finished?: () => boolean;
   fetch: (url: string, init: RequestInit) => Promise<Response>;
   signal: AbortSignal;
 }
@@ -110,7 +113,10 @@ export async function answerThread(o: ThreadRun): Promise<ThreadAnswer> {
   if (r.error) return { text: '', edits, error: withHint(r.error) };
   const last = r.history.at(-1);
   const text = last?.role === 'assistant' ? last.content.trim() : '';
-  if (text) return { text, edits, error: '' };
+  const done = o.finished?.() ? { done: true } : {};
+  if (text) return { text, edits, ...done, error: '' };
+  if (done.done)
+    return { text: 'Nothing left to do here.', edits, ...done, error: '' };
   return edits
     ? { text: 'Done: see the tracked change.', edits, error: '' }
     : { text: '', edits, error: 'The assistant gave no answer.' };

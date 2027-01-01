@@ -1,6 +1,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ThreadWork } from './thread-work.ts';
+import { awaitsDecision } from '../../comments/threads.ts';
 import type { ThreadAnswer, ThreadJob } from './thread-work.ts';
 import {
   CommentsController,
@@ -71,6 +72,46 @@ describe('Approve, Reply and Reject on a comment (ADR 0083)', () => {
     assert.equal(thread(id).messages.at(-1)!.edits, 1);
     assert.equal(thread(id).messages.at(-1)!.role, 'review');
     assert.equal(thread(id).status, 'open');
+  });
+
+  test('finished, its own comment closes; the author’s stays open with nothing to decide', async () => {
+    const { work, jobs, comments, on, thread } = await setUp();
+    const own = await on('assistant');
+    work.reply(own, 'Leave it as it is.');
+    await settle();
+    jobs[0].done({ text: 'Fine, dropped.', done: true });
+    await settle();
+    assert.equal(thread(own).status, 'resolved');
+
+    const mine = await on('you');
+    await comments.reply(mine, 'review', 'Cut it?');
+    assert.equal(awaitsDecision(thread(mine)), true);
+    work.reply(mine, 'No.');
+    await settle();
+    jobs[1].done({ text: 'Then nothing to do.', done: true });
+    await settle();
+    assert.equal(thread(mine).status, 'open');
+    assert.equal(awaitsDecision(thread(mine)), false);
+    // It may have a new suggestion later.
+    work.reply(mine, 'Or shorter?');
+    await settle();
+    jobs[2].done({ text: 'I would cut the last clause.' });
+    await settle();
+    assert.equal(awaitsDecision(thread(mine)), true);
+  });
+
+  test('a comment isn’t finished by an answer that changed the text or failed', async () => {
+    const { work, jobs, on, thread } = await setUp();
+    const [a, b] = [await on('assistant'), await on('assistant')];
+    work.approve(a, '');
+    work.reply(b, 'Why?');
+    await settle();
+    jobs[0].done({ text: 'Changed.', edits: 1, done: true });
+    await settle();
+    jobs[1].done({ done: true, error: 'HTTP 500' });
+    await settle();
+    assert.equal(thread(a).status, 'open');
+    assert.equal(thread(b).status, 'open');
   });
 
   test('several approved: one at a time, in order', async () => {

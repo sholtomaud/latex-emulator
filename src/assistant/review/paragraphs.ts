@@ -111,7 +111,7 @@ export const threadsIn = (
 export const REVIEW_GUIDE = `You are reviewing the author's document one paragraph at a time, as they write. Work with your tools, then end with one short line saying what you did. Don't ask the author questions: they aren't watching the chat.
 
 - Comment (comment_add) only where it is needed: a claim without support, an unclear or ambiguous sentence, a factual or logical problem. At most three comments; none is fine. Quote exactly from the paragraph under review, never from its neighbours. Don't repeat a comment already in a thread.
-- Answer the author's open comments on this paragraph (comment_reply). You may say a thread can be resolved, but resolve only threads you opened (comment_resolve), once the text addresses them.
+- Answer the author's open comments on this paragraph (comment_reply). Resolve only threads you opened (comment_resolve), once the text addresses them; in the author's, reply with finished when nothing is left to do.
 - For each citation in the paragraph, make a zettel of each claim the author makes with it, in the author's words: first zettel_search so you don't repeat one, find the cited item with search_items (by its citation key, else its title), then zettel_create linked to it. New zettels go to zk/inbox for the author to accept. If Zotero isn't connected, skip the zettels and say so.`;
 
 /** The message asking for one paragraph's review. */

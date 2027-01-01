@@ -63,6 +63,7 @@ async function setUp(turns: Turn[]) {
   const s = server(turns);
   const host = await fakeHost(SOURCE);
   let edits = 0;
+  let finished = false;
   const run = (ask: 'approve' | 'reply', signal?: AbortSignal) =>
     answerThread({
       cfg,
@@ -77,10 +78,12 @@ async function setUp(turns: Turn[]) {
             edits++;
             return host.suggest(e, by);
           },
+          finish: () => (finished = true),
         },
         THREAD_TOOLS[ask]
       ),
       edits: () => edits,
+      finished: () => finished,
       fetch: s.fetch,
       signal: signal ?? new AbortController().signal,
     });
@@ -132,6 +135,21 @@ describe('the assistant at work in a comment (ADR 0083)', () => {
       !s.bodies[0].tools!.some((t) => t.function.name === 'propose_edit')
     );
     assert.match(s.bodies[0].messages[1].content, /has replied/);
+  });
+
+  test('it finishes with a comment by its tool, not by saying so', async () => {
+    const said = await setUp([{ text: 'Closing this thread.' }]);
+    assert.equal((await said.run('reply')).done, undefined);
+    const finish: Turn = { call: { name: 'thread_finish', args: {} } };
+    for (const text of ['Dropped.', '']) {
+      const { run } = await setUp([finish, { text }]);
+      assert.deepEqual(await run('reply'), {
+        text: text || 'Nothing left to do here.',
+        edits: 0,
+        done: true,
+        error: '',
+      });
+    }
   });
 
   test('a failure is reported, with the changes made before it', async () => {

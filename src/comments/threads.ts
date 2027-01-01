@@ -24,6 +24,8 @@ export interface Message {
   at: number;
   /** Changes the assistant made to the text before saying this (ADR 0083). */
   edits?: number;
+  /** The assistant has nothing more to suggest or ask here (ADR 0098). */
+  done?: true;
 }
 
 /**
@@ -100,7 +102,8 @@ export function addMessage(
   author: Voice,
   text: string,
   at: number,
-  edits = 0
+  edits = 0,
+  done = false
 ): Thread {
   const body = text.trim();
   if (!body) return thread;
@@ -108,9 +111,17 @@ export function addMessage(
     ...thread,
     messages: [
       ...thread.messages,
-      { ...signedBy(author), text: body, at, ...(edits ? { edits } : {}) },
+      {
+        ...signedBy(author),
+        text: body,
+        at,
+        ...(edits ? { edits } : {}),
+        ...(done ? { done } : {}),
+      },
     ],
     updatedAt: at,
+    // Its own comment closes with it; the author's waits for the author.
+    ...(done && thread.openedBy === 'assistant' ? { status: 'resolved' } : {}),
   };
 }
 
@@ -120,13 +131,19 @@ export const hasAssistant = (thread: Thread) =>
 
 /**
  * A suggestion of the assistant's to approve or reject: it has said
- * something, and not yet changed the text for it.
+ * something, not yet changed the text for it, and not said it is finished.
  */
-export const awaitsDecision = (thread: Thread) =>
-  thread.status === 'open' &&
-  !thread.change &&
-  hasAssistant(thread) &&
-  !thread.messages.findLast((m) => m.author === 'assistant')!.edits;
+export function awaitsDecision(thread: Thread): boolean {
+  if (thread.status !== 'open' || thread.change) return false;
+  const last = thread.messages.findLast((m) => m.author === 'assistant');
+  return !!last && !last.edits && !last.done;
+}
+
+/**
+ * The assistant can say it is finished with a thread: not one about a change
+ * that waits for the author, nor an approved section still to be written.
+ */
+export const canFinish = (t: Thread) => !t.change && !t.section?.added;
 
 /** A suggested section the author hasn't settled. */
 export const isSuggestedSection = (
@@ -209,6 +226,7 @@ function parseThread(v: unknown): Thread | null {
       text: m.text,
       at: m.at,
       ...(isNum(m.edits) ? { edits: m.edits } : {}),
+      ...(m.done === true ? { done: true as const } : {}),
     });
   }
   const section = parseSection(v.section);

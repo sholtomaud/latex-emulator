@@ -461,6 +461,29 @@ describe('comments and references', () => {
     );
   });
 
+  test('a reply can say that nothing is left to do: only its own comment closes', async () => {
+    const host = await fakeHost(SRC);
+    const at = { start: 0, end: 3, quote: SRC.slice(0, 3) };
+    const mine = (await host.comments.add(at, 'Hm?', 'you'))!.id;
+    const own = (await host.comments.add(at, 'Cut it.', 'review'))!.id;
+    const reply = (thread_id: string) =>
+      value(
+        call(host, 'comment_reply', {
+          thread_id,
+          text: 'Fine.',
+          finished: true,
+        })
+      );
+    assert.equal(await reply(mine), 'Replied.');
+    assert.equal(await reply(own), 'Replied, and closed.');
+    const find = (id: string) =>
+      host.comments.store.getState().threads.find((t) => t.id === id)!;
+    assert.deepEqual(
+      [find(mine).status, find(mine).messages[1].done, find(own).status],
+      ['open', true, 'resolved']
+    );
+  });
+
   test('lookup_citation: the entry, or what Zotero has, or what is close', async () => {
     const host = await fakeHost(SRC);
     const e = await value<{

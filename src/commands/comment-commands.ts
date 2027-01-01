@@ -1,5 +1,9 @@
 /** The document's comment threads (ADR 0025) as commands. Pure. */
-import { canResolve, isSuggestedSection } from '../comments/threads.ts';
+import {
+  canFinish,
+  canResolve,
+  isSuggestedSection,
+} from '../comments/threads.ts';
 import { CommandError, command } from './command.ts';
 import type { Caller } from './command.ts';
 import { openDocument } from './document-commands.ts';
@@ -107,7 +111,8 @@ export const COMMENT_COMMANDS = [
   command({
     name: 'comment_reply',
     title: 'Reply to a comment',
-    description: 'Reply in a comment thread.',
+    description:
+      'Reply in a comment thread. Give finished when you have nothing more to suggest or ask there: the author is then not asked to approve or reject, and a thread you opened closes. Don’t just say that it is closed.',
     on: 'document',
     access: 'propose',
     input: {
@@ -115,15 +120,25 @@ export const COMMENT_COMMANDS = [
       properties: {
         thread_id: { type: 'string' },
         text: { type: 'string', minLength: 1, maxLength: 4000 },
+        finished: { type: 'boolean' },
       },
       required: ['thread_id', 'text'],
       additionalProperties: false,
     },
-    async run(host, { thread_id, text }, caller) {
+    async run(host, { thread_id, text, finished }, caller) {
       openDocument(host);
-      const { id } = threadOf(host, thread_id);
-      await host.comments.reply(id, voice(host), signed(text, caller));
-      return 'Replied.';
+      const thread = threadOf(host, thread_id);
+      const done = !!finished && canFinish(thread);
+      await host.comments.reply(
+        thread.id,
+        voice(host),
+        signed(text, caller),
+        0,
+        done
+      );
+      return done && thread.openedBy === 'assistant'
+        ? 'Replied, and closed.'
+        : 'Replied.';
     },
   }),
   command({
