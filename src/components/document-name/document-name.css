@@ -1,0 +1,63 @@
+/* The open document's name in the toolbar (#245). */
+:host {
+  display: flex;
+  min-width: 0;
+  flex: 0 1 auto;
+}
+
+:host .name-live {
+  display: flex;
+  min-width: 0;
+}
+
+:host .name-button,
+:host .name-input {
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid transparent;
+  border-radius: 0.375rem;
+  background: transparent;
+  color: var(--boba-text);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+:host .name-button {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: text;
+}
+
+:host .name-button:hover {
+  border-color: var(--boba-border);
+  background: var(--boba-bg);
+}
+
+:host .name-button:focus-visible {
+  outline: 2px solid var(--boba-accent);
+  outline-offset: -2px;
+}
+
+:host .name-input {
+  width: 22rem;
+  border-color: var(--boba-accent);
+  background: var(--boba-bg);
+}
+
+:host .name-button[hidden],
+:host .name-input[hidden] {
+  display: none;
+}
+
+/* What the button does, for screen readers. */
+:host .name-action {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

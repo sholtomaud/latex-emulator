@@ -6,6 +6,7 @@ import '../download-menu/download-menu.ts';
 import '../dictation-button/dictation-button.ts';
 import '../dictation-status/dictation-status.ts';
 import '../document-explorer/document-explorer.ts';
+import '../document-name/document-name.ts';
 import '../editor-footer/editor-footer.ts';
 import '../latex-editor/latex-editor.ts';
 import '../latex-preview/latex-preview.ts';
@@ -15,8 +16,6 @@ import { updateStore } from '../../store/update-store.ts';
 import type { UpdateState } from '../../store/update-store.ts';
 import { uiStore } from '../../store/ui-store.ts';
 import type { UiState } from '../../store/ui-store.ts';
-import { workspaceStore } from '../../store/workspace-store.ts';
-import type { WorkspaceStoreState } from '../../store/workspace-store.ts';
 import {
   startWorkspace,
   workspaceActions,
@@ -74,7 +73,6 @@ export class AppShellComponent extends BaseComponent {
   init() {
     const explorer = this.querySelector<HTMLElement>('document-explorer')!;
     const toggle = this.querySelector<HTMLButtonElement>('.explorer-toggle')!;
-    const docName = this.querySelector<HTMLElement>('.doc-name')!;
 
     const panes = this.querySelector<HTMLElement>('.panes')!;
     const showExplorer = ({ explorerOpen }: UiState) => {
@@ -114,13 +112,6 @@ export class AppShellComponent extends BaseComponent {
       showAssistant(e.detail);
       layOut();
       showNotice(e.detail);
-    }) as EventListener);
-
-    workspaceStore.addEventListener('change', ((
-      e: CustomEvent<WorkspaceStoreState>
-    ) => {
-      const active = e.detail.documents.find((d) => d.id === e.detail.activeId);
-      docName.textContent = active?.name ?? '';
     }) as EventListener);
 
     // Track changes (ADR 0035): recorded per document.
