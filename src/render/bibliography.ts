@@ -14,6 +14,7 @@ import { revtexNotes, revtexOptions } from '../latex/classes/revtex.ts';
 import { plainApacite } from '../latex/bibtex/apacite.ts';
 import type { CommandNode, EnvironmentNode, Node } from '../latex/ast/nodes.ts';
 import type { Diagnostic, DiagnosticFix } from '../latex/diagnostics.ts';
+import { withOldKeys } from '../references/old-keys.ts';
 import { parseBibitemLabel } from './natbib.ts';
 import type { BibLabel } from './natbib.ts';
 
@@ -354,7 +355,7 @@ export function buildBibliography(
         );
     }
     if (scan.classBib) sources.push(scan.classBib);
-    const bib = sources.join('\n');
+    const bib = withOldKeys(sources.join('\n'), scan.keys);
     if (styles[style]) {
       const { bbl, warnings } = runBibtex({
         bst: styles[style],

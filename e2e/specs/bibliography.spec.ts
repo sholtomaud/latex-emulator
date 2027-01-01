@@ -150,24 +150,28 @@ test.describe('bibliography', () => {
         status: 200,
         contentType: 'application/vnd.citationstyles.csl+json',
         headers: { 'Access-Control-Allow-Origin': '*' },
-        body: fs.readFileSync(
-          'fixtures/references/brown-2004.csl.json',
-          'utf8'
-        ),
+        // Another work by the same authors in the same year.
+        body: JSON.stringify({
+          ...JSON.parse(
+            fs.readFileSync('fixtures/references/brown-2004.csl.json', 'utf8')
+          ),
+          title: 'Energy and its hierarchy',
+          DOI: '10.1016/j.ecolmodel.2004.99.001',
+        }),
       });
     });
     await openExplorer(page);
     const form = page.getByRole('form', { name: 'Add reference' });
     await form
       .getByLabel('DOI or URL')
-      .fill('https://doi.org/10.1016/j.ecolmodel.2003.12.032');
+      .fill('https://doi.org/10.1016/j.ecolmodel.2004.99.001');
     await form.getByRole('button', { name: 'Add' }).click();
     // references.bib already has brown_energy_2004, so the key gets an "a".
     await expect(library(page).getByRole('status')).toHaveText(
       'Added brown_energy_2004a to references.bib. Cite it with \\citep{brown_energy_2004a}.'
     );
     expect(requests).toEqual([
-      'https://doi.org/10.1016/j.ecolmodel.2003.12.032 application/vnd.citationstyles.csl+json',
+      'https://doi.org/10.1016/j.ecolmodel.2004.99.001 application/vnd.citationstyles.csl+json',
     ]);
     await expect(form.getByLabel('DOI or URL')).toHaveValue('');
     await expect(library(page).getByRole('listitem')).toHaveText([

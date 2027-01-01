@@ -17,6 +17,7 @@ import type { DocumentHost } from '../commands/host.ts';
 import { parseBibCached } from '../latex/bibtex/bib-cache.ts';
 import { parse } from '../latex/parser/parser.ts';
 import { CiteChecker } from '../references/cite-check.ts';
+import { findWork } from '../references/same-work.ts';
 import {
   bibitemLabels,
   bibliographyFiles,
@@ -113,6 +114,12 @@ const addReference: Command<EmbedHost> = {
       throw new CommandError(
         'refused',
         `The bibliography already has ${key}. Use another key.`
+      );
+    const same = findWork(files, entries[0]);
+    if (same)
+      throw new CommandError(
+        'refused',
+        `${same.file}.bib already has this work, as ${same.key}. Cite that.`
       );
     const listed = bibliographyFiles(host.document()?.source ?? '');
     const file = listed.find((f) => f in files) ?? listed[0] ?? 'references';

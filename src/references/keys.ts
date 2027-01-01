@@ -108,11 +108,16 @@ export function citeKey(
     ]
       .filter(Boolean)
       .join('_') || 'ref';
+  return freeKey(base, taken);
+}
+
+/** `base`, or the first of basea, baseb, … that isn't taken. */
+export function freeKey(base: string, taken: Iterable<string>): string {
   const used = new Set([...taken].map((k) => k.toLowerCase()));
-  if (!used.has(base)) return base;
+  if (!used.has(base.toLowerCase())) return base;
   for (let n = 1; ; n++) {
     const key = base + suffix(n);
-    if (!used.has(key)) return key;
+    if (!used.has(key.toLowerCase())) return key;
   }
 }
 

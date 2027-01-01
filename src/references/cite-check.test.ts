@@ -135,6 +135,27 @@ describe('CiteChecker', () => {
     assert.equal((await own.checker.check('smithTitle2020')).state, 'zotero');
   });
 
+  test('a work of Zotero’s that the library has under another key is that one', async () => {
+    const { checker, added } = make(
+      found(
+        csl('Giannantoni', 'The maximum em-power principle', 2002, {
+          'citation-key': 'giannantoni2002',
+        })
+      )
+    );
+    const c = await checker.check('giannantoni2002');
+    assert.equal(c.state, 'missing');
+    assert.equal(c.known, 'giannantoni_maximum_2002');
+    assert.deepEqual(
+      c.candidates.map((x) => [x.key, x.from]),
+      [['giannantoni_maximum_2002', 'library']]
+    );
+    assert.deepEqual(await checker.ensure('\\cite{giannantoni2002}'), [
+      'giannantoni2002',
+    ]);
+    assert.equal(added.length, 0);
+  });
+
   test('a key found nowhere: the closest references, from the library first', async () => {
     const { checker } = make(
       found(

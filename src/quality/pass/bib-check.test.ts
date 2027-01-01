@@ -1,6 +1,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { checkDois, duplicates, sameTitle, withDoi } from './bib-check.ts';
+import { checkDois, duplicates, withDoi } from './bib-check.ts';
+import { sameTitle } from '../../references/same-work.ts';
 import { replaceText } from '../../changes/changes.ts';
 
 const entry = (key: string, title: string, over = '') =>

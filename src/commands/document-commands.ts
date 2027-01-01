@@ -43,6 +43,8 @@ const outlined = (n: OutlineNode): Record<string, unknown> => ({
 
 /** Why a key can't be cited, and what is close to it. */
 function citationProblem(c: CiteCheck, app: boolean): string {
+  if (c.known)
+    return `${c.key} is in the references library already, as ${c.known}: cite that.`;
   const why = !app
     ? 'is not in the bibliography.'
     : c.state === 'missing'

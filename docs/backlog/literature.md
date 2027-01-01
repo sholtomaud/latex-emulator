@@ -23,6 +23,8 @@ Open work on the .bib library, lookups, Zotero search. How these files work: [ba
 
 ## Deferred follow-ups
 
+- Duplicates across two `.bib` files are not merged or reported (ADR 0100).
+
 - Library access: try a real resolver and EZproxy, and check in a real
   browser that Unpaywall answers a web page.
 
@@ -42,6 +44,10 @@ Open work on the .bib library, lookups, Zotero search. How these files work: [ba
 
 ## For AGENTS.md
 
+- §5: `src/components/bib-editor/` (a `.bib` file's text, to edit) and
+  `src/components/bib-duplicates/` (works a file has twice, to merge), ADR 0100.
+- §14, step 6: ✅ A work is added once, whatever its key; duplicates are merged and
+  their old keys go on working; `.bib` files can be edited in the app (ADR 0100).
 - §5: `src/literature/` (finding papers, ADR 0057: the indexes, ranking and
   screening, pure and tested, and its browser wiring) and
   `src/components/literature-search/` (Find papers, in References), and

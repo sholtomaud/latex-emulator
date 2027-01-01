@@ -37,6 +37,11 @@ import {
   versionSavedMessage,
 } from './versions.ts';
 import { BibLibrary } from './bib-library.ts';
+import type { AddedEntry } from './bib-library.ts';
+import { currentKeyEdits, planMerge } from '../references/duplicates.ts';
+import type { MergedReferences } from '../references/duplicates.ts';
+import { entryWork, findInput } from '../references/same-work.ts';
+import { requestEdits } from '../store/editor-bridge.ts';
 import { bibStore } from '../store/bib-store.ts';
 import { SAMPLE_REFERENCES } from '../store/sample-references.ts';
 import { entryFromCsl, lookupReference } from '../references/lookup.ts';
@@ -902,6 +907,12 @@ export const workspaceActions = {
   /** Look up a DOI/arXiv ID/URL and append the entry to `fileName`.bib. */
   addReference: async (input: string, fileName: string): Promise<boolean> => {
     if (!library) return false;
+    // Already there: nothing to look up (ADR 0100).
+    const have = findInput(bibStore.getState().sources, input, fileName);
+    if (have) {
+      bibStore.setState({ status: alreadyThere(have) });
+      return true;
+    }
     bibStore.setState({ status: `Looking up ${input.trim()}…` });
     const r = await lookupReference(input, {
       fetch: (...args) => fetch(...args),
@@ -912,21 +923,20 @@ export const workspaceActions = {
       bibStore.setState({ status: r.message });
       return false;
     }
-    await library.addEntry(fileName, r.text);
+    const put = await library.addEntry(fileName, r.text);
     bibStore.setState({
       status:
-        r.from === 'doi'
-          ? `Added ${r.key} to ${fileName}.bib. Cite it with \\citep{${r.key}}.`
-          : `Added ${r.key} to ${fileName}.bib. Add its author and title: a web address alone has no citation record.`,
+        r.from === 'doi' || !put.added
+          ? addedMessage(put)
+          : `Added ${put.key} to ${fileName}.bib. Add its author and title: a web address alone has no citation record.`,
     });
     return true;
   },
   /** Add a work described as CSL-JSON (the author's own deposit). */
   addCsl: async (csl: unknown): Promise<string | null> => {
     if (!library) return null;
-    const { key, text } = entryFromCsl(csl, library.keys());
-    await library.addEntry(citedFile(), text);
-    return key;
+    const { text } = entryFromCsl(csl, library.keys());
+    return (await library.addEntry(citedFile(), text)).key;
   },
   /** Set fields of an entry in the references library. */
   setBibFields: async (
@@ -983,14 +993,63 @@ export const workspaceActions = {
   /** Where addFromZotero puts an entry. */
   citedFile: (): string => citedFile(),
   /** The library's entry for a work found in Zotero, if it has one. */
-  entryFor: (hit: ZoteroHit): CiteEntry | undefined =>
-    inLibrary(hit, libraryEntries()),
+  entryFor: (hit: ZoteroHit): CiteEntry | undefined => {
+    const entries = libraryEntries();
+    const has = inLibrary(hit, entries);
+    if (has) return has;
+    try {
+      const { text } = entryFromCsl(hit.csl, new Set());
+      const same = entryWork(bibStore.getState().sources, text);
+      return entries.find((e) => e.key === same?.key);
+    } catch {
+      return undefined; // Not a CSL record: adding it says so.
+    }
+  },
   /** Add it to the document's .bib file, once. Returns what to say. */
   addFromZotero: async (hit: ZoteroHit): Promise<string> => {
     const has = workspaceActions.entryFor(hit);
-    return has
-      ? `${has.key} is already in ${has.file}.bib. Cite it with \\citep{${has.key}}.`
-      : addHit(hit, citedFile());
+    return has ? alreadyThere(has) : addHit(hit, citedFile());
+  },
+  /** Make one entry of each work a file has twice (ADR 0100). */
+  mergeDuplicates: async () => {
+    const done = await mergeReferences(null);
+    if (typeof done === 'string') bibStore.setState({ status: done });
+    else updateCitations();
+  },
+  /** Put back the files the last merge changed, where nothing has since. */
+  undoMerge: async () => {
+    const undo = lastMerge;
+    lastMerge = [];
+    if (!library || !undo.length) return;
+    let all = true;
+    for (const { file, before, after } of undo)
+      all = (await library.replaceFile(file, after, before)) && all;
+    bibStore.setState({
+      canUndoMerge: false,
+      status: all
+        ? 'The duplicates are back. Citations keep the keys they have now.'
+        : 'That .bib file has changed since, so the merge stays.',
+    });
+  },
+  /** Cite merged works by the keys they have now, as one undo step. */
+  updateCitations: () => updateCitations(),
+  /** Open a .bib file's text, or close it (null). */
+  editBib: (name: string | null) => bibStore.setState({ editing: name }),
+  /** Save the edited text; why it wasn't, or ''. */
+  saveBib: async (
+    name: string,
+    base: string,
+    text: string
+  ): Promise<'' | 'changed' | 'failed'> => {
+    if (!library || uiStore.getState().readOnly) return 'failed';
+    try {
+      if (!(await library.replaceFile(name, base, text))) return 'changed';
+    } catch (error) {
+      console.error(error);
+      return 'failed';
+    }
+    bibStore.setState({ status: `Saved ${name}.bib.` });
+    return '';
   },
   deleteBib: async (name: string) => {
     await library?.delete(name);
@@ -1083,14 +1142,66 @@ export const foundInZotero = (n: number): string =>
     ? `${n} ${n === 1 ? 'item' : 'items'} in Zotero.`
     : 'Nothing in Zotero matches.';
 
+const alreadyThere = ({ key, file }: { key: string; file: string }) =>
+  `${key} is already in ${file}.bib. Cite it with \\citep{${key}}.`;
+
+const addedMessage = (e: AddedEntry) =>
+  e.added
+    ? `Added ${e.key} to ${e.file}.bib. Cite it with \\citep{${e.key}}.`
+    : alreadyThere(e);
+
+/** What the last merge changed, to undo it. */
+let lastMerge: { file: string; before: string; after: string }[] = [];
+
+/**
+ * Merge duplicates in the library (ADR 0100). The document is left to the
+ * caller: until it is changed, the old keys go on working.
+ */
+export async function mergeReferences(
+  pair: { keep: string; drop: string } | null
+): Promise<MergedReferences | string> {
+  if (!library || uiStore.getState().readOnly)
+    return 'The references can’t be changed in this tab: reload it.';
+  const { sources } = bibStore.getState();
+  const source = documentStore.getState().source;
+  const plan = planMerge(sources, source, pair);
+  if (typeof plan === 'string') return plan;
+  const undo: typeof lastMerge = [];
+  for (const [file, after] of Object.entries(plan.files)) {
+    const before = sources[file];
+    if (await library.replaceFile(file, before, after))
+      undo.push({ file, before, after });
+  }
+  lastMerge = undo;
+  const merged = plan.merged.filter((m) => undo.some((u) => u.file === m.file));
+  const n = merged.reduce((sum, m) => sum + m.drop.length, 0);
+  bibStore.setState({
+    canUndoMerge: undo.length > 0,
+    status: `Merged ${n} ${n === 1 ? 'duplicate' : 'duplicates'}: ${merged
+      .map((m) => `${m.drop.join(', ')} into ${m.keep}`)
+      .join('; ')}.`,
+  });
+  return {
+    merged,
+    citations: currentKeyEdits(source, bibStore.getState().sources).length,
+  };
+}
+
+function updateCitations() {
+  const edits = currentKeyEdits(
+    documentStore.getState().source,
+    bibStore.getState().sources
+  );
+  if (edits.length && !uiStore.getState().readOnly) requestEdits(edits);
+}
+
 /** Add a Zotero item to `fileName`.bib, and say how it went. */
 async function addHit(hit: ZoteroHit, fileName: string): Promise<string> {
   if (!library) return '';
   let status: string;
   try {
-    const { key, text } = entryFromCsl(hit.csl, library.keys());
-    await library.addEntry(fileName, text);
-    status = `Added ${key} to ${fileName}.bib. Cite it with \\citep{${key}}.`;
+    const { text } = entryFromCsl(hit.csl, library.keys());
+    status = addedMessage(await library.addEntry(fileName, text));
   } catch {
     status = 'That Zotero item could not be converted.';
   }
@@ -1136,6 +1247,7 @@ function libraryEntries(): CiteEntry[] {
 const zoteroTypeahead = createZoteroTypeahead({
   search: searchLibrary,
   keys: () => library?.keys() ?? new Set(),
+  has: (s) => entryWork(bibStore.getState().sources, s.text) !== null,
   onFailure: (status) => bibStore.setState({ status }),
 });
 
@@ -1168,7 +1280,7 @@ function citedFile(): string {
 }
 
 /** Citation typeahead and hovers for the editor (src/language/cite-services.ts). */
-export const citationServices: CitationServices = {
+export const citationServices = {
   lookup(text, offset, mode) {
     // The library's index comes from the language worker (ADR 0026); built
     // here only without one, or before its first answer.
@@ -1183,14 +1295,20 @@ export const citationServices: CitationServices = {
   },
   repairs: (text, start, end, lookup) =>
     citeChecker.repairs(text, start, end, lookup),
-  async add(suggestion) {
-    if (!library) return;
-    const target = citedFile();
-    if (library.keys().has(suggestion.key)) return;
-    await library.addEntry(target, suggestion.text);
+  async add(suggestion): Promise<AddedEntry | null> {
+    if (!library) return null;
+    const { key } = suggestion;
+    const has = libraryEntries().find(
+      (e) => e.key.toLowerCase() === key.toLowerCase()
+    );
+    if (has) return { key: has.key, file: has.file, added: false };
+    const put = await library.addEntry(citedFile(), suggestion.text);
     zoteroTypeahead.reset();
     bibStore.setState({
-      status: `Added ${suggestion.key} from Zotero to ${target}.bib.`,
+      status: put.added
+        ? `Added ${put.key} from Zotero to ${put.file}.bib.`
+        : alreadyThere(put),
     });
+    return put;
   },
-};
+} satisfies CitationServices;

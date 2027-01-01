@@ -8,6 +8,7 @@ import { resolveGraphic } from '../images/resolve.ts';
 import { runBibtex } from '../latex/bibtex/bibtex.ts';
 import { analyzeDocument } from '../latex/document/structure.ts';
 import { parse } from '../latex/parser/parser.ts';
+import { withOldKeys } from '../references/old-keys.ts';
 import { buildProject } from '../workspace/project.ts';
 import type { ProjectInput } from '../workspace/project.ts';
 import type { ZipFile } from '../util/zip.ts';
@@ -123,5 +124,6 @@ function runBibliography(input: ArxivInput): string | null {
     .filter((source) => source !== undefined);
   if (!bst || !sources.length) return null;
   if (scan.classBib) sources.push(scan.classBib);
-  return runBibtex({ bst, bib: sources.join('\n'), citations: scan.keys }).bbl;
+  const bib = withOldKeys(sources.join('\n'), scan.keys);
+  return runBibtex({ bst, bib, citations: scan.keys }).bbl;
 }

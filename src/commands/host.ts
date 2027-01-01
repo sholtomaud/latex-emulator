@@ -2,6 +2,8 @@
  * What the commands need from the app around them (ADR 0053).
  * commands-service.ts wires it to the browser; tests use fake-host.ts.
  */
+import type { MergedReferences } from '../references/duplicates.ts';
+import type { AddedEntry } from '../workspace/bib-library.ts';
 import type { Role } from '../assistant/roles.ts';
 import type { CommentsController } from '../comments/comments-controller.ts';
 import type { Diagnostic } from '../latex/diagnostics.ts';
@@ -68,8 +70,19 @@ export interface CommandHost extends DocumentHost {
   role?: () => Role;
   /** Look a DOI, an arXiv ID or a web address up (ADR 0008). */
   lookup(input: string): Promise<LookupResult>;
-  /** Add an entry to the document's .bib file; that file's name. */
-  addEntry(key: string, text: string): Promise<string>;
+  /**
+   * Add an entry to the document's .bib file, unless the library has the
+   * work already (ADR 0100); where it is now.
+   */
+  addEntry(key: string, text: string): Promise<AddedEntry>;
+  /**
+   * Make one entry of duplicates: the surest ones, or a pair someone says
+   * are one work. Why it can't be done, or what it did.
+   */
+  mergeReferences(
+    pair: { keep: string; drop: string } | null,
+    by: string
+  ): Promise<string | MergedReferences>;
   zotero: ZoteroCall;
   /** Passages of the author's indexed papers (ADR 0057), best first. */
   recall(query: string, limit: number): Promise<Recalled[]>;

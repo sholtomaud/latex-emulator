@@ -1,0 +1,41 @@
+/* Works a .bib file has twice (ADR 0100). */
+:host {
+  display: block;
+}
+
+:host .bib-notice {
+  margin: 0 0.75rem 0.75rem;
+  padding: 0.5rem;
+  border: 1px solid var(--boba-border);
+  border-radius: 0.375rem;
+  font-size: 0.8rem;
+}
+
+:host .bib-notice[hidden],
+:host .bib-notice-button[hidden] {
+  display: none;
+}
+
+:host .bib-notice-text {
+  margin: 0 0 0.375rem;
+  overflow-wrap: anywhere;
+}
+
+:host .bib-notice-button {
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--boba-border);
+  border-radius: 0.25rem;
+  background: var(--boba-bg);
+  color: inherit;
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+:host .bib-notice-button:hover {
+  background: var(--boba-border);
+}
+
+:host .undo {
+  margin: 0 0.75rem 0.75rem;
+}

@@ -314,6 +314,12 @@ describe('proposing edits (ADR 0034)', () => {
     );
   });
 
+  test('the chat can merge duplicates when asked, and only them', async () => {
+    const { tools } = await make();
+    const r = await run(tools, 'references_merge', {});
+    assert.match(r.content, /has a work twice/);
+  });
+
   test('the chat gets the reading and checking commands; the reviewer doesn’t', async () => {
     const names = (t: AssistantTools) => t.definitions().map((d) => d.name);
     const chat = names((await make()).tools);
@@ -324,6 +330,8 @@ describe('proposing edits (ADR 0034)', () => {
       'get_node',
       'check',
       'lookup_citation',
+      'references_duplicates',
+      'references_merge',
       'verify_doi',
       'section_suggest',
       'section_revise',

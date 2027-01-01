@@ -1,8 +1,10 @@
 /** The references library, and Zotero through our plugin, as commands. Pure. */
 import { TOOLS as PLUGIN_TOOLS } from '../../zotero-plugin/src/tools.ts';
 import { parseBibCached } from '../latex/bibtex/bib-cache.ts';
+import { plain } from '../references/cite-index.ts';
 import { CommandError, command } from './command.ts';
 import type { Command } from './command.ts';
+import { findDuplicates } from '../references/duplicates.ts';
 import { openDocument } from './document-commands.ts';
 
 const DOI = {
@@ -90,6 +92,72 @@ export const REFERENCE_COMMANDS = [
     },
   }),
   command({
+    name: 'references_duplicates',
+    title: 'Find duplicate references',
+    description:
+      'The works that a .bib file of the author’s references library has more than once: the key that would stay (the one the document cites most) and the others. Use references_merge to make one entry of each.',
+    on: 'document',
+    access: 'read',
+    input: { type: 'object', properties: {}, additionalProperties: false },
+    async run(host) {
+      const { source } = openDocument(host);
+      const found = Object.entries(host.bibFiles()).flatMap(([file, text]) =>
+        findDuplicates(text, source).map(({ keep, drop }) => ({
+          file: `${file}.bib`,
+          title: plain(keep.fields.get('title') ?? ''),
+          keep: keep.key,
+          drop: drop.map((e) => e.key),
+        }))
+      );
+      return found.length
+        ? { duplicates: found }
+        : 'No .bib file has a work twice. If the author means two entries this doesn’t list, references_merge takes their keys.';
+    },
+  }),
+  command({
+    name: 'references_merge',
+    title: 'Merge duplicate references',
+    description:
+      'Make one entry of duplicates in the author’s references library, when the author asks: all that references_duplicates lists, or only the two entries given as keep and drop. The entry that stays gains the fields it lacked. The others’ keys go on working, and the document’s citations of them get a suggested change to the key that stays. The author can undo it in References.',
+    on: 'document',
+    access: 'edit',
+    input: {
+      type: 'object',
+      properties: {
+        keep: {
+          type: 'string',
+          minLength: 1,
+          maxLength: 200,
+          description: 'The key that stays. Give drop too, or neither.',
+        },
+        drop: {
+          type: 'string',
+          minLength: 1,
+          maxLength: 200,
+          description: 'The key of the same work’s other entry.',
+        },
+      },
+      additionalProperties: false,
+    },
+    async run(host, { keep, drop }, caller) {
+      openDocument(host);
+      if (!keep !== !drop)
+        throw new CommandError(
+          'invalid-arguments',
+          'Give both keep and drop, or neither.'
+        );
+      const done = await host.mergeReferences(
+        keep && drop ? { keep, drop } : null,
+        caller.name
+      );
+      if (typeof done === 'string') throw new CommandError('refused', done);
+      return {
+        merged: done.merged,
+        citations_to_update: done.citations,
+      };
+    },
+  }),
+  command({
     name: 'recall_papers',
     title: 'Search inside the author’s papers',
     description:
@@ -161,7 +229,7 @@ export const REFERENCE_COMMANDS = [
     name: 'add_reference',
     title: 'Add a reference',
     description:
-      'Look a DOI up at doi.org and add it to the author’s references library. Returns the key to cite it with.',
+      'Look a DOI up at doi.org and add it to the author’s references library, unless it is there already. Returns the key to cite it with.',
     on: 'document',
     access: 'edit',
     input: {
@@ -176,7 +244,12 @@ export const REFERENCE_COMMANDS = [
       if (!r.ok) throw new CommandError('not-found', r.message);
       if (r.from !== 'doi')
         throw new CommandError('refused', 'That is not a DOI.');
-      return { key: r.key, file: `${await host.addEntry(r.key, r.text)}.bib` };
+      const { key, file, added } = await host.addEntry(r.key, r.text);
+      return {
+        key,
+        file: `${file}.bib`,
+        ...(added ? {} : { already_there: true }),
+      };
     },
   }),
 ];

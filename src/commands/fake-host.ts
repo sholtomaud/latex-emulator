@@ -5,6 +5,8 @@ import {
 } from '../comments/comments-controller.ts';
 import { analyze } from '../latex/analyze.ts';
 import { CiteChecker } from '../references/cite-check.ts';
+import { currentKeyEdits, planMerge } from '../references/duplicates.ts';
+import { entryWork } from '../references/same-work.ts';
 import { renderDocument } from '../render/render-document.ts';
 import type { Caller } from './command.ts';
 import type { CommandHost, PreparedEdit } from './host.ts';
@@ -88,12 +90,21 @@ export async function fakeHost(
         : input.startsWith('http')
           ? { ok: true, key: 'web', text: '@misc{web,}', from: 'url' }
           : { ok: false, message: `doi.org has no record of ${input}.` },
-    addEntry: async (_key, text) => {
+    addEntry: async (key, text) => {
+      const same = entryWork(host.bib, text);
+      if (same) return { ...same, added: false };
       host.bib = {
         ...host.bib,
         references: `${host.bib.references}\n${text}`,
       };
-      return 'references';
+      return { key, file: 'references', added: true };
+    },
+    mergeReferences: async (pair) => {
+      const plan = planMerge(host.bib, host.source, pair);
+      if (typeof plan === 'string') return plan;
+      host.bib = { ...host.bib, ...plan.files };
+      const edits = currentKeyEdits(host.source, host.bib);
+      return { merged: plan.merged, citations: edits.length };
     },
     zotero: async (name, args) => {
       host.zoteroCalls.push({ name, args });

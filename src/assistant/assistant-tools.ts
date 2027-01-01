@@ -86,6 +86,8 @@ const CHAT = new Set([
   'get_node',
   'check',
   'lookup_citation',
+  'references_duplicates',
+  'references_merge',
   'verify_doi',
   'section_suggest',
   'section_revise',
@@ -310,7 +312,12 @@ export class AssistantTools {
       READ,
       ...(propose ? [editTool(propose)] : []),
       ...(propose && deps.remember ? [rememberTool(deps.remember)] : []),
-      ...COMMANDS.filter((c) => offered.has(c.name)),
+      ...COMMANDS.filter((c) => offered.has(c.name)).map((c) =>
+        // The author asked for it here. Only entries the app finds to be one
+        // work are merged, their keys go on working, the citations wait as
+        // suggestions, and the author can undo it (ADR 0100).
+        c.name === 'references_merge' ? { ...c, access: 'propose' as const } : c
+      ),
     ];
   }
 

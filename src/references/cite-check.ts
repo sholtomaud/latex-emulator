@@ -15,6 +15,7 @@ import { indexLibrary } from './cite-index.ts';
 import type { CiteEntry } from './cite-index.ts';
 import { cslToEntry } from './csl.ts';
 import { asciiFold } from './keys.ts';
+import { entryWork } from './same-work.ts';
 import { entryFromCsl } from './lookup.ts';
 import { serializeEntry } from './serialize.ts';
 import type { ZoteroSuggestion } from './zotero-suggest.ts';
@@ -99,6 +100,8 @@ export interface CiteCheck {
   key: string;
   state: CiteState;
   item?: ZoteroSuggestion;
+  /** Zotero has it, and so has the library, under this key: cite that. */
+  known?: string;
   candidates: CiteCandidate[];
   message?: string;
 }
@@ -117,7 +120,7 @@ export interface CiteCheckerDeps {
   /** Search Zotero; null when there is no connection to it. */
   search: (query: string) => Promise<ZoteroSearch | null>;
   /** Add a Zotero item to the library. */
-  add: (item: ZoteroSuggestion) => Promise<void>;
+  add: (item: ZoteroSuggestion) => Promise<unknown>;
 }
 
 const fold = (s: string) => asciiFold(s).toLowerCase();
@@ -180,16 +183,32 @@ export class CiteChecker extends EventTarget {
   view(key: string): CiteCheck {
     if (this.inLibrary(key)) return { key, state: 'library', candidates: [] };
     const known = this.asked.get(key);
-    const candidates = [
-      ...this.closeInLibrary(key),
-      ...(known?.candidates ?? []),
-    ].slice(0, MAX_CANDIDATES);
+    // What Zotero has may be in the library already, under a key of its own:
+    // adding it again would make a duplicate (ADR 0100).
+    const have = known?.item && this.sameInLibrary(known.item);
+    const found = have
+      ? [have]
+      : (known?.candidates ?? []).map(
+          (c) => (c.item && this.sameInLibrary(c.item)) || c
+        );
+    const candidates = [...(have ? [] : this.closeInLibrary(key)), ...found]
+      .filter((c, i, all) => all.findIndex((x) => x.key === c.key) === i)
+      .slice(0, MAX_CANDIDATES);
+    if (have) return { key, state: 'missing', known: have.key, candidates };
     if (known) return { ...known, candidates };
     return {
       key,
       state: this.pending.has(key) ? 'checking' : 'unchecked',
       candidates,
     };
+  }
+
+  private sameInLibrary(item: ZoteroSuggestion): CiteCandidate | undefined {
+    const same = entryWork(this.deps.sources(), item.text);
+    const e = same && this.entries().find((x) => x.key === same.key);
+    if (!e) return undefined;
+    const { key, authors, year, title } = e;
+    return { key, authors, year, title, from: 'library' };
   }
 
   private closeInLibrary(key: string): CiteCandidate[] {
