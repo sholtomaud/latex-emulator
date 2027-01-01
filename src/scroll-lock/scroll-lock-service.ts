@@ -56,7 +56,4 @@ export function lockPage(p: PreviewFrame) {
     p.addEventListener(event, changed);
   // Opened again after it was closed.
   new ResizeObserver(() => requestAnimationFrame(changed)).observe(p.frame);
-  const locate = () => p.locate(scrollLock.store.getState().on);
-  scrollLock.store.addEventListener('change', locate);
-  locate();
 }

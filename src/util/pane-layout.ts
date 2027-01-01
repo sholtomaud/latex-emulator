@@ -6,6 +6,8 @@
  * it. Pure.
  */
 
+import type { ReviewDock } from '../comments/review-place.ts';
+
 /** Both, only the editor (the preview is closed), or only the page. */
 export type PaneView = 'both' | 'editor' | 'preview';
 
@@ -23,6 +25,9 @@ export interface PaneChoices extends PreviewPane {
   assistantOpen: boolean;
   assistantPinned: boolean;
   assistantWidth: number;
+  /** The comments and changes: wanted, and where (ADR 0094). */
+  reviewMargin: boolean;
+  reviewDock: ReviewDock;
 }
 
 export interface PaneLayout {
@@ -35,12 +40,17 @@ export interface PaneLayout {
   /** From the right edge, for those that float. */
   previewRight: number;
   assistantRight: number;
+  /** The comments and changes have a column at the window's edge. */
+  reviewAtEdge: boolean;
   /** Which lie over the others. */
   floating: { explorer: boolean; assistant: boolean; preview: boolean };
 }
 
 export const EDITOR_MIN = 320;
 export const PREVIEW_MIN = 320;
+/** The comments and changes: beside a text (13.5rem), and at the edge. */
+const REVIEW_BESIDE = 216;
+const REVIEW_EDGE = 272;
 /** Up to this width the panes are stacked (app-shell.css). */
 export const STACKED = 768;
 const ACTIVITY_BAR = 48; // 3rem
@@ -57,14 +67,26 @@ const STEP = 0.02;
 export function layoutPanes(s: PaneChoices, width: number): PaneLayout | null {
   if (width <= STACKED) return null;
   const beside = s.view === 'both' && s.previewPinned;
-  const need =
+  const least =
     s.view === 'preview'
       ? PREVIEW_MIN
       : EDITOR_MIN + (beside ? PREVIEW_MIN : 0);
+  // Pinned, the comments keep their place: room is made for them first.
+  const window = width - ACTIVITY_BAR;
+  const dock = s.reviewMargin ? s.reviewDock : 'auto';
+  const reviewAtEdge = dock === 'window' && window - REVIEW_EDGE >= least;
+  const edge = reviewAtEdge ? REVIEW_EDGE : 0;
+  const besideText =
+    (dock === 'editor' || dock === 'page') && window - REVIEW_BESIDE >= least
+      ? REVIEW_BESIDE
+      : 0;
+  const need = least + besideText;
+  const editorMin = EDITOR_MIN + (dock === 'editor' ? besideText : 0);
+  const previewMin = PREVIEW_MIN + (dock === 'page' ? besideText : 0);
   // It can be narrowed this far to keep its column.
   const sideBar = s.explorerOpen ? SIDE_BAR_MIN : 0;
   const assistant = s.assistantOpen && s.assistantPinned ? s.assistantWidth : 0;
-  const room = width - ACTIVITY_BAR;
+  const room = window - edge;
   // The side bar gives way first; then the assistant; then both.
   const [explorerIn, assistantIn] = (
     [
@@ -86,7 +108,7 @@ export function layoutPanes(s: PaneChoices, width: number): PaneLayout | null {
   const previewWidth =
     s.view === 'preview'
       ? free
-      : Math.max(PREVIEW_MIN, Math.min(free - EDITOR_MIN, wanted));
+      : Math.max(previewMin, Math.min(free - editorMin, wanted));
   const sideBarWidth = explorerIn
     ? dockedSideBar
     : // Floating, it stops at a pinned preview.
@@ -98,11 +120,13 @@ export function layoutPanes(s: PaneChoices, width: number): PaneLayout | null {
       'minmax(0, 1fr)',
       ...(beside ? [`${previewWidth}px`] : []),
       ...(assistantDocked ? [`${assistant}px`] : []),
+      ...(reviewAtEdge ? [`${REVIEW_EDGE}px`] : []),
     ].join(' '),
     previewWidth,
     sideBarWidth,
-    previewRight: assistantDocked ? assistant : 0,
-    assistantRight: beside ? previewWidth : 0,
+    previewRight: (assistantDocked ? assistant : 0) + edge,
+    assistantRight: (beside ? previewWidth : 0) + edge,
+    reviewAtEdge,
     floating: {
       explorer: s.explorerOpen && !explorerIn,
       assistant: s.assistantOpen && !assistantDocked,

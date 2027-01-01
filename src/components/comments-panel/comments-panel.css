@@ -45,6 +45,22 @@
   margin-bottom: 0.5rem;
 }
 
+:host .margin-dock {
+  display: block;
+  width: 100%;
+  margin-bottom: 0.5rem;
+  padding: 0.25rem;
+  border: 1px solid var(--boba-border);
+  border-radius: 0.25rem;
+  background: var(--boba-bg);
+  color: var(--boba-text);
+  font: inherit;
+}
+
+:host .margin-dock[hidden] {
+  display: none;
+}
+
 :host .changes {
   margin-bottom: 0.75rem;
 }

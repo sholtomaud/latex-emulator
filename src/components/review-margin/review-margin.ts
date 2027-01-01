@@ -9,6 +9,13 @@ import { isShown } from '../../comments/margin-view.ts';
 import { requestReveal } from '../../store/editor-bridge.ts';
 import { pageMarks } from '../../store/page-marks.ts';
 import { uiStore } from '../../store/ui-store.ts';
+import {
+  REVIEW_DOCKS,
+  parseReviewDock,
+  reviewPlace,
+} from '../../comments/review-place.ts';
+import type { ReviewPlace } from '../../comments/review-place.ts';
+import { layoutPanes } from '../../util/pane-layout.ts';
 import { threadWork } from '../../assistant/threads/thread-work-service.ts';
 import { showChangeCards } from '../change-card/change-card.ts';
 import '../thread-actions/thread-actions.ts';
@@ -16,8 +23,6 @@ import type { ThreadActionsComponent } from '../thread-actions/thread-actions.ts
 import template from './review-margin.html?raw';
 import style from './review-margin.css?raw';
 
-/** The pane must be this wide for text and margin both to fit. */
-const MIN_PANE_PX = 520;
 const GAP_PX = 6;
 
 /** Ctrl/⌘+Enter sends a comment or a reply. */
@@ -33,18 +38,60 @@ export interface MarginText {
   setScrollTop(top: number): void;
 }
 
+/** The texts to be level with, and their panes, once they are there. */
+type Side = 'editor' | 'page';
+const texts: Partial<Record<Side, { text: MarginText; pane: HTMLElement }>> =
+  {};
+const margins = new Set<ReviewMarginComponent>();
+const updateAll = () => margins.forEach((m) => m.update());
+
+/** Where the cards go now (ADR 0094); null when they have no place. */
+export function placeNow(): ReviewPlace | null {
+  const ui = uiStore.getState();
+  return reviewPlace({
+    ...ui,
+    marks: pageMarks.getState().on,
+    edge: !!layoutPanes(ui, window.innerWidth)?.reviewAtEdge,
+    editorWidth: texts.editor?.pane.clientWidth ?? 0,
+    pageWidth: texts.page?.pane.clientWidth ?? 0,
+  });
+}
+
+/** At the edge, the cards are level with the LaTeX while that is open. */
+const levelWith = (place: ReviewPlace | null): Side | null =>
+  place === 'window'
+    ? uiStore.getState().view === 'preview'
+      ? 'page'
+      : 'editor'
+    : place;
+
+/** The cards level with a text, wherever they are: it scrolled or moved. */
+export const cardsOf = (side: Side) => {
+  const level = () => [...margins].filter((m) => levelWith(m.place) === side);
+  return {
+    scrolledTo: (top: number) => level().forEach((m) => m.scrolledTo(top)),
+    relayout: () => level().forEach((m) => m.relayout()),
+  };
+};
+
+/** Give the cards a text to be level with, and the pane they share with it. */
+export function attachText(side: Side, text: MarginText, pane: HTMLElement) {
+  texts[side] = { text, pane };
+  // Deferred a frame: showing the margin resizes the text beside it.
+  new ResizeObserver(() => requestAnimationFrame(updateAll)).observe(pane);
+  updateAll();
+}
+
 /**
- * The margin beside the editor (ADR 0035), or beside the page while that
- * shows marks (ADR 0043): open comments and tracked changes as cards level
- * with their text, scrolling with it. Shown when there is something to
- * show, room for it, and the user hasn't hidden it; the Comments view
- * covers the rest.
+ * Open comments and tracked changes as cards level with their text, and
+ * scrolling with it (ADR 0035). There is one of these beside the editor,
+ * one beside the page and one at the window's edge; the one where the
+ * comments go (ADR 0094) shows. Left to themselves, they show when there is
+ * something to show and room for it; pinned, always, until they are hidden.
  */
 export class ReviewMarginComponent extends BaseComponent {
   static tagName = 'review-margin';
-  text: MarginText | null = null;
-  besidePage = false;
-  pane: HTMLElement | null = null;
+  place: ReviewPlace = 'editor';
   scroller!: HTMLElement;
   list!: HTMLElement;
   draft!: HTMLFormElement;
@@ -86,54 +133,65 @@ export class ReviewMarginComponent extends BaseComponent {
     this.scroller.addEventListener('scroll', () =>
       this.text?.setScrollTop(this.scroller.scrollTop)
     );
-  }
-
-  /** The text the cards sit beside, and the pane they share. */
-  attach(text: MarginText, pane: HTMLElement, besidePage = false) {
-    this.text = text;
-    this.pane = pane;
-    this.besidePage = besidePage;
-    const update = () => this.update();
-    comments.store.addEventListener('change', update);
-    changes.store.addEventListener('change', update);
-    threadWork.store.addEventListener('change', update);
-    uiStore.addEventListener('change', update);
-    pageMarks.addEventListener('change', update);
-    // Deferred a frame: showing the margin resizes the text beside it.
-    new ResizeObserver(() => requestAnimationFrame(update)).observe(pane);
+    this.listPlaces();
     // A card that grows (a reply box dragged taller) moves those below.
     this.sizes.observe(this.draft);
+
+    this.place = (this.dataset.place ?? 'editor') as ReviewPlace;
+    this.classList.toggle('at-edge', this.place === 'window');
+    margins.add(this);
+    const update = () => this.update();
+    for (const store of [
+      comments.store,
+      changes.store,
+      threadWork.store,
+      uiStore,
+      pageMarks,
+    ])
+      store.addEventListener('change', update);
+    window.addEventListener('resize', update);
     update();
   }
 
+  get text(): MarginText | null {
+    return texts[levelWith(this.place)!]?.text ?? null;
+  }
+
+  /** The places to choose from, over the pin. */
+  listPlaces() {
+    const select = this.querySelector('select')!;
+    for (const { dock, label } of REVIEW_DOCKS)
+      select.append(new Option(label, dock));
+    select.addEventListener('change', () => {
+      uiStore.setState({ reviewDock: parseReviewDock(select.value) });
+      // This one may be gone: the keyboard goes on where the cards went.
+      const now = [...margins].find((m) => !m.hidden);
+      now?.querySelector('select')!.focus({ preventScroll: true });
+    });
+  }
+
   sizes = new ResizeObserver(() => this.relayout());
-
-  /** Wanted, with room for it: whether or not there is anything to show. */
-  fits(): boolean {
-    return (
-      uiStore.getState().reviewMargin &&
-      (this.pane?.clientWidth ?? 0) >= MIN_PANE_PX
-    );
-  }
-
-  /** The cards have a place, here or beside the page. */
-  canShow(): boolean {
-    return pageMarks.getState().beside || this.fits();
-  }
 
   update() {
     const c = comments.store.getState();
     const s = changes.store.getState();
     const threads = c.threads.filter(isShown);
     const groups = groupChanges(s.changes);
-    const { on, beside } = pageMarks.getState();
-    const here = this.fits() && (this.besidePage ? on : !beside);
-    if (this.besidePage && here !== beside)
-      pageMarks.setState({ beside: here });
-    const show = here && (threads.length > 0 || groups.length > 0 || !!c.draft);
+    const place = placeNow();
+    const level = levelWith(place) === 'page';
+    if (level !== pageMarks.getState().level) pageMarks.setState({ level });
+    const { reviewDock } = uiStore.getState();
+    const any = threads.length > 0 || groups.length > 0 || !!c.draft;
+    const show = place === this.place && (any || reviewDock !== 'auto');
     this.hidden = !show;
     if (!show) return;
 
+    this.querySelector<HTMLElement>('.margin-empty')!.hidden = any;
+    this.querySelector('select')!.value = reviewDock;
+    this.querySelector('.margin-place')!.classList.toggle(
+      'pinned',
+      reviewDock !== 'auto'
+    );
     for (const b of this.querySelectorAll<HTMLElement>(
       '.accept-all, .reject-all'
     ))
@@ -149,7 +207,7 @@ export class ReviewMarginComponent extends BaseComponent {
     const opening = this.draft.hidden && !!c.draft;
     this.draft.hidden = !c.draft;
     if (c.draft) this.draft.dataset.at = String(c.draft.start);
-    this.place();
+    this.placeCards();
     if (opening)
       this.draft.querySelector('textarea')!.focus({ preventScroll: true });
   }
@@ -231,10 +289,10 @@ export class ReviewMarginComponent extends BaseComponent {
   /** Line positions or card heights changed: place the cards again. */
   relayout() {
     cancelAnimationFrame(this.frame);
-    this.frame = requestAnimationFrame(() => this.place());
+    this.frame = requestAnimationFrame(() => this.placeCards());
   }
 
-  place() {
+  placeCards() {
     const { text } = this;
     if (!text || this.hidden) return;
     const cards = [...this.list.children]

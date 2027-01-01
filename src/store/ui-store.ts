@@ -1,4 +1,5 @@
 import { Store } from '../core/store.ts';
+import type { ReviewDock } from '../comments/review-place.ts';
 import type { SideView } from '../util/side-views.ts';
 import { SIDE_BAR_MIN } from '../util/pane-layout.ts';
 import type { PreviewPane } from '../util/pane-layout.ts';
@@ -19,6 +20,8 @@ export interface UiState extends PreviewPane {
   assistantWidth: number;
   /** Comments and changes show beside the text when there's room (ADR 0035). */
   reviewMargin: boolean;
+  /** Where they are pinned, if they are (ADR 0094). */
+  reviewDock: ReviewDock;
   /** An app-level problem the user must act on ('' when none). */
   notice: string;
   /** Edits can't be saved any more (a newer version took the database). */
@@ -37,6 +40,7 @@ export const uiStore = new Store<UiState>({
   assistantPinned: true,
   assistantWidth: DEFAULT_WIDTH,
   reviewMargin: true,
+  reviewDock: 'auto',
   notice: '',
   readOnly: false,
 });
