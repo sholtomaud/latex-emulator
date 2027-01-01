@@ -8,6 +8,7 @@ import { answerThread } from './thread-run.ts';
 import { AssistantTools, THREAD_TOOLS } from '../assistant-tools.ts';
 import type { DiscussedChange } from '../assistant-tools.ts';
 import { assistant, toolDeps } from '../assistant-service.ts';
+import { sharedNotes, told } from '../shared/shared-service.ts';
 import { aiUse } from '../../ai-use/ai-use-service.ts';
 import { changes } from '../../changes/changes-service.ts';
 import { comments } from '../../comments/comments-service.ts';
@@ -61,6 +62,13 @@ export const threadWork = new ThreadWork({
       {
         ...toolDeps,
         role: () => roleIn(thread),
+        remember: async (text, replaces) =>
+          signal.aborted
+            ? 'Stopped.'
+            : sharedNotes.add(
+                { text, at: Date.now(), role: roleIn(thread) },
+                replaces
+              ),
         // Once stopped, or in another document, an edit under way isn't made.
         document: () => (signal.aborted ? null : toolDeps.document()),
         suggest: ({ start, end, text, intent }) =>
@@ -90,6 +98,7 @@ export const threadWork = new ThreadWork({
       document,
       thread,
       change,
+      told: told(),
       tools,
       edits: () => edits,
       finished: () => finished,

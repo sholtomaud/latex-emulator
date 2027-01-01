@@ -1,0 +1,26 @@
+<details class="notes">
+  <summary class="notes-title"></summary>
+  <p class="notes-about">
+    Known in the chat, the comments and the review of this document only.
+  </p>
+  <ul class="notes-list"></ul>
+  <form class="notes-add">
+    <input
+      type="text"
+      class="notes-text"
+      maxlength="200"
+      aria-label="Tell the assistant something to remember"
+      placeholder="Such as: British spelling"
+    />
+    <button type="submit" class="notes-button">Add</button>
+  </form>
+  <p class="notes-problem" role="status"></p>
+</details>
+<template class="note-template">
+  <li class="note">
+    <input type="text" class="notes-text" maxlength="200" aria-label="Note" />
+    <button type="button" class="notes-button" aria-label="Remove this note">
+      <span aria-hidden="true">×</span>
+    </button>
+  </li>
+</template>

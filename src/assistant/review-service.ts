@@ -12,6 +12,7 @@ import type { ReviewedStore } from './review/review-controller.ts';
 import { reviewParagraph } from './review/review-run.ts';
 import { findParagraph } from './review/paragraphs.ts';
 import { AssistantTools } from './assistant-tools.ts';
+import { told } from './shared/shared-service.ts';
 import { assistant, toolDeps } from './assistant-service.ts';
 import type { AssistantState } from './assistant-controller.ts';
 import { comments } from '../comments/comments-service.ts';
@@ -46,6 +47,7 @@ export const review = new ReviewController({
           assistant.config(assistant.store.getState().settings.provider),
         problem: () => assistant.reviewProblem(),
         name: () => assistant.store.getState().documentName,
+        told,
         threads: () => comments.store.getState().threads,
         tools: (j) => {
           const p = j.paragraphs[j.index];

@@ -24,6 +24,8 @@ export interface ReviewRunDeps {
   problem(): string | null;
   name(): string;
   threads(): Thread[];
+  /** What the author has told it about the document (ADR 0099). */
+  told?(): string;
   /** The tools, scoped to the paragraph under review. */
   tools(job: ReviewJob): LoopTools;
 }
@@ -41,6 +43,7 @@ export async function reviewParagraph(
     paragraphs: job.paragraphs,
     index: job.index,
     threads: threadsIn(d.threads(), job.paragraphs[job.index]),
+    told: d.told?.(),
   });
   const r = await runToolLoop({
     cfg: d.config(),

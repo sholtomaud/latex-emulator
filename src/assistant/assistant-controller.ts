@@ -73,6 +73,8 @@ export interface AssistantDeps {
   tools?: LoopTools;
   /** The edits the open conversation proposes (ADR 0034). */
   edits?: Pick<EditProposals, 'open'>;
+  /** What the author has told it about the open document (ADR 0099). */
+  told?: () => string;
   /** Check the citations in LaTeX the model has suggested (ADR 0034). */
   checkCitations?: (latex: string) => void;
 }
@@ -465,7 +467,8 @@ export class AssistantController {
     const tools = this.toolsEnabled(provider) ? this.deps.tools! : null;
     const system = systemPrompt(
       state.mayRead ? { name: state.documentName, source } : null,
-      !!tools
+      !!tools,
+      state.mayRead ? this.deps.told?.() : ''
     );
     const abort = new AbortController();
     this.abort = abort;

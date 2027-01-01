@@ -121,6 +121,8 @@ export function reviewMessage(o: {
   paragraphs: Paragraph[];
   index: number;
   threads: Thread[];
+  /** What the author has told it about the document (ADR 0099). */
+  told?: string;
 }): string {
   const p = o.paragraphs[o.index];
   const line = o.source.slice(0, p.start).split('\n').length;
@@ -148,5 +150,5 @@ ${block('paragraph', p.text)}
 
 ${block('after', o.paragraphs[o.index + 1]?.text)}
 
-Comment threads on this paragraph (openedBy: you = the author, assistant = you):${threads}`;
+Comment threads on this paragraph (openedBy: you = the author, assistant = you):${threads}${o.told ? `\n\n${o.told}` : ''}`;
 }

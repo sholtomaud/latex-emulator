@@ -119,6 +119,15 @@ test('the review message gives the paragraph, its neighbours for context, and it
   assert.ok(m.includes('<after>\n(none)\n</after>'));
   assert.ok(m.includes('"id":"abc"'));
   assert.ok(m.includes('"openedBy":"you"'));
+  const told = reviewMessage({
+    name: 'T',
+    source,
+    paragraphs: ps,
+    index: 0,
+    threads: [],
+    told: 'Told.',
+  });
+  assert.match(told, / none\.\n\nTold\.$/);
   const none = reviewMessage({
     name: 'T',
     source,

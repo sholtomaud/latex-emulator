@@ -1,6 +1,6 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { AssistantTools } from './assistant-tools.ts';
+import { AssistantTools, THREAD_TOOLS } from './assistant-tools.ts';
 import type { ProposedEdit } from './edits.ts';
 import { fakeHost } from '../commands/fake-host.ts';
 
@@ -345,6 +345,42 @@ describe('proposing edits (ADR 0034)', () => {
       assert.ok(!chat.includes(n), n);
     const r = await run((await make()).tools, 'check');
     assert.equal(JSON.parse(r.content).counts.error, 0);
+  });
+
+  test('remember notes what the author said, in the chat and in comments', async () => {
+    const host = await fakeHost(SRC);
+    const noted: unknown[] = [];
+    const remember = async (text: string, replaces?: number) => {
+      noted.push([text, replaces]);
+      return replaces === 9 ? 'There is no note 9.' : null;
+    };
+    const has = (t: AssistantTools) =>
+      t.definitions().some((d) => d.name === 'remember');
+    const chat = new AssistantTools({
+      ...host,
+      role: () => 'chat',
+      propose: () => {},
+      remember,
+    });
+    const comment = new AssistantTools(
+      { ...host, role: () => 'chat', remember },
+      THREAD_TOOLS.reply
+    );
+    // Nobody is talking to the reviewer.
+    const reviewer = new AssistantTools({
+      ...host,
+      role: () => 'review',
+      remember,
+    });
+    assert.deepEqual([chat, comment, reviewer].map(has), [true, true, false]);
+    const r = await run(comment, 'remember', { note: 'British spelling' });
+    assert.match(r.content, /^Noted/);
+    const bad = await run(chat, 'remember', { note: 'x', replaces: 9 });
+    assert.deepEqual([bad.isError, bad.content], [true, 'There is no note 9.']);
+    assert.deepEqual(noted, [
+      ['British spelling', undefined],
+      ['x', 9],
+    ]);
   });
 
   test('the reviewer has no edit tool', async () => {

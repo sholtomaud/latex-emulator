@@ -46,10 +46,14 @@ export const TOOL_GUIDE = `You have tools; use them rather than telling the auth
 - The author's Zotero library: suggest_fix and suggest_merge put a correction or a pair of duplicates in front of the author, who accepts or rejects it under References → Zotero plugin; tell them it is there. note_add adds a note to an item or replies to an annotation, item_tag adds tags, collections_list and collection_add organise, and item_add adds a work by its DOI, ISBN, arXiv ID or PubMed ID. Use these when the author asks for them.
 - A zettel holds one claim of the author's own, not a source's: a declarative title, a short body in the author's words, linked to the sources it draws on (find them with search_items, by citation key or title). Search the Zettelkasten first so you don't repeat a zettel. New zettels are tagged zk/inbox for the author to accept.`;
 
-/** The system prompt: the tool guide if tools are on, the document if allowed. */
+/**
+ * The system prompt: the tool guide if tools are on; the document, if
+ * allowed, and what the author has told about it (ADR 0099).
+ */
 export function systemPrompt(
   document: { name: string; source: string } | null,
-  tools = false
+  tools = false,
+  told = ''
 ): string {
   const head = tools ? `${SYSTEM_PROMPT}\n\n${TOOL_GUIDE}` : SYSTEM_PROMPT;
   if (!document) return head;
@@ -59,7 +63,7 @@ The author's current document:
 
 <document name="${attr(document.name)}">
 ${document.source}
-</document>`;
+</document>${told && `\n\n${told}`}`;
 }
 
 export interface AssistantSettings {

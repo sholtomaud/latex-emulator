@@ -33,7 +33,8 @@ export function threadMessage(
   ask: ThreadAsk,
   document: { name: string; source: string },
   thread: Thread,
-  change?: { was: string; now: string } | null
+  change?: { was: string; now: string } | null,
+  told = ''
 ): string {
   const messages = thread.messages.map((m) => ({
     author: m.author,
@@ -45,7 +46,7 @@ export function threadMessage(
 ${document.source}
 </document>
 
-The thread is ${where(document.source, thread)}, about this text:
+${told && `${told}\n\n`}The thread is ${where(document.source, thread)}, about this text:
 
 <quote>
 ${thread.anchor.quote}
@@ -86,6 +87,8 @@ export interface ThreadRun {
   thread: Thread;
   /** The tracked change it is about, if it is (ADR 0092). */
   change?: { was: string; now: string } | null;
+  /** What the author has told it about the document (ADR 0099). */
+  told?: string;
   tools: LoopTools;
   /** Changes made to the text so far in this run. */
   edits: () => number;
@@ -102,7 +105,7 @@ export async function answerThread(o: ThreadRun): Promise<ThreadAnswer> {
     history: [
       {
         role: 'user',
-        content: threadMessage(o.ask, o.document, o.thread, o.change),
+        content: threadMessage(o.ask, o.document, o.thread, o.change, o.told),
       },
     ],
     tools: o.tools,

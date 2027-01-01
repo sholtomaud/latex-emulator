@@ -23,6 +23,7 @@ import { readPref, writePref } from '../util/browser-prefs.ts';
 import { workspaceStore } from '../store/workspace-store.ts';
 import { uiStore } from '../store/ui-store.ts';
 import type { Excerpt } from './context.ts';
+import { sharedNotes, told } from './shared/shared-service.ts';
 import { EditProposals } from './edits.ts';
 import { citeChecker } from '../workspace/workspace-service.ts';
 import { requestEdit } from '../store/editor-bridge.ts';
@@ -79,6 +80,8 @@ export const toolDeps: AssistantToolDeps = {
       ? { name: s.documentName, source: documentStore.getState().source }
       : null;
   },
+  remember: (text, replaces) =>
+    sharedNotes.add({ text, at: Date.now(), role: speaking }, replaces),
   async zotero(name, args) {
     const r = await appHost.zotero(name, args);
     if (writesToZotero.has(name))
@@ -123,6 +126,7 @@ export const assistant: AssistantController = new AssistantController({
   writePref,
   tools: withExtensionTools(tools, () => assistant.store.getState().mayRead),
   edits: proposals,
+  told,
   checkCitations: (latex) => void citeChecker.checkText(latex),
 });
 

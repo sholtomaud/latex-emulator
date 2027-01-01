@@ -18,6 +18,12 @@ describe('assistant context', () => {
 
   test('with permission the document follows the fixed instructions, so they stay cached', () => {
     const s = systemPrompt({ name: 'Thesis', source: '\\section{A}' });
+    // What the author has told it comes last, so the rest stays cached.
+    assert.equal(
+      systemPrompt({ name: 'Thesis', source: '\\section{A}' }, false, 'Told.'),
+      `${s}\n\nTold.`
+    );
+    assert.equal(systemPrompt(null, false, 'Told.'), SYSTEM_PROMPT);
     assert.ok(s.startsWith(SYSTEM_PROMPT));
     assert.match(s, /<document name="Thesis">\n\\section\{A\}\n<\/document>$/);
   });
