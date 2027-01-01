@@ -93,10 +93,20 @@ const REASONS: [RegExp, string][] = [
   [/^No comment thread/, 'it isn’t there any more'],
   [/quote (is not in|was not found)/, 'the words it quoted aren’t there'],
   [/that quote occurs/i, 'the words it quoted are there more than once'],
+  [
+    /hasn’t allowed you to read/,
+    'it may not read this document. You can allow it in the assistant’s settings',
+  ],
   [/has changed since/, 'the text had changed'],
   [/^Stopped before running/, 'it was stopped'],
   [/^Not run/, 'the answer ended first'],
 ];
+
+/** A known reason, or what the Zotero plugin said, which is meant for people. */
+const reason = (said: string): string =>
+  REASONS.find(([r]) => r.test(said))?.[1] ??
+  /^(?=.*\bZotero\b)[^{}]{1,300}$/.exec(said)?.[0] ??
+  '';
 
 export interface ActionLine {
   text: string;
@@ -148,7 +158,7 @@ export function actionLines(
       last.raw.push(...raw);
       continue;
     }
-    const why = m.isError && REASONS.find(([r]) => r.test(m.content))?.[1];
+    const why = m.isError ? reason(m.content) : '';
     lines.push({
       text: m.isError ? `Couldn’t ${todo}${why ? `: ${why}` : ''}` : done,
       failed: !!m.isError,
@@ -164,4 +174,53 @@ export function actionLines(
     threads,
     raw,
   }));
+}
+
+/** What a message of the conversation shows of the tools in it. */
+export interface Shown {
+  /** Nothing to show: its tools are in an earlier message's lines. */
+  hidden: boolean;
+  lines: ActionLine[];
+  /** Calls without an answer yet. */
+  working: boolean;
+}
+
+/**
+ * The lines for each message of a conversation. The results between two
+ * things the assistant says are one run, shown where the first of them is,
+ * however many rounds it took.
+ */
+export function shownTools(messages: ChatMessage[]): Shown[] {
+  const out = messages.map((): Shown => ({
+    hidden: false,
+    lines: [],
+    working: false,
+  }));
+  let run: { at: number; calls: ToolCall[]; results: Result[] } | null = null;
+  const end = () => {
+    if (run) out[run.at].lines = actionLines(run.calls, run.results);
+    run = null;
+  };
+  let calls: ToolCall[] = [];
+  messages.forEach((m, i) => {
+    if (m.role !== 'tool') {
+      const silent = m.role === 'assistant' && !m.content.trim();
+      if (!silent) end();
+      calls = m.role === 'assistant' ? (m.toolCalls ?? []) : [];
+      const answered = new Set<string>();
+      for (let j = i + 1; messages[j]?.role === 'tool'; j++)
+        answered.add((messages[j] as Result).callId);
+      out[i].working = calls.some((c) => !answered.has(c.id));
+      out[i].hidden = silent && calls.length > 0 && !out[i].working;
+      return;
+    }
+    // A proposed edit is a card of its own, in its place.
+    if (m.edit) return end();
+    out[i].hidden = !!run;
+    run ??= { at: i, calls: [], results: [] };
+    run.calls.push(...calls.filter((c) => c.id === m.callId));
+    run.results.push(m);
+  });
+  end();
+  return out;
 }

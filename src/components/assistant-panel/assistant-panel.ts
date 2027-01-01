@@ -23,7 +23,8 @@ import { PROVIDER_IDS, PROVIDERS } from '../../assistant/providers.ts';
 import { policy } from '../../policy/policy-service.ts';
 import type { ProviderId } from '../../assistant/providers.ts';
 import { splitFences } from '../../assistant/fences.ts';
-import { callLine, resultLine } from '../../assistant/tool-lines.ts';
+import { shownTools } from '../../assistant/action-lines.ts';
+import type { ActionLine } from '../../assistant/action-lines.ts';
 import { review } from '../../assistant/review-service.ts';
 import { inlineSuggester } from '../../assistant/inline-service.ts';
 import { inlineStatus } from '../../assistant/inline/inline-suggester.ts';
@@ -50,11 +51,19 @@ import {
 } from '../../assistant/pane-status.ts';
 import { comments } from '../../comments/comments-service.ts';
 import { isSuggestedSection } from '../../comments/threads.ts';
+import type { Thread } from '../../comments/threads.ts';
 import { showKeys } from '../../palette/palette-service.ts';
 import '../edit-reply/edit-reply.ts';
 import type { EditReplyComponent } from '../edit-reply/edit-reply.ts';
 import template from './assistant-panel.html?raw';
 import style from './assistant-panel.css?raw';
+
+/** What a link to a comment says: the section it suggests, or its text. */
+function threadTitle(t: Thread): string {
+  if (t.section) return t.section.title;
+  const quote = t.anchor.quote.replace(/\s+/g, ' ').trim();
+  return `“${quote.length > 50 ? `${quote.slice(0, 49)}…` : quote}”`;
+}
 
 /**
  * The secondary side bar (ADR 0022) holding the writing assistant's chat
@@ -88,6 +97,7 @@ export class AssistantPanelComponent extends BaseComponent {
     const input = $<HTMLTextAreaElement>('.assistant-input');
     const send = $<HTMLButtonElement>('.assistant-send');
     const stop = $<HTMLButtonElement>('.assistant-stop');
+    const actionTemplate = $<HTMLTemplateElement>('.action-template');
     const messageTemplate = $<HTMLTemplateElement>('.message-template');
     const codeTemplate = $<HTMLTemplateElement>('.code-template');
     const attachment = $<HTMLElement>('.assistant-attachment');
@@ -481,6 +491,47 @@ export class AssistantPanelComponent extends BaseComponent {
       reply.hidden = !pending;
     };
 
+    /** What the assistant did (ADR 0097), with links to the comments. */
+    const renderActions = (body: HTMLElement, lines: ActionLine[]) => {
+      body.replaceChildren(
+        ...lines.map((l) => {
+          const el = actionTemplate.content.firstElementChild!.cloneNode(
+            true
+          ) as HTMLElement;
+          el.classList.toggle('failed', l.failed);
+          el.querySelector('.action-text')!.textContent = l.text;
+          const links = el.querySelector<HTMLElement>('.action-links')!;
+          links.hidden = !l.threads.length;
+          for (const id of l.threads) {
+            const thread = () =>
+              comments.store.getState().threads.find((t) => t.id === id);
+            const t = thread();
+            const item = document.createElement('li');
+            links.append(item);
+            if (!t || comments.isLost(t)) {
+              item.textContent = t
+                ? `${threadTitle(t)} (its text is gone)`
+                : 'One that isn’t there any more';
+              continue;
+            }
+            const link = document.createElement('button');
+            link.type = 'button';
+            link.className = 'assistant-link';
+            link.textContent = threadTitle(t);
+            link.addEventListener('click', () => {
+              const now = thread();
+              if (!now) return;
+              requestReveal(now.anchor);
+              comments.focus(id);
+            });
+            item.append(link);
+          }
+          el.querySelector('.action-raw')!.textContent = l.raw.join('\n');
+          return el;
+        })
+      );
+    };
+
     const renderBody = (
       body: HTMLElement,
       text: string,
@@ -536,6 +587,20 @@ export class AssistantPanelComponent extends BaseComponent {
       }
     };
 
+    // The comments linked to may be settled or lose their text meanwhile.
+    const actionsKey = (lines: ActionLine[]) => {
+      const { threads } = comments.store.getState();
+      return JSON.stringify(
+        lines.map((l) => [
+          l,
+          l.threads.map((id) => {
+            const t = threads.find((x) => x.id === id);
+            return t && [threadTitle(t), comments.isLost(t)];
+          }),
+        ])
+      );
+    };
+
     let lastDraft = '';
     const render = (s: AssistantState) => {
       const p = s.settings.provider;
@@ -558,6 +623,7 @@ export class AssistantPanelComponent extends BaseComponent {
       // reader has scrolled up.
       const stay = atBottom();
       const items = [...list.children] as HTMLElement[];
+      const tools = shownTools(s.messages);
       s.messages.forEach((m, i) => {
         let li = items[i];
         if (!li) {
@@ -568,7 +634,6 @@ export class AssistantPanelComponent extends BaseComponent {
         }
         li.className = `message ${m.role}`;
         if (m.role === 'tool') {
-          li.classList.toggle('tool-error', !!m.isError);
           li.classList.toggle('edit', !!m.edit);
         }
         const role = li.querySelector<HTMLElement>('.message-role')!;
@@ -576,28 +641,22 @@ export class AssistantPanelComponent extends BaseComponent {
           m.role === 'user' ? 'You' : m.role === 'tool' ? '' : 'Assistant';
         role.hidden = m.role === 'tool';
         const body = li.querySelector<HTMLElement>('.message-body')!;
-        // Tool calls and results (ADR 0025): one short line each.
         const shown =
           m.role === 'tool'
-            ? resultLine(m)
-            : m.role === 'assistant' && m.toolCalls?.length
-              ? [
-                  m.content,
-                  ...m.toolCalls
-                    // A proposed edit is a card of its own.
-                    .filter((c) => c.name !== 'document_edit')
-                    .map((c) => `⚙ ${callLine(c)}`),
-                ]
-                  .filter(Boolean)
-                  .join('\n')
+            ? m.edit
+              ? m.content
+              : actionsKey(tools[i].lines)
+            : tools[i].working && s.streaming
+              ? [m.content, 'Working…'].filter(Boolean).join('\n')
               : m.content;
+        li.hidden = tools[i].hidden;
         const live = s.streaming && i === s.messages.length - 1;
         const drawn = `${live && m.role === 'assistant' ? 'live ' : ''}${shown}`;
         if (body.dataset.text !== drawn) {
           body.dataset.text = drawn;
           if (m.role === 'tool' && m.edit) renderEdit(body, m.edit);
           else if (m.role === 'tool') {
-            body.textContent = shown;
+            renderActions(body, tools[i].lines);
           } else
             renderBody(
               body,
@@ -643,6 +702,15 @@ export class AssistantPanelComponent extends BaseComponent {
     render(assistant.store.getState());
     showReview();
     assistant.store.addEventListener('change', showReview);
+    // It changes with each key typed in the document: once in a while will do.
+    let linksDue = 0;
+    comments.store.addEventListener('change', () => {
+      window.clearTimeout(linksDue);
+      linksDue = window.setTimeout(
+        () => render(assistant.store.getState()),
+        200
+      );
+    });
     assistant.store.addEventListener('change', ((
       e: CustomEvent<AssistantState>
     ) => render(e.detail)) as EventListener);

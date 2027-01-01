@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { actionLines } from './action-lines.ts';
+import { actionLines, shownTools } from './action-lines.ts';
 import type { ChatMessage, ToolCall } from './providers.ts';
 
 type Done = [
@@ -106,4 +106,65 @@ test('an edit with its own card has no line, and a lost call still has one', () 
   assert.deepEqual(actionLines([], [m])[0].raw, ['document_edit', '→ Waiting']);
   const bad = { ...m, name: 'comment_add', content: 'not json' };
   assert.deepEqual(actionLines([], [bad])[0].threads, []);
+});
+
+test('why it failed, when the author can do something about it', () => {
+  const failed = (content: string) =>
+    run(['comment_add', {}, content, true])[0].text;
+  assert.match(
+    failed('The author hasn’t allowed you to read this document. Ask them.'),
+    /: it may not read this document\. You can allow it/
+  );
+  assert.equal(
+    failed('Zotero isn’t running. Open it.'),
+    'Couldn’t add a comment: Zotero isn’t running. Open it.'
+  );
+});
+
+test('rounds of tools with nothing said between are one run', () => {
+  const says = (content: string, ...names: string[]): ChatMessage => ({
+    role: 'assistant',
+    content,
+    toolCalls: names.map((name, i) => ({ id: `${name}${i}`, name, input: {} })),
+  });
+  const did = (name: string, edit?: object) =>
+    ({
+      role: 'tool',
+      callId: `${name}0`,
+      name,
+      content: 'ok',
+      ...(edit ? { edit } : {}),
+    }) as ChatMessage;
+  const shown = shownTools([
+    { role: 'user', content: 'Go' },
+    says('', 'get_outline'),
+    did('get_outline'),
+    says('', 'comment_reply'),
+    did('comment_reply'),
+    says('Now an edit.', 'document_edit'),
+    did('document_edit', {}),
+    says('', 'check'),
+    did('check'),
+    says('', 'get_node'),
+  ]);
+  assert.deepEqual(
+    shown.map((s) => s.lines.map((l) => l.text)),
+    [
+      [],
+      [],
+      ['Read the document', 'Replied to a comment'],
+      [],
+      [],
+      [],
+      [],
+      [],
+      ['Checked the document'],
+      [],
+    ]
+  );
+  assert.deepEqual(
+    shown.map((s) => s.hidden),
+    [false, true, false, true, true, false, false, true, false, false]
+  );
+  assert.deepEqual(shown.at(-1)!.working, true);
 });

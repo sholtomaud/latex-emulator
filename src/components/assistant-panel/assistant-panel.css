@@ -472,17 +472,50 @@
   white-space: nowrap;
 }
 
-/* A tool's result (ADR 0025): one quiet line under the call. */
+/* What the assistant did, in words (ADR 0097): quiet lines. */
 :host .message.tool {
   margin: -0.5rem 0 0.5rem;
-  font-family: ui-monospace, monospace;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   color: var(--boba-text-muted);
   overflow-wrap: anywhere;
 }
 
-:host .message.tool-error {
+:host .message[hidden] {
+  display: none;
+}
+
+:host .action {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.5rem;
+}
+
+:host .action.failed .action-text {
   color: #b91c1c;
+}
+
+:host .action-links {
+  display: contents;
+  list-style: none;
+}
+
+:host .action-links[hidden] {
+  display: none;
+}
+
+:host .action-details[open] {
+  flex-basis: 100%;
+}
+
+:host .action-details summary {
+  cursor: pointer;
+}
+
+:host .action-raw {
+  margin: 0.25rem 0;
+  font-family: ui-monospace, monospace;
+  font-size: 0.7rem;
+  white-space: pre-wrap;
 }
 
 /* The reviewing agent (ADR 0025 §3): where it is, in the settings. */
