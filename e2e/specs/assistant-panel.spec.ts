@@ -36,7 +36,7 @@ test('the Assistant button opens and closes the panel; it is remembered', async 
       .getByRole('banner')
       .getByRole('group', { name: 'Assistants' })
       .getByRole('button')
-  ).toHaveCount(1);
+  ).toHaveCount(3);
   await expect(page.locator('activity-bar > button')).toHaveCount(0);
   await expect(
     page.getByRole('tablist', { name: 'Side bar views' }).getByRole('tab')
