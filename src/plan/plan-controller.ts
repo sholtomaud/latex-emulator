@@ -10,6 +10,8 @@ import { decided } from '../assistant/threads/thread-work.ts';
 import type { CommentsController } from '../comments/comments-controller.ts';
 import { awaitsDecision, isSuggestedSection } from '../comments/threads.ts';
 import type { Thread } from '../comments/threads.ts';
+import type { TextEdit } from '../changes/changes.ts';
+import { noteEdits } from './notes.ts';
 import { planRows, sectionPlace, suggestedParent } from './plan.ts';
 
 export interface PlanDeps {
@@ -17,6 +19,8 @@ export interface PlanDeps {
   work: ThreadWork;
   /** Put text in the document as a tracked change; false when it can't be. */
   insert(at: number, text: string): boolean;
+  /** Make the author's own edits as one undo step; false when it can't be. */
+  edit(edits: TextEdit[]): boolean;
 }
 
 const READ_ONLY =
@@ -126,6 +130,18 @@ export class PlanController {
   async rejectAll(): Promise<void> {
     for (let [t] = this.waiting(); t; [t] = this.waiting())
       await this.reject(t.id, '');
+  }
+
+  /**
+   * Keep the author's note on a section, or take it away when it is empty
+   * (ADR 0087). Why it can't be, or null.
+   */
+  setNote(sectionId: string, text: string): string | null {
+    const { source } = this.deps.comments.store.getState();
+    const row = planRows(source, []).find((r) => r.id === sectionId);
+    if (!row) return 'This section isn’t in the document any more.';
+    const edits = noteEdits(source, row.heading!, row.noteLines!, text);
+    return !edits.length || this.deps.edit(edits) ? null : READ_ONLY;
   }
 
   /** Have the assistant write an approved section. */

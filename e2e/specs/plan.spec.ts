@@ -173,6 +173,50 @@ test('TODO comments show under their section, lead to their line, and go with it
   await expect(preview(page)).not.toContainText('FIXME');
 });
 
+test('a note on any section: written, kept after a reload, changed and removed', async ({
+  page,
+}) => {
+  const asked = await model(page);
+  await page.goto('/');
+  await editorReady(page);
+  await setSource(page, DOC);
+  await letModelRead(page);
+  await openView(page, 'Plan');
+  await view(page)
+    .getByRole('button', { name: 'Add note to “Discussion”' })
+    .click();
+  const box = view(page).getByRole('textbox', { name: 'Note on “Discussion”' });
+  await expect(box).toBeFocused();
+  await box.fill('Say who it is for.');
+  // Renaming its section in the text meanwhile doesn't lose it.
+  await setSource(page, DOC.replace('{Discussion}', '{Conclusion}'));
+  const renamed = view(page).getByRole('textbox', {
+    name: 'Note on “Conclusion”',
+  });
+  await expect(renamed).toHaveValue('Say who it is for.');
+  await renamed.press('ControlOrMeta+Enter');
+  const note = view(page).getByRole('group', { name: 'Note on “Conclusion”' });
+  await expect(note).toContainText('Say who it is for.');
+  await expect(page.locator('latex-editor')).toContainText(
+    '% plan: Say who it is for.'
+  );
+  await expect(preview(page)).toContainText('What they are for.');
+  await expect(preview(page)).not.toContainText('Say who');
+
+  await page.waitForTimeout(1000); // saved after a pause
+  await page.reload();
+  await editorReady(page);
+  await openView(page, 'Plan');
+  await note.getByRole('button', { name: 'Edit' }).click();
+  await renamed.fill('For whom?');
+  await view(page).getByRole('button', { name: 'Save note' }).click();
+  await expect(note).toContainText('For whom?');
+  await note.getByRole('button', { name: 'Remove' }).click();
+  await expect(note).toHaveCount(0);
+  await expect(page.locator('latex-editor')).not.toContainText('% plan:');
+  expect(asked).toEqual([]);
+});
+
 test('suggest a plan, approve a section into the text, then have it written', async ({
   page,
 }) => {

@@ -41,9 +41,12 @@ export function todoComments(source: string): Todo[] {
   });
 }
 
-/** On its own line: a TODO, a limit (ADR 0049) or a word goal (#240). */
+/**
+ * On its own line: a TODO, a limit (ADR 0049), a word goal (#240) or a
+ * note (ADR 0087).
+ */
 const MARKED =
-  /\s*%+[ \t]*(?:(?:TODO|FIXME)\b|(?:[Tt]odo|[Ff]ixme|[Ll]imit|[Gg]oal)[ \t]*:)[^\n]*/y;
+  /\s*%+[ \t]*(?:(?:TODO|FIXME)\b|(?:[Tt]odo|[Ff]ixme|[Ll]imit|[Gg]oal|[Pp]lan|PLAN)[ \t]*:)[^\n]*/y;
 
 /**
  * Where the text that ends at `end` ends with its comments: the rest of its

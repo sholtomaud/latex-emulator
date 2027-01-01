@@ -33,6 +33,8 @@ export class PlanPanelComponent extends BaseComponent {
   /** Each comment's card, kept so that what is being typed in it stays. */
   cards = new Map<string, HTMLElement>();
   timer: ReturnType<typeof setTimeout> | undefined;
+  /** The note being written: its form, and the section it is on. */
+  noteForm: { form: HTMLElement; id: string; index: number } | null = null;
   /** The chat was asked from here. */
   asked = false;
 
@@ -75,7 +77,10 @@ export class PlanPanelComponent extends BaseComponent {
     let { source, threads, documentId } = comments.store.getState();
     comments.store.addEventListener('change', () => {
       const s = comments.store.getState();
-      if (s.documentId !== documentId) this.say('');
+      if (s.documentId !== documentId) {
+        this.say('');
+        this.noteForm = null;
+      }
       // Typing alone waits for a pause; anything done to a comment shows now.
       const typing = s.source !== source && s.threads.length === threads.length;
       ({ source, threads, documentId } = s);
@@ -139,6 +144,7 @@ export class PlanPanelComponent extends BaseComponent {
     const old = this.cards;
     this.cards = new Map();
     const list = this.querySelector('.plan-rows')!;
+    this.followNote(rows);
     list.replaceChildren(...rows.map((r) => this.row(r, old)));
     this.showWork();
     if (focused && focused !== document.activeElement && list.contains(focused))
@@ -156,11 +162,13 @@ export class PlanPanelComponent extends BaseComponent {
     if (r.thread) {
       part('.plan-line').remove();
       part('.plan-others').remove();
+      part('.plan-note').remove();
       return li;
     }
     const heading = part('.plan-heading');
     heading.textContent = [r.number, r.title].filter(Boolean).join(' ');
     heading.addEventListener('click', () => requestReveal(r.heading!));
+    this.showNote(li, r);
     const tag = part('.plan-tag');
     tag.hidden = !r.empty;
     if (r.empty)
@@ -178,6 +186,75 @@ export class PlanPanelComponent extends BaseComponent {
       requestReveal(r.others![0].anchor);
     });
     return li;
+  }
+
+  /**
+   * The section the open note is on may have been renamed, or be gone: the
+   * form goes to the one in its place, so what is typed isn't lost.
+   */
+  followNote(rows: PlanRow[]) {
+    const { noteForm } = this;
+    if (!noteForm) return;
+    const sections = rows.filter((r) => !r.thread);
+    const at = sections.findIndex((r) => r.id === noteForm.id);
+    noteForm.index =
+      at >= 0 ? at : Math.min(noteForm.index, sections.length - 1);
+    const id = sections[noteForm.index]?.id;
+    if (id) noteForm.id = id;
+  }
+
+  /** The author's note on a section (ADR 0087), or the form to write it. */
+  showNote(li: HTMLElement, { id, title, note }: PlanRow) {
+    const part = (s: string) => li.querySelector<HTMLElement>(s)!;
+    const writing = this.noteForm?.id === id ? this.noteForm!.form : null;
+    const shown = part('.plan-note');
+    part('.plan-note-add').hidden = !!note || !!writing;
+    part('.plan-note-add').setAttribute('aria-label', `Add note to “${title}”`);
+    shown.hidden = !note || !!writing;
+    shown.setAttribute('aria-label', `Note on “${title}”`);
+    part('.plan-note-text').textContent = note!;
+    if (writing) {
+      writing
+        .querySelector('textarea')!
+        .setAttribute('aria-label', `Note on “${title}”`);
+      shown.after(writing);
+    }
+    const write = () => this.writeNote(id!, note!);
+    part('.plan-note-add').addEventListener('click', write);
+    part('.plan-note-edit').addEventListener('click', write);
+    part('.plan-note-remove').addEventListener('click', () => {
+      this.say(plan.setNote(id!, '') ?? '');
+      this.update();
+    });
+  }
+
+  writeNote(id: string, note: string) {
+    const form = this.clone('.note-template');
+    const input = form.querySelector('textarea')!;
+    input.value = note;
+    const close = () => {
+      this.noteForm = null;
+      this.update();
+    };
+    const save = () => {
+      const problem = plan.setNote(this.noteForm!.id, input.value);
+      form.querySelector('.plan-note-problem')!.textContent = problem ?? '';
+      if (!problem) close();
+    };
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      save();
+    });
+    form.querySelector('.plan-note-cancel')!.addEventListener('click', close);
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') close();
+      if (e.key !== 'Enter' || !(e.ctrlKey || e.metaKey)) return;
+      e.preventDefault();
+      save();
+    });
+    this.noteForm = { form, id, index: 0 };
+    this.update();
+    input.focus();
   }
 
   /** What the LaTeX says is still to do (ADR 0086): a click goes to it. */
