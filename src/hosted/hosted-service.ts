@@ -115,8 +115,9 @@ class HostedApp extends EventTarget {
       papers.store,
     ])
       store.addEventListener('change', later);
-    // What has no store of its own, and the last of the rest.
-    window.addEventListener('blur', later);
+    // What has no store of its own, and the last of the rest: at once, as
+    // the click that took the focus may close this page.
+    window.addEventListener('blur', () => void this.#tell());
   }
 
   /** The text goes at once: the page may be about to close. */
