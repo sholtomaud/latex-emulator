@@ -59,7 +59,7 @@ describe('providers (ADR 0023)', () => {
     // A refused reply is re-run on another model by the API itself.
     assert.equal(
       req.headers['anthropic-beta'],
-      'server-side-fallback-2026-07-01'
+      'server-side-fallback-2026-07-01,thinking-binding-controls-2026-08-01'
     );
     const body = JSON.parse(req.body!);
     assert.equal(body.model, 'claude-opus-5-5');
@@ -117,9 +117,55 @@ describe('providers (ADR 0023)', () => {
     assert.equal(haiku.max_tokens, 500);
     // Others may think before they answer, and refuse "disabled".
     const opus = quick('anthropic', 'claude-opus-5-6');
-    assert.equal(opus.thinking, undefined);
+    assert.equal(opus.thinking.type, 'adaptive');
     assert.equal(opus.max_tokens, 4000);
     assert.equal(quick('local', 'qwen').max_tokens, 4000);
+  });
+
+  test('Claude: saved thinking that no longer matches the prompt is dropped, not refused', () => {
+    const ask = (model: string, options = {}) => {
+      const req = buildChatRequest(
+        { ...claude, model },
+        'The document, edited since the last question.',
+        history,
+        [],
+        options
+      );
+      const { thinking } = JSON.parse(req.body!);
+      return { beta: req.headers['anthropic-beta'] ?? '', thinking };
+    };
+    const beta = /(^|,)thinking-binding-controls-2026-08-01(,|$)/;
+    for (const model of [
+      'claude-fable-5-2',
+      'claude-fable-5-1',
+      'claude-mythos-5-2',
+      'claude-mythos-5-1',
+      'claude-opus-5-6',
+      'claude-opus-5-5',
+      'claude-sonnet-5-6',
+      'claude-sonnet-5-5',
+      'claude-haiku-5-5',
+    ]) {
+      const sent = ask(model);
+      assert.match(sent.beta, beta, model);
+      assert.deepEqual(
+        sent.thinking,
+        {
+          type: 'adaptive',
+          block_binding: { prefix_mismatch_behavior: 'drop_block' },
+        },
+        model
+      );
+    }
+    // Older models don't check, and may not know adaptive thinking.
+    for (const model of ['claude-opus-5', 'claude-haiku-4-5']) {
+      assert.doesNotMatch(ask(model).beta, beta, model);
+      assert.equal(ask(model).thinking, undefined, model);
+    }
+    // With thinking off, the setting itself is refused.
+    const quick = ask('claude-haiku-5-5', { quick: true });
+    assert.equal(quick.beta, '');
+    assert.deepEqual(quick.thinking, { type: 'disabled' });
   });
 
   test('Claude: an older model gets no fallbacks', () => {
