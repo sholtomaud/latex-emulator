@@ -12,9 +12,8 @@ import { editorReady } from '../support/editor.ts';
  */
 
 const toggle = (page: Page) =>
-  page.getByRole('button', { name: 'Assistant', exact: true });
-const panel = (page: Page) =>
-  page.getByRole('complementary', { name: 'Assistant' });
+  page.getByRole('button', { name: 'Chat', exact: true });
+const panel = (page: Page) => page.getByRole('complementary', { name: 'Chat' });
 const box = async (page: Page, selector: string) =>
   (await page.locator(selector).boundingBox())!;
 
@@ -34,7 +33,7 @@ test('the Assistant button opens and closes the panel; it is remembered', async 
   await expect(
     page
       .getByRole('banner')
-      .getByRole('group', { name: 'Assistants' })
+      .getByRole('group', { name: 'Assistant' })
       .getByRole('button')
   ).toHaveCount(3);
   await expect(page.locator('activity-bar > button')).toHaveCount(0);
@@ -52,7 +51,7 @@ test('the Assistant button opens and closes the panel; it is remembered', async 
   await expect(panel(page)).toBeVisible();
 
   // Its own close button closes it and hands focus back to the toggle.
-  await panel(page).getByRole('button', { name: 'Close assistant' }).click();
+  await panel(page).getByRole('button', { name: 'Close chat' }).click();
   await expect(panel(page)).toBeHidden();
   await expect(toggle(page)).toBeFocused();
   await page.reload();
@@ -76,7 +75,7 @@ test('Ctrl/⌘+Alt+B toggles it, even from the editor, and leaves the explorer a
 
 const editorBox = (page: Page) => box(page, '.pane-editor');
 const pinButton = (page: Page) =>
-  panel(page).getByRole('button', { name: 'Pin assistant' });
+  panel(page).getByRole('button', { name: 'Pin chat' });
 
 test('pinned, it is a column: the editor and preview make room, at any width', async ({
   page,
@@ -135,7 +134,7 @@ test('its left edge resizes it, by dragging or with the arrow keys; the width is
   await start(page, 1400);
   await toggle(page).click();
   const handle = panel(page).getByRole('separator', {
-    name: 'Resize assistant',
+    name: 'Resize chat',
   });
   const start0 = await box(page, 'assistant-panel');
   const h = (await handle.boundingBox())!;

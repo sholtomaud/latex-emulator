@@ -5,7 +5,7 @@
  */
 import { PlanController, planRequest } from './plan-controller.ts';
 import { aiUse } from '../ai-use/ai-use-service.ts';
-import { assistant } from '../assistant/assistant-service.ts';
+import { assistant, speakingAs } from '../assistant/assistant-service.ts';
 import { threadWork } from '../assistant/threads/thread-work-service.ts';
 import { changes } from '../changes/changes-service.ts';
 import { comments } from '../comments/comments-service.ts';
@@ -25,6 +25,7 @@ export const plan = new PlanController({
         end: at,
         text,
         author: 'assistant',
+        role: 'plan',
         note: 'Approved in the plan',
       })
     ),
@@ -39,6 +40,8 @@ export function suggestPlan(goal: string): string | null {
   if (assistant.store.getState().streaming)
     return 'The assistant is still answering in the chat: wait for it, or stop it there.';
   assistant.attach(null);
-  void assistant.send(planRequest(goal), documentStore.getState().source);
+  void speakingAs('plan', () =>
+    assistant.send(planRequest(goal), documentStore.getState().source)
+  );
   return null;
 }

@@ -139,9 +139,9 @@ test('Check citations: retractions and unsupported claims become comments; the r
   await page
     .getByRole('radio', { name: 'Use Local server (llama.cpp)' })
     .check();
-  const assistant = page.getByRole('complementary', { name: 'Assistant' });
+  const assistant = page.getByRole('complementary', { name: 'Chat' });
   if (!(await assistant.isVisible()))
-    await page.getByRole('button', { name: 'Assistant', exact: true }).click();
+    await page.getByRole('button', { name: 'Chat', exact: true }).click();
   await letAssistantRead(page);
   await openView(page, 'Comments');
   await group.getByRole('button', { name: 'Check citations' }).click();

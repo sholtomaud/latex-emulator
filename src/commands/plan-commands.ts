@@ -8,6 +8,7 @@ import type { PlannedSection } from '../comments/threads.ts';
 import type { Anchor } from '../comments/anchors.ts';
 import { BEGIN, documentHeadings, titleProblem } from '../plan/plan.ts';
 import { CommandError, command } from './command.ts';
+import type { Caller } from './command.ts';
 import { signed } from './comment-commands.ts';
 import { openDocument } from './document-commands.ts';
 import type { CommandHost } from './host.ts';
@@ -94,6 +95,9 @@ function placeOf(
   return on(last || node, level);
 }
 
+/** Who suggests a section: an agent's has its own name in the text. */
+const planner = ({ name }: Caller) => (name ? 'assistant' : 'plan');
+
 export const PLAN_COMMANDS = [
   command({
     name: 'section_suggest',
@@ -160,7 +164,7 @@ export const PLAN_COMMANDS = [
       const thread = await host.comments.add(
         anchor,
         signed(`New section: ${about(section)}`, caller),
-        'assistant',
+        planner(caller),
         section
       );
       return { thread_id: thread!.id };
@@ -204,7 +208,7 @@ export const PLAN_COMMANDS = [
       );
       await host.comments.reply(
         thread_id,
-        'assistant',
+        planner(caller),
         signed(`Changed to: ${about(section)}`, caller)
       );
       return 'Changed.';

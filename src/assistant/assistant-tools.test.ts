@@ -18,6 +18,7 @@ async function make(
   });
   const tools = new AssistantTools({
     ...host,
+    role: () => 'chat',
     ...(editing ? { propose: (e: ProposedEdit) => proposed.push(e) } : {}),
   });
   return { tools, comments: host.comments, zotero: host.zoteroCalls, proposed };
@@ -82,6 +83,7 @@ describe('the assistant’s tools (ADR 0025)', () => {
       quote: 'Emergy is memory',
     });
     assert.equal(t.openedBy, 'assistant');
+    assert.equal(t.messages[0].role, 'chat');
 
     const twice = await run(tools, 'comment_add', {
       quote: 'Energy',

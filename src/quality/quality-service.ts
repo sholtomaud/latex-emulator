@@ -230,7 +230,7 @@ export const modelChecks = new ModelChecks({
   comments,
   suggest: (edit, note) =>
     aiUse.record({ by: answered, via: 'edit' }, () =>
-      changes.suggest({ ...edit, note, author: 'assistant' })
+      changes.suggest({ ...edit, note, author: 'assistant', role: 'review' })
     ),
   tryEdits: async (source, edits) =>
     (await languageClient()?.tryEdits(source, edits)) ?? null,

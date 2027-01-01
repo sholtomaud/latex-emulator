@@ -190,7 +190,12 @@ export class LatexEditorComponent extends BaseComponent {
       aiUse.record({ by, via: 'insert' }, () => {
         // While tracking, it is recorded as the assistant's (ADR 0035).
         if (changes.store.getState().tracking)
-          changes.edit({ ...editor.selection(), text, author: 'assistant' });
+          changes.edit({
+            ...editor.selection(),
+            text,
+            author: 'assistant',
+            role: 'chat',
+          });
         else editor.insert(text);
       });
     }) as EventListener);

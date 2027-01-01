@@ -267,7 +267,7 @@ export class CitationChecks {
       )
     )
       return false;
-    await this.deps.comments.add({ ...at, quote: c.text }, text, 'assistant');
+    await this.deps.comments.add({ ...at, quote: c.text }, text, 'review');
     return true;
   }
 
@@ -283,8 +283,8 @@ export class CitationChecks {
     if (!at) return false;
     const { comments } = this.deps;
     const open = this.openThread(c, at);
-    if (open) await comments.reply(open.id, 'assistant', text);
-    else await comments.add({ ...at, quote: c.text }, text, 'assistant');
+    if (open) await comments.reply(open.id, 'review', text);
+    else await comments.add({ ...at, quote: c.text }, text, 'review');
     return true;
   }
 

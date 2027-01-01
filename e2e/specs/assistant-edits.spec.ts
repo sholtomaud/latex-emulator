@@ -16,8 +16,7 @@ const MCP = 'http://127.0.0.1:23119/latex-emulator/mcp';
 const SOURCE =
   '\\documentclass{article}\n\\usepackage[square]{natbib}\n\\begin{document}\nThis is a theory of systems. Consistency is maintained by rules, and maintained well.\n\\bibliographystyle{plainnat}\n\\bibliography{references}\n\\end{document}\n';
 
-const panel = (page: Page) =>
-  page.getByRole('complementary', { name: 'Assistant' });
+const panel = (page: Page) => page.getByRole('complementary', { name: 'Chat' });
 const cards = (page: Page) =>
   panel(page).getByRole('group', { name: 'Suggested edit' });
 const editorValue = (page: Page) =>
@@ -139,7 +138,7 @@ async function setUp(page: Page) {
     .getByRole('radio', { name: 'Use Local server (llama.cpp)' })
     .check();
   if (!(await panel(page).isVisible()))
-    await page.getByRole('button', { name: 'Assistant', exact: true }).click();
+    await page.getByRole('button', { name: 'Chat', exact: true }).click();
   await letAssistantRead(page);
 }
 
@@ -410,7 +409,7 @@ test('while tracking, an applied edit is the assistant’s tracked change', asyn
   const change = page
     .getByRole('region', { name: 'Comments' })
     .locator('change-card');
-  await expect(change).toContainText('Assistant');
+  await expect(change).toContainText('Assistant (Chat)');
   await expect(change).toContainText('Narrower claim.');
   await change.getByRole('button', { name: 'Reject' }).click();
   await expect.poll(() => editorValue(page)).toBe(SOURCE);

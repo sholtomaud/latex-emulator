@@ -1,7 +1,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ChangesController, MemoryChanges } from './changes-controller.ts';
-import { replaceText } from './changes.ts';
+import { groupChanges, parseChangeRecord, replaceText } from './changes.ts';
 import type { ChangeRecord, TextEdit } from './changes.ts';
 
 /** A stand-in for Monaco: the text, version ids and an undo stack. */
@@ -136,6 +136,27 @@ describe('ChangesController', () => {
     assert.equal(e.changes[0].group, e.changes[1].group);
     assert.equal(e.changes[0].note, 'Plainer words');
     assert.equal(e.c.store.getState().focus, e.changes[0].group);
+  });
+
+  test('a suggestion keeps the role it was made in; two roles’ never merge', async () => {
+    const e = make();
+    await e.open('d', SRC);
+    const suggest = (start: number, text: string, role: 'chat' | 'review') =>
+      e.c.suggest({ start, end: start, text, author: 'assistant', role });
+    suggest(0, 'A', 'chat');
+    suggest(1, 'B', 'review');
+    assert.deepEqual(
+      groupChanges(e.changes).map((g) => [g.author, g.role]),
+      [
+        ['assistant', 'chat'],
+        ['assistant', 'review'],
+      ]
+    );
+    await e.c.flush();
+    const [record] = await e.store.all();
+    assert.deepEqual(parseChangeRecord(record)!.changes, e.changes);
+    const odd = { ...record, changes: [{ ...e.changes[0], role: 'poet' }] };
+    assert.equal(parseChangeRecord(odd)!.changes[0].role, undefined);
   });
 
   test('a co-author’s changes: one undo step, each accepted by itself', async () => {
@@ -323,6 +344,7 @@ describe('another wording for a waiting suggestion (ADR 0092)', () => {
       end: 22,
       text: 'coin',
       author: 'assistant',
+      role: 'chat',
       note: 'Shorter',
     });
     return { ...m, m, group: m.changes[0].group };
@@ -337,6 +359,7 @@ describe('another wording for a waiting suggestion (ADR 0092)', () => {
     assert.equal(change.group, group);
     assert.equal(change.old, 'currency');
     assert.equal(change.note, 'Plainer');
+    assert.equal(change.role, 'chat');
     assert.equal(c.store.getState().focus, group);
     m.undo();
     assert.equal(m.text, 'Energy is the coin of systems.');
@@ -369,6 +392,15 @@ describe('another wording for a waiting suggestion (ADR 0092)', () => {
     assert.deepEqual(
       m.changes.map((c) => [c.group, c.old]),
       [[group, 'Energy']]
+    );
+  });
+
+  test('words added at its edge are in the role it was made in', async () => {
+    const { c, m, group } = await suggested();
+    assert.equal(c.revise(group, 'gold coin', ''), null);
+    assert.deepEqual(
+      m.changes.map((x) => [x.group, x.role]),
+      [[group, 'chat']]
     );
   });
 

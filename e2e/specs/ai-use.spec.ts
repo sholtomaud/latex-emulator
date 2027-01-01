@@ -16,7 +16,7 @@ const WRITTEN = 'Energy flows through every system.';
 const DECLARATION = 'Declaration of generative AI and AI-assisted technologies';
 
 const assistant = (page: Page) =>
-  page.getByRole('complementary', { name: 'Assistant' });
+  page.getByRole('complementary', { name: 'Chat' });
 const aiUse = (page: Page) => page.getByRole('region', { name: 'AI use' });
 const preview = (page: Page) =>
   page.frameLocator('latex-preview iframe').locator('.latex-page');
@@ -51,7 +51,7 @@ async function setUp(page: Page, source = SOURCE) {
     .getByRole('radio', { name: 'Use Local server (llama.cpp)' })
     .check();
   if (!(await assistant(page).isVisible()))
-    await page.getByRole('button', { name: 'Assistant', exact: true }).click();
+    await page.getByRole('button', { name: 'Chat', exact: true }).click();
 }
 
 /** Put the caret on the empty line after the author's sentence. */

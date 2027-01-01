@@ -2,6 +2,7 @@
  * What the commands need from the app around them (ADR 0053).
  * commands-service.ts wires it to the browser; tests use fake-host.ts.
  */
+import type { Role } from '../assistant/roles.ts';
 import type { CommentsController } from '../comments/comments-controller.ts';
 import type { Diagnostic } from '../latex/diagnostics.ts';
 import type { Range } from '../latex/source.ts';
@@ -63,6 +64,8 @@ export interface DocumentHost {
 
 export interface CommandHost extends DocumentHost {
   comments: CommentsController;
+  /** The assistant's role in this call (ADR 0089); left out for an agent. */
+  role?: () => Role;
   /** Look a DOI, an arXiv ID or a web address up (ADR 0008). */
   lookup(input: string): Promise<LookupResult>;
   /** Add an entry to the document's .bib file; that file's name. */

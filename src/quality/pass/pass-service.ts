@@ -57,6 +57,7 @@ function mergeDuplicates(): number {
           ...edit,
           note: `References: ${d.drop} and ${d.keep} are the same work.`,
           author: 'assistant',
+          role: 'review',
         })
       )
         return merged;
@@ -157,6 +158,7 @@ async function formatting(): Promise<AreaResult> {
                     ...f.fix!.edit,
                     note: `Formatting: ${venue} asks for this.`,
                     author: 'assistant',
+                    role: 'review',
                   }),
               },
             }

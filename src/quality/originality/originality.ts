@@ -204,7 +204,7 @@ export class Originality {
       await comments.add(
         { start: o.start, end: o.end, quote: source.slice(o.start, o.end) },
         `${PREFIX}${text}`,
-        'assistant'
+        'review'
       );
     }
     for (const t of ours)

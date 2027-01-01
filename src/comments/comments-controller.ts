@@ -6,6 +6,7 @@
  */
 import { Store } from '../core/store.ts';
 import { reanchor, shiftAnchor } from './anchors.ts';
+import type { Role } from '../assistant/roles.ts';
 import type { Anchor, Edit, Range } from './anchors.ts';
 import {
   addMessage,
@@ -14,7 +15,7 @@ import {
   setResolved,
   sortThreads,
 } from './threads.ts';
-import type { Author, PlannedSection, Thread } from './threads.ts';
+import type { Author, PlannedSection, Thread, Voice } from './threads.ts';
 
 /** Where threads are kept, per document. */
 export interface ThreadStore {
@@ -148,7 +149,7 @@ export class CommentsController {
   async add(
     anchor: Anchor,
     text: string,
-    author: Author,
+    author: Voice,
     section?: PlannedSection
   ): Promise<Thread | null> {
     if (anchor.end <= anchor.start || !text.trim()) return null;
@@ -168,12 +169,17 @@ export class CommentsController {
    * The author opens a discussion of the assistant's tracked change (ADR
    * 0092), which begins with what that did. Returns its id.
    */
-  async discuss(change: string, anchor: Anchor, text: string): Promise<string> {
+  async discuss(
+    change: string,
+    anchor: Anchor,
+    text: string,
+    role?: Role
+  ): Promise<string> {
     const thread: Thread = {
       ...newThread({
         id: this.deps.newId(),
         anchor,
-        author: 'assistant',
+        author: role ?? 'assistant',
         text,
         at: this.deps.now(),
       }),
@@ -248,7 +254,7 @@ export class CommentsController {
   }
 
   /** `edits`: the changes made to the text with it (ADR 0083). */
-  async reply(id: string, author: Author, text: string, edits = 0) {
+  async reply(id: string, author: Voice, text: string, edits = 0) {
     await this.update(id, (t) =>
       addMessage(t, author, text, this.deps.now(), edits)
     );

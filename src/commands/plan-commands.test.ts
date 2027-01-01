@@ -24,7 +24,10 @@ async function setUp(source = SRC) {
   const suggest = async (title: string, where: object = {}) => {
     const r = await run('section_suggest', { title, about: 'It.', ...where });
     assert.ok(r.ok, r.ok ? '' : r.message);
-    return (r.value as { thread_id: string }).thread_id;
+    const id = (r.value as { thread_id: string }).thread_id;
+    const t = host.comments.store.getState().threads.find((x) => x.id === id)!;
+    assert.equal(t.messages[0].role, 'plan');
+    return id;
   };
   const why = async (name: string, args: object) => {
     const r = await run(name, args);

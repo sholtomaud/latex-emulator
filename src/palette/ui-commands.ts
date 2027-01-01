@@ -5,6 +5,7 @@
  * src/commands/ (ADR 0053). Pure: palette-service.ts carries them out.
  */
 import type { SideView } from '../util/side-views.ts';
+import { ROLE_NAMES } from '../assistant/roles.ts';
 import type { PaneView } from '../util/pane-layout.ts';
 
 export interface PaletteState {
@@ -62,7 +63,7 @@ const VIEWS: Record<OwnView, { name: string; key: string; words: string }> = {
   explorer: { name: 'Explorer', key: 'E', words: 'documents images files' },
   versions: { name: 'Versions', key: 'V', words: 'history ai use' },
   plan: {
-    name: 'Plan',
+    name: ROLE_NAMES.plan,
     key: 'P',
     words: 'outline sections structure approve suggest article',
   },
@@ -136,16 +137,16 @@ export const UI_COMMANDS: readonly UiCommand[] = [
   },
   {
     id: 'toggle-assistant',
-    title: (s) => openClose(s.assistantOpen, 'the assistant'),
+    title: (s) => openClose(s.assistantOpen, ROLE_NAMES.chat),
     group: 'Panels',
-    words: 'show hide toggle chat ai right',
+    words: 'show hide toggle assistant ai right',
     keys: ['Mod+Alt+B'],
   },
   {
     id: 'toggle-review',
-    title: (s) => openClose(s.reviewOpen, 'the comments and changes'),
+    title: (s) => openClose(s.reviewOpen, ROLE_NAMES.review),
     group: 'Panels',
-    words: 'show hide toggle review margin cards assistant',
+    words: 'show hide toggle comments and changes margin cards',
     keys: ['Mod+K M'],
   },
   {
@@ -163,9 +164,9 @@ export const UI_COMMANDS: readonly UiCommand[] = [
   },
   {
     id: 'pin-assistant',
-    title: (s) => `${s.assistantPinned ? 'Unpin' : 'Pin'} the assistant`,
+    title: (s) => `${s.assistantPinned ? 'Unpin' : 'Pin'} ${ROLE_NAMES.chat}`,
     group: 'Panels',
-    words: 'float chat',
+    words: 'float assistant',
   },
   {
     id: 'focus-editor',

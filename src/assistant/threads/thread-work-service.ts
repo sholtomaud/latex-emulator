@@ -11,6 +11,7 @@ import { assistant, toolDeps } from '../assistant-service.ts';
 import { aiUse } from '../../ai-use/ai-use-service.ts';
 import { changes } from '../../changes/changes-service.ts';
 import { comments } from '../../comments/comments-service.ts';
+import { roleIn } from '../../comments/threads.ts';
 import { uiStore } from '../../store/ui-store.ts';
 
 const discussed = (
@@ -58,6 +59,7 @@ export const threadWork = new ThreadWork({
     const tools = new AssistantTools(
       {
         ...toolDeps,
+        role: () => roleIn(thread),
         // Once stopped, or in another document, an edit under way isn't made.
         document: () => (signal.aborted ? null : toolDeps.document()),
         suggest: ({ start, end, text, intent }) =>
@@ -67,6 +69,7 @@ export const threadWork = new ThreadWork({
               end,
               text,
               author: 'assistant',
+              role: roleIn(thread),
               note: intent,
             })
           )

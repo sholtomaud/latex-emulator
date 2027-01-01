@@ -175,9 +175,9 @@ test('one instruction: each area gets a line, with its changes to accept or reje
     'Grammar: The verb should agree with its subject.'
   );
   await grammar.getByRole('button', { name: 'Ask about it' }).click();
-  await expect(
-    page.getByRole('complementary', { name: 'Assistant' })
-  ).toContainText(/line 7/i);
+  await expect(page.getByRole('complementary', { name: 'Chat' })).toContainText(
+    /line 7/i
+  );
   await references.getByRole('button', { name: 'Accept all' }).click();
   await expect(references).toContainText('Nothing to do');
   await grammar.getByRole('button', { name: 'Reject all' }).click();

@@ -68,12 +68,14 @@ describe('the shortcuts', () => {
 
 describe('what the list shows', () => {
   test('titles say what the command would do now', () => {
-    assert.ok(titles().includes('Open the assistant'));
-    assert.ok(titles({ assistantOpen: true }).includes('Close the assistant'));
-    assert.ok(titles().includes('Open the comments and changes'));
-    assert.ok(
-      titles({ reviewOpen: true }).includes('Close the comments and changes')
-    );
+    assert.ok(titles().includes('Open Chat'));
+    assert.ok(titles({ assistantOpen: true }).includes('Close Chat'));
+    assert.ok(titles().includes('Open Review'));
+    assert.ok(titles({ reviewOpen: true }).includes('Close Review'));
+    assert.ok(titles().includes('Open Plan'));
+    assert.equal(first('plan'), 'view-plan');
+    assert.equal(first('open assistant'), 'view-assistant');
+    assert.equal(first('comments and changes'), 'toggle-review');
     assert.ok(titles().includes('Close the preview'));
     assert.ok(titles({ view: 'editor' }).includes('Open the preview'));
     assert.ok(titles().includes('Open References'));
@@ -85,7 +87,7 @@ describe('what the list shows', () => {
     assert.ok(titles({ tracking: true }).includes('Stop tracking changes'));
     assert.ok(titles({ view: 'preview' }).includes('Show the editor too'));
     assert.ok(titles({ previewPinned: false }).includes('Pin the preview'));
-    assert.ok(titles({ assistantPinned: false }).includes('Pin the assistant'));
+    assert.ok(titles({ assistantPinned: false }).includes('Pin Chat'));
     assert.ok(titles({ explorerOpen: true }).includes('Close the side bar'));
   });
 

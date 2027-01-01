@@ -91,9 +91,9 @@ test('drafts from the model, a page and slides made from them', async ({
   await page
     .getByRole('radio', { name: 'Use Local server (llama.cpp)' })
     .check();
-  const assistant = page.getByRole('complementary', { name: 'Assistant' });
+  const assistant = page.getByRole('complementary', { name: 'Chat' });
   if (!(await assistant.isVisible()))
-    await page.getByRole('button', { name: 'Assistant', exact: true }).click();
+    await page.getByRole('button', { name: 'Chat', exact: true }).click();
   await letAssistantRead(page);
 
   await openKit(page);

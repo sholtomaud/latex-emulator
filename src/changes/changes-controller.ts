@@ -5,6 +5,7 @@
  * changes-service.ts wires it to the browser.
  */
 import { Store } from '../core/store.ts';
+import type { Role } from '../assistant/roles.ts';
 import type { Author } from '../comments/threads.ts';
 import { diffWords } from './diff.ts';
 import {
@@ -64,6 +65,7 @@ export interface ChangesState {
 
 export interface Suggestion extends TextEdit {
   author: Author;
+  role?: Role;
   /** Why, shown with the change. */
   note?: string;
 }
@@ -238,7 +240,8 @@ export class ChangesController {
       end: passage.start + h.end,
       text: h.text,
     }));
-    const by = this.by({ author: 'assistant', note }, group);
+    const role = changes.find((c) => c.group === group)?.role;
+    const by = this.by({ author: 'assistant', role, note }, group);
     const revised = applyEdits(changes, source, edits, by).map((c) =>
       c.group === group && note ? { ...c, note } : c
     );
@@ -353,9 +356,13 @@ export class ChangesController {
     await this.deps.store.delete(documentId);
   }
 
-  private by(s: { author: Author; note?: string }, group?: string): By {
+  private by(
+    s: { author: Author; role?: Role; note?: string },
+    group?: string
+  ): By {
     return {
       author: s.author,
+      ...(s.role ? { role: s.role } : {}),
       at: this.deps.now(),
       newId: this.deps.newId,
       ...(group ? { group } : {}),

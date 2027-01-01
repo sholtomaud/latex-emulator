@@ -297,8 +297,8 @@ test('its tools reach the model only where the assistant may read', async ({
   await page
     .getByRole('radio', { name: 'Use Local server (llama.cpp)' })
     .check();
-  await page.getByRole('button', { name: 'Assistant', exact: true }).click();
-  const chat = page.getByRole('complementary', { name: 'Assistant' });
+  await page.getByRole('button', { name: 'Chat', exact: true }).click();
+  const chat = page.getByRole('complementary', { name: 'Chat' });
   const ask = async () => {
     await chat.getByLabel('Message the assistant').fill('How many weak words?');
     await chat.getByRole('button', { name: 'Send' }).click();
