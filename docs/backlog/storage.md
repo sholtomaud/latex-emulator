@@ -6,8 +6,8 @@ Open work on browser storage, project folders, versions and cloud drives. How th
 
 - **The same documents on a phone and a laptop** (#293).
   - Done (ADR 0103): the history (#296), merging (#297) and pairing by QR code
-    (#301). It is hidden until the relay runs somewhere: deploy `relay/`, set
-    `RELAY` in `src/sync/relay-address.ts`, and add its host to `connect-src`.
+    (#301), with the relay on Cloudflare. To try: a real phone, and two
+    different networks.
   - Then: the editor on a phone (#298), the drives on the same history (#299,
     #300), backups that run by themselves (#294), and the app's own domain
     (#295), which is a separate job.

@@ -1,8 +1,9 @@
 # Paired devices
 
-Off until a relay is set (`src/sync/relay-address.ts`).
+Only on a site with a relay (`src/sync/relay-address.ts`).
 
-- **To:** the relay (`relay/worker.ts`), the STUN server
+- **To:** the relay, `latex-emulator-relay.sholto-maud.workers.dev`
+  (`relay/worker.ts`), the STUN server
   `stun.cloudflare.com:3478`, and the other device, directly.
 - **When:** the user clicks "Pair a device…", or opens or pastes a pairing
   link. After that, whenever the app is open and a device is paired, until it
