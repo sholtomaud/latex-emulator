@@ -20,6 +20,7 @@ import { PROVIDER_IDS } from './providers.ts';
 import { appVault } from '../storage/app-vault.ts';
 import { vaultSection } from '../storage/vault.ts';
 import { readPref, writePref } from '../util/browser-prefs.ts';
+import { onDeleted } from '../store/deleted-documents.ts';
 import { workspaceStore } from '../store/workspace-store.ts';
 import { uiStore } from '../store/ui-store.ts';
 import type { Excerpt } from './context.ts';
@@ -131,7 +132,6 @@ export const assistant: AssistantController = new AssistantController({
 });
 
 /** Follow the open document; forget the conversation of a deleted one. */
-let known = new Set<string>();
 function follow({ activeId, documents }: WorkspaceStoreState) {
   const { documentId } = assistant.store.getState();
   const active = documents.find((d) => d.id === activeId);
@@ -139,14 +139,12 @@ function follow({ activeId, documents }: WorkspaceStoreState) {
     void assistant.openDocument(activeId, active?.name ?? '');
   else if (active && active.name !== assistant.store.getState().documentName)
     assistant.renameDocument(active.name);
-  const ids = new Set(documents.map((d) => d.id));
-  for (const id of known) if (!ids.has(id)) void chats.delete(id);
-  known = ids;
 }
 follow(workspaceStore.getState());
 workspaceStore.addEventListener('change', ((
   e: CustomEvent<WorkspaceStoreState>
 ) => follow(e.detail)) as EventListener);
+onDeleted((id) => void chats.delete(id));
 
 /** The editor's "Ask the Assistant about the Selection": open the chat with it. */
 export function askAboutSelection(selection: Excerpt) {

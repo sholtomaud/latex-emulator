@@ -1,7 +1,7 @@
 /**
  * The app inside another app (#288, ADR 0101): it shows the paper the page
  * around it gives, and tells that page of every change. The page keeps it;
- * nothing is stored here (boot.ts). Browser wiring, covered by e2e/embed.
+ * only what is the author's own is stored here (boot.ts, ADR 0102). Browser wiring, covered by e2e/embed.
  */
 import { aiUse } from '../ai-use/ai-use-service.ts';
 import { papers } from '../career/career-service.ts';
@@ -81,12 +81,16 @@ class HostedApp extends EventTarget {
     const first = this.#paper === null;
     // Nothing is told while it loads: the store's text is another's.
     this.#paper = null;
-    hostedStore.setState({ paperId: id });
+    hostedStore.setState({ paperId: id, opening: true });
     const fill = (repo: Parameters<typeof loadPaper>[0]) =>
       loadPaper(repo, backup);
-    if (first) await startWorkspace(fill);
-    else await refill(fill);
-    await workspaceActions.open(id);
+    try {
+      if (first) await startWorkspace(fill);
+      else await refill(fill);
+      await workspaceActions.open(id);
+    } finally {
+      hostedStore.setState({ opening: false });
+    }
     await showRecords(id, paper.source);
     uiStore.setState({ notice: problem ? UNREADABLE : '' });
     this.#textOnly = problem;

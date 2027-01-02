@@ -4,6 +4,7 @@
  * worker gets the style from the style store.
  */
 import { styleStore } from '../store/style-store.ts';
+import { onDeleted } from '../store/deleted-documents.ts';
 import { workspaceStore } from '../store/workspace-store.ts';
 import type { WorkspaceStoreState } from '../store/workspace-store.ts';
 import { MemoryStyles, Styles } from './styles.ts';
@@ -48,15 +49,12 @@ styles.store.addEventListener('change', () => {
 });
 
 /** Follow the open document; forget a deleted one's choice. */
-let known = new Set<string>();
-function follow({ activeId, documents }: WorkspaceStoreState) {
+function follow({ activeId }: WorkspaceStoreState) {
   if (activeId && activeId !== styles.store.getState().documentId)
     void styles.openDocument(activeId);
-  const ids = new Set(documents.map((d) => d.id));
-  for (const id of known) if (!ids.has(id)) void styles.forget(id);
-  known = ids;
 }
 follow(workspaceStore.getState());
 workspaceStore.addEventListener('change', ((
   e: CustomEvent<WorkspaceStoreState>
 ) => follow(e.detail)) as EventListener);
+onDeleted((id) => void styles.forget(id));

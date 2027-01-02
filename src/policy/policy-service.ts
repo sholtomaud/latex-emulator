@@ -23,7 +23,7 @@ export const hosted = hostedName(
   globalThis.document?.documentElement.hasAttribute('data-hosted')
 );
 
-/** This page writes no document and no secret to the browser. */
+/** This page writes no document and no secret to the browser (boot.ts). */
 export const keepsNothing = ramOnly || hosted !== null;
 
 /** The last request the policy refused, for the privacy bar. */

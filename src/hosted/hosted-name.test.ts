@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PrefixedStorage, hostedName } from './hosted-name.ts';
+import { HostedDatabases, PrefixedStorage, hostedName } from './hosted-name.ts';
 import { MemoryStorage } from '../policy/memory-storage.ts';
 
 test('the address, or the build, says the app is hosted, and by whom', () => {
@@ -32,4 +32,22 @@ test('a hosted app sees and changes only its own preferences', () => {
   own.clear();
   assert.equal(own.length, 0);
   assert.equal(real.getItem('latex-emulator:side-view'), 'versions');
+});
+
+test('a hosted app keeps the author’s own things under the host’s name, and nothing of the paper', () => {
+  const opened: unknown[][] = [];
+  const real = {
+    open: (...args: unknown[]) => (opened.push(args), 'request'),
+  } as unknown as IDBFactory;
+  const own = new HostedDatabases(real, 'studio:');
+  const kept = ['assistant', 'shared-notes', 'styles', 'extensions', 'agents'];
+  for (const name of kept)
+    assert.equal(own.open(`latex-emulator-${name}`, 1), 'request');
+  assert.deepEqual(
+    opened,
+    kept.map((name) => [`studio:latex-emulator-${name}`, 1])
+  );
+  for (const name of ['latex-emulator', 'latex-emulator-comments', 'keys'])
+    assert.throws(() => own.open(name, 1), /isn’t kept/);
+  assert.equal(opened.length, kept.length);
 });

@@ -1,6 +1,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { WorkspaceSnapshot } from '../workspace/backup.ts';
+import { newPaper } from '../career/submissions.ts';
 import { sha256Hex } from '../workspace/versions.ts';
 import { fromPaper, toPaper } from './paper.ts';
 import type { LatexPaper } from '../embed/api.ts';
@@ -134,13 +135,61 @@ describe('a paper kept by the host', () => {
     assert.equal(backup.blobs[0].info.type, 'png');
   });
 
-  test('a renamed paper, or one the host copied, keeps its name and id', async () => {
+  test('a renamed paper keeps its name', async () => {
     const s = await snapshot();
     s.documents[1].name = 'My paper';
-    const kept = toPaper(s, 'model-1', NAME);
-    const { backup } = await fromPaper({ ...kept, id: 'model-2' }, 20);
+    const { backup } = await fromPaper(toPaper(s, 'model-1', NAME), 20);
     assert.equal(backup.documents[0].id, 'model-1');
     assert.equal(backup.documents[0].name, 'My paper');
+  });
+
+  test('a paper the host copied is another one, with all that goes with it', async () => {
+    const s = await snapshot();
+    const at = (documentId: string) => ({ documentId, updatedAt: 1 });
+    const kept = toPaper(
+      {
+        ...s,
+        changes: [
+          { ...at('model-1'), source: 'x', tracking: true, changes: [] },
+        ],
+        aiUse: [
+          { ...at('letter'), source: '', blocks: [], versions: [], since: 1 },
+        ] as unknown as WorkspaceSnapshot['aiUse'],
+        provenance: [{ ...at('model-1'), versions: {} }],
+        papers: [newPaper('model-1', NAME), newPaper('elsewhere', 'Other')],
+        outreach: [
+          { ...at('model-1'), pieces: {} },
+        ] as unknown as WorkspaceSnapshot['outreach'],
+      },
+      'model-1',
+      NAME
+    );
+    const { backup, problem } = await fromPaper({ ...kept, id: 'copy' }, 20);
+    assert.equal(problem, false);
+    assert.deepEqual(
+      backup.documents.map((d) => d.id),
+      ['copy', 'copy:letter']
+    );
+    assert.deepEqual(
+      backup.images.map((i) => [i.id, i.documentId]),
+      [['copy/photo.png', 'copy']]
+    );
+    assert.equal(backup.versions[0].documentId, 'copy');
+    assert.equal(backup.changes![0].documentId, 'copy');
+    assert.equal(backup.aiUse![0].documentId, 'copy:letter');
+    assert.equal(backup.provenance![0].documentId, 'copy');
+    assert.equal(backup.outreach![0].documentId, 'copy');
+    // One without a document here is left alone.
+    assert.deepEqual(
+      backup.papers!.map((p) => p.id),
+      ['copy', 'elsewhere']
+    );
+    // Once the host has it, it stays as it is.
+    const again = await fromPaper(
+      toPaper({ ...backup, blobs: s.blobs }, 'copy', NAME),
+      20
+    );
+    assert.deepEqual(again.backup.documents, backup.documents);
   });
 
   test('the same workspace is kept as the same text', async () => {
