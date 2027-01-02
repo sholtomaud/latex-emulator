@@ -92,6 +92,7 @@ import { importReport, readProjectZip } from './project-import.ts';
 import { readVersions } from './folder-versions.ts';
 import { mergeBib } from '../references/bib-subset.ts';
 import type { Project } from './project.ts';
+import { bibDoc, noteDeletion } from '../sync/deletions.ts';
 
 /**
  * Browser wiring for the Workspace: IndexedDB, autosave, file import/export.
@@ -714,6 +715,12 @@ async function reload(): Promise<void> {
   if (id) await images?.open(id);
 }
 
+/** What syncing with another device needs of all this (ADR 0103). */
+export const syncParts = () =>
+  workspace && library && images && repository
+    ? { workspace, library, images, repo: repository, save: flush }
+    : null;
+
 /** What is on the screen isn't what is being read in: don't save it. */
 let refilling = false;
 
@@ -795,6 +802,7 @@ export const workspaceActions = {
     act(async (w) => {
       // The app around this one has it (ADR 0101).
       if (id === hostedStore.getState().paperId) return;
+      noteDeletion(id);
       await w.delete(id);
       await images?.deleteDocument(id);
       await folderLinks?.delete(id).catch(() => {});
@@ -1095,6 +1103,7 @@ export const workspaceActions = {
     return '';
   },
   deleteBib: async (name: string) => {
+    noteDeletion(bibDoc(name));
     await library?.delete(name);
     bibStore.setState({ status: '' });
   },

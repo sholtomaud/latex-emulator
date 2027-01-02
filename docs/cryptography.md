@@ -2,13 +2,14 @@
 
 What LaTeX Emulator encrypts, hashes and signs, with what, and how each
 stands against a quantum computer. It is written for a security team, from an
-audit of the code in December 2026. A test (`src/policy/cryptography.test.ts`)
+audit of the code in December 2026, kept up to date since. A test (`src/policy/cryptography.test.ts`)
 fails when code that uses cryptography isn't listed in the last section.
 
 ## In short
 
-- The app has **no server and no accounts**. Documents stay in the user's
-  browser. What can leave it, and when, is in [outbound/](outbound/README.md).
+- The app has **no accounts**, and no server but a relay that helps two paired
+  devices find each other. Documents stay in the user's browser and on the
+  devices they pair. What can leave it, and when, is in [outbound/](outbound/README.md).
 - What the app encrypts itself uses **AES-256-GCM**, through the browser's
   WebCrypto or Node's crypto. There is no cryptographic code of our own and no
   cryptographic library.
@@ -74,6 +75,14 @@ The certificates that say who a server is are still signed classically
 everywhere. That matters only once a quantum computer exists: it can't be used
 on recorded traffic.
 
+**Between two paired devices**
+([ADR 0103](decisions/0103-paired-devices.md)) everything is sealed with
+AES-256-GCM, inside the browser's own WebRTC encryption. The key is made with
+HKDF-SHA-256 from two things: 32 random bytes shown in the QR code, which never
+go over the network, and an ECDH exchange (P-256). Breaking ECDH with a quantum
+computer is not enough: the QR code's bytes are needed as well. Someone who
+photographs the code before it is used can pair in the other device's place.
+
 ## Integrity and time
 
 - **SHA-256** names each saved version, image and backup entry. It finds
@@ -97,8 +106,6 @@ on recorded traffic.
   and ML-DSA together, so that breaking one isn't enough. In December 2026
   WebCrypto had ML-DSA in only one browser engine, and a library would be a new
   dependency, so nothing is chosen yet.
-- **Sync between devices** (#91) should agree its keys with a hybrid of
-  X25519 and ML-KEM.
 
 ## What this doesn't protect against
 
@@ -129,3 +136,6 @@ against a lost disk or a copied profile, not against those.
 | `src/pwa/precache.ts`                     | The offline copy's version                                  |
 | `src/dictation/model.ts`                  | Checks that the speech model arrived whole                  |
 | `src/embed/frame.ts`                      | `Math.random`, to tell one frame from another: not a secret |
+| `src/sync/keys.ts`                        | Paired devices: their secrets, and what they send           |
+| `src/sync/link.ts`                        | A device's name in the relay's room                         |
+| `src/sync/local-documents.ts`             | Checks an image from a paired device                        |

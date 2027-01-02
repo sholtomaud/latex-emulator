@@ -90,7 +90,8 @@ export function authorLabel(
   m: Pick<Message, 'author' | 'name' | 'role'> & Partial<Message>
 ): string {
   if (m.author === 'reviewer') return m.name?.trim() || 'Reviewer';
-  return m.author === 'you' ? 'You' : assistantLabel(m.role);
+  if (m.author === 'you') return m.name ? `You, on ${m.name}` : 'You';
+  return assistantLabel(m.role);
 }
 
 /** The role the assistant answers a thread in: the last it had there. */

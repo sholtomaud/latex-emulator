@@ -297,6 +297,18 @@ export class ChangesController {
     );
   }
 
+  /**
+   * Another device's work on the document (ADR 0103): its edits, none of
+   * them recorded, and the changes as they are after them. False if the
+   * edits couldn't be made.
+   */
+  merge(edits: TextEdit[], changes: Change[]): boolean {
+    if (edits.length) return this.run(edits, { changes });
+    this.touch();
+    this.show(changes);
+    return true;
+  }
+
   async accept(group: string): Promise<void> {
     await this.keep((c) => c.group !== group);
   }

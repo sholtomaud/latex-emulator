@@ -280,6 +280,11 @@ export class CommentsController {
     );
   }
 
+  /** The threads after another device's are merged in (ADR 0103). */
+  async merge(threads: Thread[]) {
+    await this.commit(sortThreads(threads));
+  }
+
   focus(id: string | null) {
     this.store.setState({ focus: id });
   }

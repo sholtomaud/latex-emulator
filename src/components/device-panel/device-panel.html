@@ -1,0 +1,50 @@
+<div class="devices" role="group" aria-label="Your devices" hidden>
+  <h3 class="devices-title">Your devices</h3>
+  <p class="devices-none">
+    Edit the same documents on your phone and your laptop. They connect directly
+    to each other whenever the app is open on both.
+  </p>
+  <ul class="devices-list"></ul>
+  <div class="devices-code" hidden>
+    <canvas class="devices-qr" role="img" aria-label="Pairing code"></canvas>
+    <p class="devices-how">
+      Scan this with the other device’s camera. It works once, for 10 minutes.
+      Anyone who scans it first gets your documents, so don’t share it.
+    </p>
+    <div class="devices-actions">
+      <button type="button" class="devices-button devices-copy">
+        Copy link
+      </button>
+      <button type="button" class="devices-button devices-cancel">
+        Cancel
+      </button>
+    </div>
+  </div>
+  <div class="devices-actions devices-start">
+    <button type="button" class="devices-button devices-pair">
+      Pair a device…
+    </button>
+  </div>
+  <details class="devices-paste">
+    <summary>I have a link from another device</summary>
+    <form class="devices-form">
+      <input
+        class="devices-link"
+        type="text"
+        aria-label="Pairing link"
+        autocomplete="off"
+        autocapitalize="off"
+        spellcheck="false"
+      />
+      <button type="submit" class="devices-button">Pair</button>
+    </form>
+  </details>
+  <p class="devices-status" role="status"></p>
+  <template>
+    <li class="device">
+      <span class="device-name"></span>
+      <span class="device-state"></span>
+      <button type="button" class="device-remove">Remove</button>
+    </li>
+  </template>
+</div>
