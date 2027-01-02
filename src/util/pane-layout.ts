@@ -6,6 +6,7 @@
  * it. Pure.
  */
 
+import { MIN_WIDTH as ASSISTANT_MIN } from '../assistant/pane.ts';
 import type { ReviewDock } from '../comments/review-place.ts';
 
 /** Both, only the editor (the preview is closed), or only the page. */
@@ -28,6 +29,8 @@ export interface PaneChoices extends PreviewPane {
   /** The comments and changes: wanted, and where (ADR 0094). */
   reviewMargin: boolean;
   reviewDock: ReviewDock;
+  /** The preview is in a window of its own (#306): the editor has its room. */
+  previewOut?: boolean;
 }
 
 export interface PaneLayout {
@@ -66,11 +69,10 @@ const STEP = 0.02;
 /** Null when stacked: then there are no columns to work out. */
 export function layoutPanes(s: PaneChoices, width: number): PaneLayout | null {
   if (width <= STACKED) return null;
-  const beside = s.view === 'both' && s.previewPinned;
+  const view = s.previewOut ? 'editor' : s.view;
+  const beside = view === 'both' && s.previewPinned;
   const least =
-    s.view === 'preview'
-      ? PREVIEW_MIN
-      : EDITOR_MIN + (beside ? PREVIEW_MIN : 0);
+    view === 'preview' ? PREVIEW_MIN : EDITOR_MIN + (beside ? PREVIEW_MIN : 0);
   // Pinned, the comments keep their place: room is made for them first.
   const window = width - ACTIVITY_BAR;
   const dock = s.reviewMargin ? s.reviewDock : 'auto';
@@ -85,7 +87,9 @@ export function layoutPanes(s: PaneChoices, width: number): PaneLayout | null {
   const previewMin = PREVIEW_MIN + (dock === 'page' ? besideText : 0);
   // It can be narrowed this far to keep its column.
   const sideBar = s.explorerOpen ? SIDE_BAR_MIN : 0;
-  const assistant = s.assistantOpen && s.assistantPinned ? s.assistantWidth : 0;
+  const wantedAssistant =
+    s.assistantOpen && s.assistantPinned ? s.assistantWidth : 0;
+  const assistantMin = Math.min(wantedAssistant, ASSISTANT_MIN);
   const room = window - edge;
   // The side bar gives way first; then the assistant; then both.
   const [explorerIn, assistantIn] = (
@@ -95,18 +99,23 @@ export function layoutPanes(s: PaneChoices, width: number): PaneLayout | null {
       [true, false],
     ] as const
   ).find(
-    ([e, a]) => room - (e ? sideBar : 0) - (a ? assistant : 0) >= need
+    ([e, a]) => room - (e ? sideBar : 0) - (a ? assistantMin : 0) >= need
   ) ?? [false, false];
+  // Narrower than it was dragged, where that keeps its column (#305).
+  const assistant = Math.min(
+    wantedAssistant,
+    assistantIn ? room - need - (explorerIn ? sideBar : 0) : wantedAssistant
+  );
   const beforeSideBar = room - (assistantIn ? assistant : 0);
   const wantedSideBar = clampSideBar(s.sideBarWidth);
   const dockedSideBar = Math.min(wantedSideBar, beforeSideBar - need);
   const free =
     beforeSideBar - (s.explorerOpen && explorerIn ? dockedSideBar : 0);
-  const assistantDocked = assistant > 0 && assistantIn;
+  const assistantDocked = wantedAssistant > 0 && assistantIn;
 
   const wanted = Math.round(free * clampShare(s.previewShare));
   const previewWidth =
-    s.view === 'preview'
+    view === 'preview'
       ? free
       : Math.max(previewMin, Math.min(free - editorMin, wanted));
   const sideBarWidth = explorerIn
@@ -130,9 +139,30 @@ export function layoutPanes(s: PaneChoices, width: number): PaneLayout | null {
     floating: {
       explorer: s.explorerOpen && !explorerIn,
       assistant: s.assistantOpen && !assistantDocked,
-      preview: s.view === 'both' && !s.previewPinned,
+      preview: view === 'both' && !s.previewPinned,
     },
   };
+}
+
+/**
+ * With no room for the side bar and the assistant in columns of their own,
+ * the one just opened takes the other's place: two that float would cover
+ * the text between them (#305). Returns what to close.
+ */
+export function makeRoom(
+  s: PaneChoices,
+  opened: 'explorer' | 'assistant',
+  width: number
+): Partial<Pick<PaneChoices, 'explorerOpen' | 'assistantOpen'>> {
+  if (!s.explorerOpen || !s.assistantOpen) return {};
+  const floating = layoutPanes(
+    { ...s, assistantPinned: true },
+    width
+  )?.floating;
+  if (!floating?.explorer && !floating?.assistant) return {};
+  return opened === 'explorer'
+    ? { assistantOpen: false }
+    : { explorerOpen: false };
 }
 
 export function clampShare(share: number): number {

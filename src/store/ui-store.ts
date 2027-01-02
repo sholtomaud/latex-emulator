@@ -1,7 +1,7 @@
 import { Store } from '../core/store.ts';
 import type { ReviewDock } from '../comments/review-place.ts';
 import type { SideView } from '../util/side-views.ts';
-import { SIDE_BAR_MIN } from '../util/pane-layout.ts';
+import { SIDE_BAR_MIN, makeRoom } from '../util/pane-layout.ts';
 import type { PreviewPane } from '../util/pane-layout.ts';
 import { DEFAULT_WIDTH } from '../assistant/pane.ts';
 
@@ -22,14 +22,31 @@ export interface UiState extends PreviewPane {
   reviewMargin: boolean;
   /** Where they are pinned, if they are (ADR 0094). */
   reviewDock: ReviewDock;
+  /** The preview is in a window of its own (#306, preview-window.ts). */
+  previewOut: boolean;
   /** An app-level problem the user must act on ('' when none). */
   notice: string;
   /** Edits can't be saved any more (a newer version took the database). */
   readOnly: boolean;
 }
 
+class UiStore extends Store<UiState> {
+  /** A panel that opens makes the room it needs (#305), whoever opens it. */
+  override setState(change: Partial<UiState>): void {
+    const was = this.getState();
+    const next = { ...was, ...change };
+    const width = globalThis.innerWidth ?? Infinity;
+    let room = {};
+    if (next.assistantOpen && !was.assistantOpen)
+      room = makeRoom(next, 'assistant', width);
+    else if (next.explorerOpen && !was.explorerOpen)
+      room = makeRoom(next, 'explorer', width);
+    super.setState({ ...change, ...room });
+  }
+}
+
 /** View state of the app chrome. */
-export const uiStore = new Store<UiState>({
+export const uiStore = new UiStore({
   explorerOpen: false,
   sideView: 'explorer',
   sideBarWidth: SIDE_BAR_MIN,
@@ -41,6 +58,7 @@ export const uiStore = new Store<UiState>({
   assistantWidth: DEFAULT_WIDTH,
   reviewMargin: true,
   reviewDock: 'auto',
+  previewOut: false,
   notice: '',
   readOnly: false,
 });

@@ -105,7 +105,15 @@ export const WORKBENCH: Surface = {
 const APP_METHODS: readonly Exclude<
   keyof LatexApp,
   keyof EventTarget | 'close'
->[] = ['open', 'getSource', 'setSource', 'setFigures', 'insert', 'flush'];
+>[] = [
+  'open',
+  'getSource',
+  'setSource',
+  'setFigures',
+  'setTheme',
+  'insert',
+  'flush',
+];
 
 export const APP: Surface = {
   methods: APP_METHODS,

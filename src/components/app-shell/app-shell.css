@@ -20,6 +20,30 @@
   min-width: 0;
 }
 
+/* In another app, which has a toolbar of its own (#305). */
+:host .hosted .toolbar {
+  gap: 0.5rem;
+  padding-block: 0.125rem;
+}
+
+:host .hosted .toolbar-actions {
+  gap: 0.25rem;
+}
+
+:host .hosted .help-link,
+:host .hosted .track-changes-text {
+  display: none;
+}
+
+:host .hosted .track-changes {
+  padding: 0.25rem 0.5rem;
+}
+
+:host .hosted .download-button {
+  padding: 0.25rem 0.625rem;
+  font-size: 0.8125rem;
+}
+
 /* The name is in the window's title bar or the browser's tab (#244): here it
    is for screen readers, beside the logo. */
 :host .brand {
@@ -241,11 +265,11 @@
 
 /* The zoom bar makes room for them. */
 :host .pane-preview .zoom-bar {
-  padding-right: 6rem;
+  padding-right: 7.75rem;
 }
 
 :host .pane-preview .marks-toggle {
-  right: 5.75rem;
+  right: 7.5rem;
 }
 
 @container (max-width: 34rem) {
@@ -353,7 +377,8 @@
   /* Stacked, there is nothing to pin or to drag. */
   :host .split-handle,
   :host .side-bar-handle,
-  :host .preview-pin {
+  :host .preview-pin,
+  :host .preview-window-open {
     display: none;
   }
 

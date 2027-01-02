@@ -20,6 +20,7 @@ const state: PaletteState = {
   reviewOpen: false,
   view: 'both',
   previewPinned: true,
+  previewOut: false,
   tracking: false,
   selection: false,
 };
@@ -89,6 +90,11 @@ describe('what the list shows', () => {
     assert.ok(titles({ tracking: true }).includes('Stop tracking changes'));
     assert.ok(titles({ view: 'preview' }).includes('Show the editor too'));
     assert.ok(titles({ previewPinned: false }).includes('Pin the preview'));
+    assert.equal(first('second screen'), 'preview-window');
+    const out = titles({ previewOut: true });
+    assert.ok(out.includes('Bring the preview back from its window'));
+    assert.ok(out.includes('Open the preview'));
+    assert.ok(!out.includes('Show only the page'));
     assert.ok(titles({ assistantPinned: false }).includes('Pin Chat'));
     assert.ok(titles({ explorerOpen: true }).includes('Close the side bar'));
   });

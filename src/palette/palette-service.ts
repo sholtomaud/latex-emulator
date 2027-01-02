@@ -17,6 +17,11 @@ import { uiStore } from '../store/ui-store.ts';
 import { hosted } from '../policy/policy-service.ts';
 import { workspaceActions } from '../workspace/workspace-service.ts';
 import { readPref, writePref } from '../util/browser-prefs.ts';
+import {
+  closePreviewWindow,
+  openPreviewWindow,
+  previewDocument,
+} from '../preview-window/preview-window.ts';
 import { SIDE_VIEWS } from '../util/side-views.ts';
 import type { SideView } from '../util/side-views.ts';
 import { KeySequence, keyLabel } from './keys.ts';
@@ -66,9 +71,9 @@ export function showKeys(root: ParentNode): void {
 export function reviewShown(): { cards: boolean; view: boolean } {
   const { explorerOpen, sideView } = uiStore.getState();
   return {
-    cards: [...document.querySelectorAll('review-margin')].some((el) =>
-      el.checkVisibility({ visibilityProperty: true })
-    ),
+    cards: [document, previewDocument()]
+      .flatMap((d) => [...d.querySelectorAll('review-margin')])
+      .some((el) => el.checkVisibility({ visibilityProperty: true })),
     view: explorerOpen && sideView === 'comments',
   };
 }
@@ -126,7 +131,9 @@ function focusView(view: SideView) {
 
 function goTo({ view, assistant, unfold, focus, click }: Place) {
   const ui = uiStore.getState();
-  const $ = (selector: string) => document.querySelector<HTMLElement>(selector);
+  const $ = (selector: string) =>
+    document.querySelector<HTMLElement>(selector) ??
+    previewDocument().querySelector<HTMLElement>(selector);
   if (view && !(ui.explorerOpen && ui.sideView === view))
     workspaceActions.showView(view);
   if (assistant && !ui.assistantOpen) workspaceActions.toggleAssistant();
@@ -146,7 +153,19 @@ const ACTIONS: Record<string, () => void> = {
       paletteStore.setState({ open: !open });
   },
   'toggle-side-bar': () => workspaceActions.toggleExplorer(),
-  'toggle-preview': () => workspaceActions.togglePreview(),
+  'toggle-preview': () =>
+    uiStore.getState().previewOut
+      ? closePreviewWindow()
+      : workspaceActions.togglePreview(),
+  'preview-window': () => {
+    if (uiStore.getState().previewOut) return closePreviewWindow();
+    paletteStore.setState({ said: '' });
+    if (!openPreviewWindow())
+      paletteStore.setState({
+        said: 'Your browser blocked the preview’s window. Allow pop-ups for this site, then try again.',
+        saidFor: SAID_MS,
+      });
+  },
   'toggle-assistant': () => {
     workspaceActions.toggleAssistant();
     if (uiStore.getState().assistantOpen)

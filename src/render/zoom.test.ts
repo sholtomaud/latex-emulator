@@ -6,6 +6,7 @@ import {
   clampZoom,
   parseZoom,
   percent,
+  readableZoom,
   stepZoom,
   wheelZoom,
   zoomKey,
@@ -109,6 +110,21 @@ describe('zoomKey', () => {
       zoomKey(key('0', { ctrlKey: true, altKey: true })),
       null
     );
+  });
+});
+
+describe('readableZoom', () => {
+  // A4 in CSS px, and article's text block.
+  const at = (pane: number) => readableZoom(pane, 794, 24, 460);
+
+  test('the whole page while it can be read', () => {
+    assert.deepStrictEqual(at(900), { zoom: 'auto', scale: 1 });
+    assert.strictEqual(at(616).zoom, 'auto');
+  });
+
+  test('then the text fills the pane, at 100% at most', () => {
+    assert.deepStrictEqual(at(463), { zoom: 'text', scale: 415 / 460 });
+    assert.deepStrictEqual(at(540), { zoom: 'text', scale: 1 });
   });
 });
 

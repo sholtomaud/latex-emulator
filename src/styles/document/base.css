@@ -18,7 +18,7 @@
 /* ------------------------------------------------------------ page (screen) */
 
 html {
-  background: #e5e7eb;
+  background: var(--desk, #e5e7eb);
   /* The page is laid out at full size and scaled down visually. */
   overflow-x: hidden;
 }

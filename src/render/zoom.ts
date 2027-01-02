@@ -45,6 +45,26 @@ export function zoomScale(
   return clampZoom((containerWidth - 2 * gutter) / shown);
 }
 
+/** Smaller than this, a page's text is hard to read. */
+const READABLE = 0.65;
+
+/**
+ * Automatic, for a pane that is often narrow (#305): where the whole page
+ * would be too small to read, the text fills the pane instead, at 100% at
+ * most. Returns the zoom to use in place of `auto`.
+ */
+export function readableZoom(
+  containerWidth: number,
+  pageWidth: number,
+  gutter: number,
+  textWidth: number
+): { zoom: 'auto' | 'text'; scale: number } {
+  const whole = fitScale(containerWidth, pageWidth, gutter);
+  if (whole >= READABLE) return { zoom: 'auto', scale: whole };
+  const text = zoomScale('text', containerWidth, pageWidth, gutter, textWidth);
+  return { zoom: 'text', scale: Math.min(1, text) };
+}
+
 /** The next level up (1) or down (-1) from the scale now shown. */
 export function stepZoom(scale: number, direction: 1 | -1): number {
   if (direction === 1)

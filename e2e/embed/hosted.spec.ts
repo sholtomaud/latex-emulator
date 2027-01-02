@@ -1,9 +1,9 @@
 import { test, expect } from '@playwright/test';
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import fs from 'node:fs';
 import { zip } from '../../src/util/zip.ts';
 import { unzip } from '../support/unzip.ts';
-import type { LatexApp, LatexPaper } from '../../src/embed/api.ts';
+import type { LatexApp, LatexPaper, LatexTheme } from '../../src/embed/api.ts';
 
 /**
  * The whole app inside another app that keeps the document (#288, #289,
@@ -89,6 +89,139 @@ const kept = (page: Page) =>
     const images = Object.entries(p.images).map(([k, b]) => [k, b.size]);
     return { ...p, images: Object.fromEntries(images) };
   });
+
+const themed = (page: Page, theme: LatexTheme) =>
+  page.evaluate(
+    async (theme) => (await (window as unknown as Host).app).setTheme(theme),
+    theme
+  );
+
+test('it takes the host’s look, over the system’s, and keeps it', async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.setViewportSize({ width: 977, height: 700 });
+  await open(page);
+  const toolbar = app(page).locator('.toolbar');
+  const color = (l: Locator) =>
+    l.evaluate((el) => getComputedStyle(el).backgroundColor);
+  const lightScreen = 'rgb(248, 250, 252)';
+  expect(await color(toolbar)).toBe(lightScreen);
+
+  await themed(page, {
+    scheme: 'dark',
+    colors: {
+      background: '#1a1a19',
+      surface: 'rgb(34 34 33)',
+      border: '#33332f',
+      text: '#f0efec',
+    },
+    fontFamily: 'Georgia, serif',
+  });
+  const dark = async () => {
+    await expect.poll(() => color(toolbar)).toBe('rgb(34, 34, 33)');
+    await expect(toolbar).toHaveCSS('font-family', 'Georgia, serif');
+    const text = app(page).locator('.monaco-editor-background').first();
+    await expect.poll(() => color(text)).toBe('rgb(26, 26, 25)');
+    await expect(editor(page)).toHaveClass(/vs-dark/);
+  };
+  await dark();
+  // The paper is white, on the host's colour.
+  await expect(preview(page)).toHaveCSS(
+    'background-color',
+    'rgb(255, 255, 255)'
+  );
+  await expect(
+    app(page)
+      .frameLocator('latex-preview iframe[title="Document preview"]')
+      .locator('html')
+  ).toHaveCSS('background-color', 'rgb(51, 51, 47)');
+
+  // What isn't a theme changes nothing.
+  await expect(
+    themed(page, { scheme: 'dark', colors: { text: 'url(x)' } })
+  ).rejects.toThrow(/text is not a colour/);
+  await dark();
+
+  // There from the start the next time, before the host says.
+  await page.goto('/hosted');
+  await expect.poll(() => color(toolbar)).toBe('rgb(34, 34, 33)');
+  await themed(page, { scheme: 'light' });
+  await expect.poll(() => color(toolbar)).toBe(lightScreen);
+  await page.emulateMedia({ colorScheme: 'dark' });
+  expect(await color(toolbar)).toBe(lightScreen);
+});
+
+test('at a laptop’s width the LaTeX and the page can be read, whatever is open', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 977, height: 700 });
+  await open(page);
+  // Lower than the app's own, and without the links to this project.
+  expect(
+    (await app(page).locator('.toolbar').boundingBox())!.height
+  ).toBeLessThan(40);
+  await expect(
+    app(page).getByRole('link', { name: 'Documentation' })
+  ).toBeHidden();
+  const width = async (selector: string) =>
+    (await app(page).locator(selector).boundingBox())!.width;
+  const zoom = async () =>
+    parseInt(
+      /\((\d+)%\)/.exec(
+        (await app(page)
+          .getByLabel('Zoom level')
+          .locator('option:checked')
+          .textContent())!
+      )![1]
+    );
+  await expect.poll(zoom).toBeGreaterThan(85);
+
+  await app(page).getByRole('button', { name: 'Plan', exact: true }).click();
+  await expect(app(page).locator('document-explorer')).toBeVisible();
+  await app(page).getByRole('button', { name: 'Chat', exact: true }).click();
+  // Chat has a column, in the place of the plan.
+  await expect(app(page).locator('assistant-panel')).toBeVisible();
+  await expect(app(page).locator('document-explorer')).toBeHidden();
+  const left = (await app(page).locator('.pane-editor').boundingBox())!;
+  const chat = (await app(page).locator('assistant-panel').boundingBox())!;
+  expect(left.width).toBeGreaterThanOrEqual(320);
+  expect(await width('.pane-preview')).toBeGreaterThanOrEqual(320);
+  expect(chat.x).toBeGreaterThan(left.x + left.width);
+});
+
+test('the page opens in its own window, in the host’s look', async ({
+  page,
+}) => {
+  await open(page);
+  await themed(page, { scheme: 'dark', colors: { surface: '#222221' } });
+  const opened = page.waitForEvent('popup');
+  await app(page)
+    .getByRole('button', { name: 'Open the preview in its own window' })
+    .click();
+  const popup = await opened;
+  const sheet = popup
+    .frameLocator('latex-preview iframe')
+    .locator('.latex-page');
+  await expect(sheet).toContainText('The cistern fills.');
+  const bar = popup.locator('.zoom-bar');
+  await expect(bar).toHaveCSS('background-color', 'rgb(34, 34, 33)');
+  await expect(popup.locator('body')).toHaveCSS('margin', '0px');
+  // The author hasn't used the editor yet: this goes at the end.
+  await call(page, 'insert', 'At last.');
+  expect(await call(page, 'getSource')).toMatch(
+    /\{refs\}\nAt last\.\n\\end\{document\}/
+  );
+  await expect(sheet).toContainText('At last.');
+  await themed(page, { scheme: 'light', colors: { surface: '#fcfcfb' } });
+  await expect(bar).toHaveCSS('background-color', 'rgb(252, 252, 251)');
+  await call(page, 'setSource', SOURCE.replace('fills', 'empties'));
+  await expect(sheet).toContainText('The cistern empties.');
+  // The host takes the app away: its window goes too.
+  const closed = popup.waitForEvent('close');
+  await page.evaluate(() => document.querySelector('iframe')!.remove());
+  await closed;
+});
 
 test('the whole app shows the host’s paper, and every edit comes back', async ({
   page,

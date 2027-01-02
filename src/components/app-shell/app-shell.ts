@@ -141,6 +141,8 @@ export class AppShellComponent extends BaseComponent {
         'installed',
         ownWindow.matches || hosted !== null
       );
+    // In another app there is less room, and that app has its own toolbar.
+    this.querySelector('.shell')!.classList.toggle('hosted', hosted !== null);
     showWindow();
     ownWindow.addEventListener('change', showWindow);
 
@@ -193,10 +195,11 @@ export class AppShellComponent extends BaseComponent {
         else panes.style.setProperty(name, `${px}px`);
       for (const panel of ['explorer', 'assistant', 'preview'] as const)
         panes.classList.toggle(`${panel}-floats`, !!layout?.floating[panel]);
+      const shown = ui.previewOut ? 'editor' : ui.view;
       for (const view of ['editor', 'preview'] as const)
-        panes.classList.toggle(`view-${view}`, ui.view === view);
+        panes.classList.toggle(`view-${view}`, shown === view);
 
-      const open = ui.view !== 'editor';
+      const open = ui.view !== 'editor' && !ui.previewOut;
       toggle.setAttribute('aria-expanded', String(open));
       toggle.title = withKeys(
         open ? 'Close the preview' : 'Show the preview',
@@ -221,7 +224,10 @@ export class AppShellComponent extends BaseComponent {
     };
     window.addEventListener('resize', layOut);
 
-    toggle.addEventListener('click', () => workspaceActions.togglePreview());
+    toggle.addEventListener('click', () => runUiCommand('toggle-preview'));
+    $('.preview-window-open').addEventListener('click', () =>
+      runUiCommand('preview-window')
+    );
     only.addEventListener('click', () => workspaceActions.togglePageOnly());
     pin.addEventListener('click', () =>
       workspaceActions.setPreviewPinned(!uiStore.getState().previewPinned)

@@ -48,7 +48,7 @@
 }
 
 :host .latex-deleted {
-  color: rgb(185 28 28);
+  color: var(--removed-text);
   text-decoration: line-through;
   opacity: 0.8;
 }
@@ -61,12 +61,6 @@
   margin-left: 6px;
   width: 3px !important;
   background: rgb(var(--change));
-}
-
-@media (prefers-color-scheme: dark) {
-  :host .latex-deleted {
-    color: rgb(252 165 165);
-  }
 }
 
 /* Comment threads (ADR 0025): their own colour, apart from the error,

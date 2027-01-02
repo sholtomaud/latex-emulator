@@ -9,6 +9,7 @@ import { readPref, writePref } from '../util/browser-prefs.ts';
 
 let editor: LatexEditor | null = null;
 let preview: PreviewFrame | null = null;
+let sizes: ResizeObserver | null = null;
 
 export const scrollLock = new ScrollLock({
   places() {
@@ -37,7 +38,9 @@ export function lockEditor(e: LatexEditor, host: HTMLElement) {
   });
 }
 
+/** Called again when the page loads in another window (#306). */
 export function lockPage(p: PreviewFrame) {
+  const first = preview !== p;
   preview = p;
   const win = p.frame.contentWindow!;
   const root = win.document.documentElement;
@@ -52,8 +55,12 @@ export function lockPage(p: PreviewFrame) {
   });
   win.addEventListener('scroll', () => scrollLock.scrolled('page'));
   const changed = () => scrollLock.changed();
+  // Opened again after it was closed.
+  const view = p.frame.ownerDocument.defaultView!;
+  sizes?.disconnect();
+  sizes = new view.ResizeObserver(() => view.requestAnimationFrame(changed));
+  sizes.observe(p.frame);
+  if (!first) return;
   for (const event of ['zoom', 'layout', 'rendered'])
     p.addEventListener(event, changed);
-  // Opened again after it was closed.
-  new ResizeObserver(() => requestAnimationFrame(changed)).observe(p.frame);
 }

@@ -14,7 +14,7 @@
   width: 100%;
   height: 100%;
   border: none;
-  background: #e5e7eb;
+  background: var(--desk, #e5e7eb);
 }
 
 :host review-margin {

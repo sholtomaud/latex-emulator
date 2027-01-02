@@ -42,6 +42,7 @@ export interface MarginText {
 type Side = 'editor' | 'page';
 const texts: Partial<Record<Side, { text: MarginText; pane: HTMLElement }>> =
   {};
+const paneSizes: Partial<Record<Side, ResizeObserver>> = {};
 const margins = new Set<ReviewMarginComponent>();
 const updateAll = () => margins.forEach((m) => m.update());
 
@@ -78,7 +79,13 @@ export const cardsOf = (side: Side) => {
 export function attachText(side: Side, text: MarginText, pane: HTMLElement) {
   texts[side] = { text, pane };
   // Deferred a frame: showing the margin resizes the text beside it.
-  new ResizeObserver(() => requestAnimationFrame(updateAll)).observe(pane);
+  // The page's pane can be in a window of its own (#306).
+  const view = pane.ownerDocument.defaultView!;
+  paneSizes[side]?.disconnect();
+  paneSizes[side] = new view.ResizeObserver(() =>
+    view.requestAnimationFrame(updateAll)
+  );
+  paneSizes[side].observe(pane);
   updateAll();
 }
 
@@ -171,6 +178,15 @@ export class ReviewMarginComponent extends BaseComponent {
   }
 
   sizes = new ResizeObserver(() => this.relayout());
+
+  /** Moved with the page to its own window or back (#306). */
+  connectedCallback() {
+    super.connectedCallback();
+    const view = this.ownerDocument.defaultView!;
+    this.sizes.disconnect();
+    this.sizes = new view.ResizeObserver(() => this.relayout());
+    for (const card of this.list.children) this.sizes.observe(card);
+  }
 
   update() {
     const c = comments.store.getState();

@@ -19,6 +19,7 @@ import { diagnosticsFor } from '../store/diagnostics-merge.ts';
 import { diagnosticsStore } from '../store/diagnostics-store.ts';
 import { documentStore } from '../store/document-store.ts';
 import { requestEdit } from '../store/editor-bridge.ts';
+import { previewDocument } from '../preview-window/preview-window.ts';
 import { uiStore } from '../store/ui-store.ts';
 import { workspaceStore } from '../store/workspace-store.ts';
 import {
@@ -55,7 +56,7 @@ function settled(source: string): Promise<boolean> {
 
 const measure = () =>
   measureLayout(
-    document.querySelector<HTMLIFrameElement>('latex-preview iframe')
+    previewDocument().querySelector<HTMLIFrameElement>('latex-preview iframe')
       ?.contentDocument
   );
 

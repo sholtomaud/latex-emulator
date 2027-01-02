@@ -523,6 +523,20 @@ export interface LatexHostFigures {
   images: Record<string, Blob>;
 }
 
+/** What each colour of a {@link LatexTheme} is for. */
+export type LatexThemeColor =
+  'background' | 'surface' | 'border' | 'text' | 'mutedText' | 'accent';
+
+/** How the app looks in your page. The paper itself stays white. */
+export interface LatexTheme {
+  /** Light or dark, whatever the author's system is set to. */
+  scheme: 'light' | 'dark';
+  /** Any CSS colours; the app's own for those left out. */
+  colors?: Partial<Record<LatexThemeColor, string>>;
+  /** A CSS `font-family` the app's page can use: it has no fonts of yours. */
+  fontFamily?: string;
+}
+
 /**
  * The whole app in an iframe, from `connectApp`. It fires `latex-change`
  * with the paper's new source, `latex-paper` ({@link LatexPaperDetail}),
@@ -535,6 +549,11 @@ export interface LatexApp extends EventTarget {
   /** Replace the paper's text. Comments and tracked changes follow it. */
   setSource(source: string): Promise<void>;
   setFigures(figures: LatexHostFigures): Promise<void>;
+  /**
+   * Look like this from now on. Call it again when your own theme changes.
+   * It rejects a colour that isn't one, and changes nothing.
+   */
+  setTheme(theme: LatexTheme): Promise<void>;
   /** At the cursor or, before the author has used the editor, at the end. */
   insert(text: string): Promise<void>;
   /** The paper as it is now, with nothing still waiting to be told. */

@@ -17,6 +17,8 @@ export interface PaletteState {
   reviewOpen: boolean;
   view: PaneView;
   previewPinned: boolean;
+  /** The preview is in a window of its own (#306). */
+  previewOut: boolean;
   tracking: boolean;
   /** Something is selected in the editor. */
   selection: boolean;
@@ -130,10 +132,20 @@ export const UI_COMMANDS: readonly UiCommand[] = [
   },
   {
     id: 'toggle-preview',
-    title: (s) => openClose(s.view !== 'editor', 'the preview'),
+    title: (s) =>
+      openClose(s.view !== 'editor' && !s.previewOut, 'the preview'),
     group: 'Panels',
     words: 'show hide toggle rendered page document pdf',
     keys: ['Mod+Alt+V'],
+  },
+  {
+    id: 'preview-window',
+    title: (s) =>
+      s.previewOut
+        ? 'Bring the preview back from its window'
+        : 'Open the preview in its own window',
+    group: 'Panels',
+    words: 'pop out detach second screen monitor display page pdf',
   },
   {
     id: 'toggle-assistant',
@@ -155,12 +167,14 @@ export const UI_COMMANDS: readonly UiCommand[] = [
       s.view === 'preview' ? 'Show the editor too' : 'Show only the page',
     group: 'Panels',
     words: 'preview full read close hide editor',
+    when: (s) => !s.previewOut,
   },
   {
     id: 'pin-preview',
     title: (s) => `${s.previewPinned ? 'Unpin' : 'Pin'} the preview`,
     group: 'Panels',
     words: 'float page',
+    when: (s) => !s.previewOut,
   },
   {
     id: 'pin-assistant',
