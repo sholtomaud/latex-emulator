@@ -5,6 +5,7 @@ import { Router } from './core/router/router.ts';
 import { resolveBaseUrl } from './util/base-url.ts';
 import { registerServiceWorker } from './pwa/register.ts';
 import { updateStore } from './store/update-store.ts';
+import { startTheme } from './theme/theme-service.ts';
 import { hosted, policy, ramOnly } from './policy/policy-service.ts';
 
 // Where the app is served from (e.g. /latex-emulator/ on GitHub Pages),
@@ -16,6 +17,9 @@ if (!window.BOBA_BASE_URL) {
     pathname: window.location.pathname,
   });
 }
+
+// As the app around this one last said (ADR 0104).
+if (hosted !== null) startTheme();
 
 const router = Router.getInstance();
 router.registerRoute({ path: '/', component: 'app-shell' });

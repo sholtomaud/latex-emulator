@@ -22,11 +22,16 @@ import { attachText, cardsOf } from '../review-margin/review-margin.ts';
 import '../preview-zoom/preview-zoom.ts';
 import type { PreviewZoomComponent } from '../preview-zoom/preview-zoom.ts';
 import { lockPage, scrollLock } from '../../scroll-lock/scroll-lock-service.ts';
+import { passKey } from '../../preview-window/preview-window.ts';
+import { themeStore } from '../../theme/theme-service.ts';
+import { hosted } from '../../policy/policy-service.ts';
 import template from './latex-preview.html?raw';
 import style from './latex-preview.css?raw';
 
 const PREVIEW_DEBOUNCE_MS = 150;
 const ZOOM_PREF = 'previewZoom';
+/** Its own window is another size, on perhaps another screen. */
+const WINDOW_ZOOM_PREF = 'previewWindowZoom';
 const MARKS_PREF = 'page-marks';
 
 /**
@@ -41,6 +46,17 @@ export class LatexPreviewComponent extends BaseComponent {
 
   constructor() {
     super(template, style);
+  }
+
+  /** Moved to its own window or back (#306), which loads the frame again. */
+  connectedCallback() {
+    const moved = this.preview !== undefined;
+    super.connectedCallback();
+    if (moved) void this.load();
+  }
+
+  get zoomPref() {
+    return this.ownerDocument === document ? ZOOM_PREF : WINDOW_ZOOM_PREF;
   }
 
   init() {
@@ -66,32 +82,44 @@ export class LatexPreviewComponent extends BaseComponent {
       if (Object.hasOwn(hostFigures.getState().images, name))
         hostFigures.dispatchEvent(new CustomEvent('open', { detail: name }));
     };
-    this.preview.setZoom(parseZoom(readPref(ZOOM_PREF)));
+    this.preview.readable = hosted !== null;
+    // Around the page, the host's line colour stands for a desk (ADR 0104).
+    const dress = () =>
+      this.preview.setDesk(themeStore.getState().theme?.colors?.border ?? null);
+    themeStore.addEventListener('change', dress);
+    dress();
     this.querySelector<PreviewZoomComponent>('preview-zoom')!.connect(
       this.preview
     );
     this.preview.addEventListener('zoom', () =>
-      writePref(ZOOM_PREF, String(this.preview.zoom))
+      writePref(this.zoomPref, String(this.preview.zoom))
     );
-    void this.preview.start().then(() => {
+    void this.load().then(() => {
       this.listen();
       this.showMarks();
       this.showLock();
+      this.connectPage();
     });
+  }
+
+  /** Start the frame, which is a new window each time it is put somewhere. */
+  async load() {
+    this.preview.stop();
+    this.preview.setZoom(parseZoom(readPref(this.zoomPref)));
+    await this.preview.start();
+    if (this.#connected) this.connectPage();
   }
 
   /** Comments and tracked changes on the page (ADR 0043). */
   showMarks() {
     const { preview } = this;
-    const win = this.querySelector('iframe')!.contentWindow!;
     const toggle = this.querySelector<HTMLButtonElement>('.marks-toggle')!;
     const cards = cardsOf('page');
-    let marks: ReviewMark[] = [];
     const update = () => {
       const { source } = documentStore.getState();
       const c = comments.store.getState();
       const s = changes.store.getState();
-      marks = reviewMarks(c, s);
+      const marks = (this.marks = reviewMarks(c, s));
       toggle.hidden = !marks.length;
       const { on } = pageMarks.getState();
       toggle.setAttribute('aria-pressed', String(on));
@@ -109,27 +137,29 @@ export class LatexPreviewComponent extends BaseComponent {
       writePref(MARKS_PREF, String(on));
       pageMarks.setState({ on });
     });
-    // The page is a window of its own: its keys never reach the app's
-    // shortcuts, so pass on those it doesn't use (#218).
-    win.addEventListener('keydown', (e) => {
-      if (e.defaultPrevented) return;
-      const copy = new KeyboardEvent('keydown', {
-        key: e.key,
-        code: e.code,
-        ctrlKey: e.ctrlKey,
-        metaKey: e.metaKey,
-        altKey: e.altKey,
-        shiftKey: e.shiftKey,
-        bubbles: true,
-        cancelable: true,
-      });
-      if (!this.dispatchEvent(copy)) e.preventDefault();
-    });
+    preview.addEventListener('zoom', () => cards.relayout());
+    preview.addEventListener('layout', () => cards.relayout());
+    preview.addEventListener('rendered', () => cards.relayout());
+    update();
+  }
+
+  #connected = false;
+  marks: ReviewMark[] = [];
+
+  /** What listens to the page's window, which is new each time it loads. */
+  connectPage() {
+    this.#connected = true;
+    const { preview } = this;
+    const win = preview.frame.contentWindow!;
+    const cards = cardsOf('page');
+    // Its keys never reach the app's shortcuts, so pass on those it doesn't
+    // use (#218).
+    win.addEventListener('keydown', passKey);
     // A click on a mark is a click on its card.
     win.addEventListener('click', (e) => {
       if (!pageMarks.getState().on) return;
       const at = preview.marks.sourceAt(win.document, e.clientX, e.clientY);
-      const mark = at === null ? null : markAt(marks, at);
+      const mark = at === null ? null : markAt(this.marks, at);
       if (!mark) return;
       requestReveal(mark);
       if (mark.group) changes.focus(mark.group);
@@ -151,10 +181,7 @@ export class LatexPreviewComponent extends BaseComponent {
       this
     );
     win.addEventListener('scroll', () => cards.scrolledTo(win.scrollY));
-    preview.addEventListener('zoom', () => cards.relayout());
-    preview.addEventListener('layout', () => cards.relayout());
-    preview.addEventListener('rendered', () => cards.relayout());
-    update();
+    lockPage(preview);
   }
 
   /** The editor and the page scroll together while it is pressed (ADR 0093). */
@@ -176,7 +203,6 @@ export class LatexPreviewComponent extends BaseComponent {
     toggle.addEventListener('click', () => scrollLock.toggle());
     show();
     locate();
-    lockPage(this.preview);
   }
 
   listen() {

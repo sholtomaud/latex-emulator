@@ -54,7 +54,7 @@
 }
 
 :host .words.over {
-  color: rgb(185 28 28);
+  color: var(--removed-text);
   font-weight: 600;
 }
 
@@ -131,10 +131,4 @@
 
 :host .goal .goal-said:empty {
   display: none;
-}
-
-@media (prefers-color-scheme: dark) {
-  :host .words.over {
-    color: rgb(252 165 165);
-  }
 }

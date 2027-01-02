@@ -18,7 +18,13 @@ import { PageMarks } from './page-marks.ts';
 import type { PageMark } from './page-marks.ts';
 import { FONT_URLS } from './fonts.ts';
 import { titleGapBp } from './title-gap.ts';
-import { stepZoom, wheelZoom, zoomKey, zoomScale } from './zoom.ts';
+import {
+  readableZoom,
+  stepZoom,
+  wheelZoom,
+  zoomKey,
+  zoomScale,
+} from './zoom.ts';
 import type { Zoom } from './zoom.ts';
 import { loadBstStyles } from './bst-styles.ts';
 import { loadLstLanguages, usesListings } from './lst-languages.ts';
@@ -90,6 +96,9 @@ export class PreviewFrame extends EventTarget {
   /** The zoom chosen, and the scale it gives the page in this pane. */
   zoom: Zoom = 'auto';
   scale = 1;
+  /** Automatic zoom keeps the text readable in a narrow pane (#305). */
+  readable = false;
+  private desk: string | null = null;
   /** The .bst styles, once their chunk has loaded. */
   bstStyles: Record<string, string> | null = null;
   lstLanguages: Record<string, LstLanguage> | null = null;
@@ -130,9 +139,11 @@ export class PreviewFrame extends EventTarget {
     return new Promise((resolve) => {
       // Stopped before it loaded: nobody should wait for it for ever.
       signal.addEventListener('abort', () => resolve(), { once: true });
+      // The window the frame is in, which may not be this one (#306).
+      const view = this.frame.ownerDocument.defaultView!;
       const observe = (el: Element, onResize: () => void) => {
-        const observer = new ResizeObserver(() =>
-          requestAnimationFrame(onResize)
+        const observer = new view.ResizeObserver(() =>
+          view.requestAnimationFrame(onResize)
         );
         observer.observe(el);
         signal.addEventListener('abort', () => observer.disconnect());
@@ -166,6 +177,7 @@ export class PreviewFrame extends EventTarget {
     if (!doc) return;
 
     doc.documentElement.lang = 'en';
+    this.setDesk(this.desk);
     const charset = doc.createElement('meta');
     charset.setAttribute('charset', 'utf-8');
     const fonts = doc.createElement('style');
@@ -308,6 +320,14 @@ export class PreviewFrame extends EventTarget {
     this.dispatchEvent(new Event('zoom'));
   }
 
+  /** The colour around the page on screen, or null for the app's own. */
+  setDesk(color: string | null) {
+    this.desk = color;
+    for (const el of [this.frame, this.frame.contentDocument?.documentElement])
+      if (color) el?.style.setProperty('--desk', color);
+      else el?.style.removeProperty('--desk');
+  }
+
   /**
    * Scale the screen preview as the zoom says; by default, so the whole page
    * width is visible. The page is still laid out at full size (a transform,
@@ -322,21 +342,24 @@ export class PreviewFrame extends EventTarget {
     const textWidth =
       this.page.offsetWidth - textLeft - parseFloat(sheet.paddingRight);
     // offsetWidth ignores transforms: it is the full-size page width.
-    const scale = zoomScale(
-      this.zoom,
+    const sizes = [
       this.frame.clientWidth,
       this.page.offsetWidth,
       PAGE_GUTTER_PX,
-      textWidth
-    );
+      textWidth,
+    ] as const;
+    const { zoom, scale } =
+      this.readable && this.zoom === 'auto'
+        ? readableZoom(...sizes)
+        : { zoom: this.zoom, scale: zoomScale(this.zoom, ...sizes) };
     root.style.setProperty('--preview-zoom', String(scale));
     // These can be wider than the pane, and then the page scrolls.
     root.toggleAttribute(
       'data-zoomed',
-      this.zoom === 'text' || typeof this.zoom === 'number'
+      zoom === 'text' || typeof zoom === 'number'
     );
     // Text width: the left margin is scrolled out of view.
-    if (this.zoom === 'text') {
+    if (zoom === 'text') {
       const win = this.frame.contentWindow!;
       const { left } = this.page.getBoundingClientRect();
       win.scrollBy({

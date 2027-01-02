@@ -44,6 +44,8 @@ import {
 import { fixesAt, toMarkers } from './markers.ts';
 import { createPositionMap, selectedLines } from './positions.ts';
 import { shortcuts } from '../palette/ui-commands.ts';
+import { themeStore } from '../theme/theme-service.ts';
+import { editorColors } from '../theme/theme.ts';
 import { plainMarkdown } from './plain-markdown.ts';
 import type { TextEdit as ChangeEdit } from '../changes/changes.ts';
 import { latexCompletionsAt } from './latex-completions.ts';
@@ -606,6 +608,24 @@ function keepKeyList(editor: monaco.editor.IStandaloneCodeEditor) {
   });
 }
 
+/** The host's colours (ADR 0104), or Monaco's own, light or dark. */
+function themeNow(): string {
+  const { theme } = themeStore.getState();
+  const dark = theme
+    ? theme.scheme === 'dark'
+    : window.matchMedia?.('(prefers-color-scheme: dark)').matches;
+  const base = dark ? 'vs-dark' : 'vs';
+  if (!theme) return base;
+  monaco.editor.defineTheme('host', {
+    base,
+    inherit: true,
+    rules: [],
+    colors: editorColors(theme),
+  });
+  return 'host';
+}
+themeStore.addEventListener('change', () => monaco.editor.setTheme(themeNow()));
+
 /** A plain editor for a .bib file (ADR 0100): colours, find and undo. */
 export function createBibEditor(
   host: HTMLElement,
@@ -613,12 +633,11 @@ export function createBibEditor(
   label: string,
   onChange: (value: string) => void
 ): { focus(): void; dispose(): void } {
-  const dark = window.matchMedia?.('(prefers-color-scheme: dark)').matches;
   const editor = monaco.editor.create(host, {
     value,
     language: BIB_LANGUAGE_ID,
     ariaLabel: label,
-    theme: dark ? 'vs-dark' : 'vs',
+    theme: themeNow(),
     automaticLayout: true,
     minimap: { enabled: false },
     wordWrap: 'on',
@@ -648,12 +667,11 @@ export function createLatexEditor(
   hooks: EditorHooks = {}
 ): LatexEditor {
   services = citations ?? null;
-  const dark = window.matchMedia?.('(prefers-color-scheme: dark)').matches;
   const editor = monaco.editor.create(host, {
     value,
     language: LATEX_LANGUAGE_ID,
     ariaLabel: 'LaTeX source',
-    theme: dark ? 'vs-dark' : 'vs',
+    theme: themeNow(),
     automaticLayout: true,
     minimap: { enabled: false },
     wordWrap: 'on',

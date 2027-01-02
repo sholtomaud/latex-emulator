@@ -11,6 +11,7 @@ import type {
   LatexHostFigures,
   LatexPaper,
   LatexPaperDetail,
+  LatexTheme,
 } from '../embed/api.ts';
 import { APP } from '../embed/frame-protocol.ts';
 import { serve } from '../embed/frame.ts';
@@ -21,6 +22,7 @@ import { requestEdits, requestInsert } from '../store/editor-bridge.ts';
 import { hostFigures, setHostFigures } from '../store/host-figures.ts';
 import { hostedStore } from '../store/hosted-store.ts';
 import { imageStore } from '../store/image-store.ts';
+import { setTheme } from '../theme/theme-service.ts';
 import { uiStore } from '../store/ui-store.ts';
 import { workspaceStore } from '../store/workspace-store.ts';
 import { debounce } from '../util/debounce.ts';
@@ -186,6 +188,11 @@ class HostedApp extends EventTarget {
 
   async setFigures({ figures, images }: LatexHostFigures): Promise<void> {
     await setHostFigures(figures, images);
+  }
+
+  setTheme(theme: LatexTheme): Promise<void> {
+    setTheme(theme);
+    return Promise.resolve();
   }
 
   async insert(text: string): Promise<void> {

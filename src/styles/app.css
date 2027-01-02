@@ -13,10 +13,11 @@
   --boba-text-muted: #64748b;
   --boba-code-bg: #0f172a;
   --boba-nav-bg: rgba(255, 255, 255, 0.9);
+  --removed-text: rgb(185 28 28);
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-scheme='light']) {
     --boba-primary: #f8fafc;
     --boba-secondary: #94a3b8;
     --boba-accent: #475569;
@@ -28,17 +29,50 @@
     --boba-text-muted: #94a3b8;
     --boba-code-bg: #0f172a;
     --boba-nav-bg: rgba(11, 15, 23, 0.9);
+    --removed-text: rgb(252 165 165);
   }
+}
+
+/* The same, where the app around this one is dark (ADR 0104). */
+:root[data-scheme='dark'] {
+  --boba-primary: #f8fafc;
+  --boba-secondary: #94a3b8;
+  --boba-accent: #475569;
+  --boba-accent-hover: #64748b;
+  --boba-bg: #0b0f17;
+  --boba-surface: #111827;
+  --boba-border: #1e293b;
+  --boba-text: #f1f5f9;
+  --boba-text-muted: #94a3b8;
+  --boba-code-bg: #0f172a;
+  --boba-nav-bg: rgba(11, 15, 23, 0.9);
+  --removed-text: rgb(252 165 165);
 }
 
 body {
   background-color: var(--boba-bg);
   color: var(--boba-text);
-  font-family:
-    -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu,
-    Cantarell, 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif;
+  font-family: var(
+    --app-font,
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    Roboto,
+    Oxygen,
+    Ubuntu,
+    Cantarell,
+    'Fira Sans',
+    'Droid Sans',
+    'Helvetica Neue',
+    sans-serif
+  );
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   margin: 0;
   padding: 0;
+}
+
+/* The preview in its own window (ADR 0104). */
+.preview-window latex-preview {
+  height: 100vh;
 }

@@ -28,7 +28,8 @@ Open work on the assistant, its tools, our Zotero plugin, the embeddable compone
   (its workers must be same-origin today).
 - **The whole app in a host** (#288, #289, ADR 0101): done, for GSSK Studio's
   Write pane. Chats, style profiles, extensions and agents' permissions stay in
-  the browser between sessions (#290, ADR 0102). Follow-ups: a way for the host
+  the browser between sessions (#290, ADR 0102). It takes the host's colours and font
+  (#304, ADR 0104). Follow-ups: an extension's open view keeps the colours it opened with; a way for the host
   to say that a paper was deleted, so that its chats go too; keeping the
   check-ins, the reviewed paragraphs and the author's CV as well.
 - The writing assistant (ADR 0023), taken ahead of the agreed order on

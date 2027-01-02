@@ -8,6 +8,7 @@ import {
   clampShare,
   clampSideBar,
   layoutPanes,
+  makeRoom,
   parsePreviewPane,
   parseSideBar,
   shareByKey,
@@ -72,8 +73,12 @@ describe('the panes when there is not', () => {
     const l = at(1200, all);
     assert.deepEqual(l.floating, { ...docked, explorer: true });
     assert.equal(l.columns, '3rem minmax(0, 1fr) 400px 352px');
+    // The assistant first narrows to keep its column (#305).
+    const narrow = at(1000, all);
+    assert.deepEqual(narrow.floating, { ...docked, explorer: true });
+    assert.equal(narrow.columns, '3rem minmax(0, 1fr) 320px 312px');
     // Too narrow for the assistant, but not for the side bar.
-    assert.deepEqual(at(1000, all).floating, { ...docked, assistant: true });
+    assert.deepEqual(at(960, all).floating, { ...docked, assistant: true });
     assert.deepEqual(at(800, all).floating, {
       ...docked,
       explorer: true,
@@ -98,7 +103,7 @@ describe('the panes when there is not', () => {
           const taken =
             48 +
             (explorerOpen && !l.floating.explorer ? l.sideBarWidth : 0) +
-            (l.floating.assistant ? 0 : assistantWidth);
+            (l.floating.assistant ? 0 : Number(/(\d+)px$/.exec(l.columns)![1]));
           assert.ok(l.previewWidth >= PREVIEW_MIN, String(width));
           assert.ok(
             width - taken - l.previewWidth >= EDITOR_MIN,
@@ -121,6 +126,40 @@ describe('the panes when there is not', () => {
   });
 });
 
+describe('the preview in its own window (#306)', () => {
+  test('the editor has its room, whatever was chosen before', () => {
+    for (const view of ['both', 'preview'] as const)
+      assert.equal(
+        at(1000, { view, previewOut: true }).columns,
+        '3rem minmax(0, 1fr)'
+      );
+    const unpinned = { previewOut: true, previewPinned: false };
+    assert.deepEqual(at(1000, unpinned).floating, docked);
+  });
+});
+
+describe('the side bar and the assistant together (#305)', () => {
+  const both = { ...base, explorerOpen: true, assistantOpen: true };
+  test('where both can’t have a column, the one opened takes its place', () => {
+    for (const assistantPinned of [true, false]) {
+      const s = { ...both, assistantPinned };
+      assert.deepEqual(makeRoom(s, 'explorer', 977), { assistantOpen: false });
+      assert.deepEqual(makeRoom(s, 'assistant', 977), { explorerOpen: false });
+    }
+  });
+
+  test('otherwise both stay, as do the drawers of a phone', () => {
+    assert.deepEqual(makeRoom(both, 'explorer', 1280), {});
+    assert.deepEqual(makeRoom(both, 'explorer', 600), {});
+    const closed = { ...both, view: 'editor' as const };
+    assert.deepEqual(makeRoom(closed, 'explorer', 977), {});
+    assert.deepEqual(
+      makeRoom({ ...both, assistantOpen: false }, 'explorer', 977),
+      {}
+    );
+  });
+});
+
 describe('the side bar’s width', () => {
   test('as wide as it was dragged, where there is room', () => {
     const l = at(1700, { explorerOpen: true, sideBarWidth: 420 });
@@ -137,7 +176,8 @@ describe('the side bar’s width', () => {
     // With the assistant too, down to its minimum before it floats.
     const both = { ...open, assistantOpen: true };
     assert.equal(at(1280, both).sideBarWidth, SIDE_BAR_MIN);
-    assert.equal(at(1279, both).floating.explorer, true);
+    assert.equal(at(1208, both).sideBarWidth, SIDE_BAR_MIN);
+    assert.equal(at(1207, both).floating.explorer, true);
   });
 
   test('floating, it stops at a pinned preview', () => {

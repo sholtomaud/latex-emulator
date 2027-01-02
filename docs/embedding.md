@@ -276,10 +276,40 @@ app.addEventListener('latex-reloaded', () => app.open(paper));
 - **`setFigures({ figures, images })`** supplies your diagrams and charts, as
   [above](#supply-diagrams-and-charts), and `latex-figure-open` says that the
   author wants to edit one.
+- **`setTheme({ scheme, colors, fontFamily })`** makes the app look like yours:
+  see [below](#your-colours).
 - **`setSource()`** replaces the text, and comments follow it. **`insert()`**
   adds text at the cursor.
 - It works only from your own origin.
 - API keys last until the page closes.
+
+### Your colours
+
+```js
+await app.setTheme({
+  scheme: 'dark',
+  colors: {
+    background: '#1a1a19',
+    surface: '#222221',
+    border: '#33332f',
+    text: '#f0efec',
+    mutedText: '#94938a',
+    accent: '#3987e5',
+  },
+  fontFamily: 'system-ui, sans-serif',
+});
+```
+
+`scheme` is `light` or `dark`, whatever the author's system says. `background`
+is behind the LaTeX, `surface` is the toolbars and side panels, and `accent` is
+the main button, what is switched on and the keyboard's focus. They take any
+CSS colour, and you can leave any out. Call it before `open`, and again when your
+own theme changes. The app starts in the last one it was given. The paper stays
+white, as it prints.
+
+The author can open the page in a window of its own, for a second screen. If your
+iframe has a `sandbox` attribute, it needs `allow-popups` and `allow-modals` for
+that and for printing.
 
 ### What stays in the browser
 
