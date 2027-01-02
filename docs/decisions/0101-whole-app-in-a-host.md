@@ -1,6 +1,7 @@
 # 0101: The whole app inside another app, which keeps the document
 
 Status: accepted (January 2027). #288, #289. Builds on ADRs 0019, 0032 and 0056.
+ADR 0102 changes what the browser keeps.
 
 ## Context
 
@@ -66,5 +67,5 @@ The interface is 1.3.0: it only adds.
 - A store added for a document must be in the backup, as now, and its `change`
   event heard in `src/hosted/hosted-service.ts`, or the host learns of it late.
 - The chats, style profiles and extensions, which belong to the person and not
-  to a paper, last only as long as the page (#290).
+  to a paper, last only as long as the page (#290; since kept, ADR 0102).
 - The build is about 11 MB, most of it Monaco, fonts and dictionaries.

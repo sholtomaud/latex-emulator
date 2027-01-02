@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import fs from 'node:fs';
+import { zip } from '../../src/util/zip.ts';
 import { unzip } from '../support/unzip.ts';
 import type { LatexApp, LatexPaper } from '../../src/embed/api.ts';
 
@@ -131,9 +132,17 @@ test('the whole app shows the host’s paper, and every edit comes back', async 
     []
   );
 
-  // Nothing is stored here but how the panels are laid out.
+  // What is stored here is the author's, under the host's name (#290): how
+  // the panels are laid out, and places for chats, styles and extensions.
   const stored = await page.evaluate(async () => ({
-    databases: (await indexedDB.databases()).map((d) => d.name),
+    databases: (await indexedDB.databases())
+      .map((d) => d.name)
+      .filter(
+        (name) =>
+          !/^journal:latex-emulator-(assistant|shared-notes|styles|extensions|agents)$/.test(
+            name!
+          )
+      ),
     others: Object.keys(localStorage).filter((k) => !k.startsWith('journal:')),
   }));
   expect(stored).toEqual({ databases: [], others: [] });
@@ -288,4 +297,114 @@ test('what can’t be read is left with the host as it was', async ({ page }) =>
   await app(page).getByRole('button', { name: 'Save version' }).click();
   await expect(app(page).locator('.version-item')).toHaveCount(1);
   expect((await kept(page)).workspace).toBe('{"format":"later"}');
+});
+
+test('chats, styles, extensions and what agents may do are there next time', async ({
+  page,
+}) => {
+  const open = (id: string) =>
+    page.evaluate(
+      async (paper) =>
+        (await (window as unknown as Host).app).open({ ...paper, images: {} }),
+      { ...PAPER, id, images: null }
+    );
+  await page.route('http://localhost:8080/v1/**', (route) =>
+    route.fulfill({
+      headers: {
+        'access-control-allow-origin': '*',
+        'content-type': 'text/event-stream',
+      },
+      body: 'data: {"choices":[{"delta":{"content":"It empties."}}]}\n\ndata: [DONE]\n\n',
+    })
+  );
+  // The test host's policy is on all it serves; the app's own allows a model.
+  await page.route('**/vendor/app/index.html*', async (route) => {
+    const response = await route.fetch();
+    const headers = response.headers();
+    delete headers['content-security-policy'];
+    await route.fulfill({ response, headers });
+  });
+  // A browser with agents of its own (WebMCP), so that they are listed.
+  await page.addInitScript(() =>
+    Object.defineProperty(document, 'modelContext', {
+      value: { registerTool: async () => {} },
+    })
+  );
+  const chat = app(page).getByRole('complementary', { name: 'Chat' });
+  const access = app(page)
+    .getByRole('region', { name: 'Agents' })
+    .getByLabel('Browser agent');
+  const style = app(page).getByRole('combobox', { name: 'Style profile' });
+  const extension = app(page).getByRole('checkbox', { name: 'Very' });
+
+  await page.goto('/hosted');
+  await open('model-1');
+  await view(page, 'Assistant setup');
+  await app(page)
+    .getByRole('radio', { name: 'Use Local server (llama.cpp)' })
+    .check();
+  await access.selectOption('propose');
+  await view(page, 'Comments');
+  const house = app(page).locator('style-panel');
+  await house.locator('summary').click();
+  await house.getByRole('button', { name: 'New style' }).click();
+  const form = app(page).getByRole('form', { name: 'Style profile' });
+  await form.getByLabel('Name').fill('Lab');
+  await form.getByRole('button', { name: 'Save style' }).click();
+  await expect(style).toHaveValue('Lab');
+  await view(page, 'Extensions');
+  const manifest = {
+    id: 'very',
+    name: 'Very',
+    version: '1.0.0',
+    api: '1.0',
+    publisher: 'A test',
+    description: 'Finds a weak word.',
+    permissions: { document: 'none' },
+    commands: [{ id: 'cut', title: 'Cut them', about: 'Leave them out' }],
+  };
+  const text = (s: string) => new TextEncoder().encode(s);
+  await app(page)
+    .getByLabel('Extension file')
+    .setInputFiles({
+      name: 'very.zip',
+      mimeType: 'application/zip',
+      buffer: Buffer.from(
+        await zip([
+          { path: 'manifest.json', bytes: text(JSON.stringify(manifest)) },
+          {
+            path: 'main.js',
+            bytes: text(
+              'latexEmulator.register({ commands: { cut: () => ({}) } });'
+            ),
+          },
+        ])
+      ),
+    });
+  await app(page).getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(extension).toBeChecked();
+  await app(page).getByRole('button', { name: 'Chat', exact: true }).click();
+  await chat.getByLabel('Message the assistant').fill('What then?');
+  await chat.getByRole('button', { name: 'Send' }).click();
+  await expect(chat).toContainText('It empties.');
+
+  // Another paper has none of this one's, and doesn't make it forgotten.
+  await open('model-2');
+  await expect(chat).not.toContainText('It empties.');
+  await view(page, 'Assistant setup');
+  await expect(access).toHaveValue('none');
+  // Nor are they in what the host keeps, and may pass on.
+  expect(JSON.stringify(await kept(page))).not.toContain('It empties.');
+
+  await page.goto('/hosted');
+  await open('model-1');
+  await expect(chat).toContainText('What then?');
+  await expect(chat).toContainText('It empties.');
+  await view(page, 'Assistant setup');
+  await expect(access).toHaveValue('propose');
+  await view(page, 'Comments');
+  await house.locator('summary').click();
+  await expect(style).toHaveValue('Lab');
+  await view(page, 'Extensions');
+  await expect(extension).toBeChecked();
 });

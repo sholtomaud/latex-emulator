@@ -4,6 +4,7 @@
  * document and forgotten with it.
  */
 import { comments } from '../../comments/comments-service.ts';
+import { onDeleted } from '../../store/deleted-documents.ts';
 import { workspaceStore } from '../../store/workspace-store.ts';
 import type { WorkspaceStoreState } from '../../store/workspace-store.ts';
 import { rejectedIn, toldText } from './notes.ts';
@@ -30,15 +31,12 @@ export const told = (): string =>
   );
 
 /** Follow the open document; forget a deleted one's notes. */
-let known = new Set<string>();
-function follow({ activeId, documents }: WorkspaceStoreState) {
+function follow({ activeId }: WorkspaceStoreState) {
   if (activeId && activeId !== sharedNotes.store.getState().documentId)
     void sharedNotes.openDocument(activeId);
-  const ids = new Set(documents.map((d) => d.id));
-  for (const id of known) if (!ids.has(id)) void sharedNotes.forget(id);
-  known = ids;
 }
 follow(workspaceStore.getState());
 workspaceStore.addEventListener('change', ((
   e: CustomEvent<WorkspaceStoreState>
 ) => follow(e.detail)) as EventListener);
+onDeleted((id) => void sharedNotes.forget(id));

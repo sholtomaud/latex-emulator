@@ -485,10 +485,14 @@ declare global {
 
 /**
  * A paper whose host runs the whole app in an iframe (ADR 0101). The host
- * keeps all of it; the app keeps none.
+ * keeps all of it; the app keeps only the author's chats about it, and what
+ * they let the assistant and agents do with it, in their browser.
  */
 export interface LatexPaper {
-  /** Names the paper, for as long as the host keeps it. */
+  /**
+   * Names the paper, for as long as the host keeps it. No two papers may
+   * have the same one: the author's chats and permissions are kept by it.
+   */
   id: string;
   /** What to call it until the author renames it. */
   name: string;

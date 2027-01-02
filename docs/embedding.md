@@ -251,8 +251,8 @@ copy. Serve the folder with your app, from any path:
 <iframe id="paper" src="latex-emulator/index.html?hosted=my-app"></iframe>
 ```
 
-`my-app` names the few preferences it keeps in `localStorage`, such as pane
-sizes. Then drive it with the client in the same folder:
+`my-app` names what it keeps in the author's browser: preferences such as pane
+sizes, and [what is the author's own](#what-stays-in-the-browser). Then drive it with the client in the same folder:
 
 ```js
 import { connectApp } from './latex-emulator/latex-emulator-client.js';
@@ -264,7 +264,9 @@ app.addEventListener('latex-paper', (e) => Object.assign(paper, e.detail));
 app.addEventListener('latex-reloaded', () => app.open(paper));
 ```
 
-- **A paper** is `{ id, name, source, bibFiles, workspace, images }`. Start
+- **A paper** is `{ id, name, source, bibFiles, workspace, images }`. Give each
+  paper an `id` of its own, and a copy of one a new `id`: the author's chats and
+  permissions are kept by it, so two papers with one `id` would share them. Start
   with `workspace: null` and `images: {}`. Keep `workspace` as it is: it holds
   the comments, versions and tracked changes. `images` are the files the
   author added, as Blobs by their SHA-256.
@@ -277,7 +279,16 @@ app.addEventListener('latex-reloaded', () => app.open(paper));
 - **`setSource()`** replaces the text, and comments follow it. **`insert()`**
   adds text at the cursor.
 - It works only from your own origin.
-- API keys last until the page closes. So do chats and style profiles.
+- API keys last until the page closes.
+
+### What stays in the browser
+
+The author's chats with the assistant and what they told it to remember, their
+style profiles and extensions, and what they let agents do. These are in
+IndexedDB databases on your origin whose names start with `my-app:`. They are
+there the next time, in the same browser. They are never in the paper you get,
+so you can pass it on. Chats may quote the paper. When an author deletes one of
+your papers, its chats stay until they clear them or their browser's site data.
 
 What the app can send, and when, is in [outbound/](outbound/README.md).
 

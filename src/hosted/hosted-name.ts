@@ -58,3 +58,36 @@ export class PrefixedStorage {
     for (const key of this.#keys()) this.removeItem(key);
   }
 }
+
+/**
+ * The databases a hosted app may keep in the browser (ADR 0102): what is the
+ * author's and not the paper's. Each falls back to memory, as do those left
+ * out: the paper is the host's.
+ */
+const KEPT = [
+  'latex-emulator-assistant',
+  'latex-emulator-shared-notes',
+  'latex-emulator-styles',
+  'latex-emulator-extensions',
+  'latex-emulator-agents',
+];
+
+/**
+ * indexedDB, but only for those, under names that start with `prefix`: the
+ * app published on the same origin has its own, perhaps of another version.
+ */
+export class HostedDatabases {
+  #real: Pick<IDBFactory, 'open'>;
+  #prefix: string;
+
+  constructor(real: Pick<IDBFactory, 'open'>, prefix: string) {
+    this.#real = real;
+    this.#prefix = prefix;
+  }
+
+  open(name: string, version?: number): IDBOpenDBRequest {
+    if (!KEPT.includes(name))
+      throw new Error(`${name} isn’t kept in a hosted app.`);
+    return this.#real.open(this.#prefix + name, version);
+  }
+}

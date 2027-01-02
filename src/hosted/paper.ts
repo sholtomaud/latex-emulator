@@ -71,6 +71,37 @@ export function toPaper(
 }
 
 /**
+ * The workspace with its first document called `id`. A host that copies a
+ * paper gives the copy an id of its own, and the chats and permissions kept
+ * here by document (ADR 0102) must not be shared by the two; so the other
+ * documents get new ids too, the same ones each time.
+ */
+function called(b: Backup, id: string): Backup {
+  const from = b.documents[0].id;
+  if (from === id) return b;
+  const ids = new Map(b.documents.map((d) => [d.id, `${id}:${d.id}`]));
+  ids.set(from, id);
+  const to = (old: string) => ids.get(old) ?? old;
+  const move = <T extends { documentId: string }>(records: T[] = []) =>
+    records.map((r) => ({ ...r, documentId: to(r.documentId) }));
+  return {
+    ...b,
+    documents: b.documents.map((d) => ({ ...d, id: to(d.id) })),
+    versions: move(b.versions),
+    images: move(b.images).map((i) => ({
+      ...i,
+      id: `${i.documentId}/${i.name}`,
+    })),
+    comments: move(b.comments),
+    changes: move(b.changes),
+    aiUse: move(b.aiUse),
+    provenance: move(b.provenance),
+    papers: b.papers?.map((p) => ({ ...p, id: to(p.id) })),
+    outreach: move(b.outreach),
+  };
+}
+
+/**
  * The paper as a workspace, the paper first. `problem`: what goes with the
  * text couldn't be read (it is damaged, or from a newer version of the app),
  * so only the text is here, and the host's copy must be left as it is.
@@ -104,7 +135,7 @@ export async function fromPaper(
         ...others,
       ];
       return {
-        backup: { ...read.backup, documents, bibFiles },
+        backup: called({ ...read.backup, documents, bibFiles }, p.id),
         problem: false,
       };
     }

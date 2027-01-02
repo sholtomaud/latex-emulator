@@ -3,6 +3,7 @@
  * open document, kept in IndexedDB (in memory when that is unavailable),
  * and the page's WebMCP tools where the browser has them.
  */
+import { onDeleted } from '../store/deleted-documents.ts';
 import { workspaceStore } from '../store/workspace-store.ts';
 import type { WorkspaceStoreState } from '../store/workspace-store.ts';
 import { AgentsController, BROWSER, MemoryAgents } from './agents.ts';
@@ -34,18 +35,15 @@ export const agents = new AgentsController({
 });
 
 /** Follow the open document; forget a deleted document's agents. */
-let known = new Set<string>();
-function follow({ activeId, documents }: WorkspaceStoreState) {
+function follow({ activeId }: WorkspaceStoreState) {
   if (activeId && activeId !== agents.store.getState().documentId)
     void agents.openDocument(activeId);
-  const ids = new Set(documents.map((d) => d.id));
-  for (const id of known) if (!ids.has(id)) void agents.forget(id);
-  known = ids;
 }
 follow(workspaceStore.getState());
 workspaceStore.addEventListener('change', ((
   e: CustomEvent<WorkspaceStoreState>
 ) => follow(e.detail)) as EventListener);
+onDeleted((id) => void agents.forget(id));
 
 /** A policy lets agents in, or it doesn't (ADR 0065). */
 export const agentsAllowed = !policy || policy.services.includes('agents');

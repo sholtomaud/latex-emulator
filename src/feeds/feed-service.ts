@@ -1,4 +1,5 @@
 /** The published feeds in the browser: same origin, kept in the Cache API. */
+import { keepsNothing } from '../policy/policy-service.ts';
 import { siteUrl } from '../util/site.ts';
 import { FeedReader } from './feed-reader.ts';
 
@@ -17,7 +18,7 @@ export const feeds = new FeedReader({
   },
   keep: async (file, text) => {
     // Where documents can't be kept, by choice or not, nothing else is.
-    if (!window.indexedDB) return;
+    if (keepsNothing || !window.indexedDB) return;
     await (await caches.open(CACHE)).put(address(file), new Response(text));
   },
   kept: async (file) =>

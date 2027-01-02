@@ -27,8 +27,10 @@ Open work on the assistant, its tools, our Zotero plugin, the embeddable compone
   bundling a copy; loading the build from another origin without an iframe
   (its workers must be same-origin today).
 - **The whole app in a host** (#288, #289, ADR 0101): done, for GSSK Studio's
-  Write pane. Follow-up: keeping chats, style profiles and extensions
-  between sessions (#290).
+  Write pane. Chats, style profiles, extensions and agents' permissions stay in
+  the browser between sessions (#290, ADR 0102). Follow-ups: a way for the host
+  to say that a paper was deleted, so that its chats go too; keeping the
+  check-ins, the reviewed paragraphs and the author's CV as well.
 - The writing assistant (ADR 0023), taken ahead of the agreed order on
   request: step 1 (the chat pane, setup and providers) is done. Now
   ADR 0025, in three PRs: ~~comments~~ (done), ~~tools in the chat~~
@@ -161,7 +163,8 @@ Open work on the assistant, its tools, our Zotero plugin, the embeddable compone
 - §5, after `embed/`: "`hosted/`: the whole app inside a host that keeps the
   document (ADR 0101, `npm run build:hosted` → `dist-hosted/`)". §10, test
   suites: the Embed suite also runs `dist-hosted/`. §11, on storage: "In hosted
-  mode nothing is stored but preferences: the host keeps the document. A new
-  store for a document must be in the backup, and heard in
-  `src/hosted/hosted-service.ts`." §14, step 14: "✅ The whole app in a host
+  mode the host keeps the document; only preferences and what is the author's own
+  (ADR 0102) are stored, under the host's name. A new store for a document must
+  be in the backup, and heard in `src/hosted/hosted-service.ts`; one for the
+  author, listed in `src/hosted/hosted-name.ts`." §14, step 14: "✅ The whole app in a host
   (ADR 0101)."
