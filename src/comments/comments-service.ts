@@ -4,6 +4,7 @@
  */
 import { CommentsController, MemoryThreads } from './comments-controller.ts';
 import type { ThreadStore } from './comments-controller.ts';
+import { parseThreads } from './threads.ts';
 import type { CommentRecord } from '../workspace/backup.ts';
 import { workspaceStore } from '../store/workspace-store.ts';
 import type { WorkspaceStoreState } from '../store/workspace-store.ts';
@@ -46,6 +47,7 @@ export const comments = new CommentsController({
 /** For workspace backups and restores (ADR 0019). */
 export const commentRecords = {
   all: async () => (await db()).all(),
+  get: async (id: string) => parseThreads((await store.get(id)) ?? []),
   async put(record: CommentRecord) {
     comments.release(record.documentId);
     await (await db()).put(record.documentId, record.threads);

@@ -42,6 +42,7 @@ import {
 } from '../../util/pane-layout.ts';
 import type { PaneLayout } from '../../util/pane-layout.ts';
 import { editorRequests } from '../../store/editor-bridge.ts';
+import { startSync } from '../../sync/sync-service.ts';
 import template from './app-shell.html?raw';
 import style from './app-shell.css?raw';
 
@@ -147,7 +148,11 @@ export class AppShellComponent extends BaseComponent {
     startShortcuts();
 
     // Opened from a reviewer's reply link: their comments join the document.
-    if (hosted === null) void startWorkspace().then(() => importReplyLink());
+    // Then the author's other devices (ADR 0103).
+    if (hosted === null)
+      void startWorkspace()
+        .then(() => importReplyLink())
+        .then(() => startSync());
     // In another app, which has the document (ADR 0101).
     else
       void import('../../hosted/hosted-service.ts').then((m) =>

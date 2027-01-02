@@ -218,3 +218,22 @@ describe('CommentsController', () => {
     );
   });
 });
+
+test('threads from another device replace these, and are kept', async () => {
+  const { c, store } = make();
+  await c.openDocument('d1', SRC);
+  c.startComment({ start: 0, end: 6 });
+  await c.addDraft('Define it?');
+  const [mine] = c.store.getState().threads;
+  const theirs = {
+    ...mine,
+    id: 'u',
+    anchor: { start: 7, end: 9, quote: 'is' },
+  };
+  await c.merge([theirs, mine]);
+  assert.deepEqual(
+    c.store.getState().threads.map((t) => t.id),
+    ['t1', 'u']
+  );
+  assert.equal(((await store.get('d1')) as unknown[]).length, 2);
+});

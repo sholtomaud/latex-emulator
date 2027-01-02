@@ -124,6 +124,21 @@ export class Workspace {
     await this.setActive(id);
   }
 
+  /**
+   * Read the documents again: another device changed some (ADR 0103). The
+   * open one stays open unless it is gone.
+   */
+  async refresh(): Promise<void> {
+    this.docs = new Map((await this.repo.list()).map((d) => [d.id, d]));
+    if (this.docs.size === 0) await this.create();
+    else
+      await this.setActive(
+        this.activeId && this.docs.has(this.activeId)
+          ? this.activeId
+          : this.sorted()[0].id
+      );
+  }
+
   async open(id: string): Promise<void> {
     if (!this.docs.has(id) || id === this.activeId) return;
     await this.setActive(id);

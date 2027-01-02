@@ -442,3 +442,21 @@ describe('Workspace versions', () => {
     assert.deepStrictEqual(await repo.listVersions('doc-1'), []);
   });
 });
+
+test('refresh reads what another device changed', async () => {
+  const { workspace, last, repo } = setup();
+  await workspace.init(SAMPLE);
+  const open = last().activeId!;
+  const other = { name: 'B', source: 'b', createdAt: 1, updatedAt: 1 };
+  await repo.put({ id: 'b', ...other });
+  await repo.put({ ...(await repo.get(open))!, source: 'from the phone' });
+  await workspace.refresh();
+  assert.strictEqual(last().activeId, open);
+  assert.strictEqual(last().activeSource, 'from the phone');
+  await repo.delete(open);
+  await workspace.refresh();
+  assert.strictEqual(last().activeId, 'b');
+  await repo.delete('b');
+  await workspace.refresh();
+  assert.strictEqual(last().documents.length, 1);
+});

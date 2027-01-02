@@ -131,6 +131,7 @@ describe('comment threads', () => {
       authorLabel({ author: 'assistant', role: 'plan' }),
       'Assistant (Plan)'
     );
+    assert.equal(authorLabel({ author: 'you', name: 'Mac' }), 'You, on Mac');
     // Kept; one this version doesn't know is the assistant's all the same.
     assert.deepEqual(parseThreads(JSON.parse(JSON.stringify([more]))), [more]);
     const odd = structuredClone(t) as unknown as {

@@ -11,6 +11,7 @@ import { unsupportedMessage } from '../../workspace/folder-sync.ts';
 import { MIN_PASSPHRASE } from '../../storage/sealed-file.ts';
 import { RAM_ONLY } from '../../policy/ram-only.ts';
 import { ramOnly } from '../../policy/policy-service.ts';
+import '../device-panel/device-panel.ts';
 import template from './storage-panel.html?raw';
 import style from './storage-panel.css?raw';
 

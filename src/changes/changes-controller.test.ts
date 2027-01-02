@@ -2,7 +2,7 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ChangesController, MemoryChanges } from './changes-controller.ts';
 import { groupChanges, parseChangeRecord, replaceText } from './changes.ts';
-import type { ChangeRecord, TextEdit } from './changes.ts';
+import type { Change, ChangeRecord, TextEdit } from './changes.ts';
 
 /** A stand-in for Monaco: the text, version ids and an undo stack. */
 function make(store = new MemoryChanges()) {
@@ -424,4 +424,28 @@ describe('another wording for a waiting suggestion (ADR 0092)', () => {
     assert.match(c.revise(group, 'money', '')!, /can’t be edited/);
     assert.equal(m.text, 'Energy is the coin of systems.');
   });
+});
+
+test('another device’s work arrives with its changes, recording nothing', async () => {
+  const d = make();
+  await d.open('d1', SRC);
+  await d.c.setTracking(true);
+  const change: Change = {
+    id: 'x',
+    group: 'x',
+    start: 0,
+    end: 5,
+    old: 'Energy',
+    author: 'you',
+    name: 'iPhone',
+    at: 1,
+  };
+  assert.ok(d.c.merge([{ start: 0, end: 6, text: 'Money' }], [change]));
+  assert.ok(d.text.startsWith('Money is'));
+  assert.deepEqual(d.changes, [change]);
+  // No words changed: only what is said about them.
+  assert.ok(d.c.merge([], []));
+  assert.deepEqual(d.changes, []);
+  d.lock();
+  assert.equal(d.c.merge([{ start: 0, end: 5, text: 'X' }], []), false);
 });

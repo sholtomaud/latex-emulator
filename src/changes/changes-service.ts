@@ -5,6 +5,7 @@
  */
 import { ChangesController, MemoryChanges } from './changes-controller.ts';
 import type { ChangeStore } from './changes-controller.ts';
+import { parseChangeRecord } from './changes.ts';
 import type { ChangeRecord } from './changes.ts';
 import { requestEdits } from '../store/editor-bridge.ts';
 import { workspaceStore } from '../store/workspace-store.ts';
@@ -31,6 +32,7 @@ export const changes = new ChangesController({
 /** For workspace backups and restores (ADR 0019). */
 export const changeRecords = {
   all: async () => (await db()).all(),
+  get: async (id: string) => parseChangeRecord(await (await db()).get(id)),
   async put(record: ChangeRecord) {
     changes.release(record.documentId);
     await (await db()).put(record);
