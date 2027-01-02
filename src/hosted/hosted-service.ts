@@ -58,10 +58,16 @@ class HostedApp extends EventTarget {
 
   constructor() {
     super();
-    document.addEventListener('focusin', (e) => {
-      if (e.target instanceof Element && e.target.closest('latex-editor'))
-        this.#usedEditor = true;
-    });
+    // By the author: the app also gives the editor the focus itself.
+    for (const type of ['pointerdown', 'keydown'])
+      document.addEventListener(
+        type,
+        (e) => {
+          if (e.target instanceof Element && e.target.closest('latex-editor'))
+            this.#usedEditor = true;
+        },
+        { capture: true }
+      );
     hostFigures.addEventListener('open', (e) =>
       this.#send('latex-figure-open', { name: (e as CustomEvent).detail })
     );

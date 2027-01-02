@@ -42,15 +42,15 @@ export function openPreviewWindow(): boolean {
   if (!win) return false;
   const doc = win.document;
   doc.documentElement.lang = 'en';
-  // The app's own styles; each component brings its own with it.
-  for (const el of document.head.querySelectorAll<HTMLElement>(
-    'style, link[rel="stylesheet"]'
-  )) {
-    const copy = doc.importNode(el, true);
-    // The window's address is about:blank: no path is relative to it.
-    if (el instanceof HTMLLinkElement) (copy as HTMLLinkElement).href = el.href;
-    doc.head.append(copy);
-  }
+  // The app's own styles, as text, so that they are there at once and nothing
+  // has to be fetched again; each component brings its own with it.
+  const styles = doc.createElement('style');
+  styles.textContent = [...document.styleSheets]
+    .filter((sheet) => document.head.contains(sheet.ownerNode as Node | null))
+    .flatMap((sheet) => [...sheet.cssRules])
+    .map((rule) => rule.cssText)
+    .join('\n');
+  doc.head.append(styles);
   doc.body.className = 'preview-window';
   preview.before(home);
   // Closed, by whichever button, it gives the preview back.

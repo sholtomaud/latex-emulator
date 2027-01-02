@@ -206,6 +206,10 @@ test('the page opens in its own window, in the host’s look', async ({
   await expect(sheet).toContainText('The cistern fills.');
   const bar = popup.locator('.zoom-bar');
   await expect(bar).toHaveCSS('background-color', 'rgb(34, 34, 33)');
+  await expect(popup.locator('body')).toHaveCSS('margin', '0px');
+  // The author hasn't used the editor yet: this goes at the end.
+  await call(page, 'insert', 'At last.');
+  await expect(sheet).toContainText('The cistern fills. At last.');
   await themed(page, { scheme: 'light', colors: { surface: '#fcfcfb' } });
   await expect(bar).toHaveCSS('background-color', 'rgb(252, 252, 251)');
   await call(page, 'setSource', SOURCE.replace('fills', 'empties'));
