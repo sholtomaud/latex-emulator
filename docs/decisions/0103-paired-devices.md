@@ -57,8 +57,11 @@ and their labels, and the `.bib` files.
   allowed 100,000 requests a day, 20 messages counting as one.
 - **One tab syncs**, by a Web Lock; another takes over when it closes.
 - **Off** in private copies (ADR 0065), RAM-only tabs and hosts (ADR 0101), and
-  wherever no relay is set. `RELAY` in `src/sync/relay-address.ts` is empty
-  until one is running; its host then goes in `connect-src` too.
+  on any site without a relay. `src/sync/relay-address.ts` names the relay for
+  each site, so a copy of the app elsewhere needs its own. The relay's host is
+  in `connect-src` too, and a test keeps the three places in step.
+- **Cloudflare deploys the relay** from `main`, by its GitHub app, with `relay`
+  as the root directory.
 
 ### Written here rather than added
 

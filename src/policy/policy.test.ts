@@ -12,6 +12,7 @@ import {
 import type { Policy } from './policy.ts';
 import { applyPolicy, connectSources, readPolicyBlock } from './html.ts';
 import { AZURE_ORIGINS, PROVIDERS } from '../assistant/providers.ts';
+import { RELAYS } from '../sync/relay-address.ts';
 
 const index = fs.readFileSync(
   new URL('../../index.html', import.meta.url),
@@ -192,6 +193,9 @@ test('every host the published app may reach belongs to a service or provider', 
     'http://127.0.0.1:*',
     ...Object.values(SERVICES).flatMap((s) => s.origins),
     ...AZURE_ORIGINS,
+    // Pairing (ADR 0103). Not a service, because a private copy can't have
+    // it: paired devices connect to each other, which no list of hosts covers.
+    ...Object.values(RELAYS),
     ...Object.values(PROVIDERS)
       .filter((p) => p.baseUrl)
       .map((p) => new URL(p.baseUrl).origin),
